@@ -352,7 +352,7 @@ async def export_pi_report_endpoint(
     pi_id: str,
     db: Annotated[AsyncSession, Depends(get_session)],
     _: Annotated[User, Depends(get_current_user)],
-    report_type: Annotated[str, Query()] = "readiness",  # readiness | readout | breakdown
+    report_type: Annotated[str, Query()] = "readiness",  # readiness | readout | breakdown | team
     fmt: Annotated[str, Query()] = "markdown",  # markdown | pdf
     show_ids: Annotated[bool, Query()] = True,
     show_states: Annotated[bool, Query()] = True,  # breakdown only

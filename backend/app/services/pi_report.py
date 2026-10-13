@@ -37,7 +37,7 @@ from app.services.effort import (
 )
 from app.services.pi_export import _pbi_label  # reuse the PBI label helper
 
-REPORT_TYPES = ("readiness", "readout", "breakdown")
+REPORT_TYPES = ("readiness", "readout", "breakdown", "team")
 REPORT_FORMATS = ("markdown", "pdf")
 
 _USER_ID_MIN = 1
@@ -46,10 +46,10 @@ _USER_ID_MAX = 999_999
 
 @dataclass
 class ReportOptions:
-    report_type: str = "readiness"  # readiness | readout | breakdown
+    report_type: str = "readiness"  # readiness | readout | breakdown | team
     fmt: str = "markdown"           # markdown | pdf
-    show_ids: bool = True
-    # breakdown-only; ignored by the readiness and readout reports
+    show_ids: bool = True           # ignored by the team report: members have no IDs
+    # breakdown-only; ignored by the other reports
     show_states: bool = True
     include_unplaced: bool = True
 
@@ -907,12 +907,12 @@ def _brand_line() -> object:
     return line
 
 
-def _build_pdf(story: list[object]) -> bytes:
+def _build_pdf(story: list[object], pagesize: tuple[float, float] | None = None) -> bytes:
     from reportlab.lib.pagesizes import A4
     from reportlab.platypus import SimpleDocTemplate
 
     buf = io.BytesIO()
-    doc = SimpleDocTemplate(buf, pagesize=A4, title="PI Report", creator=APP_NAME,
+    doc = SimpleDocTemplate(buf, pagesize=pagesize or A4, title="PI Report", creator=APP_NAME,
                             topMargin=48, bottomMargin=48, leftMargin=48, rightMargin=48)
     doc.build([_brand_line(), *story])
     buf.seek(0)
@@ -958,6 +958,11 @@ async def export_pi_report(
                 "pdf",
             )
         text = render_breakdown_markdown(breakdown, opts.show_ids, opts.show_states)
+    elif opts.report_type == "team":
+        # Imported here: team_report borrows this module's PDF helpers.
+        from app.services.team_report import export_pi_team_report
+
+        return await export_pi_team_report(db, pi, opts.fmt)
     else:
         # Explicit, so a type added to REPORT_TYPES without a renderer fails loudly
         # instead of silently rendering as some other report.

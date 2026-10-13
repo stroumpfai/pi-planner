@@ -15,6 +15,7 @@ export const REPORT_TYPE_FILE_LABELS: Record<ReportType, string> = {
   readiness: 'Readiness',
   readout: 'Planning readout',
   breakdown: 'Sprint breakdown',
+  team: 'Team',
 }
 
 export const CSV_FILE_LABEL = 'PBIs'

@@ -60,6 +60,7 @@ describe('ReportsModal', () => {
     expect(screen.getByLabelText(/readiness/i)).toBeChecked()
     expect(screen.getByLabelText(/planning readout/i)).not.toBeChecked()
     expect(screen.getByLabelText(/sprint breakdown/i)).not.toBeChecked()
+    expect(screen.getByLabelText(/^team/i)).not.toBeChecked()
     expect(screen.getByLabelText(/markdown/i)).toBeChecked()
     expect(screen.getByLabelText(/pdf/i)).not.toBeChecked()
     expect(screen.getByLabelText(/display ids/i)).toBeChecked()
@@ -106,6 +107,31 @@ describe('ReportsModal', () => {
     expect(saved.reportType).toBe('breakdown')
     expect(saved.showStates).toBe(false)
     expect(saved.includeUnplaced).toBe(false)
+  })
+
+  it('hides Display IDs and the breakdown toggles for the Team report', async () => {
+    renderModal(<ReportsModal {...defaultProps} />)
+    await userEvent.click(screen.getByLabelText(/^team/i))
+
+    expect(screen.getByLabelText(/^team/i)).toBeChecked()
+    expect(screen.queryByLabelText(/display ids/i)).not.toBeInTheDocument()
+    expect(screen.queryByLabelText(/display states/i)).not.toBeInTheDocument()
+    expect(screen.queryByLabelText(/include unplaced items/i)).not.toBeInTheDocument()
+  })
+
+  it('exports the Team report and saves the choice', async () => {
+    renderModal(<ReportsModal {...defaultProps} />)
+    await userEvent.click(screen.getByLabelText(/^team/i))
+    await userEvent.click(screen.getByRole('button', { name: /export/i }))
+
+    await waitFor(() =>
+      expect(pisService.fetchPIReport).toHaveBeenCalledWith(
+        'pi-123',
+        expect.objectContaining({ reportType: 'team', format: 'markdown' }),
+      ),
+    )
+    const saved = JSON.parse(localStorage.getItem('pi-export-report-options') ?? '{}')
+    expect(saved.reportType).toBe('team')
   })
 
   it('restores saved breakdown preferences on open', () => {

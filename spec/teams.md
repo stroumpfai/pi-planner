@@ -1209,6 +1209,47 @@ clamped away from the one that was, the frame follows the *table*: being shown t
 sprint to a month in the gap between two PIs is the honest answer, and leaving the frame over
 the empty months would claim the table is somewhere it is not.
 
+### 7.7 Team report
+
+A fourth type in the PI board's **Reports** modal, beside readiness, readout and breakdown, in
+Markdown or PDF (landscape A4, tables only). MCP reaches it as
+`export_pi_report(report_type="team")`. It covers **the team serving the PI's project** (at most
+one, §6.1), over **the PI's own sprints**, labelled `{PI}.{n}` as in §7.0.1. It has three
+sections and deliberately no PD or meetings, which the Capacity view answers:
+
+- **Roster:** every member in team order, including those who do not count (§3.2) and those
+  not active during the PI. It shows role, organisation, active dates, whether the member counts,
+  and h/day and focus from the pattern in effect on the PI's first day.
+- **Working days:** that same pattern, as `✓`, `am`, `pm` or `–` per weekday. Weekend columns
+  appear only if someone works a weekend half. A second table lists pattern versions taking
+  effect after the PI's first day and by its last.
+- **Absences:** per member and sprint, `absent / working` days, with public holidays split out
+  as `+ n PH`. Below that come the holidays of the team's enabled calendars, each with who works
+  it, and each member's absences. Ranges are clipped to the PI and merged into spans; recurring
+  rules show their sentence ("every Wednesday pm, from …"), never their dates.
+
+**Leave is shown only as "Absent".** An absence's `label` is personal and is never read by the
+report, in either format. A public holiday is not personal, and it shows as
+*"Public holiday: {label}"* (public-holidays.md §8.3).
+
+**The numbers are the Capacity view's.** Both come from `compute_member_capacity` with the same
+absence and holiday lookups, with `absent_half_days / 2` over `contracted_half_days / 2`. An
+absence on a day off therefore costs nothing, and overlapping absences union. The team row sums
+counted members only, and the members who do not count sit below it, marked.
+
+**It degrades rather than failing**, always with HTTP 200:
+
+| Situation | Output |
+|---|---|
+| Project has no team | Heading and "No team is assigned to project *X*." |
+| Team has no members | Roster says "No members."; nothing else |
+| No sprint of the PI is dated | Roster shown; working days use today's pattern, with a note; sprint cells read "—" |
+| An undated sprint among dated ones | Its column reads "—" |
+| Member inactive for a sprint, or for the whole PI | "not active" in place of zeros; the roster says so |
+
+The service (`services/team_report.py`) is built on `(team, columns, window)` rather than on a
+PI, so a later `GET /teams/{id}/report` can reuse it with the anchor project's columns.
+
 ---
 
 ## 8. API and MCP Surface

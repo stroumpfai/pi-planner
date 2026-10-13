@@ -77,12 +77,13 @@ export function fetchPIPNG(piId: string, options: ExportPNGOptions, signal?: Abo
   return _fetchBlob(`/api/v1/pis/${piId}/export/png?${params}`, signal)
 }
 
-export type ReportType = 'readiness' | 'readout' | 'breakdown'
+export type ReportType = 'readiness' | 'readout' | 'breakdown' | 'team'
 export type ReportFormat = 'markdown' | 'pdf'
 
 export interface ReportOptions {
   reportType: ReportType
   format: ReportFormat
+  /** Ignored by the team report: members have no IDs. */
   showIds: boolean
   /** Breakdown report only: show each item's State. */
   showStates: boolean

@@ -173,7 +173,7 @@ async def test_readout_markdown(client: AsyncClient, planned_pi: dict) -> None:
 # ── PDF ──────────────────────────────────────────────────────────────────────
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("report_type", ["readiness", "readout"])
+@pytest.mark.parametrize("report_type", ["readiness", "readout", "team"])
 async def test_report_pdf(client: AsyncClient, planned_pi: dict, report_type: str) -> None:
     resp = await client.get(f"/api/v1/pis/{planned_pi['pi_id']}/report?report_type={report_type}&fmt=pdf")
     assert resp.status_code == 200
@@ -201,8 +201,8 @@ async def test_report_404(client: AsyncClient) -> None:
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("report_type,fmt", [
-    ("readiness", "markdown"), ("readout", "markdown"),
-    ("readiness", "pdf"), ("readout", "pdf"),
+    ("readiness", "markdown"), ("readout", "markdown"), ("team", "markdown"),
+    ("readiness", "pdf"), ("readout", "pdf"), ("team", "pdf"),
 ])
 async def test_report_empty_pi(client: AsyncClient, report_type: str, fmt: str) -> None:
     proj = (await client.post("/api/v1/projects/", json={"name": "Empty Report"})).json()

@@ -442,9 +442,9 @@ importing it without its holidays.
 
 ### 8.3 The PI Team report
 
-The PI Team report is drafted in `plan-team-report.md` and not built yet. Its absences section
-shows holidays as **"Public holiday: {label}"**, while leave stays **"Absent"** with its label
-hidden, as that plan's decision #4 already says. The holiday precedence of §4.2 applies to
+The PI Team report (teams.md §7.7, `services/team_report.py`) shows holidays as
+**"Public holiday: {label}"**, while leave stays **"Absent"** with its label hidden. The
+holiday precedence of §4.2 applies to
 every per-day or per-sprint cell, and per-sprint counts split into the two. The report reads
 the same engine, so the report and the Capacity view can't disagree.
 
@@ -570,7 +570,7 @@ Deleting an entry is a leaf, so `delete_holiday_entry` is exposed.
 7. **PI board chips** and the project holidays endpoint.
 8. **MCP:** `holidays_mcp`, plus the read tool changes.
 9. **Cleanup of old everyone-absences** (§6.4).
-10. **PI Team report:** applied when that report is built (§8.3).
+10. **PI Team report:** built with holidays from the start (§8.3).
 
 ---
 

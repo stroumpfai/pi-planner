@@ -57,6 +57,7 @@ describe('Reports export modal', () => {
     cy.get('#report-type-readiness').should('be.checked')
     cy.get('#report-type-readout').should('not.be.checked')
     cy.get('#report-type-breakdown').should('not.be.checked')
+    cy.get('#report-type-team').should('not.be.checked')
     cy.get('#report-fmt-markdown').should('be.checked')
     cy.get('#report-fmt-pdf').should('not.be.checked')
     cy.get('#report-show-ids').should('be.checked')
@@ -102,6 +103,54 @@ describe('Reports export modal', () => {
       expect(url).to.include('report_type=readout')
       expect(url).to.include('fmt=pdf')
       expect(url).to.include('show_ids=false')
+    })
+  })
+
+  it('exports the Team report with absences shown only as "Absent"', () => {
+    setupPI()
+    // A dated first sprint, and a team serving the project with one member
+    // whose absence carries a label the report must never print. Deferred with
+    // cy.then: piId and projectId are only set once setupPI's chain has run.
+    cy.then(() => cy.request(`/api/v1/pis/${piId}/sprints`)).then((res) => {
+      const first = res.body.find((s: { sprint_index: number }) => s.sprint_index === 0)
+      cy.request('PATCH', `/api/v1/sprints/${first.system_id}`, {
+        start_date: '2026-10-05',
+        end_date: '2026-10-16',
+      })
+    })
+    cy.request('POST', '/api/v1/teams', { name: 'Report Crew' }).then((teamRes) => {
+      const teamId = teamRes.body.system_id
+      cy.request('POST', `/api/v1/teams/${teamId}/projects`, { project_id: projectId })
+      cy.request('POST', `/api/v1/teams/${teamId}/members`, {
+        name: 'Rita Report',
+        pattern: { effective_from: '2026-01-01' },
+      }).then((memberRes) => {
+        cy.request('POST', `/api/v1/teams/${teamId}/absences`, {
+          member_ids: [memberRes.body.system_id],
+          kind: 'range',
+          label: 'Private matter',
+          start_date: '2026-10-07',
+          end_date: '2026-10-08',
+        })
+      })
+    })
+    goToBoard()
+
+    cy.intercept('GET', '/api/v1/pis/*/report*').as('report')
+
+    cy.contains('button', 'Reports').click()
+    cy.get('#report-type-team').click({ force: true })
+    cy.get('#report-show-ids').should('not.exist')
+    cy.get('[role="dialog"]').contains('button', /^Export$/).click()
+
+    cy.wait('@report').then(({ request, response }) => {
+      expect(request.url).to.include('report_type=team')
+      expect(request.url).to.include('fmt=markdown')
+      expect(response?.statusCode).to.eq(200)
+      const body = String(response?.body)
+      expect(body).to.include('Rita Report')
+      expect(body).to.include('Absent: 2026-10-07 – 2026-10-08')
+      expect(body).not.to.include('Private matter')
     })
   })
 

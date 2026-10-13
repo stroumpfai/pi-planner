@@ -23,6 +23,7 @@ REPORT_TYPE_LABELS: dict[str, str] = {
     "readiness": "Readiness",
     "readout": "Planning readout",
     "breakdown": "Sprint breakdown",
+    "team": "Team",
 }
 CSV_LABEL = "PBIs"
 DASHBOARD_LABEL = "Dashboard"

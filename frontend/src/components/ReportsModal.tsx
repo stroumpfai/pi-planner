@@ -184,6 +184,14 @@ export function ReportsModal({ piId, piName, projectName, open, onClose }: Props
                     checked={opts.reportType === 'breakdown'}
                     onSelect={() => setReportType('breakdown')}
                   />
+                  <CardOption
+                    id="report-type-team"
+                    name="report-type"
+                    label="Team"
+                    description="Members, working days and absences for this PI"
+                    checked={opts.reportType === 'team'}
+                    onSelect={() => setReportType('team')}
+                  />
                 </div>
               </fieldset>
 
@@ -210,13 +218,15 @@ export function ReportsModal({ piId, piName, projectName, open, onClose }: Props
               </fieldset>
 
               <div>
-                <ToggleRow
-                  id="report-show-ids"
-                  label="Display IDs"
-                  description="Prefix each item with its [ID]"
-                  checked={opts.showIds}
-                  onChange={(v) => setOpts((prev) => ({ ...prev, showIds: v }))}
-                />
+                {opts.reportType !== 'team' && (
+                  <ToggleRow
+                    id="report-show-ids"
+                    label="Display IDs"
+                    description="Prefix each item with its [ID]"
+                    checked={opts.showIds}
+                    onChange={(v) => setOpts((prev) => ({ ...prev, showIds: v }))}
+                  />
+                )}
                 {opts.reportType === 'breakdown' && (
                   <>
                     <ToggleRow

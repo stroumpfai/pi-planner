@@ -9,6 +9,10 @@
 
 # Unreleased
 
+### Reports
+
+- New Team report in the PI Reports menu: the team's members, working days and absences for the PI, with leave shown only as "Absent"
+
 # 1.14.0 — 2026-10-11
 
 ### CSV Import

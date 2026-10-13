@@ -386,37 +386,21 @@ This is the feature described in `spec/specification.md` §11 (Design System);
 it has no relationship to `counts_towards_capacity` or to the per-member engine
 beyond the fact that a push can populate the number this bar measures against.
 
-## Planned, not built: a PI Team report
+## The PI Team report
 
-A fourth report type, **Team**, in the PI board's Reports modal (Markdown and
-PDF, and `export_pi_report(report_type="team")` over MCP), was designed in
-September 2026 and not built. `REPORT_TYPES` in `pi_report.py` still holds three
-types. Decisions taken, so they don't have to be made again:
-
-- **Scope.** The team serving the PI's project (at most one), over the PI's own
-  sprints labelled `{PI}.{n}` — not the anchor project's calendar. Three
-  sections: roster, working days, absences. No PD section and no meetings.
-- **Privacy.** Leave shows only as **"Absent"**; an absence's `label` is never
-  read by the report. A public holiday shows as "Public holiday: {label}" from
-  the team's enabled calendars. An integration test should plant a distinctive
-  label and assert it never appears in the Markdown or the PDF bytes.
-- **Everyone is listed** — members not counted towards capacity sit below the
-  total row, marked; members inactive for the whole PI read "not active", never
-  zeros.
-- **Per-sprint absences** as `absent / working` days, both taken from
-  `compute_member_capacity` with no meeting lookup (`absent_half_days / 2`,
-  `contracted_half_days / 2`), so the report matches the Capacity view by
-  construction. A test should check them against `GET /teams/{id}/capacity`.
-- **Working days** from the pattern in effect on the PI's first day (`✓`, `am`,
-  `pm`, `–`; weekend columns only if someone works a weekend half), plus a table
-  of pattern versions starting inside the PI.
-- **Degrade, don't fail** (all HTTP 200): no team → one line saying so; no
-  members → "No members"; undated PI or sprint → roster still shown, "—" in the
-  sprint columns.
-- **Structure.** A `team_report.py` service taking `(team, columns, window)`,
-  not a PI, so a later `GET /teams/{id}/report` can reuse it. Pure helpers for
-  pattern cells, absence spans (ranges clipped and merged; recurring rules shown
-  as their `describe()` sentence, not expanded) and the per-sprint cells.
+The PI board's Reports modal has a **Team** type (Markdown and PDF, and
+`export_pi_report(report_type="team")` over MCP), specified in
+[`spec/teams.md`](../spec/teams.md) §7.7 and built in
+[`backend/app/services/team_report.py`](../backend/app/services/team_report.py).
+It reads this engine and nothing else. Each per-sprint cell is one
+`compute_member_capacity` call with the Capacity view's absence and holiday
+lookups and **no meeting lookup**, reported as `absent_half_days / 2` over
+`contracted_half_days / 2`, with `holiday_half_days` split out. The report and
+the view therefore agree by construction, and
+`tests/integration/test_team_report.py` checks them against
+`GET /teams/{id}/capacity`. An absence's `label` is never read. Leave shows only
+as "Absent", and a test plants a distinctive label and asserts that it reaches
+neither the Markdown nor the PDF.
 
 ## See also
 
@@ -435,5 +419,7 @@ types. Decisions taken, so they don't have to be made again:
   the pure arithmetic
 - [`backend/app/services/team_capacity_report.py`](../backend/app/services/team_capacity_report.py) —
   loads ORM rows and assembles the API response
+- [`backend/app/services/team_report.py`](../backend/app/services/team_report.py) —
+  the PI Team report, over the same engine
 - [`backend/tests/unit/test_team_capacity.py`](../backend/tests/unit/test_team_capacity.py) —
   the worked examples as tests

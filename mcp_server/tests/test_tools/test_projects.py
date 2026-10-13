@@ -16,6 +16,7 @@ from mcp_server.tools.projects import (
     export_pi_csv,
     export_pi_png,
     export_pi_dashboard,
+    export_pi_report,
     export_snapshot_diff,
 )
 
@@ -482,6 +483,29 @@ async def test_export_pi_png_encodes_selected_options(mock_backend, mock_ctx, pa
 # ---------------------------------------------------------------------------
 # export_pi_dashboard
 # ---------------------------------------------------------------------------
+
+async def test_export_pi_report_team_markdown(mock_backend, mock_ctx, patch_get_http_request):
+    route = mock_backend.get(f"/api/v1/pis/{PI_ID}/report").mock(
+        return_value=httpx.Response(200, text="# Team Report — PI", headers={"content-type": "text/markdown"})
+    )
+    result = await export_pi_report(pi_id=PI_ID, ctx=mock_ctx, report_type="team")
+    assert result == {"report_markdown": "# Team Report — PI"}
+    params = route.calls.last.request.url.params
+    assert params["report_type"] == "team"
+    assert params["fmt"] == "markdown"
+
+
+async def test_export_pi_report_team_pdf(mock_backend, mock_ctx, patch_get_http_request):
+    pdf = b"%PDF-1.4 team"
+    route = mock_backend.get(f"/api/v1/pis/{PI_ID}/report").mock(
+        return_value=httpx.Response(200, content=pdf, headers={"content-type": "application/pdf"})
+    )
+    result = await export_pi_report(pi_id=PI_ID, ctx=mock_ctx, report_type="team", fmt="pdf")
+    assert result == {"pdf_base64": base64.b64encode(pdf).decode()}
+    assert route.calls.last.request.url.params["fmt"] == "pdf"
+    lock_calls = [c for c in mock_backend.calls if "edit-lock" in str(c.request.url)]
+    assert lock_calls == []
+
 
 _DASH_HTML = "<!doctype html><html><body>dashboard</body></html>"
 

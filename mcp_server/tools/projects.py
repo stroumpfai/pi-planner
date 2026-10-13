@@ -400,16 +400,16 @@ async def export_pi_png(
 async def export_pi_report(
     pi_id: Annotated[str, Field(description="PI system_id (UUID)")],
     ctx: Context,
-    report_type: Annotated[str, Field(default="readiness", description="'readiness' (data-quality checks), 'readout' (planning summary), or 'breakdown' (sprint -> feature -> PBI/bug tree)")] = "readiness",
+    report_type: Annotated[str, Field(default="readiness", description="'readiness' (data-quality checks), 'readout' (planning summary), 'breakdown' (sprint -> feature -> PBI/bug tree), or 'team' (the serving team's members, working days and absences)")] = "readiness",
     fmt: Annotated[str, Field(default="markdown", description="'markdown' or 'pdf'")] = "markdown",
-    show_ids: Annotated[bool, Field(default=True, description="Include [user_id] prefixes on item names")] = True,
+    show_ids: Annotated[bool, Field(default=True, description="Include [user_id] prefixes on item names (ignored by 'team')")] = True,
     show_states: Annotated[bool, Field(default=True, description="Breakdown report only: show each item's State")] = True,
     include_unplaced: Annotated[bool, Field(default=True, description="Breakdown report only: include items not placed in a sprint")] = True,
 ) -> dict:
     """
     Export a management report for a PI.
 
-    Three report types:
+    Four report types:
     - 'readiness': a data-quality checklist (unestimated PBIs, over-capacity sprints,
       features with no PBIs, unplaced PBIs, orphaned items, duplicate/invalid user IDs).
     - 'readout': an end-of-planning summary (dates, per-team committed load, sprint
@@ -419,6 +419,13 @@ async def export_pi_report(
       show_ids and show_states flags add or remove the ID and State columns; when
       include_unplaced is true a trailing "Not placed in a sprint" section lists items
       and features that have no sprint.
+    - 'team': the people delivering the PI — the team assigned to the PI's project,
+      over the PI's sprints. A roster (role, organisation, active dates, whether they
+      count towards capacity, h/day, focus), each member's working days, and absences:
+      per sprint "absent / working" days, then each member's absences. Leave is shown
+      only as "Absent" — absence labels are never included — while public holidays from
+      the team's enabled calendars show their name. A project with no team gets a
+      one-line report saying so.
 
     For fmt='markdown' returns {"report_markdown": "..."} (ready to read/paste).
     For fmt='pdf' returns {"pdf_base64": "<base64 string>"} — decode and save as a .pdf.
