@@ -44,6 +44,9 @@ COPY docs/RELEASE-NOTES.md ./docs/RELEASE-NOTES.md
 # Copy built frontend into the location expected by main.py
 COPY --from=frontend /build/dist/ ./static/
 
+# Copied before USER: once unprivileged, the build cannot change a root-owned file.
+COPY --chmod=755 backend/docker-entrypoint.sh /docker-entrypoint.sh
+
 # Run as an unprivileged user; /data must be writable by it
 RUN useradd --system --uid 10001 --no-create-home app && mkdir -p /data && chown app /data
 VOLUME /data
@@ -58,8 +61,5 @@ ENV DATABASE_URL=sqlite+aiosqlite:////data/db.sqlite \
     PYTHONUNBUFFERED=1
 
 EXPOSE 8000
-
-COPY backend/docker-entrypoint.sh /docker-entrypoint.sh
-RUN chmod +x /docker-entrypoint.sh
 
 ENTRYPOINT ["/docker-entrypoint.sh"]
