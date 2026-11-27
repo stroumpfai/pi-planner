@@ -503,6 +503,7 @@ export function PIBoardPage({ projectId, piId }: Props) {
           open={exportPngOpen}
           piId={piId}
           piName={pi.name}
+          isEmpty={swimlines?.length === 0}
           onClose={() => setExportPngOpen(false)}
         />
       )}

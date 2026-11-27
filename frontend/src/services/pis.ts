@@ -23,19 +23,33 @@ export const pisApi = {
     api.delete(`/pis/${piId}`),
 }
 
-async function _downloadBlob(url: string, fallbackName: string): Promise<void> {
-  const resp = await fetch(url, { credentials: 'include' })
+/** A downloaded export: its bytes and the filename the server suggested. */
+export interface ExportFile {
+  blob: Blob
+  filename: string
+}
+
+async function _fetchFile(url: string, fallbackName: string, signal?: AbortSignal): Promise<ExportFile> {
+  const resp = await fetch(url, { credentials: 'include', signal })
   if (!resp.ok) throw new Error(`Export failed: ${resp.status}`)
   const blob = await resp.blob()
   const disposition = resp.headers.get('Content-Disposition') ?? ''
   const match = /filename="?([^"]+)"?/.exec(disposition)
-  const filename = match?.[1] ?? fallbackName
+  return { blob, filename: match?.[1] ?? fallbackName }
+}
+
+/** Hand a file to the browser as a download. */
+export function saveFile({ blob, filename }: ExportFile): void {
   const href = URL.createObjectURL(blob)
   const a = document.createElement('a')
   a.href = href
   a.download = filename
   a.click()
   URL.revokeObjectURL(href)
+}
+
+async function _downloadBlob(url: string, fallbackName: string): Promise<void> {
+  saveFile(await _fetchFile(url, fallbackName))
 }
 
 export function downloadPICSV(piId: string, piName: string): Promise<void> {
@@ -68,7 +82,7 @@ export const DEFAULT_EXPORT_PNG_OPTIONS: ExportPNGOptions = {
   showId: false,
 }
 
-export function downloadPIPNG(piId: string, piName: string, options: ExportPNGOptions): Promise<void> {
+function piPNGUrl(piId: string, options: ExportPNGOptions): string {
   const params = new URLSearchParams({
     layout: options.layout,
     show_pi_effort: String(options.showPiEffort),
@@ -80,7 +94,18 @@ export function downloadPIPNG(piId: string, piName: string, options: ExportPNGOp
     split_by_swimline: String(options.splitBySwimline),
     show_id: String(options.showId),
   })
-  return _downloadBlob(`/api/v1/pis/${piId}/export/png?${params}`, `${piName}.png`)
+  return `/api/v1/pis/${piId}/export/png?${params}`
+}
+
+/** Render the PI's PNG export without saving it — the Export dialog's live preview. */
+export function fetchPIPNG(
+  piId: string, piName: string, options: ExportPNGOptions, signal?: AbortSignal,
+): Promise<ExportFile> {
+  return _fetchFile(piPNGUrl(piId, options), `${piName}.png`, signal)
+}
+
+export function downloadPIPNG(piId: string, piName: string, options: ExportPNGOptions): Promise<void> {
+  return _downloadBlob(piPNGUrl(piId, options), `${piName}.png`)
 }
 
 export type ReportType = 'readiness' | 'readout' | 'breakdown'
