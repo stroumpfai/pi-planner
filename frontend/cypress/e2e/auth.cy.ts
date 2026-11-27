@@ -5,7 +5,7 @@ describe('Auth flow', () => {
 
   it('valid credentials → lands on project list', () => {
     cy.login()
-    cy.contains('PI Planner').should('be.visible')
+    cy.contains('button', 'PI Planner').should('be.visible') // the header, not the login page
     cy.contains('button', /new project|create project/i).should('be.visible')
   })
 
@@ -28,7 +28,7 @@ describe('Auth flow', () => {
 
   it('logout → session cleared and the login form comes back', () => {
     cy.login()
-    cy.contains('PI Planner').should('be.visible')
+    cy.contains('button', 'PI Planner').should('be.visible') // the header, not the login page
     cy.contains('button', 'Sign out').click()
     cy.get('input[name="username"]').should('be.visible')
     cy.contains('button', /new project|create project/i).should('not.exist')

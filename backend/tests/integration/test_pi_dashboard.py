@@ -58,6 +58,9 @@ async def test_dashboard_basic(client: AsyncClient, planned_pi: dict) -> None:
     assert body.lstrip().startswith("<!doctype html>")
     assert "PI 2024.1" in body
     assert "Load vs Available by sprint" in body
+    # the PI Planner mark and name head the page, drawn inline (no network needed)
+    assert '<div class="brand"><svg' in body
+    assert "<span>PI Planner</span>" in body
     assert "Available vs. load" in body
     assert "Backlog composition" in body
     assert "Team Alpha" in body

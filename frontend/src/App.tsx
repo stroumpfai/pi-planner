@@ -7,6 +7,7 @@ import { useUiStore } from '@/stores/uiStore'
 import { useSSE, useTeamSSE } from '@/hooks/useSSE'
 import { useAuthStore } from '@/stores/authStore'
 import { useSettingsStore } from '@/stores/settingsStore'
+import { AppLogo } from '@/components/AppLogo'
 import { EditLockButton } from '@/components/EditLockButton'
 import { PIListPanel } from '@/components/PIListPanel'
 import { ToastContainer } from '@/components/ToastContainer'
@@ -51,12 +52,10 @@ export default function App() {
         <div className="flex items-center gap-3">
           <button
             onClick={() => setActiveProject(null)}
-            className="flex items-center gap-1.5 text-lg font-semibold text-gray-900 dark:text-gray-100 hover:text-blue-600"
+            title="Back to projects"
+            className="flex items-center gap-2 text-lg font-semibold text-gray-900 dark:text-gray-100 hover:text-blue-600"
           >
-            <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M3 9.5L12 3l9 6.5V20a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9.5z" />
-              <polyline points="9 21 9 12 15 12 15 21" />
-            </svg>
+            <AppLogo />
             PI Planner
           </button>
           {activeProject && (

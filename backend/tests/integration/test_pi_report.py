@@ -180,6 +180,7 @@ async def test_report_pdf(client: AsyncClient, planned_pi: dict, report_type: st
     assert resp.headers["content-type"] == "application/pdf"
     assert f"{REPORT_TYPE_LABELS[report_type]}.pdf" in resp.headers["Content-Disposition"]
     assert resp.content[:5] == PDF_SIGNATURE
+    assert b"PI Planner" in resp.content  # the document's creator, set with the brand line
     assert len(resp.content) > 1000
 
 
