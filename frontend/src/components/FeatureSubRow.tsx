@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { SPRINT_COLUMN } from '@/utils/boardLayout'
 import { FeatureCard } from './FeatureCard'
 import { SprintCell } from './SprintCell'
 import { CreateGroupModal } from './CreateGroupModal'
@@ -30,7 +31,7 @@ export function FeatureSubRow({ feature, sprints, groups, projectId, swimlaneId 
         </div>
 
         {sprints.map((sprint) => (
-          <div key={sprint.system_id} className="flex-1 border-r border-white/50 dark:border-white/5 last:border-r-0">
+          <div key={sprint.system_id} className={SPRINT_COLUMN}>
             <SprintCell
               swimlaneId={swimlaneId}
               sprintIndex={sprint.sprint_index ?? 0}

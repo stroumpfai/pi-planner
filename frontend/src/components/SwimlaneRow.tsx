@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { SPRINT_COLUMN } from '@/utils/boardLayout'
 import { useSortable } from '@dnd-kit/sortable'
 import { useDroppable } from '@dnd-kit/core'
 import { CSS } from '@dnd-kit/utilities'
@@ -39,7 +40,7 @@ function FeatureDropZone({ swimlaneId, piId, isEmpty, sprints }: FeatureDropZone
         )}
       </div>
       {sprints.map((sprint) => (
-        <div key={sprint.system_id} className="flex-1 border-r border-white/50 dark:border-white/5 last:border-r-0" />
+        <div key={sprint.system_id} className={SPRINT_COLUMN} />
       ))}
     </div>
   )

@@ -339,6 +339,28 @@ describe('PIBoardPage export buttons', () => {
     expect(screen.queryByRole('button', { name: /add first swimlane/i })).not.toBeInTheDocument()
   })
 
+  it('lays out every row\'s sprint columns the same way, so they stay under their headers', async () => {
+    // jsdom can't measure layout, so pin the rule that keeps columns aligned: each
+    // row (header, events, swimlanes) gives its sprint columns the same classes —
+    // an equal share with an explicit minimum — and the board scrolls sideways
+    // below that minimum instead of letting content squeeze rows differently.
+    board.sprints = [fakeSprint, { ...fakeSprint, system_id: 'sp-2', name: 'Sprint 2', sprint_index: 1 }]
+    board.events = [fakeEvent]
+    const { container } = render(<PIBoardPage projectId="proj-1" piId="pi-1" />, { wrapper: makeWrapper() })
+    await screen.findByText('Go live')
+
+    const columns = [...container.querySelectorAll<HTMLElement>('[class*="min-w-[var(--sprint-col-min)]"]')]
+    const rows = new Set(columns.map((c) => c.parentElement))
+    expect(rows.size).toBeGreaterThanOrEqual(3) // sprint header, events, the swimlane
+    for (const row of rows) {
+      const own = columns.filter((c) => c.parentElement === row)
+      expect(own).toHaveLength(2)
+      for (const c of own) expect(c.className).toMatch(/^flex-1 basis-0 min-w-\[var\(--sprint-col-min\)\]/)
+    }
+    const minWidth = [...container.querySelectorAll<HTMLElement>('div')].find((d) => d.style.minWidth)?.style.minWidth
+    expect(minWidth).toContain('2 * var(--sprint-col-min)')
+  })
+
   it('opens and closes the Available editor from a sprint column', async () => {
     board.sprints = [fakeSprint]
     useAuthStore.setState({

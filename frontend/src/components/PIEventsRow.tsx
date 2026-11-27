@@ -1,4 +1,5 @@
 import { usePIEvents } from '@/hooks/usePIEvents'
+import { SPRINT_COLUMN } from '@/utils/boardLayout'
 import { useSettingsStore } from '@/stores/settingsStore'
 import { EVENT_TYPE_CONFIG, groupEventsBySprint } from '@/utils/piEvents'
 import { fmtDate } from '@/utils/dates'
@@ -46,7 +47,7 @@ export function PIEventsRow({ piId, sprints, canEdit, onAdd, onEdit }: Props) {
         return (
           <div
             key={sprint.system_id}
-            className="flex-1 border-r border-white/50 dark:border-white/5 last:border-r-0 px-1.5 py-1 flex flex-wrap gap-1 min-h-[32px] items-start content-start"
+            className={`${SPRINT_COLUMN} px-1.5 py-1 flex flex-wrap gap-1 min-h-[32px] items-start content-start`}
           >
             {sprintEvents.map((ev) => {
               const cfg = EVENT_TYPE_CONFIG[ev.event_type]
@@ -56,10 +57,10 @@ export function PIEventsRow({ piId, sprints, canEdit, onAdd, onEdit }: Props) {
                   type="button"
                   onClick={canEdit ? () => onEdit(ev) : undefined}
                   title={`${cfg.label}: ${ev.name} — ${fmtDate(ev.event_date)}`}
-                  className={`inline-flex items-center gap-0.5 rounded px-1.5 py-0.5 text-xs font-medium leading-tight ${cfg.colorClass} ${canEdit ? 'cursor-pointer hover:opacity-80' : 'cursor-default'}`}
+                  className={`inline-flex max-w-full min-w-0 items-center gap-0.5 rounded px-1.5 py-0.5 text-xs font-medium leading-tight ${cfg.colorClass} ${canEdit ? 'cursor-pointer hover:opacity-80' : 'cursor-default'}`}
                 >
                   <span>{cfg.icon}</span>
-                  <span className="truncate max-w-[10rem]">{ev.name}</span>
+                  <span className="min-w-0 truncate max-w-[10rem]">{ev.name}</span>
                   <span className="opacity-60 whitespace-nowrap">{fmtDate(ev.event_date)}</span>
                 </button>
               )
