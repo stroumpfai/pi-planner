@@ -1,13 +1,15 @@
 import { vi, beforeEach, describe, it, expect } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import type { ReactElement } from 'react'
 import { ReportsModal } from '../ReportsModal'
 import * as pisService from '@/services/pis'
 import * as saveExportService from '@/services/saveExport'
 
 vi.mock('@/services/pis', async (importOriginal) => {
   const actual = await importOriginal<typeof pisService>()
-  return { ...actual, fetchPIReport: vi.fn().mockResolvedValue(new Blob(['report'])) }
+  return { ...actual, fetchPIReport: vi.fn() }
 })
 
 vi.mock('@/services/saveExport', () => ({
@@ -26,9 +28,25 @@ const defaultProps = {
   onClose: vi.fn(),
 }
 
+/** The dialog fetches its preview through React Query. */
+function renderModal(ui: ReactElement) {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  return render(<QueryClientProvider client={qc}>{ui}</QueryClientProvider>)
+}
+
+const reportBlob = new Blob(['# Readiness Report\n\nNone.\n'], { type: 'text/markdown; charset=utf-8' })
+
+/** fetchPIReport calls made by Export (the preview's carry an abort signal). */
+const exportRenders = () => vi.mocked(pisService.fetchPIReport).mock.calls.filter((c) => c[2] === undefined)
+
 beforeEach(() => {
   vi.clearAllMocks()
   localStorage.clear()
+  URL.createObjectURL = vi.fn(() => 'blob:report')
+  URL.revokeObjectURL = vi.fn()
+  // By default the preview never finishes rendering, so Export renders the file itself.
+  vi.mocked(pisService.fetchPIReport).mockImplementation((_id, _opts, signal) =>
+    signal ? new Promise(() => {}) : Promise.resolve(reportBlob))
   // Saving produces the file, as the real helper does once a destination is chosen.
   vi.mocked(saveExportService.saveExport).mockImplementation(async (_target, produce) => {
     await produce()
@@ -38,7 +56,7 @@ beforeEach(() => {
 
 describe('ReportsModal', () => {
   it('defaults to readiness + markdown + show IDs', () => {
-    render(<ReportsModal {...defaultProps} />)
+    renderModal(<ReportsModal {...defaultProps} />)
     expect(screen.getByLabelText(/readiness/i)).toBeChecked()
     expect(screen.getByLabelText(/planning readout/i)).not.toBeChecked()
     expect(screen.getByLabelText(/sprint breakdown/i)).not.toBeChecked()
@@ -48,7 +66,7 @@ describe('ReportsModal', () => {
   })
 
   it('hides the breakdown-only toggles for readiness and readout', async () => {
-    render(<ReportsModal {...defaultProps} />)
+    renderModal(<ReportsModal {...defaultProps} />)
     expect(screen.queryByLabelText(/display states/i)).not.toBeInTheDocument()
     expect(screen.queryByLabelText(/include unplaced items/i)).not.toBeInTheDocument()
 
@@ -57,7 +75,7 @@ describe('ReportsModal', () => {
   })
 
   it('reveals the breakdown-only toggles, both on, when Sprint breakdown is picked', async () => {
-    render(<ReportsModal {...defaultProps} />)
+    renderModal(<ReportsModal {...defaultProps} />)
     await userEvent.click(screen.getByLabelText(/sprint breakdown/i))
 
     expect(screen.getByLabelText(/display states/i)).toBeChecked()
@@ -66,7 +84,7 @@ describe('ReportsModal', () => {
   })
 
   it('exports the breakdown report with its toggles and saves them', async () => {
-    render(<ReportsModal {...defaultProps} />)
+    renderModal(<ReportsModal {...defaultProps} />)
     await userEvent.click(screen.getByLabelText(/sprint breakdown/i))
     await userEvent.click(screen.getByLabelText(/display states/i)) // turn off
     await userEvent.click(screen.getByLabelText(/include unplaced items/i)) // turn off
@@ -95,7 +113,7 @@ describe('ReportsModal', () => {
       'pi-export-report-options',
       JSON.stringify({ reportType: 'breakdown', showStates: false }),
     )
-    render(<ReportsModal {...defaultProps} />)
+    renderModal(<ReportsModal {...defaultProps} />)
     expect(screen.getByLabelText(/sprint breakdown/i)).toBeChecked()
     expect(screen.getByLabelText(/display states/i)).not.toBeChecked()
     // Keys absent from storage fall back to the defaults.
@@ -107,14 +125,14 @@ describe('ReportsModal', () => {
       'pi-export-report-options',
       JSON.stringify({ reportType: 'readout', format: 'pdf', showIds: false }),
     )
-    render(<ReportsModal {...defaultProps} />)
+    renderModal(<ReportsModal {...defaultProps} />)
     expect(screen.getByLabelText(/planning readout/i)).toBeChecked()
     expect(screen.getByLabelText(/pdf/i)).toBeChecked()
     expect(screen.getByLabelText(/display ids/i)).not.toBeChecked()
   })
 
   it('Export renders the selected options and saves them', async () => {
-    render(<ReportsModal {...defaultProps} />)
+    renderModal(<ReportsModal {...defaultProps} />)
     await userEvent.click(screen.getByLabelText(/planning readout/i))
     await userEvent.click(screen.getByLabelText(/pdf/i))
     await userEvent.click(screen.getByLabelText(/display ids/i)) // turn off
@@ -134,7 +152,7 @@ describe('ReportsModal', () => {
   })
 
   it('Cancel button calls onClose without triggering export', async () => {
-    render(<ReportsModal {...defaultProps} />)
+    renderModal(<ReportsModal {...defaultProps} />)
     await userEvent.click(screen.getByRole('button', { name: /cancel/i }))
     expect(defaultProps.onClose).toHaveBeenCalled()
     expect(saveExportService.saveExport).not.toHaveBeenCalled()
@@ -143,14 +161,14 @@ describe('ReportsModal', () => {
   it('shows error toast when export fails', async () => {
     const { toast } = await import('@/stores/toastStore')
     vi.mocked(saveExportService.saveExport).mockRejectedValueOnce(new Error('Network error'))
-    render(<ReportsModal {...defaultProps} />)
+    renderModal(<ReportsModal {...defaultProps} />)
     await userEvent.click(screen.getByRole('button', { name: /export/i }))
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith('Report export failed'))
   })
 
   describe('file name', () => {
     it('saves as project, PI and report type, with the format as extension', async () => {
-      render(<ReportsModal {...defaultProps} projectName="Demo" />)
+      renderModal(<ReportsModal {...defaultProps} projectName="Demo" />)
       expect(screen.getByText('Demo - Q1 2026 - Readiness.md')).toBeInTheDocument()
 
       await userEvent.click(screen.getByLabelText(/sprint breakdown/i))
@@ -168,10 +186,56 @@ describe('ReportsModal', () => {
 
     it('stays open when the Save dialog is cancelled', async () => {
       vi.mocked(saveExportService.saveExport).mockResolvedValueOnce('cancelled')
-      render(<ReportsModal {...defaultProps} />)
+      renderModal(<ReportsModal {...defaultProps} />)
       await userEvent.click(screen.getByRole('button', { name: /^export$/i }))
       await waitFor(() => expect(saveExportService.saveExport).toHaveBeenCalled())
       expect(defaultProps.onClose).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('preview', () => {
+    it('renders the report for the current options', async () => {
+      vi.mocked(pisService.fetchPIReport).mockResolvedValue(reportBlob)
+      renderModal(<ReportsModal {...defaultProps} />)
+
+      const doc = await screen.findByRole('document', { name: /preview of the readiness report/i })
+      expect(doc.querySelector('h1')).toHaveTextContent('Readiness Report')
+      expect(pisService.fetchPIReport).toHaveBeenCalledWith(
+        'pi-123', expect.objectContaining({ reportType: 'readiness', format: 'markdown' }), expect.anything(),
+      )
+    })
+
+    it('re-renders when the report or format changes', async () => {
+      vi.mocked(pisService.fetchPIReport).mockResolvedValue(reportBlob)
+      renderModal(<ReportsModal {...defaultProps} />)
+      await screen.findByRole('document')
+
+      await userEvent.click(screen.getByLabelText(/^pdf/i))
+
+      await waitFor(() =>
+        expect(pisService.fetchPIReport).toHaveBeenLastCalledWith(
+          'pi-123', expect.objectContaining({ format: 'pdf' }), expect.anything(),
+        ),
+      )
+    })
+
+    it('Export saves the report the preview already rendered', async () => {
+      vi.mocked(pisService.fetchPIReport).mockResolvedValue(reportBlob)
+      renderModal(<ReportsModal {...defaultProps} />)
+      await screen.findByRole('document')
+      await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent(''))
+
+      await userEvent.click(screen.getByRole('button', { name: /^export$/i }))
+
+      await waitFor(() => expect(saveExportService.saveExport).toHaveBeenCalled())
+      expect(exportRenders()).toHaveLength(0)
+      expect(defaultProps.onClose).toHaveBeenCalled()
+    })
+
+    it('does not render a preview while the dialog is closed', async () => {
+      renderModal(<ReportsModal {...defaultProps} open={false} />)
+      await act(() => new Promise<void>((r) => setTimeout(r, 400)))
+      expect(pisService.fetchPIReport).not.toHaveBeenCalled()
     })
   })
 })

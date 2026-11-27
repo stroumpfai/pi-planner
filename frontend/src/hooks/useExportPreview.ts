@@ -1,7 +1,5 @@
 import { useEffect, useState } from 'react'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { fetchPIPNG } from '@/services/pis'
-import type { ExportPNGOptions } from '@/services/pis'
 
 /** How long the options must stay still before the preview is re-rendered. */
 export const PREVIEW_DEBOUNCE_MS = 300
@@ -30,9 +28,11 @@ function useObjectUrl(blob: Blob | undefined): string | undefined {
   return url
 }
 
-export interface PIPNGPreview {
-  /** Object URL of the image to show; the previous render while a new one loads. */
+export interface ExportPreview {
+  /** Object URL of the file to show; the previous render while a new one loads. */
   url: string | undefined
+  /** The file shown at `url` (possibly for previous options). */
+  shown: Blob | undefined
   /** The render for exactly the current options, ready to save — undefined while stale. */
   blob: Blob | undefined
   /** A render for newer options is pending (debouncing or in flight). */
@@ -41,16 +41,21 @@ export interface PIPNGPreview {
 }
 
 /**
- * Live preview of the PI's PNG export: the same server render the Export button
- * downloads, re-fetched (debounced, superseded requests aborted) as options change.
+ * Live preview of a PI export (PNG image, report): the same server render that
+ * Export saves, re-fetched as the options change — debounced, with superseded
+ * requests aborted, and the previous render kept on screen meanwhile.
  */
-export function usePIPNGPreview(
-  piId: string, options: ExportPNGOptions, enabled: boolean,
-): PIPNGPreview {
+export function useExportPreview<O>(
+  kind: string,
+  piId: string,
+  options: O,
+  render: (piId: string, options: O, signal: AbortSignal) => Promise<Blob>,
+  enabled: boolean,
+): ExportPreview {
   const debounced = useDebouncedValue(options, PREVIEW_DEBOUNCE_MS)
   const query = useQuery({
-    queryKey: ['pi-png-preview', piId, debounced],
-    queryFn: ({ signal }) => fetchPIPNG(piId, debounced, signal),
+    queryKey: ['export-preview', kind, piId, debounced],
+    queryFn: ({ signal }) => render(piId, debounced, signal),
     enabled,
     placeholderData: keepPreviousData,
     retry: false,
@@ -59,6 +64,7 @@ export function usePIPNGPreview(
   const settled = debounced === options && !query.isPlaceholderData
   return {
     url,
+    shown: query.data,
     blob: settled && !query.isFetching ? query.data : undefined,
     isUpdating: enabled && (!settled || query.isFetching),
     isError: settled && query.isError,

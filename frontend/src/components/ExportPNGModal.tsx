@@ -3,7 +3,7 @@ import * as Dialog from '@radix-ui/react-dialog'
 import { fetchPIPNG, DEFAULT_EXPORT_PNG_OPTIONS } from '@/services/pis'
 import type { ExportPNGOptions, ExportPNGLayout } from '@/services/pis'
 import { saveExport } from '@/services/saveExport'
-import { usePIPNGPreview } from '@/hooks/usePIPNGPreview'
+import { useExportPreview } from '@/hooks/useExportPreview'
 import { ExportFooter } from '@/components/ExportFooter'
 import { exportFilename, PNG_LAYOUT_FILE_LABELS } from '@/utils/exportFilename'
 import { toast } from '@/stores/toastStore'
@@ -231,7 +231,7 @@ interface Props {
 export function ExportPNGModal({ piId, piName, projectName, isEmpty = false, open, onClose }: Props) {
   const [opts, setOpts] = useState<ExportPNGOptions>(loadOptions)
   const [exporting, setExporting] = useState(false)
-  const preview = usePIPNGPreview(piId, opts, open && !isEmpty)
+  const preview = useExportPreview('png', piId, opts, fetchPIPNG, open && !isEmpty)
   const layout = LAYOUTS.find((l) => l.value === opts.layout) ?? LAYOUTS[0]
   const filename = exportFilename(projectName, piName, PNG_LAYOUT_FILE_LABELS[opts.layout], 'png')
 

@@ -104,7 +104,8 @@ export const REPORT_FORMAT_FILES: Record<ReportFormat, { ext: string; mimeType: 
   pdf: { ext: 'pdf', mimeType: 'application/pdf', description: 'PDF document' },
 }
 
-export function fetchPIReport(piId: string, options: ReportOptions): Promise<Blob> {
+/** Render a report — both the Reports dialog's preview and the saved file. */
+export function fetchPIReport(piId: string, options: ReportOptions, signal?: AbortSignal): Promise<Blob> {
   const params = new URLSearchParams({
     report_type: options.reportType,
     fmt: options.format,
@@ -112,5 +113,5 @@ export function fetchPIReport(piId: string, options: ReportOptions): Promise<Blo
     show_states: String(options.showStates),
     include_unplaced: String(options.includeUnplaced),
   })
-  return _fetchBlob(`/api/v1/pis/${piId}/report?${params}`)
+  return _fetchBlob(`/api/v1/pis/${piId}/report?${params}`, signal)
 }

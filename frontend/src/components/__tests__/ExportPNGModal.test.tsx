@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ComponentProps } from 'react'
 import { ExportPNGModal } from '../ExportPNGModal'
-import { PREVIEW_DEBOUNCE_MS } from '@/hooks/usePIPNGPreview'
+import { PREVIEW_DEBOUNCE_MS } from '@/hooks/useExportPreview'
 import * as pisService from '@/services/pis'
 import * as saveExportService from '@/services/saveExport'
 
