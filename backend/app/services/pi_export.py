@@ -74,10 +74,6 @@ def _event_x(
     return float(num_sprints)
 
 
-def safe_filename(name: str) -> str:
-    return "".join(c if c.isalnum() or c in "._-" else "_" for c in name)
-
-
 def _csv_safe(value: str) -> str:
     """Guard against spreadsheet formula injection (OWASP): a leading =, +, -, @,
     tab, or CR would be executed as a formula when the CSV is opened in Excel."""
@@ -257,18 +253,48 @@ def _apply_footer(ax_footer: DataAxes) -> None:
     )
 
 
-def _make_canvas(fig_width: float, header_h: float, main_h: float,
-                 show_export_date: bool) -> tuple[Canvas, DataAxes, DataAxes, DataAxes | None]:
-    """Build the standard header / main (/ optional footer) canvas scaffold."""
+# Even white border around every PNG export once its empty margins are trimmed
+# (matplotlib's default ``pad_inches`` for ``bbox_inches="tight"``).
+_EDGE_PAD_IN = 0.1
+# Band above the sprint header that holds the PI title (``Canvas.title``).
+_TITLE_H = 0.35
+# Event labels hang below the chart at -45°; never let one band grow past this.
+_EVENTS_MAX_H = 1.5
+
+
+def _events_band_h(ctx: "_RenderContext") -> float:
+    """Height of the band below the chart that the rotated event labels hang into
+    (0 when no event is drawn). matplotlib's ``bbox_inches="tight"`` used to grow
+    the image to fit them; the Pillow canvas has a fixed size, so reserve it."""
+    # _draw_events skips every event when no sprint is dated (it can't place them).
+    if not ctx.opts.show_events or not ctx.events or not ctx.dated_sprints:
+        return 0.0
+    longest = max(text_width_in(e.name, 7) for e in ctx.events)
+    return min(_EVENTS_MAX_H, longest * 0.71 + 0.05)  # sin(45°) ≈ 0.71
+
+
+def _make_canvas(fig_width: float, header_h: float, main_h: float, show_export_date: bool,
+                 events_h: float = 0.0) -> tuple[Canvas, DataAxes, DataAxes, DataAxes | None]:
+    """Build the standard title / header / main (/ events) (/ footer) canvas scaffold.
+
+    The canvas is sized to the rows *including* the gaps ``Canvas.rows`` leaves
+    between them, so the last row is never cut off at the bottom edge.
+    """
     footer_h = 0.25 if show_export_date else 0.0
-    canvas = Canvas(fig_width, header_h + main_h + footer_h, dpi=150)
+    heights = [header_h, main_h]
+    if events_h > 0:
+        heights.append(events_h)
     if show_export_date:
-        ax_header, ax, ax_footer = canvas.rows([header_h, main_h, footer_h])
-        ax_footer.set_xlim(0.0, 1.0)
-        ax_footer.set_ylim(0.0, 1.0)
-        return canvas, ax_header, ax, ax_footer
-    ax_header, ax = canvas.rows([header_h, main_h])
-    return canvas, ax_header, ax, None
+        heights.append(footer_h)
+    canvas = Canvas(fig_width, _TITLE_H + Canvas.rows_height(heights), dpi=150)
+    axes = canvas.rows(heights, y0_in=_TITLE_H)
+    ax_header, ax = axes[0], axes[1]
+    if not show_export_date:
+        return canvas, ax_header, ax, None
+    ax_footer = axes[-1]
+    ax_footer.set_xlim(0.0, 1.0)
+    ax_footer.set_ylim(0.0, 1.0)
+    return canvas, ax_header, ax, ax_footer
 
 
 def _truncate_to_width(text: str, max_width_in: float, fontsize: float, bold: bool = False) -> str:
@@ -415,7 +441,10 @@ async def _build_roadmap_figure(
     main_h = max(1.5, n * 0.35 + 1.0)
     fig_width = max(10.0, num_sprints * 2.2)
 
-    canvas, ax_header, ax, ax_footer = _make_canvas(fig_width, HEADER_H, main_h, opts.show_export_date)
+    canvas, ax_header, ax, ax_footer = _make_canvas(
+        fig_width, HEADER_H, main_h, opts.show_export_date,
+        events_h=_events_band_h(ctx),
+    )
 
     _draw_sprint_header(ax_header, ctx.sprints, ctx.sprint_efforts, effort_unit, num_sprints,
                         show_effort=opts.show_sprint_effort)
@@ -425,8 +454,13 @@ async def _build_roadmap_figure(
 
     # y = 0 is bottom; place first swimline at top
     y_positions = [i * ROW_SPACING for i in range(n - 1, -1, -1)]
+    bottom_y = -BAR_HEIGHT / 2 - 0.1
+    top_y = (n - 1) * ROW_SPACING + BAR_HEIGHT / 2 + 0.05
 
+    # Limits before any drawing: DataAxes maps data to pixels as each shape is
+    # added (unlike matplotlib, which resolved them at save time).
     ax.set_xlim(0.0, float(num_sprints))
+    ax.set_ylim(bottom_y, top_y)
 
     for i, swimline in enumerate(swimlines):
         y = y_positions[i]
@@ -456,8 +490,6 @@ async def _build_roadmap_figure(
         ax.text(text_x, y, label,
                 va="center", ha=ha, fontsize=8, color=text_color, bold=True)
 
-    bottom_y = -BAR_HEIGHT / 2 - 0.1
-
     if opts.show_events:
         _draw_events(ax, ctx.events, ctx.dated_sprints, num_sprints, bottom_y)
 
@@ -469,10 +501,7 @@ async def _build_roadmap_figure(
     if ax_footer is not None:
         _apply_footer(ax_footer)
 
-    top_y = (n - 1) * ROW_SPACING + BAR_HEIGHT / 2 + 0.05
-    ax.set_ylim(bottom_y, top_y)
-
-    return canvas.to_png()
+    return canvas.to_png(trim_pad_in=_EDGE_PAD_IN)
 
 
 def _build_list_figure(
@@ -500,7 +529,10 @@ def _build_list_figure(
         max_lines = max((len(c) for c in columns), default=0)
         main_h = max(1.5, (max_lines + 1) * LINE_H + 0.5)
 
-    canvas, ax_header, ax, ax_footer = _make_canvas(fig_width, HEADER_H, main_h, opts.show_export_date)
+    canvas, ax_header, ax, ax_footer = _make_canvas(
+        fig_width, HEADER_H, main_h, opts.show_export_date,
+        events_h=_events_band_h(ctx),
+    )
 
     _draw_sprint_header(ax_header, ctx.sprints, ctx.sprint_efforts, ctx.effort_unit, num_sprints,
                         show_effort=opts.show_sprint_effort)
@@ -525,7 +557,7 @@ def _build_list_figure(
     if ax_footer is not None:
         _apply_footer(ax_footer)
 
-    return canvas.to_png()
+    return canvas.to_png(trim_pad_in=_EDGE_PAD_IN)
 
 
 def _list_flat_columns(
@@ -637,6 +669,28 @@ def _draw_grid_header(
                    fontsize=8, bold=True, color="#374151")
 
 
+_GRID_COL_W_IN = 1.4   # preferred inches per grid column
+_GRID_MIN_W_IN = 10.0  # grids never render narrower than this
+_GRID_NAME_MAX_IN = 1.9  # team names longer than this are truncated with "…"
+_GRID_LABEL_GAP = 0.12   # names end this many columns left of the first cell
+
+
+def _grid_geometry(names: Sequence[str], n_cols: int) -> tuple[float, float]:
+    """Figure width (inches) and left gutter (column units) for a team × sprint grid.
+
+    The gutter fits the longest team name (and the "Total" row label), rather than a
+    fixed width that left a wide empty margin beside short names. It is solved
+    exactly, because the 10-inch minimum can stretch the columns past
+    ``_GRID_COL_W_IN``: with ``w`` inches spread over ``L + n`` columns, the space
+    left of the names, ``(L - gap) · w / (L + n)``, must equal the name width ``a``.
+    """
+    longest = max((text_width_in(n, 8, bold=True) for n in [*names, "Total"]), default=0.0)
+    a = min(longest, _GRID_NAME_MAX_IN) + 0.1  # + a little air before the image edge
+    fig_width = max(_GRID_MIN_W_IN, a + (n_cols + _GRID_LABEL_GAP) * _GRID_COL_W_IN)
+    label_w = (a * n_cols + _GRID_LABEL_GAP * fig_width) / (fig_width - a)
+    return fig_width, label_w
+
+
 def _build_heatmap_figure(
     ctx: _RenderContext, cell_efforts: dict[tuple[int, str], float]
 ) -> bytes:
@@ -656,13 +710,11 @@ def _build_heatmap_figure(
 
     cap_by_index = {s.sprint_index: (s.available or 0) for s in ctx.sprints}
 
-    LABEL_W = 2.2   # left gutter for team names, in column (data) units
-    COL_W_IN = 1.4  # inches per column
     ROW_H_IN = 0.5  # inches per row
     HEADER_H = 0.6  # inches for the sprint-name header strip
 
     n_cols_total = num_sprints + 1  # sprint columns + a totals column
-    fig_width = max(10.0, (LABEL_W + n_cols_total) * COL_W_IN)
+    fig_width, LABEL_W = _grid_geometry([sl.name for sl in swimlines], n_cols_total)
     main_h = max(1.5, n_rows * ROW_H_IN + 0.4)
 
     canvas, ax_header, ax, ax_footer = _make_canvas(fig_width, HEADER_H, main_h, opts.show_export_date)
@@ -688,8 +740,8 @@ def _build_heatmap_figure(
                     fontsize=7.5, color=text_color, bold=bold)
 
     for row, swimline in enumerate(swimlines):
-        name = _truncate_to_width(swimline.name, LABEL_W - 0.3, fontsize=8, bold=True)
-        ax.text(-0.12, n_rows - 1 - row + 0.5, name,
+        name = _truncate_to_width(swimline.name, _GRID_NAME_MAX_IN, fontsize=8, bold=True)
+        ax.text(-_GRID_LABEL_GAP, n_rows - 1 - row + 0.5, name,
                 ha="right", va="center", fontsize=8, bold=True,
                 color="#1f2937", clip_on=False)
         team_total = 0.0
@@ -709,7 +761,7 @@ def _build_heatmap_figure(
         draw_cell(num_sprints, row, "#f1f5f9", f"{team_total:g}", "#1f2937", bold=True)
 
     # bottom totals row: per-sprint load vs Available (the real over-commit check)
-    ax.text(-0.12, 0.5, "Total", ha="right", va="center", fontsize=8,
+    ax.text(-_GRID_LABEL_GAP, 0.5, "Total", ha="right", va="center", fontsize=8,
             bold=True, color="#1f2937", clip_on=False)
     for j in range(num_sprints):
         sprint_total = sum(cell_efforts.get((j, s.system_id), 0.0) for s in swimlines)
@@ -727,7 +779,7 @@ def _build_heatmap_figure(
     if ax_footer is not None:
         _apply_footer(ax_footer)
 
-    return canvas.to_png()
+    return canvas.to_png(trim_pad_in=_EDGE_PAD_IN)
 
 
 # Backlog-composition palette: story-type items ("PBI") vs bug-type items.
@@ -761,13 +813,11 @@ def _build_composition_figure(
     n_lanes = len(swimlines)
     n_rows = n_lanes + 1  # team rows + a bottom totals row
 
-    LABEL_W = 2.2   # left gutter for team names, in column (data) units
-    COL_W_IN = 1.4  # inches per column
     ROW_H_IN = 0.5  # inches per row
     HEADER_H = 0.6  # inches for the sprint-name header strip
 
     n_cols_total = num_sprints + 1  # sprint columns + a totals column
-    fig_width = max(10.0, (LABEL_W + n_cols_total) * COL_W_IN)
+    fig_width, LABEL_W = _grid_geometry([sl.name for sl in swimlines], n_cols_total)
     main_h = max(1.5, n_rows * ROW_H_IN + 0.4)
 
     canvas, ax_header, ax, ax_footer = _make_canvas(fig_width, HEADER_H, main_h, opts.show_export_date)
@@ -803,8 +853,8 @@ def _build_composition_figure(
 
     grand_pbi = grand_bug = 0
     for row, swimline in enumerate(swimlines):
-        name = _truncate_to_width(swimline.name, LABEL_W - 0.3, fontsize=8, bold=True)
-        ax.text(-0.12, n_rows - 1 - row + 0.5, name,
+        name = _truncate_to_width(swimline.name, _GRID_NAME_MAX_IN, fontsize=8, bold=True)
+        ax.text(-_GRID_LABEL_GAP, n_rows - 1 - row + 0.5, name,
                 ha="right", va="center", fontsize=8, bold=True,
                 color="#1f2937", clip_on=False)
         team_pbi = team_bug = 0
@@ -818,7 +868,7 @@ def _build_composition_figure(
         grand_bug += team_bug
 
     # bottom totals row: per-sprint PBI/Bug counts
-    ax.text(-0.12, 0.5, "Total", ha="right", va="center", fontsize=8,
+    ax.text(-_GRID_LABEL_GAP, 0.5, "Total", ha="right", va="center", fontsize=8,
             bold=True, color="#1f2937", clip_on=False)
     for j in range(num_sprints):
         col_pbi = sum(cell_counts.get((j, s.system_id), (0, 0))[0] for s in swimlines)
@@ -831,4 +881,4 @@ def _build_composition_figure(
     if ax_footer is not None:
         _apply_footer(ax_footer)
 
-    return canvas.to_png()
+    return canvas.to_png(trim_pad_in=_EDGE_PAD_IN)

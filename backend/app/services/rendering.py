@@ -17,7 +17,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal, Union
 
-from PIL import Image, ImageColor, ImageDraw, ImageFont
+from PIL import Image, ImageChops, ImageColor, ImageDraw, ImageFont
 
 _FONT_DIR = Path(__file__).resolve().parent.parent / "data" / "fonts"
 _REGULAR_FONT = _FONT_DIR / "DejaVuSans.ttf"
@@ -195,15 +195,26 @@ class Canvas:
         region = (x0_in * scale, y0_in * scale, (x0_in + w_in) * scale, (y0_in + h_in) * scale)
         return DataAxes(self, region)
 
-    def rows(self, heights_in: list[float], *, x0_in: float = 0.0,
+    @staticmethod
+    def rows_gap(heights_in: list[float], gap_frac: float = 0.05) -> float:
+        """The vertical gap, in inches, that ``rows`` leaves between two rows."""
+        return gap_frac * (sum(heights_in) / len(heights_in)) if len(heights_in) > 1 else 0.0
+
+    @staticmethod
+    def rows_height(heights_in: list[float], gap_frac: float = 0.05) -> float:
+        """Total height, in inches, that ``rows`` occupies — rows plus the gaps
+        between them — so a canvas can be sized to fit them exactly."""
+        return sum(heights_in) + Canvas.rows_gap(heights_in, gap_frac) * (len(heights_in) - 1)
+
+    def rows(self, heights_in: list[float], *, x0_in: float = 0.0, y0_in: float = 0.0,
               width_in: float | None = None, gap_frac: float = 0.05) -> list[DataAxes]:
-        """Stack axes top-to-bottom, mirroring a single-column ``GridSpec``
-        with ``hspace=gap_frac`` (a fraction of the mean row height, matching
-        matplotlib's ``GridSpec`` semantics)."""
+        """Stack axes top-to-bottom from ``y0_in``, mirroring a single-column
+        ``GridSpec`` with ``hspace=gap_frac`` (a fraction of the mean row height,
+        matching matplotlib's ``GridSpec`` semantics)."""
         width = width_in if width_in is not None else self.width_px / self.dpi - x0_in
-        gap = gap_frac * (sum(heights_in) / len(heights_in)) if len(heights_in) > 1 else 0.0
+        gap = self.rows_gap(heights_in, gap_frac)
         axes = []
-        y = 0.0
+        y = y0_in
         for h in heights_in:
             axes.append(self.sub(x0_in, y, width, h))
             y += h + gap
@@ -214,15 +225,39 @@ class Canvas:
         pos = (self._super_w / 2, size_px * 0.3)
         self._add(3.0, _TextOp(pos, text, "center", "top", size_px, bold, "black", 0.0))
 
-    def to_png(self) -> bytes:
+    def to_png(self, *, trim_pad_in: float | None = None) -> bytes:
+        """Render to PNG bytes.
+
+        With ``trim_pad_in``, the white space around the drawing is cropped and
+        replaced by an even border of that many inches — what matplotlib's
+        ``savefig(bbox_inches="tight")`` did, so a fixed-size scaffold (a wide
+        label gutter, a generously reserved band) never shows up as a lopsided
+        margin.
+        """
         base = Image.new("RGBA", (self._super_w, self._super_h), (255, 255, 255, 255))
         draw = ImageDraw.Draw(base)
         for _, _, op in sorted(self._ops, key=lambda t: (t[0], t[1])):
             _paint(base, draw, op)
         final = base.convert("RGB").resize((self.width_px, self.height_px), Image.Resampling.LANCZOS)
+        if trim_pad_in is not None:
+            final = _trim(final, round(trim_pad_in * self.dpi))
         buf = io.BytesIO()
         final.save(buf, format="PNG")
         return buf.getvalue()
+
+
+def _trim(image: Image.Image, pad_px: int) -> Image.Image:
+    """Crop ``image`` to its non-white content and add a ``pad_px`` white border."""
+    white = Image.new("RGB", image.size, (255, 255, 255))
+    # Ignore the faint antialiasing halo LANCZOS leaves around shapes.
+    diff = ImageChops.difference(image, white).convert("L").point(lambda v: 255 if v > 8 else 0)
+    bbox = diff.getbbox()
+    if bbox is None:  # nothing drawn
+        return image
+    content = image.crop(bbox)
+    out = Image.new("RGB", (content.width + 2 * pad_px, content.height + 2 * pad_px), (255, 255, 255))
+    out.paste(content, (pad_px, pad_px))
+    return out
 
 
 def _paint(base: Image.Image, draw: ImageDraw.ImageDraw, op: _Op) -> None:

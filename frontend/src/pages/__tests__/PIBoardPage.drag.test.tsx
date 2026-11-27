@@ -81,7 +81,10 @@ vi.mock('@/hooks/useFeatures', () => ({
   useFeatures: () => ({ data: [{ system_id: 'f-1', id: 101, title: 'Auth', location: 'pi' }] }),
   useUpdateFeature: () => ({ mutate: hooks.updateFeature }),
 }))
-vi.mock('@/hooks/useProjects', () => ({ useEffortUnit: () => 'pts' }))
+vi.mock('@/hooks/useProjects', () => ({
+  useEffortUnit: () => 'pts',
+  useProject: () => ({ data: { name: 'Demo' } }),
+}))
 vi.mock('@/hooks/useMaxTextWidth', () => ({ useMaxTextWidth: () => 120 }))
 
 // ── Drag payload factories ───────────────────────────────────────────────────

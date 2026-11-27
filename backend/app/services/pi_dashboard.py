@@ -34,6 +34,7 @@ from app.models.pi_event import PIEvent
 from app.models.project import Project
 from app.models.sprint import Sprint
 from app.models.swimline import Swimline
+from app.services.branding import APP_NAME, logo_svg
 from app.services.effort import (
     pi_effort_and_available,
     sprint_efforts_for_pi,
@@ -45,7 +46,6 @@ from app.services.pi_export import (
     _UTIL_COLORS,
     EVENT_COLORS,
     _event_x,
-    safe_filename,
 )
 
 
@@ -244,6 +244,7 @@ def _render_header(m: DashboardModel) -> str:
     desc = f'<p class="desc">{_esc(m.description)}</p>' if m.description else ""
     return f"""
 <header>
+  <div class="brand">{logo_svg(18)}<span>{APP_NAME}</span></div>
   <div class="titlebar">
     <h1>{_esc(m.pi_name)}</h1>
     <span class="badge state-{_esc(m.state)}">{_esc(m.state.replace("_", " "))}</span>
@@ -442,19 +443,15 @@ def _render_refresh_script(refresh_seconds: int) -> str:
 </script>"""
 
 
-def dashboard_filename(pi_name: str) -> str:
-    return safe_filename(pi_name) + "-dashboard.html"
-
-
 _CSS = """
 :root {
   --bg: #f8fafc; --card: #ffffff; --ink: #1f2937; --muted: #6b7280;
-  --line: #e2e8f0; --accent: #3b82f6;
+  --line: #e2e8f0; --accent: #3b82f6; --brand: #2563eb;
 }
 @media (prefers-color-scheme: dark) {
   :root {
     --bg: #0f172a; --card: #1e293b; --ink: #e2e8f0; --muted: #94a3b8;
-    --line: #334155; --accent: #60a5fa;
+    --line: #334155; --accent: #60a5fa; --brand: #3b82f6;
   }
 }
 * { box-sizing: border-box; }
@@ -463,6 +460,9 @@ body {
   font: 14px/1.5 system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
 }
 header { margin-bottom: 1.5rem; }
+.brand { display: flex; align-items: center; gap: .45rem; margin-bottom: .6rem;
+  font-size: .8rem; font-weight: 600; color: var(--muted); }
+.brand svg { color: var(--brand); flex: none; }
 .titlebar { display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; }
 h1 { font-size: 1.5rem; margin: 0; }
 h2 {

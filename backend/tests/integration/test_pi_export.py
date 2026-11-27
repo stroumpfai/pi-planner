@@ -2,6 +2,7 @@
 
 import csv
 import io
+from urllib.parse import unquote
 
 import pytest
 from httpx import AsyncClient
@@ -270,6 +271,40 @@ async def test_csv_export_404(client: AsyncClient) -> None:
 # ---------------------------------------------------------------------------
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize(("path", "filename"), [
+    ("export/csv", "Export Test - PI 2024.1 - PBIs.csv"),
+    ("export/png", "Export Test - PI 2024.1 - Roadmap.png"),
+    ("export/png?layout=list", "Export Test - PI 2024.1 - PBI list.png"),
+    ("export/png?layout=heatmap", "Export Test - PI 2024.1 - Heatmap.png"),
+    ("export/png?layout=composition", "Export Test - PI 2024.1 - Composition.png"),
+    ("report?report_type=readout&fmt=pdf", "Export Test - PI 2024.1 - Planning readout.pdf"),
+    ("export/html", "Export Test - PI 2024.1 - Dashboard.html"),
+])
+async def test_exports_are_named_project_pi_type(
+    client: AsyncClient, planned_pi: dict, path: str, filename: str
+) -> None:
+    resp = await client.get(f"/api/v1/pis/{planned_pi['pi_id']}/{path}")
+    assert resp.status_code == 200
+    assert f'filename="{filename}"' in resp.headers["Content-Disposition"]
+
+
+@pytest.mark.asyncio
+async def test_export_filename_survives_non_ascii_names(client: AsyncClient) -> None:
+    """A project or PI name outside Latin-1 must not break the response header."""
+    proj = (await client.post("/api/v1/projects/", json={"name": "Équipe 東京"})).json()
+    pi = (await client.post(
+        f"/api/v1/projects/{proj['system_id']}/pis", json={"name": "PI/1", "state": "draft"},
+    )).json()
+
+    resp = await client.get(f"/api/v1/pis/{pi['system_id']}/export/csv")
+
+    assert resp.status_code == 200
+    cd = resp.headers["Content-Disposition"]
+    assert "filename*=UTF-8''" in cd
+    assert unquote(cd.split("filename*=UTF-8''")[1]) == "Équipe 東京 - PI_1 - PBIs.csv"
+
+
+@pytest.mark.asyncio
 async def test_png_export_returns_image(client: AsyncClient, planned_pi: dict) -> None:
     pi_id = planned_pi["pi_id"]
     resp = await client.get(f"/api/v1/pis/{pi_id}/export/png")
@@ -297,6 +332,30 @@ async def test_png_export_empty_pi(client: AsyncClient) -> None:
     assert resp.status_code == 200
     assert resp.headers["content-type"] == "image/png"
     assert resp.content[:8] == b"\x89PNG\r\n\x1a\n"
+
+
+@pytest.mark.asyncio
+async def test_png_export_roadmap_bars_sit_below_the_header(
+    client: AsyncClient, planned_pi: dict
+) -> None:
+    """Every pixel of the swimlane bar lies below the title band and sprint header.
+
+    Regression: the roadmap set its y-limits after drawing, so the bar was mapped
+    against the default (0, 1) range and painted over the header.
+    """
+    from app.services.pi_export import _TITLE_H, _swimlane_bar_color
+
+    resp = await client.get(f"/api/v1/pis/{planned_pi['pi_id']}/export/png")
+    image = Image.open(io.BytesIO(resp.content)).convert("RGB")
+
+    bar_hex, _ = _swimlane_bar_color(3 / 20)  # 3 pts placed, 20 available
+    bar_rgb = tuple(int(bar_hex[i:i + 2], 16) for i in (1, 3, 5))
+    x = image.width // 10  # inside sprint 1, where the bar is
+    bar_rows = [y for y in range(image.height) if image.getpixel((x, y)) == bar_rgb]
+
+    assert bar_rows, "the swimlane bar was not drawn"
+    header_bottom_px = (_TITLE_H + 1.0) * 150  # title band + 1 in sprint header, at 150 dpi
+    assert min(bar_rows) > header_bottom_px
 
 
 @pytest.mark.asyncio

@@ -26,6 +26,13 @@ beforeEach(() => {
 })
 
 describe('LoginPage', () => {
+  it('shows the PI Planner logo and name', () => {
+    const { container } = render(<LoginPage />, { wrapper: makeWrapper() })
+    expect(screen.getByRole('heading', { level: 1, name: 'PI Planner' })).toBeInTheDocument()
+    // the mark is drawn inline, decorative next to the name
+    expect(container.querySelector('svg[aria-hidden="true"] rect')).not.toBeNull()
+  })
+
   it('renders the Sign In button', () => {
     render(<LoginPage />, { wrapper: makeWrapper() })
     expect(screen.getByRole('button', { name: /sign in/i })).toBeInTheDocument()

@@ -28,14 +28,17 @@ import { useAuthStore } from '@/stores/authStore'
 import { useSettingsStore } from '@/stores/settingsStore'
 import { useSwimlaneCollapseStore } from '@/stores/swimlaneCollapseStore'
 import { usePIs } from '@/hooks/usePIs'
-import { useEffortUnit } from '@/hooks/useProjects'
-import { downloadPICSV } from '@/services/pis'
+import { useEffortUnit, useProject } from '@/hooks/useProjects'
+import { fetchPICSV } from '@/services/pis'
+import { saveExport } from '@/services/saveExport'
+import { CSV_FILE_LABEL, exportFilename } from '@/utils/exportFilename'
 import { toast } from '@/stores/toastStore'
 import { useMaxTextWidth } from '@/hooks/useMaxTextWidth'
 import { SwimlaneRow } from '@/components/SwimlaneRow'
 import { CreateSwimlaneModal } from '@/components/CreateSwimlaneModal'
 import { SprintCapacityModal } from '@/components/SprintCapacityModal'
 import { SprintColumnHeader } from '@/components/SprintColumnHeader'
+import { SPRINT_COLUMN, SPRINT_COLUMN_MIN, boardMinWidth } from '@/utils/boardLayout'
 import { StalenessBadge } from '@/components/StalenessBadge'
 import { CapacityBar } from '@/components/CapacityBar'
 import { BacklogPanel } from '@/components/BacklogPanel'
@@ -161,6 +164,7 @@ export function PIBoardPage({ projectId, piId }: Props) {
   const toggleFocusMode = useSettingsStore((s) => s.toggleFocusMode)
 
   const { data: pis } = usePIs(projectId)
+  const { data: project } = useProject(projectId)
   const { data: swimlines } = useSwimlinesForPI(piId)
   const { data: sprints, isLoading: sprintsLoading } = useSprints(piId)
   const { data: piHolidays } = usePIHolidays(piId)
@@ -188,7 +192,15 @@ export function PIBoardPage({ projectId, piId }: Props) {
     if (!pi) return
     setExportingCsv(true)
     try {
-      await downloadPICSV(piId, pi.name)
+      // Straight from the click: Chrome/Edge open the Save dialog, others download.
+      await saveExport(
+        {
+          filename: exportFilename(project?.name, pi.name, CSV_FILE_LABEL, 'csv'),
+          mimeType: 'text/csv',
+          description: 'CSV file',
+        },
+        () => fetchPICSV(piId),
+      )
     } catch {
       toast.error('CSV export failed')
     } finally {
@@ -320,6 +332,7 @@ export function PIBoardPage({ projectId, piId }: Props) {
           style={{
             '--feature-col-width': `${featureColumnWidth}px`,
             '--swimlane-title-width': `${swimlaneTitleWidth}px`,
+            '--sprint-col-min': SPRINT_COLUMN_MIN,
           } as React.CSSProperties}
         >
           {/* Board header: name + PI Available summary + Add Swimlane */}
@@ -415,39 +428,43 @@ export function PIBoardPage({ projectId, piId }: Props) {
             </div>
           </div>
 
-          <div className="flex-1 overflow-y-auto">
-            {/* Column headers: sticky so they stay visible while swimlanes scroll */}
-            <div className="sticky top-0 z-10 flex border-b border-white/50 dark:border-white/5 bg-canvas flex-shrink-0">
-              <div
-                className="flex-shrink-0 border-r border-white/50 dark:border-white/5 px-3 py-1.5 relative"
-                style={{ width: 'var(--feature-col-width, 192px)' }}
-              >
-                <span className="text-xs font-semibold text-gray-500 dark:text-gray-400">Swimlane / Features</span>
-                <ResizeHandle onResize={setFeatureColumnWidth} currentWidth={featureColumnWidth} />
-              </div>
-              {sprints?.map((sprint) => (
-                <div key={sprint.system_id} className="flex-1 border-r border-white/50 dark:border-white/5 last:border-r-0">
-                  <SprintColumnHeader
-                    sprint={sprint}
-                    usedEffort={sprint.effort ?? 0}
-                    unit={effortUnit}
-                    onEditCapacity={canEdit ? () => setEditCapacitySprint(sprint) : undefined}
-                    pushStatus={pushStatus}
-                    holidays={piHolidays?.sprints.find((s) => s.sprint_id === sprint.system_id)?.holidays}
-                  />
+          <div className="flex-1 overflow-auto">
+            {/* Every row is at least this wide, so on a narrow screen the board
+                scrolls sideways rather than squeezing columns out of line. */}
+            <div style={{ minWidth: boardMinWidth(sprints?.length ?? 0) }}>
+              {/* Column headers: sticky so they stay visible while swimlanes scroll */}
+              <div className="sticky top-0 z-10 flex border-b border-white/50 dark:border-white/5 bg-canvas flex-shrink-0">
+                <div
+                  className="flex-shrink-0 border-r border-white/50 dark:border-white/5 px-3 py-1.5 relative"
+                  style={{ width: 'var(--feature-col-width, 192px)' }}
+                >
+                  <span className="text-xs font-semibold text-gray-500 dark:text-gray-400">Swimlane / Features</span>
+                  <ResizeHandle onResize={setFeatureColumnWidth} currentWidth={featureColumnWidth} />
                 </div>
-              ))}
+                {sprints?.map((sprint) => (
+                  <div key={sprint.system_id} className={SPRINT_COLUMN}>
+                    <SprintColumnHeader
+                      sprint={sprint}
+                      usedEffort={sprint.effort ?? 0}
+                      unit={effortUnit}
+                      onEditCapacity={canEdit ? () => setEditCapacitySprint(sprint) : undefined}
+                      pushStatus={pushStatus}
+                      holidays={piHolidays?.sprints.find((s) => s.sprint_id === sprint.system_id)?.holidays}
+                    />
+                  </div>
+                ))}
+              </div>
+
+              <PIEventsRow
+                piId={piId}
+                sprints={sprints ?? []}
+                canEdit={canEdit}
+                onAdd={() => setEventModal({ open: true })}
+                onEdit={(ev) => setEventModal({ open: true, event: ev })}
+              />
+
+              {renderBoardContent()}
             </div>
-
-            <PIEventsRow
-              piId={piId}
-              sprints={sprints ?? []}
-              canEdit={canEdit}
-              onAdd={() => setEventModal({ open: true })}
-              onEdit={(ev) => setEventModal({ open: true, event: ev })}
-            />
-
-            {renderBoardContent()}
           </div>
         </div>
       </div>
@@ -503,6 +520,8 @@ export function PIBoardPage({ projectId, piId }: Props) {
           open={exportPngOpen}
           piId={piId}
           piName={pi.name}
+          projectName={project?.name}
+          isEmpty={swimlines?.length === 0}
           onClose={() => setExportPngOpen(false)}
         />
       )}
@@ -512,6 +531,7 @@ export function PIBoardPage({ projectId, piId }: Props) {
           open={reportsOpen}
           piId={piId}
           piName={pi.name}
+          projectName={project?.name}
           onClose={() => setReportsOpen(false)}
         />
       )}

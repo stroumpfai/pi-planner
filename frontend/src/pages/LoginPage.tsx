@@ -2,6 +2,7 @@ import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { useLogin } from '@/hooks/useAuth'
+import { AppLogo } from '@/components/AppLogo'
 
 const schema = z.object({
   username: z.string().min(1, 'Username is required'),
@@ -23,7 +24,10 @@ export function LoginPage() {
   return (
     <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-canvas">
       <div className="bg-white dark:bg-gray-800 p-8 rounded-lg shadow-md w-full max-w-sm">
-        <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100 mb-6">PI Planning</h1>
+        <div className="flex flex-col items-center gap-3 mb-6">
+          <AppLogo className="w-12 h-12 text-blue-600 dark:text-blue-500" />
+          <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">PI Planner</h1>
+        </div>
 
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
           <div>

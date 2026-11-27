@@ -8,6 +8,7 @@ import { useSwimlaneCollapseStore } from '@/stores/swimlaneCollapseStore'
 import { useSettingsStore } from '@/stores/settingsStore'
 import { useToastStore } from '@/stores/toastStore'
 import * as pisService from '@/services/pis'
+import * as saveExportService from '@/services/saveExport'
 
 const stamps = { created_at: '2026-01-01T00:00:00Z', last_login_at: null, password_changed_at: null }
 
@@ -68,20 +69,30 @@ vi.mock('@/hooks/useFeatures', () => ({
 }))
 vi.mock('@/hooks/useProjects', () => ({
   useEffortUnit: () => 'pts',
+  useProject: () => ({ data: { name: 'Demo' } }),
 }))
 vi.mock('@/hooks/useMaxTextWidth', () => ({
   useMaxTextWidth: () => 120,
 }))
 
-// ── Service download functions ────────────────────────────────────────────────
+// ── Export renders: the PNG dialog's live preview must not reach the network ──
 vi.mock('@/services/pis', async (importOriginal) => {
   const actual = await importOriginal<typeof pisService>()
   return {
     ...actual,
-    downloadPICSV: vi.fn().mockResolvedValue(undefined),
-    downloadPIPNG: vi.fn().mockResolvedValue(undefined),
+    fetchPICSV: vi.fn(() => Promise.resolve(new Blob(['csv']))),
+    fetchPIPNG: vi.fn(() => new Promise(() => {})),
   }
 })
+
+// Saving produces the file, as the real helper does once a destination is chosen.
+vi.mock('@/services/saveExport', () => ({
+  canChooseFolder: () => false,
+  saveExport: vi.fn(async (_target: unknown, produce: () => Promise<Blob>) => {
+    await produce()
+    return 'saved'
+  }),
+}))
 
 // ── Fake data ─────────────────────────────────────────────────────────────────
 const fakePi = {
@@ -151,18 +162,40 @@ describe('PIBoardPage export buttons', () => {
     })
   })
 
-  it('calls downloadPICSV when Export CSV is clicked', async () => {
-    const mockDownloadCsv = vi.mocked(pisService.downloadPICSV)
-
+  it('exports the CSV in one click, named after the project, PI and content', async () => {
     render(<PIBoardPage projectId="proj-1" piId="pi-1" />, { wrapper: makeWrapper() })
 
-    const csvBtn = await screen.findByRole('button', { name: /export csv/i })
-    await userEvent.click(csvBtn)
+    await userEvent.click(await screen.findByRole('button', { name: /export csv/i }))
 
-    await waitFor(() => {
-      expect(mockDownloadCsv).toHaveBeenCalledOnce()
-      expect(mockDownloadCsv).toHaveBeenCalledWith('pi-1', 'PI 2024.1')
-    })
+    await waitFor(() =>
+      expect(saveExportService.saveExport).toHaveBeenCalledWith(
+        { filename: 'Demo - PI 2024.1 - PBIs.csv', mimeType: 'text/csv', description: 'CSV file' },
+        expect.any(Function),
+      ),
+    )
+    expect(pisService.fetchPICSV).toHaveBeenCalledWith('pi-1')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('shows loading text while the CSV is exporting', async () => {
+    vi.mocked(pisService.fetchPICSV).mockImplementationOnce(() => new Promise(() => {}))
+    render(<PIBoardPage projectId="proj-1" piId="pi-1" />, { wrapper: makeWrapper() })
+
+    await userEvent.click(await screen.findByRole('button', { name: /export csv/i }))
+
+    expect(await screen.findByRole('button', { name: /exporting/i })).toBeDisabled()
+  })
+
+  it('toasts when the CSV export fails', async () => {
+    vi.mocked(saveExportService.saveExport).mockRejectedValueOnce(new Error('boom'))
+    render(<PIBoardPage projectId="proj-1" piId="pi-1" />, { wrapper: makeWrapper() })
+
+    await userEvent.click(await screen.findByRole('button', { name: /export csv/i }))
+
+    await waitFor(() =>
+      expect(useToastStore.getState().toasts.map((t) => t.message)).toContain('CSV export failed'),
+    )
+    expect(await screen.findByRole('button', { name: /export csv/i })).toBeEnabled()
   })
 
   it('opens the export PNG modal when Export PNG is clicked', async () => {
@@ -199,19 +232,6 @@ describe('PIBoardPage export buttons', () => {
     await userEvent.click(expandBtn)
 
     expect(useSwimlaneCollapseStore.getState().isCollapsed('pi-1', 'sw-1')).toBe(false)
-  })
-
-  it('shows loading text while CSV is exporting', async () => {
-    vi.mocked(pisService.downloadPICSV).mockImplementation(
-      () => new Promise((resolve) => setTimeout(resolve, 200)),
-    )
-
-    render(<PIBoardPage projectId="proj-1" piId="pi-1" />, { wrapper: makeWrapper() })
-
-    const csvBtn = await screen.findByRole('button', { name: /export csv/i })
-    await userEvent.click(csvBtn)
-
-    expect(await screen.findByRole('button', { name: /exporting/i })).toBeInTheDocument()
   })
 
   // ── Feature column resize ───────────────────────────────────────────────────
@@ -319,6 +339,28 @@ describe('PIBoardPage export buttons', () => {
     expect(screen.queryByRole('button', { name: /add first swimlane/i })).not.toBeInTheDocument()
   })
 
+  it('lays out every row\'s sprint columns the same way, so they stay under their headers', async () => {
+    // jsdom can't measure layout, so pin the rule that keeps columns aligned: each
+    // row (header, events, swimlanes) gives its sprint columns the same classes —
+    // an equal share with an explicit minimum — and the board scrolls sideways
+    // below that minimum instead of letting content squeeze rows differently.
+    board.sprints = [fakeSprint, { ...fakeSprint, system_id: 'sp-2', name: 'Sprint 2', sprint_index: 1 }]
+    board.events = [fakeEvent]
+    const { container } = render(<PIBoardPage projectId="proj-1" piId="pi-1" />, { wrapper: makeWrapper() })
+    await screen.findByText('Go live')
+
+    const columns = [...container.querySelectorAll<HTMLElement>('[class*="min-w-[var(--sprint-col-min)]"]')]
+    const rows = new Set(columns.map((c) => c.parentElement))
+    expect(rows.size).toBeGreaterThanOrEqual(3) // sprint header, events, the swimlane
+    for (const row of rows) {
+      const own = columns.filter((c) => c.parentElement === row)
+      expect(own).toHaveLength(2)
+      for (const c of own) expect(c.className).toMatch(/^flex-1 basis-0 min-w-\[var\(--sprint-col-min\)\]/)
+    }
+    const minWidth = [...container.querySelectorAll<HTMLElement>('div')].find((d) => d.style.minWidth)?.style.minWidth
+    expect(minWidth).toContain('2 * var(--sprint-col-min)')
+  })
+
   it('opens and closes the Available editor from a sprint column', async () => {
     board.sprints = [fakeSprint]
     useAuthStore.setState({
@@ -362,18 +404,6 @@ describe('PIBoardPage export buttons', () => {
     render(<PIBoardPage projectId="proj-1" piId="pi-1" />, { wrapper: makeWrapper() })
 
     expect(await screen.findByText('Loading board…')).toBeInTheDocument()
-  })
-
-  it('toasts when the CSV export fails', async () => {
-    vi.mocked(pisService.downloadPICSV).mockRejectedValue(new Error('boom'))
-    render(<PIBoardPage projectId="proj-1" piId="pi-1" />, { wrapper: makeWrapper() })
-
-    await userEvent.click(await screen.findByRole('button', { name: /export csv/i }))
-
-    await waitFor(() =>
-      expect(useToastStore.getState().toasts.map((t) => t.message)).toContain('CSV export failed')
-    )
-    expect(await screen.findByRole('button', { name: /export csv/i })).toBeEnabled()
   })
 
   it('badges a PI that is not in progress with its own state', async () => {

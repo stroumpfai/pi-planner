@@ -1,5 +1,12 @@
 import 'cypress-real-events'
 
+// Cypress runs in Electron, a Chromium, so the export dialogs would open the
+// native "Save as" picker (showSaveFilePicker) and hang the run waiting on it.
+// Hide it: exports then take the plain-download path Firefox and Safari use.
+Cypress.on('window:before:load', (win) => {
+  Object.defineProperty(win, 'showSaveFilePicker', { value: undefined, configurable: true })
+})
+
 Cypress.Commands.add('login', (username = 'testuser', password = 'testpass') => {
   cy.request('POST', '/api/v1/auth/login', { username, password })
   cy.visit('/')

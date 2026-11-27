@@ -1,6 +1,6 @@
 describe('Smoke test', () => {
   it('loads the home page', () => {
     cy.visit('/')
-    cy.contains('PI Planning').should('be.visible')
+    cy.contains('h1', 'PI Planner').should('be.visible')
   })
 })

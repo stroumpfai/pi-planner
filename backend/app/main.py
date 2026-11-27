@@ -103,10 +103,12 @@ async def security_headers(request: Request, call_next: Callable[[Request], Awai
     # Swagger/ReDoc (DEBUG only) load scripts from a CDN, so they get no CSP.
     if not request.url.path.startswith(_DOCS_PATHS):
         # 'unsafe-inline' styles: Tailwind/dnd-kit set style attributes at runtime.
+        # frame-src blob: lets the Reports dialog show its PDF preview, a file the
+        # page itself fetched and holds as a blob: URL, in the browser's PDF viewer.
         response.headers.setdefault(
             "Content-Security-Policy",
             "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; "
-            "object-src 'none'; base-uri 'self'; frame-ancestors 'none'",
+            "frame-src 'self' blob:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'",
         )
     if request.url.scheme == "https" or request.headers.get("x-forwarded-proto") == "https":
         response.headers.setdefault("Strict-Transport-Security", "max-age=31536000")

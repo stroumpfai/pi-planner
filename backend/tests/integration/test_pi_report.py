@@ -3,6 +3,8 @@
 import pytest
 from httpx import AsyncClient
 
+from app.services.export_naming import REPORT_TYPE_LABELS
+
 PDF_SIGNATURE = b"%PDF-"
 
 
@@ -59,7 +61,7 @@ async def test_readiness_markdown_clean_pi(client: AsyncClient, planned_pi: dict
     resp = await client.get(f"/api/v1/pis/{planned_pi['pi_id']}/report")  # defaults: readiness/markdown
     assert resp.status_code == 200
     assert "text/markdown" in resp.headers["content-type"]
-    assert "readiness.md" in resp.headers["Content-Disposition"]
+    assert "Readiness.md" in resp.headers["Content-Disposition"]
     body = resp.text
     assert "Readiness Report — PI 2024.1" in body
     assert "No issues found" in body
@@ -160,7 +162,7 @@ async def test_readout_markdown(client: AsyncClient, planned_pi: dict) -> None:
     )
     resp = await client.get(f"/api/v1/pis/{pi_id}/report?report_type=readout")
     assert resp.status_code == 200
-    assert "readout.md" in resp.headers["Content-Disposition"]
+    assert "Planning readout.md" in resp.headers["Content-Disposition"]
     body = resp.text
     assert "PI Planning Readout — PI 2024.1" in body
     assert "Committed load by team" in body
@@ -176,8 +178,9 @@ async def test_report_pdf(client: AsyncClient, planned_pi: dict, report_type: st
     resp = await client.get(f"/api/v1/pis/{planned_pi['pi_id']}/report?report_type={report_type}&fmt=pdf")
     assert resp.status_code == 200
     assert resp.headers["content-type"] == "application/pdf"
-    assert f"{report_type}.pdf" in resp.headers["Content-Disposition"]
+    assert f"{REPORT_TYPE_LABELS[report_type]}.pdf" in resp.headers["Content-Disposition"]
     assert resp.content[:5] == PDF_SIGNATURE
+    assert b"PI Planner" in resp.content  # the document's creator, set with the brand line
     assert len(resp.content) > 1000
 
 
@@ -308,7 +311,7 @@ async def test_breakdown_markdown_structure(client: AsyncClient, breakdown_pi: d
     resp = await client.get(_report(breakdown_pi["pi_id"]))
     assert resp.status_code == 200
     assert "text/markdown" in resp.headers["content-type"]
-    assert "breakdown.md" in resp.headers["Content-Disposition"]
+    assert "Sprint breakdown.md" in resp.headers["Content-Disposition"]
     body = resp.text
 
     assert "# Sprint Breakdown — PI 2024.1" in body
@@ -415,7 +418,7 @@ async def test_breakdown_pdf(client: AsyncClient, breakdown_pi: dict) -> None:
     resp = await client.get(_report(breakdown_pi["pi_id"], fmt="pdf"))
     assert resp.status_code == 200
     assert resp.headers["content-type"] == "application/pdf"
-    assert "breakdown.pdf" in resp.headers["Content-Disposition"]
+    assert "Sprint breakdown.pdf" in resp.headers["Content-Disposition"]
     assert resp.content[:5] == PDF_SIGNATURE
     assert len(resp.content) > 1000
 

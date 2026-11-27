@@ -53,11 +53,14 @@ async def test_dashboard_basic(client: AsyncClient, planned_pi: dict) -> None:
     assert resp.status_code == 200
     assert "text/html" in resp.headers["content-type"]
     assert "inline" in resp.headers["Content-Disposition"]
-    assert "dashboard.html" in resp.headers["Content-Disposition"]
+    assert "Dashboard.html" in resp.headers["Content-Disposition"]
     body = resp.text
     assert body.lstrip().startswith("<!doctype html>")
     assert "PI 2024.1" in body
     assert "Load vs Available by sprint" in body
+    # the PI Planner mark and name head the page, drawn inline (no network needed)
+    assert '<div class="brand"><svg' in body
+    assert "<span>PI Planner</span>" in body
     assert "Available vs. load" in body
     assert "Backlog composition" in body
     assert "Team Alpha" in body

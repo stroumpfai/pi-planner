@@ -28,13 +28,14 @@ from app.models.project import Project
 from app.models.project_state import ProjectState
 from app.models.sprint import Sprint
 from app.models.swimline import Swimline
+from app.services.branding import APP_NAME, logo_drawing
 from app.services.effort import (
     pi_effort_and_available,
     sprint_efforts_for_pi,
     sprint_utilization,
     swimline_efforts,
 )
-from app.services.pi_export import _pbi_label, safe_filename  # reuse label + filename helpers
+from app.services.pi_export import _pbi_label  # reuse the PBI label helper
 
 REPORT_TYPES = ("readiness", "readout", "breakdown")
 REPORT_FORMATS = ("markdown", "pdf")
@@ -887,14 +888,33 @@ def _grid(table: object) -> object:
     return table
 
 
+def _brand_line() -> object:
+    """The logo and "PI Planner", small, above the report's title."""
+    from reportlab.lib.styles import ParagraphStyle
+    from reportlab.platypus import Paragraph, Table, TableStyle
+
+    name = Paragraph(f"<b>{APP_NAME}</b>",
+                     ParagraphStyle("brand", fontName="Helvetica", fontSize=10, leading=12,
+                                    textColor="#374151"))
+    line = Table([[logo_drawing(14), name]], colWidths=[20, 200], hAlign="LEFT")
+    line.setStyle(TableStyle([
+        ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+        ("LEFTPADDING", (0, 0), (-1, -1), 0),
+        ("RIGHTPADDING", (0, 0), (-1, -1), 0),
+        ("TOPPADDING", (0, 0), (-1, -1), 0),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 8),
+    ]))
+    return line
+
+
 def _build_pdf(story: list[object]) -> bytes:
     from reportlab.lib.pagesizes import A4
     from reportlab.platypus import SimpleDocTemplate
 
     buf = io.BytesIO()
-    doc = SimpleDocTemplate(buf, pagesize=A4, title="PI Report",
+    doc = SimpleDocTemplate(buf, pagesize=A4, title="PI Report", creator=APP_NAME,
                             topMargin=48, bottomMargin=48, leftMargin=48, rightMargin=48)
-    doc.build(story)
+    doc.build([_brand_line(), *story])
     buf.seek(0)
     return buf.read()
 
@@ -943,7 +963,3 @@ async def export_pi_report(
         # instead of silently rendering as some other report.
         raise ValueError(f"Unknown report_type: {opts.report_type}")
     return text.encode("utf-8"), "text/markdown; charset=utf-8", "md"
-
-
-def report_filename(pi_name: str, report_type: str, ext: str) -> str:
-    return f"{safe_filename(pi_name)}-{report_type}.{ext}"

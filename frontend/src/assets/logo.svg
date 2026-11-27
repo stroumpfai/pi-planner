@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!-- PI Planner browser-tab icon. Same shapes as src/components/AppLogo.tsx. -->
+  <rect x="1" y="1" width="30" height="30" rx="7" fill="#2563eb"/>
+  <rect x="6" y="8" width="14" height="4" rx="2" fill="#ffffff"/>
+  <rect x="11" y="14" width="15" height="4" rx="2" fill="#ffffff"/>
+  <rect x="6" y="20" width="10" height="4" rx="2" fill="#ffffff" fill-opacity="0.7"/>
+</svg>
