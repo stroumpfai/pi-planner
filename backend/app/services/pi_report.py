@@ -34,7 +34,7 @@ from app.services.effort import (
     sprint_utilization,
     swimline_efforts,
 )
-from app.services.pi_export import _pbi_label, safe_filename  # reuse label + filename helpers
+from app.services.pi_export import _pbi_label  # reuse the PBI label helper
 
 REPORT_TYPES = ("readiness", "readout", "breakdown")
 REPORT_FORMATS = ("markdown", "pdf")
@@ -943,7 +943,3 @@ async def export_pi_report(
         # instead of silently rendering as some other report.
         raise ValueError(f"Unknown report_type: {opts.report_type}")
     return text.encode("utf-8"), "text/markdown; charset=utf-8", "md"
-
-
-def report_filename(pi_name: str, report_type: str, ext: str) -> str:
-    return f"{safe_filename(pi_name)}-{report_type}.{ext}"

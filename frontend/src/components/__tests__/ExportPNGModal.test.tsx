@@ -6,16 +6,17 @@ import type { ComponentProps } from 'react'
 import { ExportPNGModal } from '../ExportPNGModal'
 import { PREVIEW_DEBOUNCE_MS } from '@/hooks/usePIPNGPreview'
 import * as pisService from '@/services/pis'
+import * as saveExportService from '@/services/saveExport'
 
 vi.mock('@/services/pis', async (importOriginal) => {
   const actual = await importOriginal<typeof pisService>()
-  return {
-    ...actual,
-    downloadPIPNG: vi.fn().mockResolvedValue(undefined),
-    fetchPIPNG: vi.fn(),
-    saveFile: vi.fn(),
-  }
+  return { ...actual, fetchPIPNG: vi.fn() }
 })
+
+vi.mock('@/services/saveExport', () => ({
+  canChooseFolder: vi.fn(() => false),
+  saveExport: vi.fn(),
+}))
 
 vi.mock('@/stores/toastStore', () => ({
   toast: { error: vi.fn(), success: vi.fn() },
@@ -41,13 +42,22 @@ function renderModal(props: Partial<ComponentProps<typeof ExportPNGModal>> = {})
 const outlastDebounce = () =>
   act(() => new Promise<void>((r) => setTimeout(r, PREVIEW_DEBOUNCE_MS + 100)))
 
-const renderedFile = { blob: new Blob(['png'], { type: 'image/png' }), filename: 'Q1_2026.png' }
+const renderedBlob = new Blob(['png'], { type: 'image/png' })
+
+/** fetchPIPNG calls made by Export (the preview's carry an abort signal). */
+const exportRenders = () => vi.mocked(pisService.fetchPIPNG).mock.calls.filter((c) => c[2] === undefined)
 
 beforeEach(() => {
   vi.clearAllMocks()
   localStorage.clear()
-  // By default the preview never finishes rendering, so Export takes the download path.
-  vi.mocked(pisService.fetchPIPNG).mockReturnValue(new Promise(() => {}))
+  // By default the preview never finishes rendering, so Export renders the file itself.
+  vi.mocked(pisService.fetchPIPNG).mockImplementation((_id, _opts, signal) =>
+    signal ? new Promise(() => {}) : Promise.resolve(renderedBlob))
+  // Saving produces the file, as the real helper does once a destination is chosen.
+  vi.mocked(saveExportService.saveExport).mockImplementation(async (_target, produce) => {
+    await produce()
+    return 'saved'
+  })
   // jsdom has no object URLs
   URL.createObjectURL = vi.fn(() => 'blob:preview')
   URL.revokeObjectURL = vi.fn()
@@ -108,9 +118,8 @@ describe('ExportPNGModal', () => {
     await userEvent.click(screen.getByRole('button', { name: /export/i }))
 
     await waitFor(() =>
-      expect(pisService.downloadPIPNG).toHaveBeenCalledWith(
+      expect(pisService.fetchPIPNG).toHaveBeenCalledWith(
         'pi-123',
-        'Q1 2026',
         expect.objectContaining({ layout: 'heatmap' }),
       ),
     )
@@ -136,9 +145,8 @@ describe('ExportPNGModal', () => {
     await userEvent.click(screen.getByRole('button', { name: /export/i }))
 
     await waitFor(() =>
-      expect(pisService.downloadPIPNG).toHaveBeenCalledWith(
+      expect(pisService.fetchPIPNG).toHaveBeenCalledWith(
         'pi-123',
-        'Q1 2026',
         expect.objectContaining({ layout: 'composition' }),
       ),
     )
@@ -172,16 +180,15 @@ describe('ExportPNGModal', () => {
     expect(eventsToggle).toBeChecked()
   })
 
-  it('Export button calls downloadPIPNG with the selected options and saves to localStorage', async () => {
+  it('Export renders the selected options and saves them to localStorage', async () => {
     renderModal()
     await userEvent.click(screen.getByLabelText(/sprint effort/i))
     await userEvent.click(screen.getByLabelText(/events/i))
     await userEvent.click(screen.getByRole('button', { name: /export/i }))
 
     await waitFor(() =>
-      expect(pisService.downloadPIPNG).toHaveBeenCalledWith(
+      expect(pisService.fetchPIPNG).toHaveBeenCalledWith(
         'pi-123',
-        'Q1 2026',
         expect.objectContaining({ showSprintEffort: true, showEvents: true }),
       ),
     )
@@ -200,9 +207,8 @@ describe('ExportPNGModal', () => {
     await userEvent.click(screen.getByRole('button', { name: /export/i }))
 
     await waitFor(() =>
-      expect(pisService.downloadPIPNG).toHaveBeenCalledWith(
+      expect(pisService.fetchPIPNG).toHaveBeenCalledWith(
         'pi-123',
-        'Q1 2026',
         expect.objectContaining({ layout: 'list', splitBySwimline: true, showId: true }),
       ),
     )
@@ -217,12 +223,12 @@ describe('ExportPNGModal', () => {
     renderModal()
     await userEvent.click(screen.getByRole('button', { name: /cancel/i }))
     expect(defaultProps.onClose).toHaveBeenCalled()
-    expect(pisService.downloadPIPNG).not.toHaveBeenCalled()
+    expect(saveExportService.saveExport).not.toHaveBeenCalled()
   })
 
   it('shows error toast when export fails', async () => {
     const { toast } = await import('@/stores/toastStore')
-    vi.mocked(pisService.downloadPIPNG).mockRejectedValueOnce(new Error('Network error'))
+    vi.mocked(saveExportService.saveExport).mockRejectedValueOnce(new Error('Network error'))
     renderModal()
     await userEvent.click(screen.getByRole('button', { name: /export/i }))
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith('PNG export failed'))
@@ -230,18 +236,18 @@ describe('ExportPNGModal', () => {
 
   describe('preview', () => {
     it('renders a live preview of the current options', async () => {
-      vi.mocked(pisService.fetchPIPNG).mockResolvedValue(renderedFile)
+      vi.mocked(pisService.fetchPIPNG).mockResolvedValue(renderedBlob)
       renderModal()
 
       const img = await screen.findByAltText(/preview of the roadmap bars export/i)
       expect(img).toHaveAttribute('src', 'blob:preview')
       expect(pisService.fetchPIPNG).toHaveBeenCalledWith(
-        'pi-123', 'Q1 2026', expect.objectContaining({ layout: 'roadmap' }), expect.anything(),
+        'pi-123', expect.objectContaining({ layout: 'roadmap' }), expect.anything(),
       )
     })
 
     it('re-renders the preview when an option changes', async () => {
-      vi.mocked(pisService.fetchPIPNG).mockResolvedValue(renderedFile)
+      vi.mocked(pisService.fetchPIPNG).mockResolvedValue(renderedBlob)
       renderModal()
       await screen.findByAltText(/preview of the roadmap bars export/i)
 
@@ -250,21 +256,23 @@ describe('ExportPNGModal', () => {
       await screen.findByAltText(/preview of the heatmap export/i)
       await waitFor(() =>
         expect(pisService.fetchPIPNG).toHaveBeenLastCalledWith(
-          'pi-123', 'Q1 2026', expect.objectContaining({ layout: 'heatmap' }), expect.anything(),
+          'pi-123', expect.objectContaining({ layout: 'heatmap' }), expect.anything(),
         ),
       )
     })
 
     it('Export saves the image the preview already rendered', async () => {
-      vi.mocked(pisService.fetchPIPNG).mockResolvedValue(renderedFile)
+      vi.mocked(pisService.fetchPIPNG).mockResolvedValue(renderedBlob)
       renderModal()
       await screen.findByAltText(/preview of the roadmap bars export/i)
       await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent(''))
 
       await userEvent.click(screen.getByRole('button', { name: /^export$/i }))
 
-      expect(pisService.saveFile).toHaveBeenCalledWith(renderedFile)
-      expect(pisService.downloadPIPNG).not.toHaveBeenCalled()
+      expect(saveExportService.saveExport).toHaveBeenCalledWith(
+        expect.objectContaining({ filename: 'Q1 2026 - Roadmap.png' }), expect.any(Function),
+      )
+      expect(exportRenders()).toHaveLength(0)
       expect(defaultProps.onClose).toHaveBeenCalled()
     })
 
@@ -295,12 +303,11 @@ describe('ExportPNGModal', () => {
     it('an empty PI still exports through the server', async () => {
       renderModal({ isEmpty: true })
       await userEvent.click(screen.getByRole('button', { name: /^export$/i }))
-      await waitFor(() => expect(pisService.downloadPIPNG).toHaveBeenCalled())
-      expect(pisService.saveFile).not.toHaveBeenCalled()
+      await waitFor(() => expect(exportRenders()).toHaveLength(1))
     })
 
     it('clicking the preview opens it at full size', async () => {
-      vi.mocked(pisService.fetchPIPNG).mockResolvedValue(renderedFile)
+      vi.mocked(pisService.fetchPIPNG).mockResolvedValue(renderedBlob)
       renderModal()
       await userEvent.click(await screen.findByRole('button', { name: /enlarge preview/i }))
 
@@ -311,6 +318,51 @@ describe('ExportPNGModal', () => {
       )
       // the export dialog itself stays open
       expect(screen.getByRole('dialog', { name: /export png/i })).toBeInTheDocument()
+    })
+  })
+
+  describe('file name', () => {
+    it('saves as project, PI and layout, following the layout', async () => {
+      renderModal({ projectName: 'Demo' })
+      expect(screen.getByText('Demo - Q1 2026 - Roadmap.png')).toBeInTheDocument()
+
+      await userEvent.click(screen.getByLabelText(/heatmap/i))
+      await userEvent.click(screen.getByRole('button', { name: /^export$/i }))
+
+      await waitFor(() =>
+        expect(saveExportService.saveExport).toHaveBeenCalledWith(
+          { filename: 'Demo - Q1 2026 - Heatmap.png', mimeType: 'image/png', description: 'PNG image' },
+          expect.any(Function),
+        ),
+      )
+    })
+
+    it('has no name field: the Save dialog is where to rename', () => {
+      renderModal()
+      expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
+    })
+
+    it('says the Save dialog comes next where the browser has one', () => {
+      vi.mocked(saveExportService.canChooseFolder).mockReturnValue(true)
+      renderModal({ projectName: 'Demo' })
+      expect(screen.getByText(/next, choose where to save/i)).toHaveTextContent(
+        'Next, choose where to save Demo - Q1 2026 - Roadmap.png.',
+      )
+    })
+
+    it('says it downloads under that name elsewhere', () => {
+      vi.mocked(saveExportService.canChooseFolder).mockReturnValue(false)
+      renderModal({ projectName: 'Demo' })
+      expect(screen.getByText(/downloads as/i)).toHaveTextContent('Downloads as Demo - Q1 2026 - Roadmap.png.')
+    })
+
+    it('stays open when the Save dialog is cancelled', async () => {
+      vi.mocked(saveExportService.saveExport).mockResolvedValueOnce('cancelled')
+      renderModal()
+      await userEvent.click(screen.getByRole('button', { name: /^export$/i }))
+      await waitFor(() => expect(saveExportService.saveExport).toHaveBeenCalled())
+      expect(defaultProps.onClose).not.toHaveBeenCalled()
+      expect(screen.getByRole('button', { name: /^export$/i })).toBeEnabled()
     })
   })
 })

@@ -1,7 +1,10 @@
 import { useState } from 'react'
 import * as Dialog from '@radix-ui/react-dialog'
-import { downloadPIReport, DEFAULT_REPORT_OPTIONS } from '@/services/pis'
+import { fetchPIReport, DEFAULT_REPORT_OPTIONS, REPORT_FORMAT_FILES } from '@/services/pis'
 import type { ReportOptions, ReportType, ReportFormat } from '@/services/pis'
+import { saveExport } from '@/services/saveExport'
+import { ExportFooter } from '@/components/ExportFooter'
+import { exportFilename, REPORT_TYPE_FILE_LABELS } from '@/utils/exportFilename'
 import { toast } from '@/stores/toastStore'
 
 const STORAGE_KEY = 'pi-export-report-options'
@@ -93,13 +96,17 @@ function CardOption({ id, name, label, description, checked, onSelect }: CardOpt
 interface Props {
   readonly piId: string
   readonly piName: string
+  /** Leads the default filename; undefined while the project is loading. */
+  readonly projectName?: string
   readonly open: boolean
   readonly onClose: () => void
 }
 
-export function ReportsModal({ piId, piName, open, onClose }: Props) {
+export function ReportsModal({ piId, piName, projectName, open, onClose }: Props) {
   const [opts, setOpts] = useState<ReportOptions>(loadOptions)
   const [exporting, setExporting] = useState(false)
+  const file = REPORT_FORMAT_FILES[opts.format]
+  const filename = exportFilename(projectName, piName, REPORT_TYPE_FILE_LABELS[opts.reportType], file.ext)
 
   function setReportType(reportType: ReportType) {
     setOpts((prev) => ({ ...prev, reportType }))
@@ -118,8 +125,11 @@ export function ReportsModal({ piId, piName, open, onClose }: Props) {
     saveOptions(opts)
     setExporting(true)
     try {
-      await downloadPIReport(piId, piName, opts)
-      onClose()
+      const result = await saveExport(
+        { filename, mimeType: file.mimeType, description: file.description },
+        () => fetchPIReport(piId, opts),
+      )
+      if (result === 'saved') onClose()
     } catch {
       toast.error('Report export failed')
     } finally {
@@ -219,23 +229,12 @@ export function ReportsModal({ piId, piName, open, onClose }: Props) {
             )}
           </div>
 
-          <div className="flex justify-end gap-2 pt-4">
-            <button
-              type="button"
-              onClick={handleClose}
-              className="px-3 py-1.5 text-sm text-gray-600 hover:text-gray-800 dark:text-gray-400 dark:hover:text-gray-200"
-            >
-              Cancel
-            </button>
-            <button
-              type="button"
-              onClick={() => void handleExport()}
-              disabled={exporting}
-              className="px-4 py-1.5 text-sm bg-blue-600 text-white rounded hover:bg-blue-700 disabled:opacity-50"
-            >
-              {exporting ? 'Exporting…' : 'Export'}
-            </button>
-          </div>
+          <ExportFooter
+            filename={filename}
+            exporting={exporting}
+            onCancel={handleClose}
+            onExport={() => void handleExport()}
+          />
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>

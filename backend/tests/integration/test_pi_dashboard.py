@@ -53,7 +53,7 @@ async def test_dashboard_basic(client: AsyncClient, planned_pi: dict) -> None:
     assert resp.status_code == 200
     assert "text/html" in resp.headers["content-type"]
     assert "inline" in resp.headers["Content-Disposition"]
-    assert "dashboard.html" in resp.headers["Content-Disposition"]
+    assert "Dashboard.html" in resp.headers["Content-Disposition"]
     body = resp.text
     assert body.lstrip().startswith("<!doctype html>")
     assert "PI 2024.1" in body

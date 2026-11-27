@@ -3,14 +3,17 @@ import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { ReportsModal } from '../ReportsModal'
 import * as pisService from '@/services/pis'
+import * as saveExportService from '@/services/saveExport'
 
 vi.mock('@/services/pis', async (importOriginal) => {
   const actual = await importOriginal<typeof pisService>()
-  return {
-    ...actual,
-    downloadPIReport: vi.fn().mockResolvedValue(undefined),
-  }
+  return { ...actual, fetchPIReport: vi.fn().mockResolvedValue(new Blob(['report'])) }
 })
+
+vi.mock('@/services/saveExport', () => ({
+  canChooseFolder: vi.fn(() => false),
+  saveExport: vi.fn(),
+}))
 
 vi.mock('@/stores/toastStore', () => ({
   toast: { error: vi.fn(), success: vi.fn() },
@@ -26,6 +29,11 @@ const defaultProps = {
 beforeEach(() => {
   vi.clearAllMocks()
   localStorage.clear()
+  // Saving produces the file, as the real helper does once a destination is chosen.
+  vi.mocked(saveExportService.saveExport).mockImplementation(async (_target, produce) => {
+    await produce()
+    return 'saved'
+  })
 })
 
 describe('ReportsModal', () => {
@@ -65,9 +73,8 @@ describe('ReportsModal', () => {
     await userEvent.click(screen.getByRole('button', { name: /export/i }))
 
     await waitFor(() =>
-      expect(pisService.downloadPIReport).toHaveBeenCalledWith(
+      expect(pisService.fetchPIReport).toHaveBeenCalledWith(
         'pi-123',
-        'Q1 2026',
         expect.objectContaining({
           reportType: 'breakdown',
           showStates: false,
@@ -106,7 +113,7 @@ describe('ReportsModal', () => {
     expect(screen.getByLabelText(/display ids/i)).not.toBeChecked()
   })
 
-  it('Export button calls downloadPIReport with the selected options and saves them', async () => {
+  it('Export renders the selected options and saves them', async () => {
     render(<ReportsModal {...defaultProps} />)
     await userEvent.click(screen.getByLabelText(/planning readout/i))
     await userEvent.click(screen.getByLabelText(/pdf/i))
@@ -114,9 +121,8 @@ describe('ReportsModal', () => {
     await userEvent.click(screen.getByRole('button', { name: /export/i }))
 
     await waitFor(() =>
-      expect(pisService.downloadPIReport).toHaveBeenCalledWith(
+      expect(pisService.fetchPIReport).toHaveBeenCalledWith(
         'pi-123',
-        'Q1 2026',
         expect.objectContaining({ reportType: 'readout', format: 'pdf', showIds: false }),
       ),
     )
@@ -131,14 +137,41 @@ describe('ReportsModal', () => {
     render(<ReportsModal {...defaultProps} />)
     await userEvent.click(screen.getByRole('button', { name: /cancel/i }))
     expect(defaultProps.onClose).toHaveBeenCalled()
-    expect(pisService.downloadPIReport).not.toHaveBeenCalled()
+    expect(saveExportService.saveExport).not.toHaveBeenCalled()
   })
 
   it('shows error toast when export fails', async () => {
     const { toast } = await import('@/stores/toastStore')
-    vi.mocked(pisService.downloadPIReport).mockRejectedValueOnce(new Error('Network error'))
+    vi.mocked(saveExportService.saveExport).mockRejectedValueOnce(new Error('Network error'))
     render(<ReportsModal {...defaultProps} />)
     await userEvent.click(screen.getByRole('button', { name: /export/i }))
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith('Report export failed'))
+  })
+
+  describe('file name', () => {
+    it('saves as project, PI and report type, with the format as extension', async () => {
+      render(<ReportsModal {...defaultProps} projectName="Demo" />)
+      expect(screen.getByText('Demo - Q1 2026 - Readiness.md')).toBeInTheDocument()
+
+      await userEvent.click(screen.getByLabelText(/sprint breakdown/i))
+      await userEvent.click(screen.getByLabelText(/pdf/i))
+      await userEvent.click(screen.getByRole('button', { name: /^export$/i }))
+
+      await waitFor(() =>
+        expect(saveExportService.saveExport).toHaveBeenCalledWith(
+          { filename: 'Demo - Q1 2026 - Sprint breakdown.pdf', mimeType: 'application/pdf', description: 'PDF document' },
+          expect.any(Function),
+        ),
+      )
+      expect(defaultProps.onClose).toHaveBeenCalled()
+    })
+
+    it('stays open when the Save dialog is cancelled', async () => {
+      vi.mocked(saveExportService.saveExport).mockResolvedValueOnce('cancelled')
+      render(<ReportsModal {...defaultProps} />)
+      await userEvent.click(screen.getByRole('button', { name: /^export$/i }))
+      await waitFor(() => expect(saveExportService.saveExport).toHaveBeenCalled())
+      expect(defaultProps.onClose).not.toHaveBeenCalled()
+    })
   })
 })

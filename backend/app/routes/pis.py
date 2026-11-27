@@ -24,15 +24,22 @@ from app.schemas import (
 )
 from app.services.effort import pi_effort_and_available
 from app.services.events import broadcaster
+from app.services.export_naming import (
+    CSV_LABEL,
+    DASHBOARD_LABEL,
+    PNG_LAYOUT_LABELS,
+    REPORT_TYPE_LABELS,
+    content_disposition,
+    export_filename,
+)
 from app.services.iteration_placement import first_conflicting_path, iteration_path_taken
-from app.services.pi_dashboard import DashboardOptions, dashboard_filename, export_pi_dashboard
-from app.services.pi_export import PNGExportOptions, export_pi_csv, export_pi_png, safe_filename
+from app.services.pi_dashboard import DashboardOptions, export_pi_dashboard
+from app.services.pi_export import PNGExportOptions, export_pi_csv, export_pi_png
 from app.services.pi_report import (
     REPORT_FORMATS,
     REPORT_TYPES,
     ReportOptions,
     export_pi_report,
-    report_filename,
 )
 
 router = APIRouter(tags=["pis"])
@@ -52,6 +59,15 @@ async def _get_or_404(db: AsyncSession, pi_id: str) -> PI:
     if not pi:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="PI not found")
     return pi
+
+
+async def _export_disposition(
+    db: AsyncSession, pi: PI, kind: str, ext: str, disposition: str = "attachment",
+) -> str:
+    """Content-Disposition for a PI export, named "<Project> - <PI> - <kind>.<ext>"."""
+    project = await db.get(Project, pi.project_id)
+    name = export_filename(project.name if project else None, pi.name, kind, ext)
+    return content_disposition(name, disposition)
 
 
 def _assert_not_closed(pi: PI) -> None:
@@ -288,11 +304,10 @@ async def export_pi_csv_endpoint(
 ) -> Response:
     pi = await _get_or_404(db, pi_id)
     content = await export_pi_csv(db, pi)
-    fname = safe_filename(pi.name) + ".csv"
     return Response(
         content=content,
         media_type="text/csv; charset=utf-8",
-        headers={"Content-Disposition": f'attachment; filename="{fname}"'},
+        headers={"Content-Disposition": await _export_disposition(db, pi, CSV_LABEL, "csv")},
     )
 
 
@@ -324,11 +339,11 @@ async def export_pi_png_endpoint(
         show_id=show_id,
     )
     content = await export_pi_png(db, pi, opts)
-    fname = safe_filename(pi.name) + ".png"
+    kind = PNG_LAYOUT_LABELS.get(layout, PNG_LAYOUT_LABELS["roadmap"])
     return Response(
         content=content,
         media_type="image/png",
-        headers={"Content-Disposition": f'attachment; filename="{fname}"'},
+        headers={"Content-Disposition": await _export_disposition(db, pi, kind, "png")},
     )
 
 
@@ -356,11 +371,11 @@ async def export_pi_report_endpoint(
         include_unplaced=include_unplaced,
     )
     content, media_type, ext = await export_pi_report(db, pi, opts)
-    fname = report_filename(pi.name, report_type, ext)
+    kind = REPORT_TYPE_LABELS[report_type]
     return Response(
         content=content,
         media_type=media_type,
-        headers={"Content-Disposition": f'attachment; filename="{fname}"'},
+        headers={"Content-Disposition": await _export_disposition(db, pi, kind, ext)},
     )
 
 
@@ -375,9 +390,9 @@ async def export_pi_dashboard_endpoint(
     pi = await _get_or_404(db, pi_id)
     opts = DashboardOptions(refresh_seconds=refresh_seconds, show_ids=show_ids)
     html = await export_pi_dashboard(db, pi, opts)
-    fname = dashboard_filename(pi.name)
+    disposition = await _export_disposition(db, pi, DASHBOARD_LABEL, "html", "inline")
     return Response(
         content=html,
         media_type="text/html; charset=utf-8",
-        headers={"Content-Disposition": f'inline; filename="{fname}"'},
+        headers={"Content-Disposition": disposition},
     )

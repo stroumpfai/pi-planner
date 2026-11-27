@@ -28,8 +28,10 @@ import { useAuthStore } from '@/stores/authStore'
 import { useSettingsStore } from '@/stores/settingsStore'
 import { useSwimlaneCollapseStore } from '@/stores/swimlaneCollapseStore'
 import { usePIs } from '@/hooks/usePIs'
-import { useEffortUnit } from '@/hooks/useProjects'
-import { downloadPICSV } from '@/services/pis'
+import { useEffortUnit, useProject } from '@/hooks/useProjects'
+import { fetchPICSV } from '@/services/pis'
+import { saveExport } from '@/services/saveExport'
+import { CSV_FILE_LABEL, exportFilename } from '@/utils/exportFilename'
 import { toast } from '@/stores/toastStore'
 import { useMaxTextWidth } from '@/hooks/useMaxTextWidth'
 import { SwimlaneRow } from '@/components/SwimlaneRow'
@@ -161,6 +163,7 @@ export function PIBoardPage({ projectId, piId }: Props) {
   const toggleFocusMode = useSettingsStore((s) => s.toggleFocusMode)
 
   const { data: pis } = usePIs(projectId)
+  const { data: project } = useProject(projectId)
   const { data: swimlines } = useSwimlinesForPI(piId)
   const { data: sprints, isLoading: sprintsLoading } = useSprints(piId)
   const { data: piHolidays } = usePIHolidays(piId)
@@ -188,7 +191,15 @@ export function PIBoardPage({ projectId, piId }: Props) {
     if (!pi) return
     setExportingCsv(true)
     try {
-      await downloadPICSV(piId, pi.name)
+      // Straight from the click: Chrome/Edge open the Save dialog, others download.
+      await saveExport(
+        {
+          filename: exportFilename(project?.name, pi.name, CSV_FILE_LABEL, 'csv'),
+          mimeType: 'text/csv',
+          description: 'CSV file',
+        },
+        () => fetchPICSV(piId),
+      )
     } catch {
       toast.error('CSV export failed')
     } finally {
@@ -503,6 +514,7 @@ export function PIBoardPage({ projectId, piId }: Props) {
           open={exportPngOpen}
           piId={piId}
           piName={pi.name}
+          projectName={project?.name}
           isEmpty={swimlines?.length === 0}
           onClose={() => setExportPngOpen(false)}
         />
@@ -513,6 +525,7 @@ export function PIBoardPage({ projectId, piId }: Props) {
           open={reportsOpen}
           piId={piId}
           piName={pi.name}
+          projectName={project?.name}
           onClose={() => setReportsOpen(false)}
         />
       )}

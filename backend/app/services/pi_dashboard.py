@@ -45,7 +45,6 @@ from app.services.pi_export import (
     _UTIL_COLORS,
     EVENT_COLORS,
     _event_x,
-    safe_filename,
 )
 
 
@@ -440,10 +439,6 @@ def _render_refresh_script(refresh_seconds: int) -> str:
   }}, ms);
 }})();
 </script>"""
-
-
-def dashboard_filename(pi_name: str) -> str:
-    return safe_filename(pi_name) + "-dashboard.html"
 
 
 _CSS = """

@@ -2,6 +2,7 @@
 
 import csv
 import io
+from urllib.parse import unquote
 
 import pytest
 from httpx import AsyncClient
@@ -268,6 +269,40 @@ async def test_csv_export_404(client: AsyncClient) -> None:
 # ---------------------------------------------------------------------------
 # PNG export tests
 # ---------------------------------------------------------------------------
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(("path", "filename"), [
+    ("export/csv", "Export Test - PI 2024.1 - PBIs.csv"),
+    ("export/png", "Export Test - PI 2024.1 - Roadmap.png"),
+    ("export/png?layout=list", "Export Test - PI 2024.1 - PBI list.png"),
+    ("export/png?layout=heatmap", "Export Test - PI 2024.1 - Heatmap.png"),
+    ("export/png?layout=composition", "Export Test - PI 2024.1 - Composition.png"),
+    ("report?report_type=readout&fmt=pdf", "Export Test - PI 2024.1 - Planning readout.pdf"),
+    ("export/html", "Export Test - PI 2024.1 - Dashboard.html"),
+])
+async def test_exports_are_named_project_pi_type(
+    client: AsyncClient, planned_pi: dict, path: str, filename: str
+) -> None:
+    resp = await client.get(f"/api/v1/pis/{planned_pi['pi_id']}/{path}")
+    assert resp.status_code == 200
+    assert f'filename="{filename}"' in resp.headers["Content-Disposition"]
+
+
+@pytest.mark.asyncio
+async def test_export_filename_survives_non_ascii_names(client: AsyncClient) -> None:
+    """A project or PI name outside Latin-1 must not break the response header."""
+    proj = (await client.post("/api/v1/projects/", json={"name": "Équipe 東京"})).json()
+    pi = (await client.post(
+        f"/api/v1/projects/{proj['system_id']}/pis", json={"name": "PI/1", "state": "draft"},
+    )).json()
+
+    resp = await client.get(f"/api/v1/pis/{pi['system_id']}/export/csv")
+
+    assert resp.status_code == 200
+    cd = resp.headers["Content-Disposition"]
+    assert "filename*=UTF-8''" in cd
+    assert unquote(cd.split("filename*=UTF-8''")[1]) == "Équipe 東京 - PI_1 - PBIs.csv"
+
 
 @pytest.mark.asyncio
 async def test_png_export_returns_image(client: AsyncClient, planned_pi: dict) -> None:

@@ -23,37 +23,16 @@ export const pisApi = {
     api.delete(`/pis/${piId}`),
 }
 
-/** A downloaded export: its bytes and the filename the server suggested. */
-export interface ExportFile {
-  blob: Blob
-  filename: string
-}
-
-async function _fetchFile(url: string, fallbackName: string, signal?: AbortSignal): Promise<ExportFile> {
+// The export endpoints below return the file's bytes. Where it is saved, and under
+// which name, is the caller's business (see saveExport.ts and exportFilename.ts).
+async function _fetchBlob(url: string, signal?: AbortSignal): Promise<Blob> {
   const resp = await fetch(url, { credentials: 'include', signal })
   if (!resp.ok) throw new Error(`Export failed: ${resp.status}`)
-  const blob = await resp.blob()
-  const disposition = resp.headers.get('Content-Disposition') ?? ''
-  const match = /filename="?([^"]+)"?/.exec(disposition)
-  return { blob, filename: match?.[1] ?? fallbackName }
+  return resp.blob()
 }
 
-/** Hand a file to the browser as a download. */
-export function saveFile({ blob, filename }: ExportFile): void {
-  const href = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = href
-  a.download = filename
-  a.click()
-  URL.revokeObjectURL(href)
-}
-
-async function _downloadBlob(url: string, fallbackName: string): Promise<void> {
-  saveFile(await _fetchFile(url, fallbackName))
-}
-
-export function downloadPICSV(piId: string, piName: string): Promise<void> {
-  return _downloadBlob(`/api/v1/pis/${piId}/export/csv`, `${piName}.csv`)
+export function fetchPICSV(piId: string): Promise<Blob> {
+  return _fetchBlob(`/api/v1/pis/${piId}/export/csv`)
 }
 
 export type ExportPNGLayout = 'roadmap' | 'list' | 'heatmap' | 'composition'
@@ -82,7 +61,8 @@ export const DEFAULT_EXPORT_PNG_OPTIONS: ExportPNGOptions = {
   showId: false,
 }
 
-function piPNGUrl(piId: string, options: ExportPNGOptions): string {
+/** Render the PI's PNG export — both the Export dialog's live preview and the saved file. */
+export function fetchPIPNG(piId: string, options: ExportPNGOptions, signal?: AbortSignal): Promise<Blob> {
   const params = new URLSearchParams({
     layout: options.layout,
     show_pi_effort: String(options.showPiEffort),
@@ -94,18 +74,7 @@ function piPNGUrl(piId: string, options: ExportPNGOptions): string {
     split_by_swimline: String(options.splitBySwimline),
     show_id: String(options.showId),
   })
-  return `/api/v1/pis/${piId}/export/png?${params}`
-}
-
-/** Render the PI's PNG export without saving it — the Export dialog's live preview. */
-export function fetchPIPNG(
-  piId: string, piName: string, options: ExportPNGOptions, signal?: AbortSignal,
-): Promise<ExportFile> {
-  return _fetchFile(piPNGUrl(piId, options), `${piName}.png`, signal)
-}
-
-export function downloadPIPNG(piId: string, piName: string, options: ExportPNGOptions): Promise<void> {
-  return _downloadBlob(piPNGUrl(piId, options), `${piName}.png`)
+  return _fetchBlob(`/api/v1/pis/${piId}/export/png?${params}`, signal)
 }
 
 export type ReportType = 'readiness' | 'readout' | 'breakdown'
@@ -129,7 +98,13 @@ export const DEFAULT_REPORT_OPTIONS: ReportOptions = {
   includeUnplaced: true,
 }
 
-export function downloadPIReport(piId: string, piName: string, options: ReportOptions): Promise<void> {
+/** File extension, MIME type and Save-dialog label of each report format. */
+export const REPORT_FORMAT_FILES: Record<ReportFormat, { ext: string; mimeType: string; description: string }> = {
+  markdown: { ext: 'md', mimeType: 'text/markdown', description: 'Markdown document' },
+  pdf: { ext: 'pdf', mimeType: 'application/pdf', description: 'PDF document' },
+}
+
+export function fetchPIReport(piId: string, options: ReportOptions): Promise<Blob> {
   const params = new URLSearchParams({
     report_type: options.reportType,
     fmt: options.format,
@@ -137,9 +112,5 @@ export function downloadPIReport(piId: string, piName: string, options: ReportOp
     show_states: String(options.showStates),
     include_unplaced: String(options.includeUnplaced),
   })
-  const ext = options.format === 'pdf' ? 'pdf' : 'md'
-  return _downloadBlob(
-    `/api/v1/pis/${piId}/report?${params}`,
-    `${piName}-${options.reportType}.${ext}`,
-  )
+  return _fetchBlob(`/api/v1/pis/${piId}/report?${params}`)
 }

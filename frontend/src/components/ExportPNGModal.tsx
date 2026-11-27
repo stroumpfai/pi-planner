@@ -1,8 +1,11 @@
 import { useState } from 'react'
 import * as Dialog from '@radix-ui/react-dialog'
-import { downloadPIPNG, saveFile, DEFAULT_EXPORT_PNG_OPTIONS } from '@/services/pis'
+import { fetchPIPNG, DEFAULT_EXPORT_PNG_OPTIONS } from '@/services/pis'
 import type { ExportPNGOptions, ExportPNGLayout } from '@/services/pis'
+import { saveExport } from '@/services/saveExport'
 import { usePIPNGPreview } from '@/hooks/usePIPNGPreview'
+import { ExportFooter } from '@/components/ExportFooter'
+import { exportFilename, PNG_LAYOUT_FILE_LABELS } from '@/utils/exportFilename'
 import { toast } from '@/stores/toastStore'
 // Rendered from a demo PI by scripts/export_samples.py; re-run it when the renderer's look changes.
 import roadmapSample from '@/assets/export-samples/roadmap.png'
@@ -217,17 +220,20 @@ function PreviewPane({ imageUrl, isSample, layoutLabel, isUpdating, isError }: P
 interface Props {
   readonly piId: string
   readonly piName: string
+  /** Leads the default filename; undefined while the project is loading. */
+  readonly projectName?: string
   /** The PI has no swimlanes, so a live render would be blank: show a sample instead. */
   readonly isEmpty?: boolean
   readonly open: boolean
   readonly onClose: () => void
 }
 
-export function ExportPNGModal({ piId, piName, isEmpty = false, open, onClose }: Props) {
+export function ExportPNGModal({ piId, piName, projectName, isEmpty = false, open, onClose }: Props) {
   const [opts, setOpts] = useState<ExportPNGOptions>(loadOptions)
   const [exporting, setExporting] = useState(false)
-  const preview = usePIPNGPreview(piId, piName, opts, open && !isEmpty)
+  const preview = usePIPNGPreview(piId, opts, open && !isEmpty)
   const layout = LAYOUTS.find((l) => l.value === opts.layout) ?? LAYOUTS[0]
+  const filename = exportFilename(projectName, piName, PNG_LAYOUT_FILE_LABELS[opts.layout], 'png')
 
   function toggle(key: 'showPiEffort' | 'showSprintEffort' | 'showSwimlaneEffort' | 'showEvents' | 'swimlaneTextCenter' | 'showExportDate' | 'splitBySwimline' | 'showId') {
     setOpts((prev) => ({ ...prev, [key]: !prev[key] }))
@@ -248,15 +254,14 @@ export function ExportPNGModal({ piId, piName, isEmpty = false, open, onClose }:
   async function handleExport() {
     saveOptions(opts)
     // The preview already rendered exactly these options: save it instead of rendering again.
-    if (preview.file && !isEmpty) {
-      saveFile(preview.file)
-      onClose()
-      return
-    }
+    const rendered = isEmpty ? undefined : preview.blob
     setExporting(true)
     try {
-      await downloadPIPNG(piId, piName, opts)
-      onClose()
+      const result = await saveExport(
+        { filename, mimeType: 'image/png', description: 'PNG image' },
+        () => (rendered ? Promise.resolve(rendered) : fetchPIPNG(piId, opts)),
+      )
+      if (result === 'saved') onClose()
     } catch {
       toast.error('PNG export failed')
     } finally {
@@ -375,23 +380,12 @@ export function ExportPNGModal({ piId, piName, isEmpty = false, open, onClose }:
             />
           </div>
 
-          <div className="flex justify-end gap-2 pt-4">
-            <button
-              type="button"
-              onClick={handleClose}
-              className="px-3 py-1.5 text-sm text-gray-600 hover:text-gray-800 dark:text-gray-400 dark:hover:text-gray-200"
-            >
-              Cancel
-            </button>
-            <button
-              type="button"
-              onClick={() => void handleExport()}
-              disabled={exporting}
-              className="px-4 py-1.5 text-sm bg-blue-600 text-white rounded hover:bg-blue-700 disabled:opacity-50"
-            >
-              {exporting ? 'Exporting…' : 'Export'}
-            </button>
-          </div>
+          <ExportFooter
+            filename={filename}
+            exporting={exporting}
+            onCancel={handleClose}
+            onExport={() => void handleExport()}
+          />
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>

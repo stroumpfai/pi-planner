@@ -74,10 +74,6 @@ def _event_x(
     return float(num_sprints)
 
 
-def safe_filename(name: str) -> str:
-    return "".join(c if c.isalnum() or c in "._-" else "_" for c in name)
-
-
 def _csv_safe(value: str) -> str:
     """Guard against spreadsheet formula injection (OWASP): a leading =, +, -, @,
     tab, or CR would be executed as a formula when the CSV is opened in Excel."""
