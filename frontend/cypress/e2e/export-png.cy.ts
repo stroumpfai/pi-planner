@@ -1,3 +1,5 @@
+import { expectLatestRender, exportAndClose, spyOnDownloads } from '../support/exportPreview'
+
 describe('PNG export modal', () => {
   let projectId: string
   let piId: string
@@ -66,24 +68,26 @@ describe('PNG export modal', () => {
   it('sends correct query params when options are toggled', () => {
     setupPI()
     goToBoard()
+    spyOnDownloads()
 
     cy.intercept('GET', '/api/v1/pis/*/export/png*').as('pngExport')
 
     cy.contains('button', 'Export PNG').click()
     cy.get('#export-events').click({ force: true })
     cy.get('#export-sprint-effort').click({ force: true })
-    cy.get('[role="dialog"]').contains('button', /^Export$/).click()
 
-    cy.wait('@pngExport').its('request.url').should((url) => {
+    expectLatestRender('pngExport', (url) => {
       expect(url).to.include('show_events=true')
       expect(url).to.include('show_sprint_effort=true')
       expect(url).to.include('show_pi_effort=false')
     })
+    exportAndClose()
   })
 
   it('exports the PBI list layout with split-by-swimline and show-id', () => {
     setupPI()
     goToBoard()
+    spyOnDownloads()
 
     cy.intercept('GET', '/api/v1/pis/*/export/png*').as('pngExport')
 
@@ -95,18 +99,19 @@ describe('PNG export modal', () => {
     // roadmap-only options are hidden in list layout
     cy.get('#export-swimlane-effort').should('not.exist')
     cy.get('#export-swimlane-center').should('not.exist')
-    cy.get('[role="dialog"]').contains('button', /^Export$/).click()
 
-    cy.wait('@pngExport').its('request.url').should((url) => {
+    expectLatestRender('pngExport', (url) => {
       expect(url).to.include('layout=list')
       expect(url).to.include('split_by_swimline=true')
       expect(url).to.include('show_id=true')
     })
+    exportAndClose()
   })
 
   it('persists toggle settings across modal re-opens', () => {
     setupPI()
     goToBoard()
+    spyOnDownloads()
 
     cy.intercept('GET', '/api/v1/pis/*/export/png*').as('pngExport')
 
@@ -114,8 +119,7 @@ describe('PNG export modal', () => {
     cy.contains('button', 'Export PNG').click()
     cy.get('#export-pi-effort').click({ force: true })
     cy.get('#export-date').click({ force: true })
-    cy.get('[role="dialog"]').contains('button', /^Export$/).click()
-    cy.wait('@pngExport')
+    exportAndClose()
 
     // Re-open modal and verify settings were saved
     cy.contains('button', 'Export PNG').click()
@@ -127,16 +131,19 @@ describe('PNG export modal', () => {
   it('Cancel closes the modal without triggering a download', () => {
     setupPI()
     goToBoard()
+    spyOnDownloads()
 
     cy.intercept('GET', '/api/v1/pis/*/export/png*').as('pngExport')
 
     cy.contains('button', 'Export PNG').click()
+    // Let the preview render first, so Cancel is not just beating it to the punch.
+    expectLatestRender('pngExport', (url) => expect(url).to.include('layout=roadmap'))
     cy.contains('button', 'Cancel').click()
 
     // Modal should be gone
     cy.get('#export-pi-effort').should('not.exist')
 
-    // No export request made
-    cy.get('@pngExport.all').should('have.length', 0)
+    // Nothing downloaded
+    cy.get('@download').should('not.have.been.called')
   })
 })

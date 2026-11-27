@@ -1,3 +1,5 @@
+import { expectLatestRender, exportAndClose, spyOnDownloads } from '../support/exportPreview'
+
 describe('Reports export modal', () => {
   let projectId: string
   let piId: string
@@ -69,6 +71,7 @@ describe('Reports export modal', () => {
   it('sends correct query params for a sprint breakdown with states and unplaced off', () => {
     setupPI()
     goToBoard()
+    spyOnDownloads()
 
     cy.intercept('GET', '/api/v1/pis/*/report*').as('report')
 
@@ -76,20 +79,21 @@ describe('Reports export modal', () => {
     cy.get('#report-type-breakdown').click({ force: true })
     cy.get('#report-show-states').should('be.checked').click({ force: true }) // turn off
     cy.get('#report-include-unplaced').should('be.checked').click({ force: true }) // turn off
-    cy.get('[role="dialog"]').contains('button', /^Export$/).click()
 
-    cy.wait('@report').its('request.url').should((url) => {
+    expectLatestRender('report', (url) => {
       expect(url).to.include('report_type=breakdown')
       expect(url).to.include('fmt=markdown')
       expect(url).to.include('show_ids=true')
       expect(url).to.include('show_states=false')
       expect(url).to.include('include_unplaced=false')
     })
+    exportAndClose()
   })
 
   it('sends correct query params for a readout PDF with IDs hidden', () => {
     setupPI()
     goToBoard()
+    spyOnDownloads()
 
     cy.intercept('GET', '/api/v1/pis/*/report*').as('report')
 
@@ -97,13 +101,13 @@ describe('Reports export modal', () => {
     cy.get('#report-type-readout').click({ force: true })
     cy.get('#report-fmt-pdf').click({ force: true })
     cy.get('#report-show-ids').click({ force: true }) // turn off
-    cy.get('[role="dialog"]').contains('button', /^Export$/).click()
 
-    cy.wait('@report').its('request.url').should((url) => {
+    expectLatestRender('report', (url) => {
       expect(url).to.include('report_type=readout')
       expect(url).to.include('fmt=pdf')
       expect(url).to.include('show_ids=false')
     })
+    exportAndClose()
   })
 
   it('exports the Team report with absences shown only as "Absent"', () => {
@@ -135,36 +139,37 @@ describe('Reports export modal', () => {
       })
     })
     goToBoard()
+    spyOnDownloads()
 
     cy.intercept('GET', '/api/v1/pis/*/report*').as('report')
 
     cy.contains('button', 'Reports').click()
     cy.get('#report-type-team').click({ force: true })
     cy.get('#report-show-ids').should('not.exist')
-    cy.get('[role="dialog"]').contains('button', /^Export$/).click()
 
-    cy.wait('@report').then(({ request, response }) => {
-      expect(request.url).to.include('report_type=team')
-      expect(request.url).to.include('fmt=markdown')
+    expectLatestRender('report', (url, { response }) => {
+      expect(url).to.include('report_type=team')
+      expect(url).to.include('fmt=markdown')
       expect(response?.statusCode).to.eq(200)
       const body = String(response?.body)
       expect(body).to.include('Rita Report')
       expect(body).to.include('Absent: 2026-10-07 – 2026-10-08')
       expect(body).not.to.include('Private matter')
     })
+    exportAndClose()
   })
 
   it('persists selections across modal re-opens', () => {
     setupPI()
     goToBoard()
+    spyOnDownloads()
 
     cy.intercept('GET', '/api/v1/pis/*/report*').as('report')
 
     cy.contains('button', 'Reports').click()
     cy.get('#report-type-readout').click({ force: true })
     cy.get('#report-fmt-pdf').click({ force: true })
-    cy.get('[role="dialog"]').contains('button', /^Export$/).click()
-    cy.wait('@report')
+    exportAndClose()
 
     cy.contains('button', 'Reports').click()
     cy.get('#report-type-readout').should('be.checked')
@@ -174,13 +179,16 @@ describe('Reports export modal', () => {
   it('Cancel closes the modal without triggering a download', () => {
     setupPI()
     goToBoard()
+    spyOnDownloads()
 
     cy.intercept('GET', '/api/v1/pis/*/report*').as('report')
 
     cy.contains('button', 'Reports').click()
+    // Let the preview render first, so Cancel is not just beating it to the punch.
+    expectLatestRender('report', (url) => expect(url).to.include('report_type=readiness'))
     cy.contains('button', 'Cancel').click()
 
     cy.get('#report-type-readiness').should('not.exist')
-    cy.get('@report.all').should('have.length', 0)
+    cy.get('@download').should('not.have.been.called')
   })
 })
