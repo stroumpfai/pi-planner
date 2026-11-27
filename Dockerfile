@@ -29,7 +29,7 @@ RUN pip install --no-cache-dir \
     "itsdangerous>=2.2.0" \
     "pyjwt>=2.15.0" \
     "python-dotenv>=1.2.2" \
-    "pillow>=12.3.0" \
+    "pillow>=13.0.0" \
     "reportlab>=4.2" \
     "icalendar>=6.0"
 

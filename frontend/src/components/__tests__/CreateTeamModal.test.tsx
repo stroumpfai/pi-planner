@@ -44,6 +44,15 @@ describe('CreateTeamModal', () => {
     expect(mockTeams.create).not.toHaveBeenCalled()
   })
 
+  it('requires the day length when its field is cleared', async () => {
+    render(<CreateTeamModal open onClose={onClose} />, { wrapper: makeWrapper() })
+    await userEvent.type(screen.getByLabelText(/^name/i), 'Platform')
+    await userEvent.clear(screen.getByLabelText(/hours per day/i))
+    await userEvent.click(screen.getByRole('button', { name: /create team/i }))
+    await waitFor(() => expect(screen.getByText('Hours per day is required')).toBeInTheDocument())
+    expect(mockTeams.create).not.toHaveBeenCalled()
+  })
+
   it('creates a team, defaulting the day length to 8 hours', async () => {
     mockTeams.create = vi.fn().mockResolvedValue({ system_id: 't-1', name: 'Platform' })
     render(<CreateTeamModal open onClose={onClose} />, { wrapper: makeWrapper() })

@@ -12,7 +12,7 @@ const schema = z.object({
   name: z.string().trim().min(1, 'Name is required').max(100),
   description: z.string().max(2000).optional(),
   normal_day_hours: z
-    .number({ invalid_type_error: 'Hours per day is required' })
+    .number({ error: 'Hours per day is required' })
     .min(1, 'Must be between 1 and 24 hours')
     .max(24, 'Must be between 1 and 24 hours'),
 })
