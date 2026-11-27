@@ -300,6 +300,30 @@ async def test_png_export_empty_pi(client: AsyncClient) -> None:
 
 
 @pytest.mark.asyncio
+async def test_png_export_roadmap_bars_sit_below_the_header(
+    client: AsyncClient, planned_pi: dict
+) -> None:
+    """Every pixel of the swimlane bar lies below the title band and sprint header.
+
+    Regression: the roadmap set its y-limits after drawing, so the bar was mapped
+    against the default (0, 1) range and painted over the header.
+    """
+    from app.services.pi_export import _TITLE_H, _swimlane_bar_color
+
+    resp = await client.get(f"/api/v1/pis/{planned_pi['pi_id']}/export/png")
+    image = Image.open(io.BytesIO(resp.content)).convert("RGB")
+
+    bar_hex, _ = _swimlane_bar_color(3 / 20)  # 3 pts placed, 20 available
+    bar_rgb = tuple(int(bar_hex[i:i + 2], 16) for i in (1, 3, 5))
+    x = image.width // 10  # inside sprint 1, where the bar is
+    bar_rows = [y for y in range(image.height) if image.getpixel((x, y)) == bar_rgb]
+
+    assert bar_rows, "the swimlane bar was not drawn"
+    header_bottom_px = (_TITLE_H + 1.0) * 150  # title band + 1 in sprint header, at 150 dpi
+    assert min(bar_rows) > header_bottom_px
+
+
+@pytest.mark.asyncio
 async def test_png_export_404(client: AsyncClient) -> None:
     resp = await client.get("/api/v1/pis/does-not-exist/export/png")
     assert resp.status_code == 404
