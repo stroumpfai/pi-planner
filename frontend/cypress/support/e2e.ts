@@ -36,9 +36,9 @@ Cypress.Commands.add('openPI', (name: string) => {
   cy.get('[data-testid="backlog-panel"]').should('be.visible')
 })
 
-// `isEditing` is client-side authStore state, set only by the acquire mutation's
-// onSuccess. Acquiring the lock over the API leaves every write control disabled
-// and makes drag-and-drop drops no-ops, so edit mode must be entered by clicking.
+// Edit mode follows the lock (ADR 0015), but an API acquire reaches an open page
+// only when its lock status refetches. Clicking, then waiting for the badge, is
+// the one way that is never racing that refetch.
 Cypress.Commands.add('enterEditMode', () => {
   cy.contains('button', 'Request Edit Mode').click()
   cy.contains('You • Editor').should('be.visible')

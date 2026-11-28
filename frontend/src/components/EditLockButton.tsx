@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { useAcquireEditLock, useEditLock, useKeepaliveEditLock, useReleaseEditLock } from '@/hooks/useEditLock'
+import { useAcquireEditLock, useEditLock, useEditMode, useKeepaliveEditLock, useReleaseEditLock } from '@/hooks/useEditLock'
 import { useAuthStore } from '@/stores/authStore'
 
 interface Props {
@@ -14,6 +14,9 @@ export function EditLockButton({ projectId }: Props) {
   const release = useReleaseEditLock(projectId)
   const keepalive = useKeepaliveEditLock(projectId)
   const { user, isEditing } = useAuthStore()
+  // Edit mode follows the lock across tabs and reloads (useEditMode). This button
+  // is mounted exactly while a project is open, which is when that applies.
+  useEditMode(projectId)
 
   // Heartbeat: send keepalive every minute while editing.
   // Depend on `keepalive.mutate` (stable) rather than the mutation result object,

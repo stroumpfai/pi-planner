@@ -103,10 +103,15 @@ async def keepalive_edit_lock(
     db: Annotated[AsyncSession, Depends(get_session)],
 ) -> EditLockResponse:
     lock = await _get_lock(db, project_id)
-    if not lock or lock.locked_by_username != current_user.username:
+    now = datetime.now(timezone.utc)
+    # A released or timed-out lock stays ended: the heartbeat of a second tab (or
+    # of a laptop waking up) must not quietly bring it back. The client re-reads
+    # the lock on a refused beat and leaves edit mode.
+    expired = lock is None or lock.expires_at is None or lock.expires_at.replace(tzinfo=timezone.utc) <= now
+    if lock is None or expired or lock.locked_by_username != current_user.username:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="You do not hold this lock")
 
-    lock.expires_at = datetime.now(timezone.utc) + timedelta(minutes=settings.edit_lock_timeout_minutes)
+    lock.expires_at = now + timedelta(minutes=settings.edit_lock_timeout_minutes)
     await db.commit()
     await db.refresh(lock)
     return _lock_response(lock)

@@ -26,7 +26,9 @@ Before making changes, read:
 ⚠️ **Critical**: Only **ONE user can edit at a time**. All others are read-only.
 - Edit lock acquired via "Request Edit Mode" button
 - Lock held for 30 minutes (auto-timeout with heartbeat every 60s)
-- Lock released on logout or timeout
+- Lock released by **Release** or by timeout — not by logout or closing the tab
+- Edit mode follows the lock: every tab of the holder on that project edits, Release in
+  one ends it in all, and another project opens read-only (`docs/adr/0015-edit-mode-follows-the-lock.md`)
 - Read-only users see live updates via SSE
 - No queuing — users wait for editor to finish
 
@@ -488,7 +490,7 @@ describe('Create Feature', () => {
 
   it('creates a feature', () => {
     cy.openProject('Backlog Test')   // clicks through, the way a user arrives
-    cy.enterEditMode()               // isEditing is client-side state
+    cy.enterEditMode()               // waits until the page is in edit mode
     cy.contains('button', /\+ feature/i).click()
     cy.get('input[name="title"]').type('Authentication')
     cy.get('button[type="submit"]').click()
@@ -522,9 +524,10 @@ Three things the specs must respect, all consequences of how the app works:
    rarely knows, so reach pages by clicking — `cy.openProject(name)` / `cy.openPI(name)`
    / `cy.openTeam(name)` — and `cy.visit()` a path only when the spec created the ids
    over the API (`routing.cy.ts`).
-2. **`isEditing` is client-side state**, set only by the acquire mutation's
-   `onSuccess`. Acquiring the edit lock over the API leaves every write control
-   disabled and makes drag-and-drop drops no-ops. Use `cy.enterEditMode()`.
+2. **Enter edit mode with `cy.enterEditMode()`.** `isEditing` follows the lock
+   (ADR 0015), but an API acquire reaches an open page only when its lock status
+   refetches — until then every write control is disabled and drag-and-drop drops
+   are no-ops. `enterEditMode` clicks and waits for "You • Editor".
 3. **Match action labels exactly.** Item names collide with button labels — a
    project called "To Delete" is matched by `contains('button', 'Delete')`, and a PI
    called "Export PI" by `contains('button', 'Export')`. Use anchored regexes

@@ -194,3 +194,28 @@ async def test_keepalive_other_users_lock_403(client, project, second_client):
     await second_client.post(f"/api/v1/projects/{pid}/edit-lock/acquire")
     resp = await client.post(f"/api/v1/projects/{pid}/edit-lock/keepalive")
     assert resp.status_code == 403
+
+
+@pytest.mark.asyncio
+async def test_keepalive_after_release_403(client, project):
+    """A heartbeat from another tab must not revive a lock released in this one."""
+    pid = project["system_id"]
+    await client.post(f"/api/v1/projects/{pid}/edit-lock/acquire")
+    await client.post(f"/api/v1/projects/{pid}/edit-lock/release")
+
+    resp = await client.post(f"/api/v1/projects/{pid}/edit-lock/keepalive")
+    assert resp.status_code == 403
+    status_resp = (await client.get(f"/api/v1/projects/{pid}/edit-lock")).json()
+    assert status_resp["is_locked"] is False
+
+
+@pytest.mark.asyncio
+async def test_keepalive_on_own_expired_lock_403(client, db, project):
+    """A lock that timed out (a laptop asleep past the timeout) is not extended."""
+    pid = project["system_id"]
+    expired = datetime.now(timezone.utc) - timedelta(minutes=5)
+    db.add(EditLock(project_id=pid, locked_by_username="testuser", locked_at=expired, expires_at=expired))
+    await db.commit()
+
+    resp = await client.post(f"/api/v1/projects/{pid}/edit-lock/keepalive")
+    assert resp.status_code == 403

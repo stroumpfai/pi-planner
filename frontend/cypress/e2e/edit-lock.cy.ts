@@ -50,4 +50,40 @@ describe('Edit lock lifecycle', () => {
     cy.contains(/locked by/i).should('be.visible')
     cy.contains('button', /request edit mode/i).should('not.exist')
   })
+
+  // Edit mode follows the lock, not the tab that asked for it (useEditMode), so a
+  // second tab — or a reload — on a project whose lock you hold is editing too.
+  it('a reload keeps edit mode while you hold the lock', () => {
+    cy.openProject('Lock Test')
+    cy.enterEditMode()
+    cy.reload()
+    cy.contains(/you.*editor/i).should('be.visible')
+    cy.contains('button', /\+ feature/i).should('not.be.disabled')
+  })
+
+  it('a release elsewhere (another tab) ends edit mode here, and says so', () => {
+    cy.openProject('Lock Test')
+    cy.enterEditMode()
+    // What another tab's Release sends; the release event reaches this tab.
+    cy.request('POST', `/api/v1/projects/${projectId}/edit-lock/release`)
+    cy.contains('Edit mode ended').should('be.visible')
+    cy.contains('button', /request edit mode/i).should('be.visible')
+    cy.contains('button', /\+ feature/i).should('be.disabled')
+  })
+
+  it("edit mode stays with its project: another project opens read-only", () => {
+    cy.request('POST', '/api/v1/projects/', { name: 'Other Project' })
+    cy.openProject('Lock Test')
+    cy.enterEditMode()
+    cy.contains('a', 'PI Planner').click()
+    cy.contains('Other Project').click()
+    cy.contains('button', /request edit mode/i).should('be.visible')
+    cy.contains('button', /\+ feature/i).should('be.disabled')
+
+    // Back through the home page to Lock Test: its lock is still ours, so its
+    // edit mode comes back with it.
+    cy.go('back')
+    cy.go('back')
+    cy.contains(/you.*editor/i).should('be.visible')
+  })
 })
