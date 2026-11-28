@@ -162,9 +162,25 @@ describe('PI planning journey', () => {
     // dnd-kit's ref) is the handle's grandparent: the listeners sit on an inner
     // wrapper.
     function dragTo(handle: () => Cypress.Chainable<JQuery<HTMLElement>>, sprintIndex: number) {
+      dragOnto(handle, () => cell(sprintIndex), { hovered: (t) => t().should('have.class', 'ring-blue-200') })
+    }
+
+    // The general form: `target` is resolved only once the drag is live, so it may
+    // be something the drag itself makes appear (the action tray). `viaBottom`
+    // first brings the pointer to the bottom edge of the window, which is what
+    // raises the tray.
+    function dragOnto(
+      handle: () => Cypress.Chainable<JQuery<HTMLElement>>,
+      target: () => Cypress.Chainable<JQuery<HTMLElement>>,
+      { hovered, viaBottom = false }: {
+        hovered?: (t: () => Cypress.Chainable<JQuery<HTMLElement>>) => void
+        viaBottom?: boolean
+      } = {},
+    ) {
       let offset = { x: 0, y: 0 }
+      let grab = { x: 0, y: 0 }
       handle().then(($handle) => {
-        const grab = centre($handle[0])
+        grab = centre($handle[0])
         const node = $handle[0].parentElement?.parentElement ?? $handle[0]
         const nodeCentre = centre(node)
         offset = { x: grab.x - nodeCentre.x, y: grab.y - nodeCentre.y }
@@ -172,14 +188,20 @@ describe('PI planning journey', () => {
         cy.wrap($handle).realMouseDown()
         cy.get('body').realMouseMove(grab.x + 20, grab.y)
       })
+      if (viaBottom) {
+        cy.window().then((win) => cy.get('body').realMouseMove(grab.x + 20, win.innerHeight - 8))
+      }
       // Measured after the drag is live, so any reflow it caused is already applied.
-      cell(sprintIndex).then(($cell) => {
-        const to = centre($cell[0])
+      target().then(($target) => {
+        const to = centre($target[0])
         cy.get('body').realMouseMove(to.x + offset.x, to.y + offset.y)
       })
-      cell(sprintIndex).should('have.class', 'ring-blue-200')
+      hovered?.(target)
       cy.get('body').realMouseUp()
     }
+
+    const placeStory = (sprintIndex: number) =>
+      cy.then(() => cy.request('POST', `/api/v1/pbis/${pbiId}/place`, { sprint_index: sprintIndex }))
 
     it('drags a PBI into a sprint cell', () => {
       openProjectAsEditor()
@@ -212,6 +234,101 @@ describe('PI planning journey', () => {
 
       cell(2).should('contain', 'Payment Group')
       cell(0).should('not.contain', 'Payment Group')
+    })
+
+    it('opens a lone story with one click, its title shown once', () => {
+      placeStory(0)
+      openProjectAsEditor()
+      cy.openPI('Q1-2026')
+      cy.wait('@groups')
+
+      cell(0).find(':contains("Card capture")').filter((_, el) => el.children.length === 0).should('have.length', 1)
+      cell(0).contains('Card capture').click()
+      cy.get('[role="dialog"]').find('input[name="title"]').should('have.value', 'Card capture')
+    })
+
+    it('renames a group by double-clicking its name', () => {
+      cy.then(() => cy.request('POST', `/api/v1/swimlines/${swimlaneId}/groups`, {
+        name: 'Payment Group', feature_system_id: featureId, pbi_ids: [pbiId], sprint_index: 0,
+      }))
+      openProjectAsEditor()
+      cy.openPI('Q1-2026')
+      cy.wait('@groups')
+
+      cy.contains('Payment Group').dblclick()
+      cy.get('input[aria-label="Group name"]').clear().type('Checkout{enter}')
+      cell(0).should('contain', 'Checkout')
+    })
+
+    it('drags a lone story back to its feature zone', () => {
+      placeStory(1)
+      openProjectAsEditor()
+      cy.openPI('Q1-2026')
+      cy.wait('@groups')
+      cell(1).should('contain', 'Card capture')
+
+      const featureColumn = () => cy.contains('Payments').closest('[style*="feature-col-width"]')
+      dragOnto(() => cell(1).contains('Card capture'), featureColumn, {
+        hovered: (t) => t().should('contain', 'Return to feature zone'),
+      })
+
+      cell(1).should('not.contain', 'Card capture')
+      cy.request(`/api/v1/pbis/${pbiId}`).its('body.group_id').should('be.null')
+    })
+
+    it('deletes a lone story from the action tray, after confirming', () => {
+      placeStory(0)
+      openProjectAsEditor()
+      cy.openPI('Q1-2026')
+      cy.wait('@groups')
+
+      cy.intercept('DELETE', /\/api\/v1\/groups\/[^/?]+\?with_stories=true$/).as('deleteCard')
+      dragOnto(() => cell(0).contains('Card capture'), () => cy.get('[data-tray-target="delete"]'), { viaBottom: true })
+
+      cy.get('[role="dialog"]').within(() => {
+        cy.contains('Permanent. There is no trash and no undo.')
+        // After a drop, dnd-kit swallows clicks for 50 ms (a capture listener it
+        // removes on a timer). No person clicks that fast; Cypress does.
+        cy.wait(100)
+        cy.contains('button', /^Delete story$/).click()
+      })
+      cy.wait('@deleteCard').its('response.statusCode').should('eq', 204)
+      cell(0).should('not.contain', 'Card capture')
+      cy.request({ url: `/api/v1/pbis/${pbiId}`, failOnStatusCode: false }).its('status').should('eq', 404)
+    })
+
+    it('carries a story to the next PI from the tray, landing in the same-named swimline', () => {
+      let nextPiId = ''
+      let teamA = ''
+      cy.then(() =>
+        cy.request('POST', `/api/v1/projects/${projectId}/pis`, { name: 'Q2-2026' }).then((piRes) => {
+          nextPiId = piRes.body.system_id
+          cy.request('POST', `/api/v1/pis/${nextPiId}/swimlines`, { name: 'Team B' })
+          cy.request('POST', `/api/v1/pis/${nextPiId}/swimlines`, { name: 'Team A' }).then((sl) => {
+            teamA = sl.body.system_id
+          })
+        }),
+      )
+      placeStory(0)
+      openProjectAsEditor()
+      cy.openPI('Q1-2026')
+      cy.wait('@groups')
+
+      dragOnto(() => cell(0).contains('Card capture'), () => cy.get('[data-tray-target="nextpi"]'), { viaBottom: true })
+
+      cy.get('[role="dialog"]').within(() => {
+        cy.contains('Move to PI')
+        cy.get('#split-target-pi').find('option:selected').should('have.text', 'Q2-2026')
+        cy.get('#split-target-swimline').find('option:selected').should('have.text', 'Team A')
+        cy.contains('button', /^Move 1 PBI$/).click()
+      })
+      // Its feature's only story: the backend moves the whole feature (groups and
+      // all, sprint kept), so the Q1 row goes with it, into Q2's "Team A".
+      cy.contains('Card capture').should('not.exist')
+      cy.request(`/api/v1/features/${featureId}`).its('body').should((feature) => {
+        expect(feature.pi_id).to.eq(nextPiId)
+        expect(feature.swimlane_id).to.eq(teamA)
+      })
     })
   })
 })

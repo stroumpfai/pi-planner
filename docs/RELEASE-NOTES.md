@@ -13,6 +13,19 @@
 
 - New Team report in the PI Reports menu: the team's members, working days and absences for the PI, with leave shown only as "Absent"
 
+### PI Board
+
+- A story placed on its own now shows as one compact row, with its title once
+- Click a story, or a story inside a group, to open it; the hover-only pencil is gone
+- Double-click a group's name to rename it
+- The sprint dropdown is gone from sprint cards: drag is how cards move
+- Drag a story or group back onto its feature to return it to the feature zone
+- Drag a card to the bottom of the board for an action tray: return it, carry it to a later PI, or delete it
+- "Keep action rail visible" in the user menu keeps a slim version of the tray docked
+- Stories show a progress icon from their State: not started, in progress or done ("Show progress icon" turns it off)
+- Dragging a story or group no longer scrolls the board up and down, and the other swimlanes fade while you drag
+- Move to PI now preselects the next PI and the swimline with the same name, and no longer offers closed or earlier PIs
+
 # 1.14.0 — 2026-10-11
 
 ### CSV Import
