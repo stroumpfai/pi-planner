@@ -1,5 +1,7 @@
 import { useState } from 'react'
+import { useDroppable } from '@dnd-kit/core'
 import { SPRINT_COLUMN } from '@/utils/boardLayout'
+import { useDragStore } from '@/stores/dragStore'
 import { FeatureCard } from './FeatureCard'
 import { SprintCell } from './SprintCell'
 import { CreateGroupModal } from './CreateGroupModal'
@@ -15,14 +17,30 @@ interface Props {
 
 export function FeatureSubRow({ feature, sprints, groups, projectId, swimlaneId }: Props) {
   const [pendingGroup, setPendingGroup] = useState<{ featureId: string; pbiIds: string[] } | null>(null)
+  // A story or group card of this feature can be dropped back here (it never
+  // accepts another feature's cards — handleDragEnd checks the feature too).
+  const { setNodeRef, isOver } = useDroppable({
+    id: `storyhome:${feature.system_id}`,
+    data: { type: 'storyhome', featureId: feature.system_id, swimlaneId },
+  })
+  const returning = useDragStore((s) => s.featureId === feature.system_id)
+  const highlight = returning && isOver
 
   return (
     <>
       <div className="flex border-b border-white/50 dark:border-white/5 min-h-16">
         <div
-          className="flex-shrink-0 border-r border-white/50 dark:border-white/5 p-2"
+          ref={setNodeRef}
+          className={`relative flex-shrink-0 border-r border-white/50 dark:border-white/5 p-2 transition-colors ${
+            highlight ? 'bg-blue-50/80 ring-1 ring-inset ring-blue-300' : ''
+          }`}
           style={{ width: 'var(--feature-col-width, 192px)' }}
         >
+          {highlight && (
+            <p className="absolute inset-x-2 bottom-1 text-[11px] font-medium text-blue-600 text-center pointer-events-none">
+              Return to feature zone
+            </p>
+          )}
           <FeatureCard
             feature={feature}
             projectId={projectId}

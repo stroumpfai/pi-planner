@@ -8,7 +8,9 @@ import { useAuthStore } from '@/stores/authStore'
 import * as pbisService from '@/services/pbis'
 import * as groupsService from '@/services/groups'
 import * as featuresService from '@/services/features'
-import type { Group, PBI } from '@/types'
+import * as statesService from '@/services/states'
+import { useSettingsStore } from '@/stores/settingsStore'
+import type { Group, PBI, ProjectState } from '@/types'
 
 // Nothing here is about the project record: an unset one reads as 'pts', which
 // is what these specs assert on. Mocked so rendering never reaches the network.
@@ -129,95 +131,200 @@ describe('GroupCard', () => {
     expect(title).toHaveAttribute('title', longTitle)
   })
 
-  it('sprint selector shows correct sprint in edit mode', async () => {
-    vi.mocked(pbisService.pbisApi).list = vi.fn().mockResolvedValue([])
+  it('has no sprint selector and no footer actions, even in edit mode', async () => {
+    vi.mocked(pbisService.pbisApi).list = vi.fn().mockResolvedValue([makePBI()])
     useAuthStore.setState({ isEditing: true })
     render(<GroupCard group={makeGroup({ sprint_index: 1 })} projectId="p-1" />, { wrapper: makeWrapper() })
-    const selector = screen.getByTitle('Move to sprint') as HTMLSelectElement
-    expect(selector.value).toBe('1')
+    await screen.findByText('Login flow')
+    expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /ungroup|unplace/i })).not.toBeInTheDocument()
   })
 
-  it('hides Ungroup button when not in edit mode', async () => {
-    vi.mocked(pbisService.pbisApi).list = vi.fn().mockResolvedValue([])
-    useAuthStore.setState({ isEditing: false })
-    render(<GroupCard group={makeGroup()} projectId="p-1" />, { wrapper: makeWrapper() })
-    expect(screen.queryByTitle('Ungroup (PBIs remain)')).not.toBeInTheDocument()
-  })
-
-  it('shows Ungroup button in edit mode and calls delete on click', async () => {
+  it('double-clicking the group name in edit mode renames it on Enter', async () => {
     vi.mocked(pbisService.pbisApi).list = vi.fn().mockResolvedValue([])
     useAuthStore.setState({ isEditing: true })
     render(<GroupCard group={makeGroup()} projectId="p-1" />, { wrapper: makeWrapper() })
-    await userEvent.click(screen.getByTitle('Ungroup (PBIs remain)'))
-    expect(groupsService.groupsApi.delete).toHaveBeenCalledWith('g-1')
-  })
-
-  it('changing sprint selector calls update mutation with new sprint index', async () => {
-    vi.mocked(pbisService.pbisApi).list = vi.fn().mockResolvedValue([])
-    useAuthStore.setState({ isEditing: true })
-    render(<GroupCard group={makeGroup()} projectId="p-1" />, { wrapper: makeWrapper() })
-    await userEvent.selectOptions(screen.getByTitle('Move to sprint'), '2')
-    expect(groupsService.groupsApi.update).toHaveBeenCalledWith('g-1', { sprint_index: 2 })
-  })
-
-  it('clicking rename button starts renaming and shows an input', async () => {
-    vi.mocked(pbisService.pbisApi).list = vi.fn().mockResolvedValue([])
-    useAuthStore.setState({ isEditing: true })
-    render(<GroupCard group={makeGroup()} projectId="p-1" />, { wrapper: makeWrapper() })
-    // Use fireEvent.click to avoid dnd-kit pointer listener interference inside drag handle
-    fireEvent.click(screen.getByTitle('Rename group'))
-    expect(await screen.findByRole('textbox')).toBeInTheDocument()
-  })
-
-  it('typing a new name and pressing Enter calls update mutation', async () => {
-    vi.mocked(pbisService.pbisApi).list = vi.fn().mockResolvedValue([])
-    useAuthStore.setState({ isEditing: true })
-    render(<GroupCard group={makeGroup()} projectId="p-1" />, { wrapper: makeWrapper() })
-    fireEvent.click(screen.getByTitle('Rename group'))
-    const input = await screen.findByRole('textbox')
+    fireEvent.doubleClick(screen.getByText('Auth Group'))
+    const input = await screen.findByRole('textbox', { name: 'Group name' })
     await userEvent.clear(input)
     await userEvent.type(input, 'Renamed{Enter}')
     expect(groupsService.groupsApi.update).toHaveBeenCalledWith('g-1', { name: 'Renamed' })
   })
 
-  it('PBI title is plain text, not a click-to-edit control', async () => {
-    vi.mocked(pbisService.pbisApi).list = vi.fn().mockResolvedValue([makePBI()])
+  it('F2 on the focused group header starts renaming', async () => {
+    vi.mocked(pbisService.pbisApi).list = vi.fn().mockResolvedValue([])
     useAuthStore.setState({ isEditing: true })
     render(<GroupCard group={makeGroup()} projectId="p-1" />, { wrapper: makeWrapper() })
-    await waitFor(() => screen.getByText('Login flow'))
-    // Title is no longer a button; clicking it must not open an inline input.
-    expect(screen.queryByRole('button', { name: 'Login flow' })).not.toBeInTheDocument()
-    fireEvent.click(screen.getByText('Login flow'))
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Group Auth Group' }), { key: 'F2' })
+    expect(await screen.findByRole('textbox', { name: 'Group name' })).toHaveValue('Auth Group')
+  })
+
+  it('Escape cancels a rename without saving', async () => {
+    vi.mocked(pbisService.pbisApi).list = vi.fn().mockResolvedValue([])
+    useAuthStore.setState({ isEditing: true })
+    render(<GroupCard group={makeGroup()} projectId="p-1" />, { wrapper: makeWrapper() })
+    fireEvent.doubleClick(screen.getByText('Auth Group'))
+    const input = await screen.findByRole('textbox', { name: 'Group name' })
+    await userEvent.type(input, 'x{Escape}')
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
+    expect(groupsService.groupsApi.update).not.toHaveBeenCalled()
+  })
+
+  it('a reader cannot rename by double-click', async () => {
+    vi.mocked(pbisService.pbisApi).list = vi.fn().mockResolvedValue([])
+    useAuthStore.setState({ isEditing: false })
+    render(<GroupCard group={makeGroup()} projectId="p-1" />, { wrapper: makeWrapper() })
+    fireEvent.doubleClick(screen.getByText('Auth Group'))
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
   })
 
-  it('per-PBI Edit button opens the edit modal prefilled with the PBI values', async () => {
+  it('clicking a story row opens the edit modal prefilled with that PBI', async () => {
     vi.mocked(pbisService.pbisApi).list = vi.fn().mockResolvedValue([
       makePBI({ system_id: 'pbi-1', title: 'First', effort: 1 }),
       makePBI({ system_id: 'pbi-2', title: 'Second', effort: 8 }),
     ])
     useAuthStore.setState({ isEditing: true })
     render(<GroupCard group={makeGroup()} projectId="p-1" />, { wrapper: makeWrapper() })
-    await waitFor(() => screen.getByText('Second'))
-
-    // The shared modal must reseed from whichever PBI's Edit button was clicked.
-    fireEvent.click(screen.getAllByRole('button', { name: 'Edit' })[1])
+    await userEvent.click(await screen.findByRole('button', { name: 'Second — open' }))
     const dialog = await screen.findByRole('dialog')
     expect(within(dialog).getByLabelText(/title/i)).toHaveValue('Second')
   })
 
-  it('shows a View-details (not Edit) button per PBI when not in edit mode, opening a read-only modal', async () => {
+  it('a reader clicking a row gets the read-only modal', async () => {
     vi.mocked(pbisService.pbisApi).list = vi.fn().mockResolvedValue([makePBI({ title: 'Login flow' })])
     useAuthStore.setState({ isEditing: false })
     render(<GroupCard group={makeGroup()} projectId="p-1" />, { wrapper: makeWrapper() })
-    await waitFor(() => screen.getByText('Login flow'))
-
-    // The Edit pen is replaced by a view (eye) affordance.
-    expect(screen.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'View details' }))
-
+    await userEvent.click(await screen.findByRole('button', { name: 'Login flow — open' }))
     const dialog = await screen.findByRole('dialog')
     expect(within(dialog).getByLabelText(/title/i)).toBeDisabled()
     expect(within(dialog).queryByRole('button', { name: /save/i })).not.toBeInTheDocument()
+  })
+
+  it('no hover-only Edit / View details icon remains', async () => {
+    vi.mocked(pbisService.pbisApi).list = vi.fn().mockResolvedValue([makePBI()])
+    render(<GroupCard group={makeGroup()} projectId="p-1" />, { wrapper: makeWrapper() })
+    await screen.findByText('Login flow')
+    expect(screen.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'View details' })).not.toBeInTheDocument()
+  })
+})
+
+describe('GroupCard — a lone story', () => {
+  const implicit = () =>
+    makeGroup({ is_implicit: true, story_system_id: 'pbi-1', name: 'Operative Stats - Stunden anzeigen' })
+
+  it('shows the title once, with no group header', async () => {
+    vi.mocked(pbisService.pbisApi).list = vi.fn().mockResolvedValue([
+      makePBI({ title: 'Operative Stats - Stunden anzeigen', id: 150746, effort: 5 }),
+    ])
+    render(<GroupCard group={implicit()} projectId="p-1" />, { wrapper: makeWrapper() })
+    await screen.findByText('[150746]', { exact: false })
+    expect(screen.getAllByText(/Operative Stats - Stunden anzeigen/)).toHaveLength(1)
+    expect(screen.queryByRole('button', { name: /^Group / })).not.toBeInTheDocument()
+    expect(screen.getByText('5pts')).toBeInTheDocument()
+  })
+
+  it('a named group whose only PBI has the same title also reads as a story', async () => {
+    vi.mocked(pbisService.pbisApi).list = vi.fn().mockResolvedValue([makePBI({ title: 'Same name' })])
+    render(<GroupCard group={makeGroup({ name: 'Same name' })} projectId="p-1" />, { wrapper: makeWrapper() })
+    await screen.findByRole('button', { name: 'Same name — open' })
+    expect(screen.getAllByText('Same name')).toHaveLength(1)
+    expect(screen.queryByRole('button', { name: 'Group Same name' })).not.toBeInTheDocument()
+  })
+
+  it('a named group with one differently named PBI keeps its header', async () => {
+    vi.mocked(pbisService.pbisApi).list = vi.fn().mockResolvedValue([makePBI({ title: 'Card capture' })])
+    render(<GroupCard group={makeGroup({ name: 'Payment Group' })} projectId="p-1" />, { wrapper: makeWrapper() })
+    await screen.findByText('Card capture')
+    expect(screen.getByRole('button', { name: 'Group Payment Group' })).toBeInTheDocument()
+  })
+
+  it('a click on the card opens the PBI modal', async () => {
+    vi.mocked(pbisService.pbisApi).list = vi.fn().mockResolvedValue([makePBI({ title: 'Operative Stats - Stunden anzeigen' })])
+    useAuthStore.setState({ isEditing: true })
+    render(<GroupCard group={implicit()} projectId="p-1" />, { wrapper: makeWrapper() })
+    const card = await screen.findByRole('button', { name: 'Operative Stats - Stunden anzeigen — open' })
+    fireEvent.pointerDown(card)
+    fireEvent.click(card)
+    const dialog = await screen.findByRole('dialog')
+    expect(within(dialog).getByLabelText(/title/i)).toHaveValue('Operative Stats - Stunden anzeigen')
+  })
+
+  it('Enter on the focused card opens the modal', async () => {
+    vi.mocked(pbisService.pbisApi).list = vi.fn().mockResolvedValue([makePBI({ title: 'Operative Stats - Stunden anzeigen' })])
+    render(<GroupCard group={implicit()} projectId="p-1" />, { wrapper: makeWrapper() })
+    const card = await screen.findByRole('button', { name: 'Operative Stats - Stunden anzeigen — open' })
+    fireEvent.keyDown(card, { key: 'Enter' })
+    expect(await screen.findByRole('dialog')).toBeInTheDocument()
+  })
+
+  it('a press held past the open window, then released, does not open', async () => {
+    vi.mocked(pbisService.pbisApi).list = vi.fn().mockResolvedValue([makePBI({ title: 'Operative Stats - Stunden anzeigen' })])
+    render(<GroupCard group={implicit()} projectId="p-1" />, { wrapper: makeWrapper() })
+    const card = await screen.findByRole('button', { name: 'Operative Stats - Stunden anzeigen — open' })
+    const now = vi.spyOn(Date, 'now').mockReturnValue(1_000)
+    fireEvent.pointerDown(card)
+    now.mockReturnValue(1_000 + 501)
+    fireEvent.click(card)
+    now.mockRestore()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+})
+
+describe('GroupCard — progress icon', () => {
+  const state = (system_id: string, value: string, category: ProjectState['category']): ProjectState =>
+    ({ system_id, project_id: 'p-1', item_type: 'story', value, position: 0, category, created_at: '' })
+
+  beforeEach(() => {
+    useSettingsStore.setState({ showProgressIcon: true })
+    vi.mocked(statesService.statesApi.list).mockResolvedValue([
+      state('s-new', 'New', 'not_started'),
+      state('s-active', 'Active', 'in_progress'),
+      state('s-closed', 'Closed', 'done'),
+      state('s-review', 'Review', null),
+    ])
+  })
+
+  it('shows each row its category, with the State name on hover', async () => {
+    vi.mocked(pbisService.pbisApi).list = vi.fn().mockResolvedValue([
+      makePBI({ system_id: 'a', title: 'A', state_id: 's-new' }),
+      makePBI({ system_id: 'b', title: 'B', state_id: 's-active' }),
+      makePBI({ system_id: 'c', title: 'C', state_id: 's-closed' }),
+    ])
+    render(<GroupCard group={makeGroup()} projectId="p-1" />, { wrapper: makeWrapper() })
+    expect(await screen.findByRole('img', { name: 'Not started: New' })).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: 'In progress: Active' })).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: 'Done: Closed' }).parentElement).toHaveAttribute('title', 'Closed')
+  })
+
+  it('shows nothing for a State without a category, or no State', async () => {
+    vi.mocked(pbisService.pbisApi).list = vi.fn().mockResolvedValue([
+      makePBI({ system_id: 'a', title: 'A', state_id: 's-review' }),
+      makePBI({ system_id: 'b', title: 'B', state_id: null }),
+    ])
+    render(<GroupCard group={makeGroup()} projectId="p-1" />, { wrapper: makeWrapper() })
+    await screen.findByText('B')
+    await waitFor(() => expect(statesService.statesApi.list).toHaveBeenCalled())
+    expect(screen.queryByRole('img')).not.toBeInTheDocument()
+  })
+
+  it('greys a done lone story and flattens its card', async () => {
+    vi.mocked(pbisService.pbisApi).list = vi.fn().mockResolvedValue([makePBI({ title: 'Shipped', state_id: 's-closed' })])
+    const { container } = render(
+      <GroupCard group={makeGroup({ is_implicit: true, story_system_id: 'pbi-1', name: 'Shipped' })} projectId="p-1" />,
+      { wrapper: makeWrapper() },
+    )
+    await screen.findByRole('img', { name: 'Done: Closed' })
+    expect(screen.getByText('Shipped').className).toContain('text-gray-500')
+    expect((container.firstChild as HTMLElement).className).toContain('bg-band')
+  })
+
+  it('"Show progress icon" off hides the icons and skips the State List', async () => {
+    useSettingsStore.setState({ showProgressIcon: false })
+    vi.mocked(pbisService.pbisApi).list = vi.fn().mockResolvedValue([makePBI({ title: 'A', state_id: 's-closed' })])
+    render(<GroupCard group={makeGroup()} projectId="p-1" />, { wrapper: makeWrapper() })
+    await screen.findByText('A')
+    expect(screen.queryByRole('img')).not.toBeInTheDocument()
+    expect(statesService.statesApi.list).not.toHaveBeenCalled()
   })
 })

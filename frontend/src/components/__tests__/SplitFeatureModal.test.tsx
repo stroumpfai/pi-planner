@@ -2,7 +2,7 @@ import { vi } from 'vitest'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { SplitFeatureModal } from '../SplitFeatureModal'
+import { SplitFeatureModal, moveTargets } from '../SplitFeatureModal'
 import { usePIs } from '@/hooks/usePIs'
 import { useSwimlinesForPI } from '@/hooks/useSwimlinesAndGroups'
 import { useSplitFeature } from '@/hooks/useFeatures'
@@ -101,5 +101,62 @@ describe('SplitFeatureModal', () => {
     await waitFor(() =>
       expect(screen.getByText('Swimline does not belong to target PI')).toBeInTheDocument(),
     )
+  })
+})
+
+describe('moveTargets', () => {
+  const pi = (system_id: string, state: string, start_date: string | null) => ({ system_id, state, start_date })
+
+  it('leaves out the current PI, closed PIs and PIs starting before the current one', () => {
+    const pis = [
+      pi('now', 'in_progress', '2026-04-01'),
+      pi('old', 'draft', '2026-01-01'),
+      pi('closed', 'closed', '2026-07-01'),
+      pi('next', 'draft', '2026-07-01'),
+    ]
+    expect(moveTargets(pis, 'now').candidates.map((p) => p.system_id)).toEqual(['next'])
+  })
+
+  it('orders by start date, undated last, and preselects the soonest', () => {
+    const pis = [
+      pi('now', 'in_progress', '2026-04-01'),
+      pi('undated', 'draft', null),
+      pi('later', 'draft', '2026-10-01'),
+      pi('next', 'draft', '2026-07-01'),
+    ]
+    const { candidates, defaultPiId } = moveTargets(pis, 'now')
+    expect(candidates.map((p) => p.system_id)).toEqual(['next', 'later', 'undated'])
+    expect(defaultPiId).toBe('next')
+  })
+
+  it('cannot call anything "earlier" when the current PI has no start date', () => {
+    const pis = [pi('now', 'draft', null), pi('a', 'draft', '2025-01-01')]
+    expect(moveTargets(pis, 'now').candidates.map((p) => p.system_id)).toEqual(['a'])
+  })
+
+  it('has no default when nothing qualifies', () => {
+    expect(moveTargets([pi('now', 'draft', null)], 'now').defaultPiId).toBe('')
+  })
+})
+
+describe('SplitFeatureModal defaults', () => {
+  it('preselects the next PI', () => {
+    render(<SplitFeatureModal {...defaultProps} />, { wrapper: makeWrapper() })
+    expect(screen.getByLabelText(/target pi/i)).toHaveValue('pi-2')
+  })
+
+  it('preselects the swimline named like the one the stories leave', async () => {
+    const current = [{ ...SWIMLINES[0], system_id: 'sw-1x', pi_id: 'pi-1', name: ' team beta ' }]
+    vi.mocked(useSwimlinesForPI).mockImplementation(
+      (piId: string) => ({ data: piId === 'pi-1' ? current : SWIMLINES }) as ReturnType<typeof useSwimlinesForPI>,
+    )
+    render(<SplitFeatureModal {...defaultProps} currentSwimlaneId="sw-1x" />, { wrapper: makeWrapper() })
+    await waitFor(() => expect(screen.getByLabelText(/target swimline/i)).toHaveValue('sw-2b'))
+    expect(screen.getByRole('button', { name: /move 2 pbis/i })).not.toBeDisabled()
+  })
+
+  it('leaves the swimline to the user when no name matches', () => {
+    render(<SplitFeatureModal {...defaultProps} currentSwimlaneId="nowhere" />, { wrapper: makeWrapper() })
+    expect(screen.getByLabelText(/target swimline/i)).toHaveValue('')
   })
 })

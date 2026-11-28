@@ -7,6 +7,8 @@ const SHOW_FEATURE_NAME_IN_CARD_KEY = 'pi-planner:show-feature-name-in-card'
 const COLOR_SCHEME_KEY = 'pi-planner:color-scheme'
 const SHOW_PI_EVENTS_KEY = 'pi-planner:show-pi-events'
 const FOCUS_MODE_KEY = 'pi-planner:focus-mode'
+const KEEP_ACTION_RAIL_KEY = 'pi-planner:keep-action-rail'
+const SHOW_PROGRESS_ICON_KEY = 'pi-planner:show-progress-icon'
 const DEFAULT_COL_WIDTH = 192
 
 export type ColorScheme = 'light' | 'dark' | 'system'
@@ -26,6 +28,12 @@ interface SettingsState {
   setShowPIEvents: (v: boolean) => void
   focusMode: boolean
   toggleFocusMode: () => void
+  /** Keep the board's slim action rail visible; off, the tray only rises at the bottom edge mid-drag. */
+  keepActionRail: boolean
+  setKeepActionRail: (v: boolean) => void
+  /** Show the done / in progress / not started icon on sprint cards. */
+  showProgressIcon: boolean
+  setShowProgressIcon: (v: boolean) => void
 }
 
 function readColorScheme(): ColorScheme {
@@ -35,6 +43,16 @@ function readColorScheme(): ColorScheme {
 }
 
 export const useSettingsStore = create<SettingsState>((set) => ({
+  keepActionRail: localStorage.getItem(KEEP_ACTION_RAIL_KEY) === 'true',
+  setKeepActionRail: (keepActionRail) => {
+    localStorage.setItem(KEEP_ACTION_RAIL_KEY, String(keepActionRail))
+    set({ keepActionRail })
+  },
+  showProgressIcon: localStorage.getItem(SHOW_PROGRESS_ICON_KEY) !== 'false',
+  setShowProgressIcon: (showProgressIcon) => {
+    localStorage.setItem(SHOW_PROGRESS_ICON_KEY, String(showProgressIcon))
+    set({ showProgressIcon })
+  },
   showIds: localStorage.getItem(SHOW_IDS_KEY) !== 'false',
   setShowIds: (showIds) => {
     localStorage.setItem(SHOW_IDS_KEY, String(showIds))

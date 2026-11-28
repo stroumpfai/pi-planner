@@ -3502,6 +3502,7 @@
           "groups"
         ],
         "summary": "Delete Group",
+        "description": "Ungroup (default) or delete the group together with its stories.\n\nUngrouping sends every story back to its feature zone, leaving it exactly as\n``DELETE /pbis/{id}/place`` would: no group, no swimlane. ``with_stories``\ndeletes the stories too, permanently, in the same transaction.",
         "operationId": "delete_group_api_v1_groups__group_id__delete",
         "parameters": [
           {
@@ -3511,6 +3512,16 @@
             "schema": {
               "type": "string",
               "title": "Group Id"
+            }
+          },
+          {
+            "name": "with_stories",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "With Stories"
             }
           },
           {

@@ -247,6 +247,65 @@ async def test_delete_group_clears_pbi_group_id(client, swimline, feature, pbi, 
 
 
 @pytest.mark.asyncio
+async def test_ungroup_leaves_stories_as_unplace_does(client, feature, pbi):
+    """Ungrouping must leave a story exactly as Unplace does: no group, no swimlane."""
+    pbi_id = pbi["system_id"]
+    placed = await client.post(f"/api/v1/pbis/{pbi_id}/place", json={"sprint_index": 0})
+    assert placed.status_code == 200
+    before = (await client.get(f"/api/v1/pbis/{pbi_id}")).json()
+    assert before["swimlane_id"] is not None
+    group_id = before["group_id"]
+
+    assert (await client.delete(f"/api/v1/groups/{group_id}")).status_code == 204
+
+    after = (await client.get(f"/api/v1/pbis/{pbi_id}")).json()
+    assert after["group_id"] is None
+    assert after["swimlane_id"] is None
+
+
+@pytest.mark.asyncio
+async def test_delete_group_with_stories_deletes_them(client, project, swimline, feature):
+    ids = []
+    for title in ("A", "B"):
+        p = (await client.post(
+            f"/api/v1/projects/{project['system_id']}/pbis",
+            json={"title": title, "parent_feature_system_id": feature["system_id"]},
+        )).json()
+        ids.append(p["system_id"])
+    g = (await client.post(
+        f"/api/v1/swimlines/{swimline['system_id']}/groups",
+        json={"name": "G", "feature_system_id": feature["system_id"], "pbi_ids": ids},
+    )).json()
+
+    resp = await client.delete(f"/api/v1/groups/{g['system_id']}", params={"with_stories": "true"})
+
+    assert resp.status_code == 204
+    assert (await client.get(f"/api/v1/groups/{g['system_id']}")).status_code == 404
+    for pbi_id in ids:
+        assert (await client.get(f"/api/v1/pbis/{pbi_id}")).status_code == 404
+
+
+@pytest.mark.asyncio
+async def test_delete_implicit_group_with_its_story(client, feature, pbi):
+    """An implicit group points back at its story; the cycle must not block the delete."""
+    pbi_id = pbi["system_id"]
+    await client.post(f"/api/v1/pbis/{pbi_id}/place", json={"sprint_index": 1})
+    group_id = (await client.get(f"/api/v1/pbis/{pbi_id}")).json()["group_id"]
+
+    resp = await client.delete(f"/api/v1/groups/{group_id}", params={"with_stories": "true"})
+
+    assert resp.status_code == 204
+    assert (await client.get(f"/api/v1/pbis/{pbi_id}")).status_code == 404
+    assert (await client.get(f"/api/v1/groups/{group_id}")).status_code == 404
+
+
+@pytest.mark.asyncio
+async def test_delete_group_with_stories_needs_edit_lock(reader_client, group):
+    resp = await reader_client.delete(f"/api/v1/groups/{group['system_id']}", params={"with_stories": "true"})
+    assert resp.status_code in (401, 403, 409)
+
+
+@pytest.mark.asyncio
 async def test_delete_group_404(client):
     resp = await client.delete("/api/v1/groups/nonexistent")
     assert resp.status_code == 404
