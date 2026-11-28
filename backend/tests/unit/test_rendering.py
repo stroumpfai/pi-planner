@@ -31,19 +31,28 @@ def test_rows_start_at_y0() -> None:
 
 
 def test_make_canvas_reserves_title_band() -> None:
-    canvas, ax_header, _, _ = _make_canvas(10.0, 1.0, 2.0, show_export_date=False)
-    scale = canvas.dpi * canvas.supersample
-    assert _region(ax_header)[1] == _TITLE_H * scale
+    sc = _make_canvas(10.0, 1.0, 2.0, show_export_date=False)
+    scale = sc.canvas.dpi * sc.canvas.supersample
+    assert _region(sc.header)[1] == _TITLE_H * scale
+    assert sc.timeline is None
+    assert sc.footer is None
 
 
 def test_make_canvas_fits_every_row() -> None:
-    """The last row (footer, after an events band) ends inside the image, not past it."""
-    canvas, _, ax, ax_footer = _make_canvas(10.0, 1.0, 2.0, show_export_date=True, events_h=0.6)
-    assert ax_footer is not None
-    super_h = canvas.height_px * canvas.supersample
-    assert abs(_region(ax_footer)[3] - super_h) <= canvas.supersample
-    # the events band sits between the chart and the footer
-    assert _region(ax_footer)[1] - _region(ax)[3] > 0.6 * canvas.dpi * canvas.supersample
+    """The last row (footer, after a timeline band) ends inside the image, not past it."""
+    sc = _make_canvas(10.0, 1.0, 2.0, show_export_date=True, timeline_h=0.6)
+    assert sc.footer is not None
+    super_h = sc.canvas.height_px * sc.canvas.supersample
+    assert abs(_region(sc.footer)[3] - super_h) <= sc.canvas.supersample
+
+
+def test_the_timeline_band_sits_between_the_sprint_header_and_the_chart() -> None:
+    sc = _make_canvas(10.0, 1.0, 2.0, show_export_date=False, timeline_h=0.6)
+    assert sc.timeline is not None
+    scale = sc.canvas.dpi * sc.canvas.supersample
+    header, band, main = _region(sc.header), _region(sc.timeline), _region(sc.main)
+    assert header[3] < band[1] < band[3] < main[1]
+    assert band[3] - band[1] == 0.6 * scale
 
 
 def test_limits_apply_to_shapes_drawn_after_them() -> None:

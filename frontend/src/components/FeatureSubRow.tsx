@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useDroppable } from '@dnd-kit/core'
-import { SPRINT_COLUMN } from '@/utils/boardLayout'
+import { sprintColumnProps } from '@/utils/boardLayout'
 import { useDragStore } from '@/stores/dragStore'
 import { FeatureCard } from './FeatureCard'
 import { SprintCell } from './SprintCell'
@@ -13,9 +13,11 @@ interface Props {
   readonly groups: Group[]
   readonly projectId: string
   readonly swimlaneId: string
+  /** Column of the sprint that contains today, tinted; null when today is in none. */
+  readonly currentColumn?: number | null
 }
 
-export function FeatureSubRow({ feature, sprints, groups, projectId, swimlaneId }: Props) {
+export function FeatureSubRow({ feature, sprints, groups, projectId, swimlaneId, currentColumn = null }: Props) {
   const [pendingGroup, setPendingGroup] = useState<{ featureId: string; pbiIds: string[] } | null>(null)
   // A story or group card of this feature can be dropped back here (it never
   // accepts another feature's cards — handleDragEnd checks the feature too).
@@ -48,8 +50,8 @@ export function FeatureSubRow({ feature, sprints, groups, projectId, swimlaneId 
           />
         </div>
 
-        {sprints.map((sprint) => (
-          <div key={sprint.system_id} className={SPRINT_COLUMN}>
+        {sprints.map((sprint, column) => (
+          <div key={sprint.system_id} {...sprintColumnProps(column, currentColumn)}>
             <SprintCell
               swimlaneId={swimlaneId}
               sprintIndex={sprint.sprint_index ?? 0}

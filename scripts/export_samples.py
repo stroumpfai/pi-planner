@@ -141,12 +141,28 @@ async def _build_demo_pi(client: AsyncClient) -> str:
                 await client.post(f"/api/v1/pbis/{pbi['system_id']}/place",
                                   json={"sprint_index": sprint_index})
 
+    # Two events close enough to stack in the timeline band, as they would on the board.
     for name, offset, kind in [("Beta release", SPRINT_DAYS * 2 + 4, "release"),
+                               ("Customer demo", SPRINT_DAYS * 2 + 7, "milestone"),
                                ("Go / No-Go", SPRINT_DAYS * 4 + 2, "go_no_go")]:
         await client.post(f"/api/v1/pis/{pi_id}/events", json={
             "name": name, "event_date": (PI_START + timedelta(days=offset)).isoformat(),
             "event_type": kind,
         })
+
+    # A team serving the project, with a holiday that costs it three days in Sprint 4.
+    team = _ok((await client.post("/api/v1/teams", json={"name": "Demo team"})).json(), "team")
+    await client.post(f"/api/v1/teams/{team['system_id']}/projects", json={"project_id": pid})
+    await client.post(f"/api/v1/teams/{team['system_id']}/members", json={
+        "name": "Alex", "pattern": {"effective_from": PI_START.isoformat()},
+    })
+    calendar = _ok((await client.post("/api/v1/holiday-calendars", json={"name": "Demo"})).json(), "calendar")
+    await client.post(f"/api/v1/holiday-calendars/{calendar['system_id']}/entries", json={
+        "label": "Carnival",
+        "start_date": (PI_START + timedelta(days=SPRINT_DAYS * 3 + 2)).isoformat(),
+        "end_date": (PI_START + timedelta(days=SPRINT_DAYS * 3 + 4)).isoformat(),
+    })
+    await client.put(f"/api/v1/teams/{team['system_id']}/holiday-calendars/{calendar['system_id']}")
     return str(pi_id)
 
 

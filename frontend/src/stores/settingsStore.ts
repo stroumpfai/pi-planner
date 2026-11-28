@@ -6,6 +6,7 @@ const FEATURE_COL_WIDTH_KEY = 'pi-planner:feature-col-width'
 const SHOW_FEATURE_NAME_IN_CARD_KEY = 'pi-planner:show-feature-name-in-card'
 const COLOR_SCHEME_KEY = 'pi-planner:color-scheme'
 const SHOW_PI_EVENTS_KEY = 'pi-planner:show-pi-events'
+const SHOW_EVENT_LINES_KEY = 'pi-planner:show-event-lines'
 const FOCUS_MODE_KEY = 'pi-planner:focus-mode'
 const KEEP_ACTION_RAIL_KEY = 'pi-planner:keep-action-rail'
 const SHOW_PROGRESS_ICON_KEY = 'pi-planner:show-progress-icon'
@@ -26,6 +27,9 @@ interface SettingsState {
   setColorScheme: (v: ColorScheme) => void
   showPIEvents: boolean
   setShowPIEvents: (v: boolean) => void
+  /** Draw a dashed line from each PI event down through the swimlanes. */
+  showEventLines: boolean
+  setShowEventLines: (v: boolean) => void
   focusMode: boolean
   toggleFocusMode: () => void
   /** Keep the board's slim action rail visible; off, the tray only rises at the bottom edge mid-drag. */
@@ -82,6 +86,11 @@ export const useSettingsStore = create<SettingsState>((set) => ({
   setShowPIEvents: (showPIEvents) => {
     localStorage.setItem(SHOW_PI_EVENTS_KEY, String(showPIEvents))
     set({ showPIEvents })
+  },
+  showEventLines: localStorage.getItem(SHOW_EVENT_LINES_KEY) !== 'false',
+  setShowEventLines: (showEventLines) => {
+    localStorage.setItem(SHOW_EVENT_LINES_KEY, String(showEventLines))
+    set({ showEventLines })
   },
   focusMode: localStorage.getItem(FOCUS_MODE_KEY) === 'true',
   toggleFocusMode: () =>

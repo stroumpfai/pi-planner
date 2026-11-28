@@ -25,7 +25,7 @@ describe('Swimlane management', () => {
 
   it('creates a swimlane from the board header', () => {
     openBoardAsEditor()
-    cy.contains('button', /\+ add swimlane/i).click()
+    cy.contains('button', /^\+ Swimlane$/).click()
     cy.get('#swimlane-name').type('Team Alpha')
     cy.get('button[type="submit"]').click()
     cy.get('[role="dialog"]').should('not.exist')
@@ -87,10 +87,10 @@ describe('Swimlane management', () => {
     openBoardAsEditor()
     cy.get('[data-testid="backlog-panel"]').should('exist')
 
-    cy.get('button[title="Enter focus mode"]').click()
+    cy.contains('button', /^Focus$/).click()
     cy.get('[data-testid="backlog-panel"]').should('not.exist')
 
-    cy.get('button[title="Exit focus mode"]').click()
+    cy.contains('button', /^Backlog$/).click()
     cy.get('[data-testid="backlog-panel"]').should('exist')
   })
 })

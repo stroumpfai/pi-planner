@@ -10,5 +10,7 @@ declare namespace Cypress {
     openTeam(name: string): Chainable<void>
     /** Click "Request Edit Mode" and wait for the editor badge. */
     enterEditMode(): Chainable<void>
+    /** Open the PI board's Export menu and choose an item ("CSV file", "PNG image", "Reports"). */
+    openExport(item: string): Chainable<void>
   }
 }

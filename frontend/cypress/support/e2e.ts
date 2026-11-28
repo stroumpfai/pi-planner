@@ -39,6 +39,12 @@ Cypress.Commands.add('openPI', (name: string) => {
 // Edit mode follows the lock (ADR 0015), but an API acquire reaches an open page
 // only when its lock status refetches. Clicking, then waiting for the badge, is
 // the one way that is never racing that refetch.
+// CSV, PNG and Reports sit in the board toolbar's Export menu.
+Cypress.Commands.add('openExport', (item: string) => {
+  cy.contains('button', /^Export\s*▾$/).click()
+  cy.contains('[role="menuitem"]', item).click()
+})
+
 Cypress.Commands.add('enterEditMode', () => {
   cy.contains('button', 'Request Edit Mode').click()
   cy.contains('You • Editor').should('be.visible')

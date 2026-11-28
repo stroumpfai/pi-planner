@@ -2611,6 +2611,16 @@
             }
           },
           {
+            "name": "show_event_lines",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": true,
+              "title": "Show Event Lines"
+            }
+          },
+          {
             "name": "swimlane_text_center",
             "in": "query",
             "required": false,

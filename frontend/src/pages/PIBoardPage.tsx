@@ -41,10 +41,12 @@ import { CreateSwimlaneModal } from '@/components/CreateSwimlaneModal'
 import { SprintCapacityModal } from '@/components/SprintCapacityModal'
 import { SprintColumnHeader } from '@/components/SprintColumnHeader'
 import { SPRINT_COLUMN, SPRINT_COLUMN_MIN, boardMinWidth } from '@/utils/boardLayout'
-import { StalenessBadge } from '@/components/StalenessBadge'
-import { CapacityBar } from '@/components/CapacityBar'
+import { BoardToolbar } from '@/components/BoardToolbar'
+import { BoardTimeOverlay } from '@/components/BoardTimeOverlay'
 import { BacklogPanel } from '@/components/BacklogPanel'
-import { PIEventsRow } from '@/components/PIEventsRow'
+import { PITimelineRow } from '@/components/PITimelineRow'
+import { currentSprintColumn, piStatusLabel } from '@/utils/timeline'
+import { todayIso } from '@/utils/workingDays'
 import { PIEventModal } from '@/components/PIEventModal'
 import { ExportPNGModal } from '@/components/ExportPNGModal'
 import { ReportsModal } from '@/components/ReportsModal'
@@ -54,7 +56,7 @@ import { SplitFeatureModal, moveTargets } from '@/components/SplitFeatureModal'
 import type { FeatureDragData } from '@/components/BacklogPanel'
 import type { GroupDragData } from '@/components/GroupCard'
 import type { PBIDragData } from '@/components/PBIRow'
-import type { Feature, PIEvent, Sprint, Swimline } from '@/types'
+import type { Feature, PIEvent, Sprint, SprintHoliday, Swimline } from '@/types'
 
 interface Props {
   readonly projectId: string
@@ -105,24 +107,6 @@ function applySwimlaneReorder(
   onReorder(swimlines[oldIndex].system_id, reordered.map((s) => s.system_id))
 }
 
-function PIStateBadgeInline({ state }: { readonly state: string }) {
-  if (state === 'closed') return (
-    <span className="text-xs px-2 py-0.5 rounded-full font-medium bg-green-100 text-green-700">
-      Closed · Read-only
-    </span>
-  )
-  if (state === 'in_progress') return (
-    <span className="text-xs px-2 py-0.5 rounded-full font-medium bg-blue-100 text-blue-700 capitalize">
-      In progress
-    </span>
-  )
-  return (
-    <span className="text-xs px-2 py-0.5 rounded-full font-medium bg-gray-100 text-gray-500 capitalize">
-      {state}
-    </span>
-  )
-}
-
 function ResizeHandle({ onResize, currentWidth }: { readonly onResize: (w: number) => void; readonly currentWidth: number }) {
   function handleMouseDown(e: React.MouseEvent) {
     e.preventDefault()
@@ -167,6 +151,7 @@ export function PIBoardPage({ projectId, piId }: Props) {
   const setFeatureColumnWidth = useSettingsStore((s) => s.setFeatureColumnWidth)
   const focusMode = useSettingsStore((s) => s.focusMode)
   const toggleFocusMode = useSettingsStore((s) => s.toggleFocusMode)
+  const collapsedLanes = useSwimlaneCollapseStore((s) => s.collapsed)
 
   const { data: pis } = usePIs(projectId)
   const { data: project } = useProject(projectId)
@@ -190,6 +175,16 @@ export function PIBoardPage({ projectId, piId }: Props) {
   const swimlineIds = swimlines?.map((s) => `swimlane:${s.system_id}`) ?? []
   const swimlaneSystemIds = useMemo(() => swimlines?.map((s) => s.system_id) ?? [], [swimlines])
   const setAllSwimlanesCollapsed = useSwimlaneCollapseStore((s) => s.setAll)
+  const allCollapsed = swimlaneSystemIds.length > 0
+    && swimlaneSystemIds.every((id) => collapsedLanes[`${piId}:${id}`])
+  // "Today" on the board is the viewer's own date: the sprint they think of as current.
+  const today = todayIso()
+  const currentColumn = sprints ? currentSprintColumn(today, sprints) : null
+  const statusLabel = sprints ? piStatusLabel(today, sprints) : null
+  const piHolidayList = useMemo<SprintHoliday[]>(
+    () => piHolidays?.sprints.flatMap((s) => s.holidays) ?? [],
+    [piHolidays],
+  )
   const swimlaneNames = useMemo(() => swimlines?.map((s) => s.name) ?? [], [swimlines])
   const swimlaneTitleWidth = useMaxTextWidth(swimlaneNames, 'text-sm font-semibold', SWIMLANE_TITLE_MAX_WIDTH)
 
@@ -363,6 +358,7 @@ export function PIBoardPage({ projectId, piId }: Props) {
             features={features ?? []}
             projectId={projectId}
             piId={piId}
+            currentColumn={currentColumn}
           />
         ))}
       </SortableContext>
@@ -391,98 +387,24 @@ export function PIBoardPage({ projectId, piId }: Props) {
             '--sprint-col-min': SPRINT_COLUMN_MIN,
           } as React.CSSProperties}
         >
-          {/* Board header: name + PI Available summary + Add Swimlane */}
-          <div className="flex items-center justify-between px-4 py-[11px] border-b border-white/50 dark:border-white/5 bg-canvas flex-shrink-0 gap-4">
-            <div className="flex items-center gap-2 flex-shrink-0">
-              <h2 className="text-sm font-semibold text-gray-800 dark:text-gray-200">{pi?.name ?? 'PI Board'}</h2>
-              {pi?.state && <PIStateBadgeInline state={pi.state} />}
-              {/* Where a planner learns the board is behind its team. It opens
-                  nothing here — the push lives with the team that moved (§6.7). */}
-              <StalenessBadge status={pushStatus} showPushedAt />
-            </div>
-            {pi && (
-              <div className="flex-1 max-w-xs">
-                <CapacityBar used={pi.total_effort ?? 0} available={pi.total_available ?? 0} unit={effortUnit} />
-              </div>
-            )}
-            <div className="flex items-center gap-4 flex-shrink-0">
-              <button
-                type="button"
-                onClick={toggleFocusMode}
-                title={focusMode ? 'Exit focus mode' : 'Enter focus mode'}
-                className="text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 transition-colors"
-              >
-                {focusMode ? (
-                  <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                    <rect x="3" y="3" width="18" height="18" rx="2" />
-                    <path d="M9 3v18" />
-                    <path d="m14 9 3 3-3 3" />
-                  </svg>
-                ) : (
-                  <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                    <rect x="3" y="3" width="18" height="18" rx="2" />
-                    <path d="M9 3v18" />
-                    <path d="m16 15-3-3 3-3" />
-                  </svg>
-                )}
-              </button>
-              <span className="text-gray-200 dark:text-gray-700">|</span>
-              <button
-                type="button"
-                onClick={() => setAllSwimlanesCollapsed(piId, swimlaneSystemIds, true)}
-                disabled={!swimlaneSystemIds.length}
-                className="text-xs text-blue-600 hover:text-blue-800 disabled:text-gray-300 disabled:cursor-not-allowed font-medium"
-              >
-                Collapse All
-              </button>
-              <button
-                type="button"
-                onClick={() => setAllSwimlanesCollapsed(piId, swimlaneSystemIds, false)}
-                disabled={!swimlaneSystemIds.length}
-                className="text-xs text-blue-600 hover:text-blue-800 disabled:text-gray-300 disabled:cursor-not-allowed font-medium"
-              >
-                Expand All
-              </button>
-              <span className="text-gray-200 dark:text-gray-700">|</span>
-              <button
-                type="button"
-                onClick={() => void handleExportCsv()}
-                disabled={exportingCsv || !pi}
-                title="Export PI as CSV"
-                className="text-xs text-blue-600 hover:text-blue-800 disabled:text-gray-300 disabled:cursor-not-allowed font-medium"
-              >
-                {exportingCsv ? 'Exporting…' : 'Export CSV'}
-              </button>
-              <button
-                type="button"
-                onClick={() => setExportPngOpen(true)}
-                disabled={!pi}
-                title="Export PI as PNG image"
-                className="text-xs text-blue-600 hover:text-blue-800 disabled:text-gray-300 disabled:cursor-not-allowed font-medium"
-              >
-                Export PNG
-              </button>
-              <button
-                type="button"
-                onClick={() => setReportsOpen(true)}
-                disabled={!pi}
-                title="Export a readiness or planning-readout report"
-                className="text-xs text-blue-600 hover:text-blue-800 disabled:text-gray-300 disabled:cursor-not-allowed font-medium"
-              >
-                Reports
-              </button>
-              <span className="text-gray-200 dark:text-gray-700">|</span>
-              <button
-                type="button"
-                onClick={() => setShowCreateSwimline(true)}
-                disabled={!canEdit}
-                title={canEdit ? undefined : 'Request Edit Mode to add swimlanes'}
-                className="text-xs text-blue-600 hover:text-blue-800 disabled:text-gray-300 disabled:cursor-not-allowed font-medium"
-              >
-                + Add Swimlane
-              </button>
-            </div>
-          </div>
+          <BoardToolbar
+            pi={pi}
+            effortUnit={effortUnit}
+            pushStatus={pushStatus}
+            statusLabel={statusLabel}
+            focusMode={focusMode}
+            onFocusModeChange={(focus) => { if (focus !== focusMode) toggleFocusMode() }}
+            hasSwimlanes={swimlaneSystemIds.length > 0}
+            allCollapsed={allCollapsed}
+            onCollapseAll={(collapsed) => setAllSwimlanesCollapsed(piId, swimlaneSystemIds, collapsed)}
+            exportingCsv={exportingCsv}
+            onExportCsv={() => void handleExportCsv()}
+            onExportPng={() => setExportPngOpen(true)}
+            onReports={() => setReportsOpen(true)}
+            canEdit={canEdit}
+            onAddEvent={() => setEventModal({ open: true })}
+            onAddSwimlane={() => setShowCreateSwimline(true)}
+          />
 
           <div className="relative flex-1 flex flex-col overflow-hidden">
           <div ref={boardViewportRef} className="flex-1 overflow-auto">
@@ -491,8 +413,10 @@ export function PIBoardPage({ projectId, piId }: Props) {
                 Editors get bottom room deeper than the tray's band, so the last
                 swimlane can always be scrolled clear of it. */}
             <div style={{ minWidth: boardMinWidth(sprints?.length ?? 0) }} className={canEdit ? 'pb-20' : undefined}>
-              {/* Column headers: sticky so they stay visible while swimlanes scroll */}
-              <div className="sticky top-0 z-10 flex border-b border-white/50 dark:border-white/5 bg-canvas flex-shrink-0">
+              {/* Sprint headers and the timeline: one sticky block, so the dates stay
+                  in view while the swimlanes scroll under them. */}
+              <div className="sticky top-0 z-10 bg-canvas border-b border-white/50 dark:border-white/5">
+              <div className="flex flex-shrink-0">
                 <div
                   className="flex-shrink-0 border-r border-white/50 dark:border-white/5 px-3 py-1.5 relative"
                   style={{ width: 'var(--feature-col-width, 192px)' }}
@@ -500,7 +424,7 @@ export function PIBoardPage({ projectId, piId }: Props) {
                   <span className="text-xs font-semibold text-gray-500 dark:text-gray-400">Swimlane / Features</span>
                   <ResizeHandle onResize={setFeatureColumnWidth} currentWidth={featureColumnWidth} />
                 </div>
-                {sprints?.map((sprint) => (
+                {sprints?.map((sprint, column) => (
                   <div key={sprint.system_id} className={SPRINT_COLUMN}>
                     <SprintColumnHeader
                       sprint={sprint}
@@ -509,20 +433,26 @@ export function PIBoardPage({ projectId, piId }: Props) {
                       onEditCapacity={canEdit ? () => setEditCapacitySprint(sprint) : undefined}
                       pushStatus={pushStatus}
                       holidays={piHolidays?.sprints.find((s) => s.sprint_id === sprint.system_id)?.holidays}
+                      isCurrent={column === currentColumn}
                     />
                   </div>
                 ))}
               </div>
 
-              <PIEventsRow
+              <PITimelineRow
                 piId={piId}
                 sprints={sprints ?? []}
                 canEdit={canEdit}
-                onAdd={() => setEventModal({ open: true })}
                 onEdit={(ev) => setEventModal({ open: true, event: ev })}
+                holidays={piHolidayList}
+                currentColumn={currentColumn}
               />
+              </div>
 
-              {renderBoardContent()}
+              <div className="relative">
+                {renderBoardContent()}
+                <BoardTimeOverlay piId={piId} sprints={sprints ?? []} />
+              </div>
             </div>
           </div>
           {canEdit && <ActionTray viewportRef={boardViewportRef} nextPiAvailable={nextPiAvailable} />}

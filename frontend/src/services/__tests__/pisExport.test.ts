@@ -51,6 +51,7 @@ describe('fetchPIPNG', () => {
     showSprintEffort: true,
     showSwimlaneEffort: true,
     showEvents: true,
+    showEventLines: true,
     swimlaneTextCenter: true,
     showExportDate: true,
     splitBySwimline: true,
@@ -65,7 +66,7 @@ describe('fetchPIPNG', () => {
     const url = requestedUrl()
     expect(url.pathname).toBe('/api/v1/pis/pi-9/export/png')
     for (const param of [
-      'show_pi_effort', 'show_sprint_effort', 'show_swimlane_effort', 'show_events',
+      'show_pi_effort', 'show_sprint_effort', 'show_swimlane_effort', 'show_events', 'show_event_lines',
       'swimlane_text_center', 'show_export_date', 'split_by_swimline', 'show_id',
     ]) {
       expect(url.searchParams.get(param)).toBe('true')
@@ -83,6 +84,13 @@ describe('fetchPIPNG', () => {
     await fetchPIPNG('pi-9', DEFAULT_EXPORT_PNG_OPTIONS)
     expect(requestedUrl().searchParams.get('show_pi_effort')).toBe('false')
     expect(requestedUrl().searchParams.get('show_events')).toBe('false')
+  })
+
+  it('leaves event lines out only when asked', async () => {
+    vi.mocked(fetch).mockResolvedValue(mockResponse())
+    await fetchPIPNG('pi-9', { ...DEFAULT_EXPORT_PNG_OPTIONS, showEvents: true, showEventLines: false })
+    expect(requestedUrl().searchParams.get('show_events')).toBe('true')
+    expect(requestedUrl().searchParams.get('show_event_lines')).toBe('false')
   })
 
   it('passes the abort signal through, so a superseded preview render is cancelled', async () => {

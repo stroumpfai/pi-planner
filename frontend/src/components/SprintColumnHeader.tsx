@@ -18,6 +18,8 @@ interface Props {
    * sprint (public-holidays.md §8.1). Empty, and nothing is drawn, otherwise.
    */
   readonly holidays?: readonly SprintHoliday[]
+  /** Today falls in this sprint: an accent top border, matching the tint down its column. */
+  readonly isCurrent?: boolean
 }
 
 /**
@@ -35,7 +37,7 @@ interface Props {
  * turns read-only, so the one thing the API would refuse with 409
  * `AVAILABLE_IS_DERIVED` is also the one thing the form stops offering.
  */
-export function SprintColumnHeader({ sprint, usedEffort, unit, onEditCapacity, pushStatus, holidays = [] }: Props) {
+export function SprintColumnHeader({ sprint, usedEffort, unit, onEditCapacity, pushStatus, holidays = [], isCurrent = false }: Props) {
   const label = `Sprint ${(sprint.sprint_index ?? 0) + 1}`
   const dates = sprint.start_date ?? sprint.end_date
     ? `${fmtDate(sprint.start_date)} – ${fmtDate(sprint.end_date)}`
@@ -43,7 +45,12 @@ export function SprintColumnHeader({ sprint, usedEffort, unit, onEditCapacity, p
   const derived = pushStatus != null && pushStatus.available_source !== 'manual'
 
   return (
-    <div className="p-2 border-b border-white/50 bg-canvas space-y-1">
+    <div
+      data-current={isCurrent || undefined}
+      className={`group p-2 border-b border-white/50 space-y-1 border-t-2 ${
+        isCurrent ? 'border-t-blue-500 bg-blue-500/[0.06]' : 'border-t-transparent bg-canvas'
+      }`}
+    >
       <div className="flex items-center justify-between">
         <span className="text-xs font-semibold text-gray-700 dark:text-gray-300">{label}</span>
         <span className="flex items-center gap-1.5">
@@ -59,7 +66,7 @@ export function SprintColumnHeader({ sprint, usedEffort, unit, onEditCapacity, p
             <button
               type="button"
               onClick={onEditCapacity}
-              className="text-xs text-gray-400 hover:text-blue-500"
+              className="text-xs text-gray-400 hover:text-blue-500 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity"
               title={derived ? 'Edit sprint dates' : 'Edit Available'}
             >
               ✎

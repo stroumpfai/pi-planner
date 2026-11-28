@@ -5457,6 +5457,7 @@ export interface operations {
         show_sprint_effort?: boolean;
         show_swimlane_effort?: boolean;
         show_events?: boolean;
+        show_event_lines?: boolean;
         swimlane_text_center?: boolean;
         show_export_date?: boolean;
         split_by_swimline?: boolean;

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import * as Dialog from '@radix-ui/react-dialog'
 import { fetchPIPNG, DEFAULT_EXPORT_PNG_OPTIONS } from '@/services/pis'
 import type { ExportPNGOptions, ExportPNGLayout } from '@/services/pis'
+import { useSettingsStore } from '@/stores/settingsStore'
 import { saveExport } from '@/services/saveExport'
 import { useExportPreview } from '@/hooks/useExportPreview'
 import { ExportFooter } from '@/components/ExportFooter'
@@ -49,14 +50,19 @@ const LAYOUTS: readonly LayoutInfo[] = [
   },
 ]
 
+/**
+ * The dialog's last saved options. Event lines start from the board's own "Show
+ * event lines" setting until this dialog has saved a choice of its own.
+ */
 function loadOptions(): ExportPNGOptions {
+  const defaults = { ...DEFAULT_EXPORT_PNG_OPTIONS, showEventLines: useSettingsStore.getState().showEventLines }
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
-    if (raw) return { ...DEFAULT_EXPORT_PNG_OPTIONS, ...JSON.parse(raw) }
+    if (raw) return { ...defaults, ...JSON.parse(raw) }
   } catch {
     // ignore malformed storage
   }
-  return { ...DEFAULT_EXPORT_PNG_OPTIONS }
+  return defaults
 }
 
 function saveOptions(opts: ExportPNGOptions): void {
@@ -235,7 +241,7 @@ export function ExportPNGModal({ piId, piName, projectName, isEmpty = false, ope
   const layout = LAYOUTS.find((l) => l.value === opts.layout) ?? LAYOUTS[0]
   const filename = exportFilename(projectName, piName, PNG_LAYOUT_FILE_LABELS[opts.layout], 'png')
 
-  function toggle(key: 'showPiEffort' | 'showSprintEffort' | 'showSwimlaneEffort' | 'showEvents' | 'swimlaneTextCenter' | 'showExportDate' | 'splitBySwimline' | 'showId') {
+  function toggle(key: 'showPiEffort' | 'showSprintEffort' | 'showSwimlaneEffort' | 'showEvents' | 'showEventLines' | 'swimlaneTextCenter' | 'showExportDate' | 'splitBySwimline' | 'showId') {
     setOpts((prev) => ({ ...prev, [key]: !prev[key] }))
   }
 
@@ -320,9 +326,18 @@ export function ExportPNGModal({ piId, piName, projectName, isEmpty = false, ope
                   <ToggleRow
                     id="export-events"
                     label="Events"
-                    description="Show PI events as vertical markers on the chart"
+                    description="Add a timeline under the sprint headers: each event at its date, and the team's holidays"
                     checked={opts.showEvents}
                     onChange={() => toggle('showEvents')}
+                  />
+                )}
+                {!isGridLayout && opts.showEvents && (
+                  <ToggleRow
+                    id="export-event-lines"
+                    label="Event lines"
+                    description="Draw a dashed line from each event down the chart"
+                    checked={opts.showEventLines}
+                    onChange={() => toggle('showEventLines')}
                   />
                 )}
                 <ToggleRow

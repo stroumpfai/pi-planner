@@ -366,7 +366,8 @@ async def export_pi_png(
     show_pi_effort: Annotated[bool, Field(default=False, description="Show total effort/Available in the PI title")] = False,
     show_sprint_effort: Annotated[bool, Field(default=False, description="Show effort, Available and ratio bar in each sprint header")] = False,
     show_swimlane_effort: Annotated[bool, Field(default=False, description="Show effort value inside each swimlane bar")] = False,
-    show_events: Annotated[bool, Field(default=False, description="Show PI events as vertical lines on the chart")] = False,
+    show_events: Annotated[bool, Field(default=False, description="Show the timeline band under the sprint header: each PI event at its date, and the holidays that cost the team time (roadmap and list layouts)")] = False,
+    show_event_lines: Annotated[bool, Field(default=True, description="With show_events: draw a dashed line from each event down the chart")] = True,
     swimlane_text_center: Annotated[bool, Field(default=False, description="Center swimlane labels inside bars (default: left-aligned)")] = False,
     show_export_date: Annotated[bool, Field(default=False, description="Show export date in the bottom-right corner")] = False,
 ) -> dict:
@@ -389,6 +390,7 @@ async def export_pi_png(
         "show_sprint_effort": str(show_sprint_effort).lower(),
         "show_swimlane_effort": str(show_swimlane_effort).lower(),
         "show_events": str(show_events).lower(),
+        "show_event_lines": str(show_event_lines).lower(),
         "swimlane_text_center": str(swimlane_text_center).lower(),
         "show_export_date": str(show_export_date).lower(),
     })

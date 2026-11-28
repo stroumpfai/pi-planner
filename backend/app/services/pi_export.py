@@ -20,6 +20,7 @@ from app.models.project import Project
 from app.models.project_state import ProjectState
 from app.models.sprint import Sprint
 from app.models.swimline import Swimline
+from app.schemas.holiday import SprintHoliday
 from app.services.clock import utc_today
 from app.services.effort import (
     pi_effort_and_available,
@@ -29,6 +30,7 @@ from app.services.effort import (
     sprint_utilization,
     swimline_efforts,
 )
+from app.services.pi_holidays import pi_sprint_holidays
 from app.services.rendering import Canvas, DataAxes, HAlign, text_width_in
 from app.services.work_item_url import build_work_item_url
 
@@ -39,7 +41,8 @@ class PNGExportOptions:
     show_pi_effort: bool = False
     show_sprint_effort: bool = False
     show_swimlane_effort: bool = False  # roadmap only
-    show_events: bool = False
+    show_events: bool = False  # roadmap + list: the timeline band under the sprint header
+    show_event_lines: bool = True  # with show_events: a dashed line from each event down the chart
     swimlane_text_center: bool = False  # roadmap only
     show_export_date: bool = False
     split_by_swimline: bool = False  # list only
@@ -217,23 +220,226 @@ def _draw_sprint_header(
                 ax.rect(bx, by, fill_w, bh, facecolor=_capacity_bar_color(used, cap))
 
 
-def _draw_events(
-    ax: DataAxes,
-    events: Sequence[PIEvent],
-    dated_sprints: list[tuple[int, date, date]],
-    num_sprints: int,
-    bottom_y: float,
-) -> None:
-    for event in events:
-        x = _event_x(event.event_date, dated_sprints, num_sprints)
-        if x is None:
-            continue
-        color = EVENT_COLORS.get(event.event_type, "#6b7280")
-        ax.vline(x, color=color, linestyle="--", linewidth=0.8, zorder=3, alpha=0.8)
-        ax.text(
-            x, bottom_y, event.name,
-            rotation=-45, va="top", ha="left", fontsize=7, color=color, clip_on=False,
-        )
+# ── Timeline band (the board's Timeline row) ────────────────────────────────
+#
+# Positions and stacking follow frontend/src/utils/timeline.ts, so a marker sits
+# under the same sprint, at the same point through it, as on the board: a date is
+# its sprint's column plus how far through that sprint it falls (sprints may differ
+# in length; columns don't). x is in sprint-column units, 0 … num_sprints.
+
+# Each event type's diamond and line (Tailwind 500), and its label chip (100 / 800),
+# as EVENT_TYPE_CONFIG in frontend/src/utils/piEvents.ts.
+_EVENT_STYLE: dict[str, tuple[str, str, str]] = {
+    "release":   ("#22c55e", "#dcfce7", "#166534"),
+    "milestone": ("#3b82f6", "#dbeafe", "#1e40af"),
+    "deadline":  ("#ef4444", "#fee2e2", "#991b1b"),
+    "pilot":     ("#a855f7", "#f3e8ff", "#6b21a8"),
+    "go_no_go":  ("#f97316", "#ffedd5", "#9a3412"),
+    "other":     ("#6b7280", "#f3f4f6", "#374151"),
+}
+_HOLIDAY_FILL = "#fef3c7"  # amber-100
+_HOLIDAY_EDGE = "#fbbf24"  # amber-400
+_HOLIDAY_INK = "#92400e"   # amber-800
+
+_TL_ROW_H = 0.2       # inches per row of markers
+_TL_PAD = 0.04        # inches above and below the rows
+_TL_FONT = 7.0
+_TL_DATE_FONT = 6.5
+_TL_DIAMOND = 0.07    # inches, the diamond's width and height
+_TL_DIAMOND_GAP = 0.03
+_TL_CHIP_PAD = 0.035  # inches either side of the chip's text
+_TL_TEXT_GAP = 0.04   # between the name and the date
+_TL_MARKER_GAP = 0.06  # inches kept clear between two markers on a row
+_TL_LABEL_ROW_H = 0.13  # the strip at the band's foot where holidays are named
+
+
+def _date_x(day: date, sprints: Sequence[tuple[date, date] | None], at: float = 0.5) -> float | None:
+    """Where ``day`` falls on the sprint axis. ``at`` is the point of the day: 0 its
+    start, 0.5 its middle (a marker), 1 its end (the far edge of a span).
+
+    ``sprints`` is one (start, end) per column, None for an undated sprint. A day
+    between two sprints sits on the boundary after the earlier one; a day before or
+    after every sprint clamps to that edge. None when no sprint is dated.
+    """
+    dated = [(col, span) for col, span in enumerate(sprints) if span is not None]
+    if not dated:
+        return None
+    for col, (start, end) in dated:
+        if start <= day <= end:
+            days = (end - start).days + 1
+            return col + ((day - start).days + at) / days
+    if day < dated[0][1][0]:
+        return float(dated[0][0])
+    previous = dated[0][0]
+    for col, (_, end) in dated:
+        if end < day:
+            previous = col
+    return float(previous + 1)
+
+
+@dataclass(frozen=True)
+class MarkerPlacement:
+    row: int
+    left: float  # left edge of the marker, same unit as the input
+    flip: bool   # the label runs to the left of its diamond
+
+
+def stack_markers(
+    boxes: Sequence[tuple[float, float]], container_width: float, *, gap: float, anchor: float,
+) -> tuple[list[MarkerPlacement], int]:
+    """Lay out markers ``(x, width)`` without overlaps: each goes on the first row
+    where it clears the marker before it by ``gap``; one whose label would run past
+    the right edge flips its label to the left of the diamond. ``anchor`` is how far
+    the diamond's centre sits from the marker's leading edge. Returns the placements
+    in input order and the number of rows (at least 1). Port of ``stackMarkers``.
+    """
+    order = sorted(range(len(boxes)), key=lambda i: boxes[i][0])
+    row_ends: list[float] = []
+    placements: list[MarkerPlacement | None] = [None] * len(boxes)
+    for i in order:
+        x, width = boxes[i]
+        left, flip = x - anchor, False
+        if left + width > container_width:
+            left, flip = x + anchor - width, True
+        left = max(0.0, left)
+        row = 0
+        while row < len(row_ends) and row_ends[row] + gap > left:
+            row += 1
+        if row == len(row_ends):
+            row_ends.append(0.0)
+        row_ends[row] = left + width
+        placements[i] = MarkerPlacement(row, left, flip)
+    return [p for p in placements if p is not None], max(1, len(row_ends))
+
+
+@dataclass(frozen=True)
+class _TimelineMarker:
+    event: PIEvent
+    x: float          # sprint-axis units
+    name_w: float     # inches
+    date_w: float     # inches
+    placement: MarkerPlacement  # left in inches
+
+    @property
+    def chip_w(self) -> float:
+        return 2 * _TL_CHIP_PAD + self.name_w + _TL_TEXT_GAP + self.date_w
+
+
+@dataclass(frozen=True)
+class _Timeline:
+    markers: list[_TimelineMarker]
+    # left, right (axis units), the holiday, and whether its name fits under it
+    holidays: list[tuple[float, float, SprintHoliday, bool]]
+    rows: int
+
+    @property
+    def label_row(self) -> bool:
+        """A picture has no tooltip, so holidays are named in a strip of their own
+        at the band's foot (markers never cover it) — when any name fits its band."""
+        return any(named for *_, named in self.holidays)
+
+    @property
+    def height(self) -> float:
+        return self.rows * _TL_ROW_H + 2 * _TL_PAD + (_TL_LABEL_ROW_H if self.label_row else 0.0)
+
+
+def _sprint_spans(ctx: "_RenderContext") -> list[tuple[date, date] | None]:
+    spans: list[tuple[date, date] | None] = [None] * ctx.num_sprints
+    for s in ctx.sprints:
+        if s.sprint_index is not None and 0 <= s.sprint_index < ctx.num_sprints \
+                and s.start_date and s.end_date:
+            spans[s.sprint_index] = (s.start_date, s.end_date)
+    return spans
+
+
+def _layout_timeline(ctx: "_RenderContext", fig_width: float) -> _Timeline | None:
+    """The timeline band's content, stacked for a chart ``fig_width`` inches wide —
+    or None when it is off or has nothing to show (no dated sprint, or no event and
+    no holiday)."""
+    if not ctx.opts.show_events:
+        return None
+    spans = _sprint_spans(ctx)
+    if all(span is None for span in spans):
+        return None
+    unit_in = fig_width / ctx.num_sprints
+
+    holidays: list[tuple[float, float, SprintHoliday, bool]] = []
+    for h in ctx.holidays:
+        left = _date_x(h.start_date, spans, at=0.0)
+        right = _date_x(h.end_date, spans, at=1.0)
+        if left is not None and right is not None and right > left:
+            fits = text_width_in(h.label, _TL_DATE_FONT) + 0.04 <= (right - left) * unit_in
+            holidays.append((left, right, h, fits))
+
+    placed: list[tuple[PIEvent, float, float, float]] = []
+    for ev in ctx.events:
+        x = _date_x(ev.event_date, spans)
+        if x is not None:
+            placed.append((ev, x, text_width_in(ev.name, _TL_FONT),
+                           text_width_in(_fmt_date(ev.event_date), _TL_DATE_FONT)))
+    if not placed and not holidays:
+        return None
+
+    marker_lead = _TL_DIAMOND + _TL_DIAMOND_GAP
+    boxes = [
+        (x * unit_in, marker_lead + 2 * _TL_CHIP_PAD + name_w + _TL_TEXT_GAP + date_w)
+        for _, x, name_w, date_w in placed
+    ]
+    placements, rows = stack_markers(boxes, fig_width, gap=_TL_MARKER_GAP, anchor=_TL_DIAMOND / 2)
+    markers = [
+        _TimelineMarker(ev, x, name_w, date_w, p)
+        for (ev, x, name_w, date_w), p in zip(placed, placements, strict=True)
+    ]
+    return _Timeline(markers, holidays, rows)
+
+
+def _draw_timeline(ax: DataAxes, timeline: _Timeline, fig_width: float, num_sprints: int) -> None:
+    """The band under the sprint header: holidays as amber spans over their days, and
+    each event as a diamond with a label chip at its date, stacked onto rows."""
+    h = timeline.height
+    ax.set_xlim(0.0, float(num_sprints))
+    ax.set_ylim(0.0, h)
+    to_x = num_sprints / fig_width  # inches → axis units
+
+    for i in range(num_sprints):
+        ax.rect(i + 0.02, 0.0, 0.96, h, facecolor="#ffffff", edgecolor="#e2e8f0",
+                linewidth=0.5, zorder=0)
+
+    for left, right, holiday, named in timeline.holidays:
+        ax.rect(left, 0.025, right - left, h - 0.05,
+                facecolor=_HOLIDAY_FILL, edgecolor=_HOLIDAY_EDGE, linewidth=0.5, zorder=1)
+        if named:
+            ax.text((left + right) / 2, 0.025 + _TL_LABEL_ROW_H / 2, holiday.label,
+                    ha="center", va="center", fontsize=_TL_DATE_FONT, color=_HOLIDAY_INK, zorder=1.5)
+
+    for m in timeline.markers:
+        dot, chip, ink = _EVENT_STYLE.get(m.event.event_type, _EVENT_STYLE["other"])
+        p = m.placement
+        y = h - _TL_PAD - (p.row + 0.5) * _TL_ROW_H
+        lead = _TL_DIAMOND + _TL_DIAMOND_GAP
+        if p.flip:
+            chip_left, dia_left = p.left, p.left + m.chip_w + _TL_DIAMOND_GAP
+        else:
+            dia_left, chip_left = p.left, p.left + lead
+        cx, r = (dia_left + _TL_DIAMOND / 2) * to_x, _TL_DIAMOND / 2
+        ax.polygon([(cx, y + r), (cx + r * to_x, y), (cx, y - r), (cx - r * to_x, y)],
+                   facecolor=dot, zorder=3)
+        chip_h = _TL_ROW_H * 0.75
+        ax.rect(chip_left * to_x, y - chip_h / 2, m.chip_w * to_x, chip_h, facecolor=chip, zorder=2)
+        name_x = chip_left + _TL_CHIP_PAD
+        ax.text(name_x * to_x, y, m.event.name, ha="left", va="center",
+                fontsize=_TL_FONT, color=ink, zorder=3)
+        ax.text((name_x + m.name_w + _TL_TEXT_GAP) * to_x, y, _fmt_date(m.event.event_date),
+                ha="left", va="center", fontsize=_TL_DATE_FONT, color="#6b7280", zorder=3)
+
+
+def _draw_event_lines(ax: DataAxes, timeline: _Timeline | None, opts: PNGExportOptions) -> None:
+    """A dashed line from each event straight down the chart, under its marker."""
+    if timeline is None or not opts.show_event_lines:
+        return
+    for m in timeline.markers:
+        dot = _EVENT_STYLE.get(m.event.event_type, _EVENT_STYLE["other"])[0]
+        ax.vline(m.x, color=dot, linestyle="--", linewidth=0.8, zorder=2.5, alpha=0.8)
 
 
 def _apply_title(canvas: Canvas, pi: PI, opts: PNGExportOptions,
@@ -259,43 +465,40 @@ def _apply_footer(ax_footer: DataAxes) -> None:
 _EDGE_PAD_IN = 0.1
 # Band above the sprint header that holds the PI title (``Canvas.title``).
 _TITLE_H = 0.35
-# Event labels hang below the chart at -45°; never let one band grow past this.
-_EVENTS_MAX_H = 1.5
 
 
-def _events_band_h(ctx: "_RenderContext") -> float:
-    """Height of the band below the chart that the rotated event labels hang into
-    (0 when no event is drawn). matplotlib's ``bbox_inches="tight"`` used to grow
-    the image to fit them; the Pillow canvas has a fixed size, so reserve it."""
-    # _draw_events skips every event when no sprint is dated (it can't place them).
-    if not ctx.opts.show_events or not ctx.events or not ctx.dated_sprints:
-        return 0.0
-    longest = max(text_width_in(e.name, 7) for e in ctx.events)
-    return min(_EVENTS_MAX_H, longest * 0.71 + 0.05)  # sin(45°) ≈ 0.71
+@dataclass
+class _Scaffold:
+    canvas: Canvas
+    header: DataAxes
+    main: DataAxes
+    footer: DataAxes | None
+    timeline: DataAxes | None
 
 
 def _make_canvas(fig_width: float, header_h: float, main_h: float, show_export_date: bool,
-                 events_h: float = 0.0) -> tuple[Canvas, DataAxes, DataAxes, DataAxes | None]:
-    """Build the standard title / header / main (/ events) (/ footer) canvas scaffold.
+                 timeline_h: float = 0.0) -> _Scaffold:
+    """Build the standard title / header (/ timeline) / main (/ footer) canvas scaffold.
 
     The canvas is sized to the rows *including* the gaps ``Canvas.rows`` leaves
     between them, so the last row is never cut off at the bottom edge.
     """
     footer_h = 0.25 if show_export_date else 0.0
-    heights = [header_h, main_h]
-    if events_h > 0:
-        heights.append(events_h)
+    heights = [header_h]
+    if timeline_h > 0:
+        heights.append(timeline_h)
+    heights.append(main_h)
     if show_export_date:
         heights.append(footer_h)
     canvas = Canvas(fig_width, _TITLE_H + Canvas.rows_height(heights), dpi=150)
     axes = canvas.rows(heights, y0_in=_TITLE_H)
-    ax_header, ax = axes[0], axes[1]
-    if not show_export_date:
-        return canvas, ax_header, ax, None
-    ax_footer = axes[-1]
-    ax_footer.set_xlim(0.0, 1.0)
-    ax_footer.set_ylim(0.0, 1.0)
-    return canvas, ax_header, ax, ax_footer
+    ax_timeline = axes[1] if timeline_h > 0 else None
+    ax = axes[2] if timeline_h > 0 else axes[1]
+    ax_footer = axes[-1] if show_export_date else None
+    if ax_footer is not None:
+        ax_footer.set_xlim(0.0, 1.0)
+        ax_footer.set_ylim(0.0, 1.0)
+    return _Scaffold(canvas, axes[0], ax, ax_footer, ax_timeline)
 
 
 def _truncate_to_width(text: str, max_width_in: float, fontsize: float, bold: bool = False) -> str:
@@ -323,6 +526,15 @@ async def _placed_pbis_for_pi(
         .order_by(Group.sprint_index.asc(), Feature.title.asc(), PBI.title.asc())
     )
     return [(r.user_id, r.title, int(r.sprint_index), r.swimline_id) for r in result.all()]
+
+
+async def _pi_holidays(db: AsyncSession, pi: PI) -> list[SprintHoliday]:
+    """The PI's holidays once each: one that straddles two sprints is listed by both."""
+    seen: dict[tuple[str, date, date], SprintHoliday] = {}
+    for sprint in (await pi_sprint_holidays(db, pi)).sprints:
+        for h in sprint.holidays:
+            seen.setdefault((h.label, h.start_date, h.end_date), h)
+    return list(seen.values())
 
 
 def _pbi_label(user_id: int | None, title: str, show_id: bool) -> str:
@@ -372,6 +584,7 @@ async def export_pi_png(db: AsyncSession, pi: PI, opts: PNGExportOptions | None 
         pi=pi, opts=opts, effort=effort, available=available, effort_unit=effort_unit,
         sprints=sprints, num_sprints=num_sprints, swimlines=swimlines,
         events=events, dated_sprints=dated_sprints, sprint_efforts=sprint_efforts,
+        holidays=await _pi_holidays(db, pi) if opts.show_events and opts.layout in ("roadmap", "list") else (),
     )
 
     if opts.layout == "list":
@@ -411,6 +624,9 @@ class _RenderContext:
     events: Sequence[PIEvent]
     dated_sprints: list[tuple[int, date, date]]
     sprint_efforts: dict[int, float]
+    # Holidays that cost the serving team time in this PI (the sprint headers' chips),
+    # loaded only when the timeline band is drawn.
+    holidays: Sequence[SprintHoliday] = ()
 
 
 async def _build_roadmap_figure(
@@ -442,13 +658,15 @@ async def _build_roadmap_figure(
     main_h = max(1.5, n * 0.35 + 1.0)
     fig_width = max(10.0, num_sprints * 2.2)
 
-    canvas, ax_header, ax, ax_footer = _make_canvas(
-        fig_width, HEADER_H, main_h, opts.show_export_date,
-        events_h=_events_band_h(ctx),
-    )
+    timeline = _layout_timeline(ctx, fig_width)
+    sc = _make_canvas(fig_width, HEADER_H, main_h, opts.show_export_date,
+                      timeline_h=timeline.height if timeline else 0.0)
+    canvas, ax = sc.canvas, sc.main
 
-    _draw_sprint_header(ax_header, ctx.sprints, ctx.sprint_efforts, effort_unit, num_sprints,
+    _draw_sprint_header(sc.header, ctx.sprints, ctx.sprint_efforts, effort_unit, num_sprints,
                         show_effort=opts.show_sprint_effort)
+    if timeline is not None and sc.timeline is not None:
+        _draw_timeline(sc.timeline, timeline, fig_width, num_sprints)
 
     BAR_HEIGHT = 0.5
     ROW_SPACING = 0.65  # center-to-center distance between bars (data units)
@@ -491,16 +709,15 @@ async def _build_roadmap_figure(
         ax.text(text_x, y, label,
                 va="center", ha=ha, fontsize=8, color=text_color, bold=True)
 
-    if opts.show_events:
-        _draw_events(ax, ctx.events, ctx.dated_sprints, num_sprints, bottom_y)
+    _draw_event_lines(ax, timeline, opts)
 
     for i in range(1, num_sprints):
         ax.vline(float(i), color="#e2e8f0", linewidth=0.8, zorder=0)
 
     _apply_title(canvas, ctx.pi, opts, ctx.effort, available, effort_unit)
 
-    if ax_footer is not None:
-        _apply_footer(ax_footer)
+    if sc.footer is not None:
+        _apply_footer(sc.footer)
 
     return canvas.to_png(trim_pad_in=_EDGE_PAD_IN)
 
@@ -530,13 +747,15 @@ def _build_list_figure(
         max_lines = max((len(c) for c in columns), default=0)
         main_h = max(1.5, (max_lines + 1) * LINE_H + 0.5)
 
-    canvas, ax_header, ax, ax_footer = _make_canvas(
-        fig_width, HEADER_H, main_h, opts.show_export_date,
-        events_h=_events_band_h(ctx),
-    )
+    timeline = _layout_timeline(ctx, fig_width)
+    sc = _make_canvas(fig_width, HEADER_H, main_h, opts.show_export_date,
+                      timeline_h=timeline.height if timeline else 0.0)
+    canvas, ax = sc.canvas, sc.main
 
-    _draw_sprint_header(ax_header, ctx.sprints, ctx.sprint_efforts, ctx.effort_unit, num_sprints,
+    _draw_sprint_header(sc.header, ctx.sprints, ctx.sprint_efforts, ctx.effort_unit, num_sprints,
                         show_effort=opts.show_sprint_effort)
+    if timeline is not None and sc.timeline is not None:
+        _draw_timeline(sc.timeline, timeline, fig_width, num_sprints)
 
     ax.set_xlim(0.0, float(num_sprints))
     ax.set_ylim(0.0, 1.0)
@@ -550,13 +769,12 @@ def _build_list_figure(
     for i in range(1, num_sprints):
         ax.vline(float(i), color="#e2e8f0", linewidth=0.8, zorder=1)
 
-    if opts.show_events:
-        _draw_events(ax, ctx.events, ctx.dated_sprints, num_sprints, 0.0)
+    _draw_event_lines(ax, timeline, opts)
 
     _apply_title(canvas, ctx.pi, opts, ctx.effort, ctx.available, ctx.effort_unit)
 
-    if ax_footer is not None:
-        _apply_footer(ax_footer)
+    if sc.footer is not None:
+        _apply_footer(sc.footer)
 
     return canvas.to_png(trim_pad_in=_EDGE_PAD_IN)
 
@@ -718,7 +936,8 @@ def _build_heatmap_figure(
     fig_width, LABEL_W = _grid_geometry([sl.name for sl in swimlines], n_cols_total)
     main_h = max(1.5, n_rows * ROW_H_IN + 0.4)
 
-    canvas, ax_header, ax, ax_footer = _make_canvas(fig_width, HEADER_H, main_h, opts.show_export_date)
+    sc = _make_canvas(fig_width, HEADER_H, main_h, opts.show_export_date)
+    canvas, ax_header, ax, ax_footer = sc.canvas, sc.header, sc.main, sc.footer
 
     x_lo = -LABEL_W
     x_hi = float(num_sprints + 1)
@@ -821,7 +1040,8 @@ def _build_composition_figure(
     fig_width, LABEL_W = _grid_geometry([sl.name for sl in swimlines], n_cols_total)
     main_h = max(1.5, n_rows * ROW_H_IN + 0.4)
 
-    canvas, ax_header, ax, ax_footer = _make_canvas(fig_width, HEADER_H, main_h, opts.show_export_date)
+    sc = _make_canvas(fig_width, HEADER_H, main_h, opts.show_export_date)
+    canvas, ax_header, ax, ax_footer = sc.canvas, sc.header, sc.main, sc.footer
 
     x_lo = -LABEL_W
     x_hi = float(num_sprints + 1)

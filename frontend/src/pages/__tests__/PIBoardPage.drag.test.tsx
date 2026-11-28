@@ -52,7 +52,8 @@ vi.mock('@dnd-kit/core', async (importOriginal) => {
 // Children that mount their own droppables or fetch on render.
 vi.mock('@/components/SwimlaneRow', () => ({ SwimlaneRow: () => <div>swimlane row</div> }))
 vi.mock('@/components/BacklogPanel', () => ({ BacklogPanel: () => <div>backlog</div> }))
-vi.mock('@/components/PIEventsRow', () => ({ PIEventsRow: () => <div>events</div> }))
+vi.mock('@/components/PITimelineRow', () => ({ PITimelineRow: () => <div>events</div> }))
+vi.mock('@/components/BoardTimeOverlay', () => ({ BoardTimeOverlay: () => null }))
 // Listens to dnd-kit's monitor, which the stubbed DndContext doesn't provide; its own spec covers it.
 vi.mock('@/components/ActionTray', () => ({ ActionTray: () => <div>action tray</div> }))
 

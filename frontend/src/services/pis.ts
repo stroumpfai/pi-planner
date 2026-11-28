@@ -43,6 +43,8 @@ export interface ExportPNGOptions {
   showSprintEffort: boolean
   showSwimlaneEffort: boolean
   showEvents: boolean
+  /** With showEvents: a dashed line from each event down the chart, as on the board. */
+  showEventLines: boolean
   swimlaneTextCenter: boolean
   showExportDate: boolean
   splitBySwimline: boolean
@@ -55,6 +57,7 @@ export const DEFAULT_EXPORT_PNG_OPTIONS: ExportPNGOptions = {
   showSprintEffort: false,
   showSwimlaneEffort: false,
   showEvents: false,
+  showEventLines: true,
   swimlaneTextCenter: false,
   showExportDate: false,
   splitBySwimline: false,
@@ -69,6 +72,7 @@ export function fetchPIPNG(piId: string, options: ExportPNGOptions, signal?: Abo
     show_sprint_effort: String(options.showSprintEffort),
     show_swimlane_effort: String(options.showSwimlaneEffort),
     show_events: String(options.showEvents),
+    show_event_lines: String(options.showEventLines),
     swimlane_text_center: String(options.swimlaneTextCenter),
     show_export_date: String(options.showExportDate),
     split_by_swimline: String(options.splitBySwimline),

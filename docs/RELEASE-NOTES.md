@@ -25,6 +25,17 @@
 - Stories show a progress icon from their State: not started, in progress or done ("Show progress icon" turns it off)
 - Dragging a story or group no longer scrolls the board up and down, and the other swimlanes fade while you drag
 - Move to PI now preselects the next PI and the swimline with the same name, and no longer offers closed or earlier PIs
+- A tidier board toolbar: a Backlog/Focus switch, one Collapse/Expand button, an Export menu (CSV, PNG, Reports), and "+ Event" / "+ Swimlane" for whoever holds the edit lock
+- The PI capacity is labelled, and a badge says where the PI stands: the sprint in progress, "Not started" or "Ended"
+- The events row is now a Timeline under the sprint headers that stays in view while you scroll: each event sits at its own date, close events stack instead of overlapping, and public holidays show as a band over their days
+- A dashed line runs from each event down through the swimlanes ("Show event lines" in the user menu turns it off)
+- The current sprint's column is tinted, so you can see "now" anywhere on the board
+- The sprint pencil only appears when you point at the sprint header
+
+### Export
+
+- The PNG export's Events option now draws the board's Timeline under the sprint headers: events at their dates, stacked when close, and the team's holidays as named bands
+- A new "Event lines" option in the PNG export draws a dashed line from each event down the chart; it starts from your "Show event lines" setting
 
 # 1.14.0 — 2026-10-11
 

@@ -7,6 +7,7 @@ import { ExportPNGModal } from '../ExportPNGModal'
 import { PREVIEW_DEBOUNCE_MS } from '@/hooks/useExportPreview'
 import * as pisService from '@/services/pis'
 import * as saveExportService from '@/services/saveExport'
+import { useSettingsStore } from '@/stores/settingsStore'
 
 vi.mock('@/services/pis', async (importOriginal) => {
   const actual = await importOriginal<typeof pisService>()
@@ -50,6 +51,7 @@ const exportRenders = () => vi.mocked(pisService.fetchPIPNG).mock.calls.filter((
 beforeEach(() => {
   vi.clearAllMocks()
   localStorage.clear()
+  useSettingsStore.setState({ showEventLines: true })
   // By default the preview never finishes rendering, so Export renders the file itself.
   vi.mocked(pisService.fetchPIPNG).mockImplementation((_id, _opts, signal) =>
     signal ? new Promise(() => {}) : Promise.resolve(renderedBlob))
@@ -170,6 +172,27 @@ describe('ExportPNGModal', () => {
     expect(screen.getByLabelText(/events/i)).toBeChecked()
     expect(screen.getByLabelText(/export date/i)).toBeChecked()
     expect(screen.getByLabelText(/pi effort/i)).not.toBeChecked()
+  })
+
+  it('offers Event lines only while Events is on', async () => {
+    renderModal()
+    expect(screen.queryByLabelText(/event lines/i)).not.toBeInTheDocument()
+    await userEvent.click(screen.getByLabelText(/^events/i))
+    expect(screen.getByLabelText(/event lines/i)).toBeChecked()
+  })
+
+  it('starts Event lines from the board\'s "Show event lines" setting', async () => {
+    useSettingsStore.setState({ showEventLines: false })
+    renderModal()
+    await userEvent.click(screen.getByLabelText(/^events/i))
+    expect(screen.getByLabelText(/event lines/i)).not.toBeChecked()
+  })
+
+  it('keeps the dialog\'s own saved Event lines choice over the board setting', () => {
+    useSettingsStore.setState({ showEventLines: true })
+    localStorage.setItem('pi-export-png-options', JSON.stringify({ showEvents: true, showEventLines: false }))
+    renderModal()
+    expect(screen.getByLabelText(/event lines/i)).not.toBeChecked()
   })
 
   it('clicking a toggle flips its state', async () => {

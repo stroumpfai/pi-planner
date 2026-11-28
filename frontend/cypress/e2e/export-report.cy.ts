@@ -54,7 +54,7 @@ describe('Reports export modal', () => {
   it('opens the reports modal with default selections', () => {
     setupPI()
     goToBoard()
-    cy.contains('button', 'Reports').click()
+    cy.openExport('Reports')
     cy.contains('Export report').should('be.visible') // modal title
     cy.get('#report-type-readiness').should('be.checked')
     cy.get('#report-type-readout').should('not.be.checked')
@@ -75,7 +75,7 @@ describe('Reports export modal', () => {
 
     cy.intercept('GET', '/api/v1/pis/*/report*').as('report')
 
-    cy.contains('button', 'Reports').click()
+    cy.openExport('Reports')
     cy.get('#report-type-breakdown').click({ force: true })
     cy.get('#report-show-states').should('be.checked').click({ force: true }) // turn off
     cy.get('#report-include-unplaced').should('be.checked').click({ force: true }) // turn off
@@ -97,7 +97,7 @@ describe('Reports export modal', () => {
 
     cy.intercept('GET', '/api/v1/pis/*/report*').as('report')
 
-    cy.contains('button', 'Reports').click()
+    cy.openExport('Reports')
     cy.get('#report-type-readout').click({ force: true })
     cy.get('#report-fmt-pdf').click({ force: true })
     cy.get('#report-show-ids').click({ force: true }) // turn off
@@ -143,7 +143,7 @@ describe('Reports export modal', () => {
 
     cy.intercept('GET', '/api/v1/pis/*/report*').as('report')
 
-    cy.contains('button', 'Reports').click()
+    cy.openExport('Reports')
     cy.get('#report-type-team').click({ force: true })
     cy.get('#report-show-ids').should('not.exist')
 
@@ -166,12 +166,12 @@ describe('Reports export modal', () => {
 
     cy.intercept('GET', '/api/v1/pis/*/report*').as('report')
 
-    cy.contains('button', 'Reports').click()
+    cy.openExport('Reports')
     cy.get('#report-type-readout').click({ force: true })
     cy.get('#report-fmt-pdf').click({ force: true })
     exportAndClose()
 
-    cy.contains('button', 'Reports').click()
+    cy.openExport('Reports')
     cy.get('#report-type-readout').should('be.checked')
     cy.get('#report-fmt-pdf').should('be.checked')
   })
@@ -183,7 +183,7 @@ describe('Reports export modal', () => {
 
     cy.intercept('GET', '/api/v1/pis/*/report*').as('report')
 
-    cy.contains('button', 'Reports').click()
+    cy.openExport('Reports')
     // Let the preview render first, so Cancel is not just beating it to the punch.
     expectLatestRender('report', (url) => expect(url).to.include('report_type=readiness'))
     cy.contains('button', 'Cancel').click()

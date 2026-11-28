@@ -32,3 +32,28 @@ describe('settingsStore — showPIEvents', () => {
     expect(fresh.getState().showPIEvents).toBe(false)
   })
 })
+
+describe('settingsStore — showEventLines', () => {
+  const KEY = 'pi-planner:show-event-lines'
+
+  beforeEach(() => {
+    localStorage.clear()
+    useSettingsStore.setState({ showEventLines: true })
+  })
+
+  it('is on unless the user turned it off', async () => {
+    vi.resetModules()
+    const { useSettingsStore: fresh } = await import('../settingsStore')
+    expect(fresh.getState().showEventLines).toBe(true)
+  })
+
+  it('persists the choice', async () => {
+    useSettingsStore.getState().setShowEventLines(false)
+    expect(useSettingsStore.getState().showEventLines).toBe(false)
+    expect(localStorage.getItem(KEY)).toBe('false')
+
+    vi.resetModules()
+    const { useSettingsStore: fresh } = await import('../settingsStore')
+    expect(fresh.getState().showEventLines).toBe(false)
+  })
+})

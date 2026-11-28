@@ -21,3 +21,18 @@ export const SPRINT_COLUMN =
 export function boardMinWidth(sprintCount: number): string {
   return `calc(var(--feature-col-width, 192px) + ${sprintCount} * var(--sprint-col-min))`
 }
+
+/** The tint every row gives the column of the sprint that contains today. */
+export const CURRENT_SPRINT_TINT = 'bg-blue-500/[0.05] dark:bg-blue-400/[0.06]'
+
+/**
+ * Props for one sprint column's cell: its layout class, and the current-sprint tint
+ * when it is that column. Lane cells carry `data-current-sprint` so tests can find it.
+ */
+export function sprintColumnProps(column: number, currentColumn: number | null | undefined) {
+  const isCurrent = column === currentColumn
+  return {
+    className: isCurrent ? `${SPRINT_COLUMN} ${CURRENT_SPRINT_TINT}` : SPRINT_COLUMN,
+    'data-current-sprint': isCurrent ? '' : undefined,
+  }
+}

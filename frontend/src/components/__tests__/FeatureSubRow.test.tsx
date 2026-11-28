@@ -106,6 +106,17 @@ describe('FeatureSubRow', () => {
     }
   })
 
+  it('tints the current sprint\'s cell, under the cards, and no other', () => {
+    const { rerender } = render(<FeatureSubRow {...defaultProps} currentColumn={1} />)
+    const cells = screen.getAllByTestId('sprint-cell').map((c) => c.parentElement!)
+    expect(cells.map((c) => c.hasAttribute('data-current-sprint'))).toEqual([false, true, false])
+    expect(cells[1].className).toContain('bg-blue-500/[0.05]')
+
+    rerender(<FeatureSubRow {...defaultProps} currentColumn={null} />)
+    expect(screen.getAllByTestId('sprint-cell').some((c) => c.parentElement!.hasAttribute('data-current-sprint')))
+      .toBe(false)
+  })
+
   it('falls back to sprint index 0 when a sprint has none', () => {
     const sprints = [{ ...makeSprint(0), sprint_index: null } as unknown as Sprint]
     render(<FeatureSubRow {...defaultProps} sprints={sprints} />)

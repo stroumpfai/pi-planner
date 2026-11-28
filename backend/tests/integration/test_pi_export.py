@@ -511,6 +511,143 @@ async def test_png_export_list_layout_empty_pi(client: AsyncClient) -> None:
 
 
 # ---------------------------------------------------------------------------
+# PNG export — timeline band (the board's Timeline row, under the sprint header)
+# ---------------------------------------------------------------------------
+
+# PI 8 from the design review: five three-week sprints from 14.08.26.
+_PI8_SPRINTS = [
+    ("2026-08-14", "2026-09-03"),
+    ("2026-09-04", "2026-09-24"),
+    ("2026-09-25", "2026-10-15"),
+    ("2026-10-16", "2026-11-05"),
+    ("2026-11-06", "2026-11-26"),
+]
+_AMBER_100 = (0xFE, 0xF3, 0xC7)  # a holiday band's fill
+
+
+async def _date_sprints(client: AsyncClient, pi_id: str) -> None:
+    for sprint in (await client.get(f"/api/v1/pis/{pi_id}/sprints")).json():
+        start, end = _PI8_SPRINTS[sprint["sprint_index"]]
+        resp = await client.patch(f"/api/v1/sprints/{sprint['system_id']}",
+                                  json={"start_date": start, "end_date": end})
+        assert resp.status_code == 200, resp.text
+
+
+async def _add_event(client: AsyncClient, pi_id: str, name: str, day: str, kind: str = "release") -> None:
+    resp = await client.post(f"/api/v1/pis/{pi_id}/events",
+                             json={"name": name, "event_date": day, "event_type": kind})
+    assert resp.status_code == 201, resp.text
+
+
+async def _png(client: AsyncClient, pi_id: str, query: str) -> Image.Image:
+    resp = await client.get(f"/api/v1/pis/{pi_id}/export/png?{query}")
+    assert resp.status_code == 200, resp.text
+    return Image.open(io.BytesIO(resp.content)).convert("RGB")
+
+
+def _has_colour(image: Image.Image, rgb: tuple[int, int, int], tolerance: int = 6) -> bool:
+    return any(
+        all(abs(c - t) <= tolerance for c, t in zip(px, rgb, strict=True))
+        for _, px in image.getcolors(maxcolors=image.width * image.height) or []
+    )
+
+
+async def _team_with_holiday(client: AsyncClient, project_id: str, label: str, start: str, end: str) -> None:
+    """A team serving the project, one full-time member, and a calendar holiday."""
+    team = (await client.post("/api/v1/teams", json={"name": "Platform"})).json()
+    tid = team["system_id"]
+    assert (await client.post(f"/api/v1/teams/{tid}/projects",
+                              json={"project_id": project_id})).status_code == 201
+    member = await client.post(f"/api/v1/teams/{tid}/members",
+                               json={"name": "Alice", "pattern": {"effective_from": "2026-01-01"}})
+    assert member.status_code == 201, member.text
+    calendar = (await client.post("/api/v1/holiday-calendars", json={"name": "Switzerland"})).json()
+    entry = await client.post(f"/api/v1/holiday-calendars/{calendar['system_id']}/entries",
+                              json={"label": label, "start_date": start, "end_date": end})
+    assert entry.status_code == 201, entry.text
+    assert (await client.put(f"/api/v1/teams/{tid}/holiday-calendars/{calendar['system_id']}")
+            ).status_code == 204
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("layout", ["roadmap", "list"])
+async def test_png_timeline_band_sits_under_the_header_and_grows_as_events_stack(
+    client: AsyncClient, planned_pi: dict, layout: str
+) -> None:
+    pi_id = planned_pi["pi_id"]
+    await _date_sprints(client, pi_id)
+    await _add_event(client, pi_id, "Release X", "2026-10-20")
+
+    without = await _png(client, pi_id, f"layout={layout}")
+    one_row = await _png(client, pi_id, f"layout={layout}&show_events=true")
+    assert one_row.height > without.height
+    assert one_row.width == without.width  # nothing hangs off the side any more
+
+    # Three events within 17 days cannot share a row: the band stacks them.
+    await _add_event(client, pi_id, "Go-live", "2026-11-04", "deadline")
+    await _add_event(client, pi_id, "Customer demo", "2026-11-06", "milestone")
+    stacked = await _png(client, pi_id, f"layout={layout}&show_events=true")
+    assert stacked.height > one_row.height
+
+
+@pytest.mark.asyncio
+async def test_png_timeline_band_needs_a_dated_sprint(client: AsyncClient, planned_pi: dict) -> None:
+    """With no sprint dated there is nowhere to put an event: no empty band."""
+    pi_id = planned_pi["pi_id"]
+    await _add_event(client, pi_id, "Release X", "2026-10-20")
+    assert (await _png(client, pi_id, "show_events=true")).size == (await _png(client, pi_id, "")).size
+
+
+@pytest.mark.asyncio
+async def test_png_event_lines_follow_their_own_option(client: AsyncClient, planned_pi: dict) -> None:
+    pi_id = planned_pi["pi_id"]
+    await _date_sprints(client, pi_id)
+    await _add_event(client, pi_id, "Release X", "2026-10-20", "deadline")
+
+    with_lines = await _png(client, pi_id, "show_events=true")
+    without_lines = await _png(client, pi_id, "show_events=true&show_event_lines=false")
+    assert with_lines.size == without_lines.size  # the band stays; only the line goes
+
+    # Below the band, down the line's column: red-500 dashes only when lines are on.
+    def red_below_band(image: Image.Image) -> bool:
+        column = [image.getpixel((x, y)) for x in range(image.width)
+                  for y in range(image.height * 2 // 3, image.height)]
+        return any(r > 200 and g < 140 and b < 140 for r, g, b in column)
+
+    assert red_below_band(with_lines)
+    assert not red_below_band(without_lines)
+
+
+@pytest.mark.asyncio
+async def test_png_timeline_shows_the_holidays_the_sprint_headers_list(
+    client: AsyncClient, planned_pi: dict
+) -> None:
+    pi_id = planned_pi["pi_id"]
+    await _date_sprints(client, pi_id)
+    await _team_with_holiday(client, planned_pi["project_id"], "Knabenschiessen", "2026-09-14", "2026-09-14")
+
+    assert _has_colour(await _png(client, pi_id, "show_events=true"), _AMBER_100)
+    assert not _has_colour(await _png(client, pi_id, ""), _AMBER_100)
+
+
+@pytest.mark.asyncio
+async def test_png_timeline_lists_a_holiday_across_two_sprints_once(
+    client: AsyncClient, db: AsyncSession, planned_pi: dict
+) -> None:
+    from app.models.pi import PI
+    from app.services.pi_export import _pi_holidays
+
+    pi_id = planned_pi["pi_id"]
+    await _date_sprints(client, pi_id)
+    # Thu 3 Sep is Sprint 1's last day, Fri 4 Sep Sprint 2's first: both headers list it.
+    await _team_with_holiday(client, planned_pi["project_id"], "Fair", "2026-09-03", "2026-09-04")
+
+    pi = await db.get(PI, pi_id)
+    assert pi is not None
+    assert [h.label for h in await _pi_holidays(db, pi)] == ["Fair"]
+
+
+# ---------------------------------------------------------------------------
 # PNG export — capacity-vs-load heatmap layout (A1)
 # ---------------------------------------------------------------------------
 

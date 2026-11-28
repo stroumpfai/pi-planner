@@ -55,7 +55,7 @@ describe('PNG export modal', () => {
   it('opens the export modal when clicking Export PNG', () => {
     setupPI()
     goToBoard()
-    cy.contains('button', 'Export PNG').click()
+    cy.openExport('PNG image')
     cy.contains('Export PNG').should('be.visible')  // modal title
     cy.get('#export-pi-effort').should('not.be.checked')
     cy.get('#export-sprint-effort').should('not.be.checked')
@@ -63,6 +63,8 @@ describe('PNG export modal', () => {
     cy.get('#export-events').should('not.be.checked')
     cy.get('#export-swimlane-center').should('not.be.checked')
     cy.get('#export-date').should('not.be.checked')
+    // Event lines belong to the timeline: offered only once Events is on.
+    cy.get('#export-event-lines').should('not.exist')
   })
 
   it('sends correct query params when options are toggled', () => {
@@ -72,12 +74,15 @@ describe('PNG export modal', () => {
 
     cy.intercept('GET', '/api/v1/pis/*/export/png*').as('pngExport')
 
-    cy.contains('button', 'Export PNG').click()
+    cy.openExport('PNG image')
     cy.get('#export-events').click({ force: true })
     cy.get('#export-sprint-effort').click({ force: true })
+    // On by default, like the board's "Show event lines".
+    cy.get('#export-event-lines').should('be.checked').click({ force: true })
 
     expectLatestRender('pngExport', (url) => {
       expect(url).to.include('show_events=true')
+      expect(url).to.include('show_event_lines=false')
       expect(url).to.include('show_sprint_effort=true')
       expect(url).to.include('show_pi_effort=false')
     })
@@ -91,7 +96,7 @@ describe('PNG export modal', () => {
 
     cy.intercept('GET', '/api/v1/pis/*/export/png*').as('pngExport')
 
-    cy.contains('button', 'Export PNG').click()
+    cy.openExport('PNG image')
     // Switch to the PBI list layout and enable its options
     cy.get('#export-layout-list').click({ force: true })
     cy.get('#export-split-swimline').click({ force: true })
@@ -116,13 +121,13 @@ describe('PNG export modal', () => {
     cy.intercept('GET', '/api/v1/pis/*/export/png*').as('pngExport')
 
     // First export: enable PI effort and export date
-    cy.contains('button', 'Export PNG').click()
+    cy.openExport('PNG image')
     cy.get('#export-pi-effort').click({ force: true })
     cy.get('#export-date').click({ force: true })
     exportAndClose()
 
     // Re-open modal and verify settings were saved
-    cy.contains('button', 'Export PNG').click()
+    cy.openExport('PNG image')
     cy.get('#export-pi-effort').should('be.checked')
     cy.get('#export-date').should('be.checked')
     cy.get('#export-events').should('not.be.checked')
@@ -135,7 +140,7 @@ describe('PNG export modal', () => {
 
     cy.intercept('GET', '/api/v1/pis/*/export/png*').as('pngExport')
 
-    cy.contains('button', 'Export PNG').click()
+    cy.openExport('PNG image')
     // Let the preview render first, so Cancel is not just beating it to the punch.
     expectLatestRender('pngExport', (url) => expect(url).to.include('layout=roadmap'))
     cy.contains('button', 'Cancel').click()

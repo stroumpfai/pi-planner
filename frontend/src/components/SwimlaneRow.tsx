@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { SPRINT_COLUMN } from '@/utils/boardLayout'
+import { sprintColumnProps } from '@/utils/boardLayout'
 import { useSortable } from '@dnd-kit/sortable'
 import { useDroppable } from '@dnd-kit/core'
 import { CSS } from '@dnd-kit/utilities'
@@ -18,9 +18,10 @@ interface FeatureDropZoneProps {
   readonly piId: string
   readonly isEmpty: boolean
   readonly sprints: Sprint[]
+  readonly currentColumn: number | null
 }
 
-function FeatureDropZone({ swimlaneId, piId, isEmpty, sprints }: FeatureDropZoneProps) {
+function FeatureDropZone({ swimlaneId, piId, isEmpty, sprints, currentColumn }: FeatureDropZoneProps) {
   const { setNodeRef, isOver } = useDroppable({
     id: `featurezone:${swimlaneId}`,
     data: { type: 'featurezone', swimlaneId, piId },
@@ -40,8 +41,8 @@ function FeatureDropZone({ swimlaneId, piId, isEmpty, sprints }: FeatureDropZone
           </p>
         )}
       </div>
-      {sprints.map((sprint) => (
-        <div key={sprint.system_id} className={SPRINT_COLUMN} />
+      {sprints.map((sprint, column) => (
+        <div key={sprint.system_id} {...sprintColumnProps(column, currentColumn)} />
       ))}
     </div>
   )
@@ -53,9 +54,11 @@ interface Props {
   readonly features: Feature[]
   readonly projectId: string
   readonly piId: string
+  /** Column of the sprint that contains today: its cells in this lane are tinted. */
+  readonly currentColumn?: number | null
 }
 
-export function SwimlaneRow({ swimline, sprints, features, projectId, piId }: Props) {
+export function SwimlaneRow({ swimline, sprints, features, projectId, piId, currentColumn = null }: Props) {
   const collapsed = useSwimlaneCollapseStore((s) => s.isCollapsed(piId, swimline.system_id))
   const toggleCollapsed = useSwimlaneCollapseStore((s) => s.toggle)
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
@@ -208,6 +211,7 @@ export function SwimlaneRow({ swimline, sprints, features, projectId, piId }: Pr
               groups={groups.filter((g) => g.feature_system_id === feature.system_id)}
               projectId={projectId}
               swimlaneId={swimline.system_id}
+              currentColumn={currentColumn}
             />
           ))}
           <FeatureDropZone
@@ -215,6 +219,7 @@ export function SwimlaneRow({ swimline, sprints, features, projectId, piId }: Pr
             piId={piId}
             isEmpty={swimlaneFeatures.length === 0}
             sprints={sprints}
+            currentColumn={currentColumn}
           />
         </div>
       )}

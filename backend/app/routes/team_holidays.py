@@ -18,8 +18,7 @@ from app.database import get_session
 from app.middleware.deps import get_current_user, require_editor_or_above
 from app.models.holiday import HolidayCalendar, HolidayEntry, HolidayException, TeamHolidayCalendar
 from app.models.pi import PI
-from app.models.sprint import Sprint
-from app.models.team import Absence, Team, TeamMember, TeamProject
+from app.models.team import Absence, Team, TeamMember
 from app.models.user import User
 from app.schemas.absence import default_window
 from app.schemas.holiday import (
@@ -32,8 +31,6 @@ from app.schemas.holiday import (
     HolidayDay,
     HolidayExceptionRef,
     ProjectHolidaysResponse,
-    SprintHoliday,
-    SprintHolidays,
     TeamHolidayEntry,
     TeamHolidaysResponse,
 )
@@ -47,8 +44,7 @@ from app.services.holidays import (
     notify_team_holidays,
 )
 from app.services.occurrences import half_days
-from app.services.team_capacity import resolve_version
-from app.services.team_capacity_report import load_members
+from app.services.pi_holidays import pi_sprint_holidays
 
 router = APIRouter(tags=["team-holidays"])
 
@@ -326,50 +322,4 @@ async def get_pi_holidays(pi_id: str, db: Session, _: Reader) -> ProjectHolidays
     pi = await db.get(PI, pi_id)
     if pi is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="PI not found")
-    team_id = (await db.execute(
-        select(TeamProject.team_id).where(TeamProject.project_id == pi.project_id)
-    )).scalar_one_or_none()
-    sprints = list((await db.execute(
-        select(Sprint).where(Sprint.pi_id == pi_id).order_by(Sprint.sprint_index.asc())
-    )).scalars().all())
-    dated = [s for s in sprints if s.start_date is not None and s.end_date is not None]
-    if team_id is None or not dated:
-        return ProjectHolidaysResponse(
-            project_id=pi.project_id, team_id=team_id,
-            sprints=[SprintHolidays(sprint_id=s.system_id, holidays=[]) for s in sprints],
-        )
-
-    span_start = min(s.start_date for s in dated if s.start_date is not None)
-    span_end = max(s.end_date for s in dated if s.end_date is not None)
-    holidays = await load_team_holidays(db, team_id, span_start, span_end)
-    counted = [m for _, m in await load_members(db, team_id) if m.counts_towards_capacity]
-
-    def costs_time(entry: HolidayEntry, start: date, end: date) -> bool:
-        for day, half in entry_half_days(entry, start, end):
-            for member in counted:
-                if not member.is_active_on(day) or not member.versions:
-                    continue
-                if (member.member_id, entry.system_id, day) in holidays.exceptions:
-                    continue
-                if resolve_version(member.versions, day).owes(day, half):
-                    return True
-        return False
-
-    rows: list[SprintHolidays] = []
-    for sprint in sprints:
-        found: list[SprintHoliday] = []
-        if sprint.start_date is not None and sprint.end_date is not None:
-            for entry in holidays.entries:
-                if entry.end_date < sprint.start_date or entry.start_date > sprint.end_date:
-                    continue
-                if costs_time(entry, sprint.start_date, sprint.end_date):
-                    found.append(SprintHoliday(
-                        label=entry.label,
-                        calendar_name=holidays.calendars[entry.calendar_id].name,
-                        start_date=entry.start_date,
-                        start_half=entry.start_half,
-                        end_date=entry.end_date,
-                        end_half=entry.end_half,
-                    ))
-        rows.append(SprintHolidays(sprint_id=sprint.system_id, holidays=found))
-    return ProjectHolidaysResponse(project_id=pi.project_id, team_id=team_id, sprints=rows)
+    return await pi_sprint_holidays(db, pi)

@@ -4,6 +4,8 @@ interface Props {
   readonly used: number
   readonly available: number
   readonly unit?: string
+  /** Names the figure, e.g. "PI capacity", ahead of the numbers. */
+  readonly label?: string
 }
 
 function barColor(used: number, available: number): string {
@@ -17,7 +19,7 @@ function barColor(used: number, available: number): string {
   return 'bg-blue-500'
 }
 
-export function CapacityBar({ used, available, unit = 'pts' }: Props) {
+export function CapacityBar({ used, available, unit = 'pts', label: name }: Props) {
   const showEffortUnit = useSettingsStore((s) => s.showEffortUnit)
   const unitSuffix = showEffortUnit ? ` ${unit}` : ''
   const overWithNoBudget = available <= 0 && used > 0
@@ -36,7 +38,10 @@ export function CapacityBar({ used, available, unit = 'pts' }: Props) {
   return (
     <div className="space-y-1">
       <div className="flex justify-between text-xs text-gray-500">
-        <span>{label}</span>
+        <span>
+          {name && <span className="font-semibold text-gray-700 dark:text-gray-300">{name} · </span>}
+          {label}
+        </span>
       </div>
       <div className="h-1.5 w-full bg-canvas shadow-soft-inset rounded-full overflow-hidden">
         <div

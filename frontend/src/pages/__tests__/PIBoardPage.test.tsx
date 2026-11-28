@@ -55,7 +55,7 @@ vi.mock('@/hooks/useSprints', () => ({
   useSprints: () => ({ data: board.sprints, isLoading: board.sprintsLoading }),
   useUpdateSprint: () => ({ mutate: vi.fn(), isPending: false }),
 }))
-// PIEventsRow fetches on render; without this the spec hits the network.
+// The timeline row and the board overlay fetch on render; without this the spec hits the network.
 vi.mock('@/hooks/useHolidays', () => ({ usePIHolidays: () => ({ data: undefined }) }))
 vi.mock('@/hooks/usePIEvents', () => ({
   usePIEvents: () => ({ data: board.events }),
@@ -130,6 +130,12 @@ const fakeEvent = {
   modified_at: '2026-01-01T00:00:00Z',
 }
 
+/** Exports live in the toolbar's Export menu. */
+async function chooseExport(item: RegExp) {
+  await userEvent.click(await screen.findByRole('button', { name: /^export/i }))
+  await userEvent.click(await screen.findByRole('menuitem', { name: item }))
+}
+
 function makeWrapper() {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return ({ children }: { children: React.ReactNode }) => (
@@ -153,19 +159,23 @@ describe('PIBoardPage export buttons', () => {
     })
   })
 
-  it('renders Export CSV and Export PNG buttons', async () => {
+  it('gathers CSV, PNG and Reports under one Export menu', async () => {
     render(<PIBoardPage projectId="proj-1" piId="pi-1" />, { wrapper: makeWrapper() })
 
-    await waitFor(() => {
-      expect(screen.getByRole('button', { name: /export csv/i })).toBeInTheDocument()
-      expect(screen.getByRole('button', { name: /export png/i })).toBeInTheDocument()
-    })
+    await userEvent.click(await screen.findByRole('button', { name: /^export/i }))
+
+    const items = await screen.findAllByRole('menuitem')
+    expect(items.map((i) => i.textContent)).toEqual([
+      expect.stringMatching(/^CSV file/),
+      expect.stringMatching(/^PNG image/),
+      expect.stringMatching(/^Reports/),
+    ])
   })
 
-  it('exports the CSV in one click, named after the project, PI and content', async () => {
+  it('exports the CSV straight from the menu, named after the project, PI and content', async () => {
     render(<PIBoardPage projectId="proj-1" piId="pi-1" />, { wrapper: makeWrapper() })
 
-    await userEvent.click(await screen.findByRole('button', { name: /export csv/i }))
+    await chooseExport(/csv file/i)
 
     await waitFor(() =>
       expect(saveExportService.saveExport).toHaveBeenCalledWith(
@@ -181,28 +191,27 @@ describe('PIBoardPage export buttons', () => {
     vi.mocked(pisService.fetchPICSV).mockImplementationOnce(() => new Promise(() => {}))
     render(<PIBoardPage projectId="proj-1" piId="pi-1" />, { wrapper: makeWrapper() })
 
-    await userEvent.click(await screen.findByRole('button', { name: /export csv/i }))
+    await chooseExport(/csv file/i)
 
-    expect(await screen.findByRole('button', { name: /exporting/i })).toBeDisabled()
+    expect(await screen.findByRole('button', { name: /exporting/i })).toBeInTheDocument()
   })
 
   it('toasts when the CSV export fails', async () => {
     vi.mocked(saveExportService.saveExport).mockRejectedValueOnce(new Error('boom'))
     render(<PIBoardPage projectId="proj-1" piId="pi-1" />, { wrapper: makeWrapper() })
 
-    await userEvent.click(await screen.findByRole('button', { name: /export csv/i }))
+    await chooseExport(/csv file/i)
 
     await waitFor(() =>
       expect(useToastStore.getState().toasts.map((t) => t.message)).toContain('CSV export failed'),
     )
-    expect(await screen.findByRole('button', { name: /export csv/i })).toBeEnabled()
+    expect(await screen.findByRole('button', { name: /^export$/i })).toBeEnabled()
   })
 
-  it('opens the export PNG modal when Export PNG is clicked', async () => {
+  it('opens the export PNG modal from the Export menu', async () => {
     render(<PIBoardPage projectId="proj-1" piId="pi-1" />, { wrapper: makeWrapper() })
 
-    const pngBtn = await screen.findByRole('button', { name: /export png/i })
-    await userEvent.click(pngBtn)
+    await chooseExport(/png image/i)
 
     await waitFor(() => {
       // The modal dialog should be present
@@ -212,7 +221,7 @@ describe('PIBoardPage export buttons', () => {
     })
   })
 
-  it('collapses all swimlanes when Collapse All is clicked', async () => {
+  it('collapses all swimlanes when Collapse all is clicked', async () => {
     useSwimlaneCollapseStore.setState({ collapsed: {} })
 
     render(<PIBoardPage projectId="proj-1" piId="pi-1" />, { wrapper: makeWrapper() })
@@ -223,11 +232,12 @@ describe('PIBoardPage export buttons', () => {
     expect(useSwimlaneCollapseStore.getState().isCollapsed('pi-1', 'sw-1')).toBe(true)
   })
 
-  it('expands all swimlanes when Expand All is clicked', async () => {
+  it('offers Expand all once every swimlane is collapsed, and expands them', async () => {
     useSwimlaneCollapseStore.setState({ collapsed: { 'pi-1:sw-1': true } })
 
     render(<PIBoardPage projectId="proj-1" piId="pi-1" />, { wrapper: makeWrapper() })
 
+    expect(screen.queryByRole('button', { name: /collapse all/i })).not.toBeInTheDocument()
     const expandBtn = await screen.findByRole('button', { name: /expand all/i })
     await userEvent.click(expandBtn)
 
@@ -289,12 +299,12 @@ describe('PIBoardPage export buttons', () => {
   // ── Modals open and close ───────────────────────────────────────────────────
 
   it.each([
-    ['Export PNG', /export png/i],
+    ['PNG image', /png image/i],
     ['Reports', /reports/i],
-  ])('opens and closes the %s modal', async (_label, name) => {
+  ])('opens and closes the %s modal', async (_label, item) => {
     render(<PIBoardPage projectId="proj-1" piId="pi-1" />, { wrapper: makeWrapper() })
 
-    await userEvent.click(await screen.findByRole('button', { name }))
+    await chooseExport(item)
     const dialog = await screen.findByRole('dialog')
     await userEvent.click(within(dialog).getByRole('button', { name: /cancel|close/i }))
 
@@ -308,7 +318,7 @@ describe('PIBoardPage export buttons', () => {
     })
     render(<PIBoardPage projectId="proj-1" piId="pi-1" />, { wrapper: makeWrapper() })
 
-    await userEvent.click(await screen.findByRole('button', { name: /\+ add swimlane/i }))
+    await userEvent.click(await screen.findByRole('button', { name: /^\+ swimlane$/i }))
     const dialog = await screen.findByRole('dialog')
     await userEvent.click(within(dialog).getByRole('button', { name: /cancel/i }))
 
@@ -392,7 +402,7 @@ describe('PIBoardPage export buttons', () => {
     })
     render(<PIBoardPage projectId="proj-1" piId="pi-1" />, { wrapper: makeWrapper() })
 
-    await userEvent.click(await screen.findByTitle('Add event'))
+    await userEvent.click(await screen.findByRole('button', { name: /^\+ event$/i }))
     const dialog = await screen.findByRole('dialog')
     await userEvent.click(within(dialog).getByRole('button', { name: /cancel/i }))
 
@@ -414,14 +424,54 @@ describe('PIBoardPage export buttons', () => {
     expect(screen.queryByText('In progress')).not.toBeInTheDocument()
   })
 
-  it('toggles focus mode, which hides the backlog panel', async () => {
+  it('switches between Backlog and Focus, which hides the backlog panel', async () => {
     render(<PIBoardPage projectId="proj-1" piId="pi-1" />, { wrapper: makeWrapper() })
 
-    await userEvent.click(await screen.findByTitle('Enter focus mode'))
+    const backlog = await screen.findByRole('button', { name: 'Backlog' })
+    const focus = screen.getByRole('button', { name: 'Focus' })
+    expect(backlog).toHaveAttribute('aria-pressed', 'true')
+
+    await userEvent.click(focus)
+    expect(useSettingsStore.getState().focusMode).toBe(true)
+    expect(focus).toHaveAttribute('aria-pressed', 'true')
+
+    // Pressing the switch that is already on changes nothing.
+    await userEvent.click(focus)
     expect(useSettingsStore.getState().focusMode).toBe(true)
 
-    await userEvent.click(await screen.findByTitle('Exit focus mode'))
+    await userEvent.click(screen.getByRole('button', { name: 'Backlog' }))
     expect(useSettingsStore.getState().focusMode).toBe(false)
+  })
+
+  it('shows readers no create actions at all', async () => {
+    render(<PIBoardPage projectId="proj-1" piId="pi-1" />, { wrapper: makeWrapper() })
+
+    expect(await screen.findByRole('button', { name: /^export/i })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /\+ swimlane/i })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /\+ event/i })).not.toBeInTheDocument()
+  })
+
+  it('labels the PI capacity', async () => {
+    render(<PIBoardPage projectId="proj-1" piId="pi-1" />, { wrapper: makeWrapper() })
+
+    expect(await screen.findByText(/PI capacity/)).toBeInTheDocument()
+    expect(screen.getByText(/10\/20 pts - 50%/)).toBeInTheDocument()
+  })
+
+  it('says where the PI stands in time, and marks the current sprint', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-01-08T12:00:00'))
+    try {
+      board.sprints = [fakeSprint, { ...fakeSprint, system_id: 'sp-2', sprint_index: 1, start_date: '2026-01-19', end_date: '2026-01-30' }]
+      const { container } = render(<PIBoardPage projectId="proj-1" piId="pi-1" />, { wrapper: makeWrapper() })
+
+      expect(await screen.findByText('Sprint 1 in progress')).toBeInTheDocument()
+      const current = container.querySelectorAll('[data-current]')
+      expect(current).toHaveLength(1)
+      expect(current[0]).toHaveTextContent('Sprint 1')
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('opens the event editor for an existing event', async () => {

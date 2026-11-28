@@ -3,8 +3,8 @@ for the PI PNG exports (``pi_export.py``) and the sprint chart embedded in the
 readout PDF (``pi_report.py``).
 
 Only the primitives those two call sites need are implemented: filled/outlined
-rectangles, axis-aligned solid or dashed lines, plain or rotated text, and
-horizontal bars (drawn as rectangles). Everything is rendered at
+rectangles, filled polygons, axis-aligned solid or dashed lines, plain or rotated
+text, and horizontal bars (drawn as rectangles). Everything is rendered at
 ``supersample``x the final pixel size and downsampled once with LANCZOS at
 the end, approximating matplotlib's Agg-backend antialiasing.
 """
@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import io
 import math
+from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal, Union
@@ -93,7 +94,13 @@ class _TextOp:
     rotation: float
 
 
-_Op = Union[_RectOp, _LineOp, _TextOp]
+@dataclass
+class _PolygonOp:
+    points: list[tuple[float, float]]  # canvas px
+    facecolor: str
+
+
+_Op = Union[_RectOp, _LineOp, _TextOp, _PolygonOp]
 
 
 class DataAxes:
@@ -130,6 +137,11 @@ class DataAxes:
         x1, y0 = self._to_px(x + w, y + h)
         lw_px = self._canvas._pt_px(linewidth) if edgecolor else 0
         self._canvas._add(zorder, _RectOp((x0, y0, x1, y1), facecolor, edgecolor, lw_px))
+
+    def polygon(self, points: Sequence[tuple[float, float]], *, facecolor: str,
+                zorder: float = 1.0) -> None:
+        """A filled polygon through ``points`` (data units), e.g. a marker diamond."""
+        self._canvas._add(zorder, _PolygonOp([self._to_px(x, y) for x, y in points], facecolor))
 
     def barh(self, y: float, width: float, *, left: float = 0.0, color: str,
               height: float, edgecolor: str = "none", linewidth: float = 0.0,
@@ -265,6 +277,8 @@ def _paint(base: Image.Image, draw: ImageDraw.ImageDraw, op: _Op) -> None:
         _paint_rect(draw, op)
     elif isinstance(op, _LineOp):
         _paint_line(base, draw, op)
+    elif isinstance(op, _PolygonOp):
+        draw.polygon(op.points, fill=_rgba(op.facecolor))
     else:
         _paint_text(base, draw, op)
 
