@@ -1,0 +1,53 @@
+/**
+ * Every URL in the app, built and read in one place.
+ *
+ * Components never assemble a path by hand: they call `paths.*` to link and
+ * `useRoute()` to read where they are. That keeps the URL scheme swappable — the
+ * planned move to readable `payments--3f2a9c1e` segments only changes
+ * `toSegment` / `fromSegment` below, and every bookmark made before it keeps
+ * resolving because `fromSegment` will still accept a bare id.
+ *
+ * Ids are `system_id`s. They appear in the address bar only, never in page text.
+ */
+
+/** The team workspace views, in rail order. The id is also the URL segment. */
+export const TEAM_VIEW_IDS = [
+  'members',
+  'working-days',
+  'absences',
+  'meetings',
+  'capacity',
+  'achievement',
+  'projects',
+] as const
+
+export type TeamViewId = (typeof TEAM_VIEW_IDS)[number]
+
+export const isTeamViewId = (value: string | undefined): value is TeamViewId =>
+  (TEAM_VIEW_IDS as readonly string[]).includes(value ?? '')
+
+/** An entity id as it is written into a URL segment. */
+const toSegment = (id: string): string => encodeURIComponent(id)
+
+/** The entity id a URL segment names. The router has already decoded it. */
+export const fromSegment = (segment: string): string => segment
+
+export const paths = {
+  home: (): string => '/',
+  project: (projectId: string): string => `/projects/${toSegment(projectId)}`,
+  pi: (projectId: string, piId: string): string =>
+    `/projects/${toSegment(projectId)}/pis/${toSegment(piId)}`,
+  team: (teamId: string, view: TeamViewId = 'members'): string => `/teams/${toSegment(teamId)}/${view}`,
+  calendars: (calendarId?: string): string =>
+    calendarId ? `/calendars/${toSegment(calendarId)}` : '/calendars',
+}
+
+/** Route patterns, for `<Route path>` and `matchPath`. */
+export const PATTERNS = {
+  project: '/projects/:projectId',
+  pi: '/projects/:projectId/pis/:piId',
+  team: '/teams/:teamId',
+  teamView: '/teams/:teamId/:view',
+  calendars: '/calendars',
+  calendar: '/calendars/:calendarId',
+} as const

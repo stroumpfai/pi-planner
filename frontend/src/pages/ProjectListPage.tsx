@@ -3,7 +3,8 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useProjects, useDeleteProject } from '@/hooks/useProjects'
 import { useTeams } from '@/hooks/useTeams'
 import { statusFor, useTeamCapacityStatus } from '@/hooks/useTeamPush'
-import { useUiStore } from '@/stores/uiStore'
+import { Link } from 'react-router'
+import { paths } from '@/routes/paths'
 import { useAuthStore } from '@/stores/authStore'
 import { CreateProjectModal } from '@/components/CreateProjectModal'
 import { EditProjectModal } from '@/components/EditProjectModal'
@@ -291,13 +292,10 @@ function plural(count: number, noun: string): string {
 export function ProjectListPage() {
   const { data: projects, isLoading } = useProjects()
   const { data: teams, isLoading: teamsLoading } = useTeams()
-  const setCalendarsOpen = useUiStore((s) => s.setCalendarsOpen)
   // Staleness sits on the project row, one glance from the team that moved — the
   // whole reason projects and teams share this page (§6.6, §7.0).
   const { data: pushStatuses } = useTeamCapacityStatus()
   const deleteProject = useDeleteProject()
-  const setActiveProject = useUiStore((s) => s.setActiveProject)
-  const setActiveTeam = useUiStore((s) => s.setActiveTeam)
   const canEdit = useAuthStore((s) => s.canEdit())
   const [showCreate, setShowCreate] = useState(false)
   const [editTarget, setEditTarget] = useState<Project | null>(null)
@@ -391,17 +389,14 @@ export function ProjectListPage() {
                       className={`grid ${canEdit ? PROJECT_COLUMNS : PROJECT_COLUMNS_READER} gap-3 items-start px-4 py-3 hover:bg-band/40`}
                     >
                       <div className="min-w-0">
-                        <button
-                          className="block w-full text-left"
-                          onClick={() => setActiveProject(project.system_id)}
-                        >
+                        <Link to={paths.project(project.system_id)} className="block w-full text-left">
                           <p className="text-sm font-medium text-gray-900 dark:text-gray-100 truncate">{project.name}</p>
                           {project.description && (
                             <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5 leading-relaxed line-clamp-2">
                               {project.description}
                             </p>
                           )}
-                        </button>
+                        </Link>
                       </div>
 
                       <div className="min-w-0 text-xs pt-0.5">
@@ -489,13 +484,9 @@ export function ProjectListPage() {
               <span className="text-sm text-gray-400 dark:text-gray-500">{teams?.length ?? 0}</span>
               {/* Calendars belong to no team, but teams are who use them, so the
                   way in sits with the teams (public-holidays.md §6.1). */}
-              <button
-                type="button"
-                onClick={() => setCalendarsOpen(true)}
-                className="ml-2 text-xs text-blue-600 hover:underline"
-              >
+              <Link to={paths.calendars()} className="ml-2 text-xs text-blue-600 hover:underline">
                 Holiday calendars
-              </button>
+              </Link>
             </div>
             {canEdit && (
               <div className="flex items-center gap-2">
@@ -535,14 +526,14 @@ export function ProjectListPage() {
                     className={`grid ${canEdit ? TEAM_COLUMNS : TEAM_COLUMNS_READER} gap-3 items-start px-4 py-3 hover:bg-band/40`}
                   >
                     <div className="min-w-0">
-                      <button className="block w-full text-left" onClick={() => setActiveTeam(team.system_id)}>
+                      <Link to={paths.team(team.system_id)} className="block w-full text-left">
                         <p className="text-sm font-medium text-gray-900 dark:text-gray-100 truncate">{team.name}</p>
                         {team.description && (
                           <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5 leading-relaxed line-clamp-2">
                             {team.description}
                           </p>
                         )}
-                      </button>
+                      </Link>
                     </div>
 
                     <div

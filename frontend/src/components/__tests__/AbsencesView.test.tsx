@@ -2,6 +2,7 @@ import { vi, type Mock } from 'vitest'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { withRouter } from '@/test/router'
 import { AbsencesView, deletePrompt } from '../AbsencesView'
 import * as apiModule from '@/services/api'
 import { useAuthStore } from '@/stores/authStore'
@@ -17,7 +18,7 @@ const mockApi = apiModule.api as unknown as { get: Mock; post: Mock; patch: Mock
 function wrapper() {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return ({ children }: { children: React.ReactNode }) => (
-    <QueryClientProvider client={qc}>{children}</QueryClientProvider>
+    <QueryClientProvider client={qc}>{withRouter(children, '/teams/t-1/absences')}</QueryClientProvider>
   )
 }
 

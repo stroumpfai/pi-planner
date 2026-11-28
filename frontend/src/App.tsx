@@ -1,34 +1,30 @@
 import { useState } from 'react'
+import { Link, useNavigate } from 'react-router'
 import { useTheme } from '@/hooks/useTheme'
 import { useCurrentUser, useLogout } from '@/hooks/useAuth'
 import { useProject } from '@/hooks/useProjects'
 import { useTeamRead } from '@/hooks/useTeams'
-import { useUiStore } from '@/stores/uiStore'
+import { useRoute } from '@/hooks/useRoute'
 import { useSSE, useTeamSSE } from '@/hooks/useSSE'
 import { useAuthStore } from '@/stores/authStore'
-import { useSettingsStore } from '@/stores/settingsStore'
 import { AppLogo } from '@/components/AppLogo'
 import { EditLockButton } from '@/components/EditLockButton'
-import { PIListPanel } from '@/components/PIListPanel'
 import { ToastContainer } from '@/components/ToastContainer'
 import { UserManagementModal } from '@/components/UserManagementModal'
 import { UserMenu } from '@/components/UserMenu'
 import { LoginPage } from '@/pages/LoginPage'
-import { ProjectListPage } from '@/pages/ProjectListPage'
-import { BacklogPage } from '@/pages/BacklogPage'
-import { PIBoardPage } from '@/pages/PIBoardPage'
-import { TeamPage } from '@/pages/TeamPage'
-import { CalendarsPage } from '@/pages/CalendarsPage'
+import { AppRoutes } from '@/routes/AppRoutes'
+import { paths } from '@/routes/paths'
 
 export default function App() {
   useTheme()
   const { data: user, isLoading, isError } = useCurrentUser()
   const logout = useLogout()
-  const { activeProjectId, activePIId, activeTeamId, calendarsOpen, setActiveProject } = useUiStore()
+  const navigate = useNavigate()
+  const { projectId: activeProjectId, teamId: activeTeamId, calendarsOpen } = useRoute()
   const { data: activeProject } = useProject(activeProjectId ?? '')
   const { data: activeTeam } = useTeamRead(activeTeamId ?? '')
   const isAdmin = useAuthStore((s) => s.isAdmin())
-  const focusMode = useSettingsStore((s) => s.focusMode)
   const [userMgmtOpen, setUserMgmtOpen] = useState(false)
 
   useSSE(activeProjectId)
@@ -50,14 +46,14 @@ export default function App() {
     <div className="min-h-screen bg-canvas">
       <header className="bg-canvas border-b border-white/60 dark:border-white/10 shadow-sm px-6 py-3 flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <button
-            onClick={() => setActiveProject(null)}
+          <Link
+            to={paths.home()}
             title="Back to projects"
             className="flex items-center gap-2 text-lg font-semibold text-gray-900 dark:text-gray-100 hover:text-blue-600"
           >
             <AppLogo />
             PI Planner
-          </button>
+          </Link>
           {activeProject && (
             <>
               <span className="text-gray-300 dark:text-gray-600">/</span>
@@ -94,7 +90,9 @@ export default function App() {
           )}
           <UserMenu displayName={user.display_name ?? user.username} />
           <button
-            onClick={() => logout.mutate()}
+            // Signing out forgets where you were: the next person to sign in on this
+            // browser starts from the project list, not from someone else's page.
+            onClick={() => logout.mutate(undefined, { onSuccess: () => navigate(paths.home(), { replace: true }) })}
             className="text-sm text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200"
           >
             Sign out
@@ -103,26 +101,7 @@ export default function App() {
       </header>
 
       <main className="flex h-[calc(100vh-49px)]">
-        {activeProjectId ? (
-          <>
-            {!(activePIId && focusMode) && <PIListPanel projectId={activeProjectId} />}
-            <div className="flex-1 overflow-hidden">
-              {activePIId ? (
-                <PIBoardPage projectId={activeProjectId} piId={activePIId} />
-              ) : (
-                <div className="h-full">
-                  <BacklogPage projectId={activeProjectId} />
-                </div>
-              )}
-            </div>
-          </>
-        ) : activeTeamId ? (
-          <TeamPage teamId={activeTeamId} />
-        ) : calendarsOpen ? (
-          <CalendarsPage />
-        ) : (
-          <ProjectListPage />
-        )}
+        <AppRoutes />
       </main>
 
       <UserManagementModal open={userMgmtOpen} onClose={() => setUserMgmtOpen(false)} />

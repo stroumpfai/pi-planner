@@ -11,7 +11,7 @@
  */
 
 const pushTab = (name: string) =>
-  cy.get('nav[aria-label="Team views"]').contains('button', name)
+  cy.get('nav[aria-label="Team views"]').contains('a', name)
 const pushDialog = () => cy.get('[role="dialog"]')
 
 /**

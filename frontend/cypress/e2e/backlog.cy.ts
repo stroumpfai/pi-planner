@@ -9,9 +9,9 @@ describe('Core backlog journey', () => {
     })
   })
 
-  // Opens the project and takes the edit lock through the UI. Both steps matter:
-  // there is no URL routing, and `isEditing` is client-side state that an API-only
-  // lock acquisition never sets, which leaves every write control disabled.
+  // Opens the project and takes the edit lock through the UI. The lock step
+  // matters: `isEditing` is client-side state that an API-only lock acquisition
+  // never sets, which leaves every write control disabled.
   function openBacklogAsEditor() {
     cy.openProject('Backlog Test')
     cy.enterEditMode()
@@ -63,9 +63,9 @@ describe('Core backlog journey', () => {
     cy.get('input[name="id"]').type('202')
     cy.get('button[type="submit"]').click()
     cy.contains('Updated Title').should('be.visible')
-    // A reload drops the uiStore navigation, so re-open the project to verify
-    // the change was persisted rather than only held in the client cache.
-    cy.openProject('Backlog Test')
+    // Reload to verify the change was persisted rather than only held in the
+    // client cache. The URL keeps us on the project.
+    cy.reload()
     cy.contains('Updated Title').should('be.visible')
     cy.contains('[202]').should('be.visible')
   })

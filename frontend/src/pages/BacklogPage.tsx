@@ -169,6 +169,7 @@ export function BacklogPage({ projectId }: Props) {
       )}
 
       <FeatureFormModal
+        projectId={projectId}
         open={showCreate}
         onClose={() => setShowCreate(false)}
         onSubmit={(values) => createFeature.mutateAsync(values)}

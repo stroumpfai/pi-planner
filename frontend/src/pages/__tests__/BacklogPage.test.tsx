@@ -9,6 +9,12 @@ import { useAuthStore } from '@/stores/authStore'
 
 // Nothing here is about the project record: an unset one reads as 'pts', which
 // is what these specs assert on. Mocked so rendering never reaches the network.
+// The create form reads the project's State List; these specs are not about States.
+vi.mock('@/hooks/useStates', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/hooks/useStates')>()),
+  useStates: () => ({ data: [], isLoading: false }),
+  useStatesForType: () => ({ states: [], isLoading: false }),
+}))
 vi.mock('@/hooks/useProjects', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/hooks/useProjects')>()),
   useProject: () => ({ data: undefined }),

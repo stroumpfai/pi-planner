@@ -11,7 +11,7 @@
 
 const capacityDialog = () => cy.get('[role="dialog"]')
 const capacityTab = (name: string) =>
-  cy.get('nav[aria-label="Team views"]').contains('button', name)
+  cy.get('nav[aria-label="Team views"]').contains('a', name)
 
 /** A team, a member, and a project with one dated sprint. */
 function seedTeamAndProject(options: { hoursPerDay?: number; focus?: number } = {}) {

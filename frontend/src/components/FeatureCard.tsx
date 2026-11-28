@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router'
 import { useDraggable } from '@dnd-kit/core'
 import { useAuthStore } from '@/stores/authStore'
 import { useCancelContinuation, useFeatures, useUpdateFeature } from '@/hooks/useFeatures'
@@ -6,7 +7,7 @@ import { usePIs } from '@/hooks/usePIs'
 import { usePBIs } from '@/hooks/usePBIs'
 import { useEffortUnit } from '@/hooks/useProjects'
 import { useSettingsStore } from '@/stores/settingsStore'
-import { useUiStore } from '@/stores/uiStore'
+import { paths } from '@/routes/paths'
 import { toast } from '@/stores/toastStore'
 import { PBISelectList } from './PBISelectList'
 import { SplitFeatureModal } from './SplitFeatureModal'
@@ -68,7 +69,6 @@ export function FeatureCard({ feature, projectId, onCreateGroup }: Props) {
   const effortUnit = useEffortUnit(projectId)
   const showIds = useSettingsStore((s) => s.showIds)
   const showEffortUnit = useSettingsStore((s) => s.showEffortUnit)
-  const setActivePI = useUiStore((s) => s.setActivePI)
   const updateFeature = useUpdateFeature(projectId)
   const cancelContinuation = useCancelContinuation(projectId)
   const { data: featurePbis = [] } = usePBIs(projectId, feature.system_id)
@@ -177,14 +177,17 @@ export function FeatureCard({ feature, projectId, onCreateGroup }: Props) {
           {relatedPIs.map((piId, idx) => (
             <span key={piId} className="flex items-center gap-x-1">
               {idx > 0 && <span aria-hidden>/</span>}
-              <button
-                type="button"
-                onClick={(e) => { e.stopPropagation(); setActivePI(piId) }}
+              {/* draggable={false}: the card is a drag source, and a native link drag
+                  would start instead of dnd-kit's. */}
+              <Link
+                to={paths.pi(projectId, piId)}
+                onClick={(e) => e.stopPropagation()}
+                draggable={false}
                 title={`Jump to ${piName(piId)}`}
                 className="hover:text-blue-500 hover:underline"
               >
                 {piName(piId)}
-              </button>
+              </Link>
             </span>
           ))}
           {canCancelContinuation && (
@@ -265,6 +268,7 @@ export function FeatureCard({ feature, projectId, onCreateGroup }: Props) {
       )}
 
       <FeatureFormModal
+        projectId={projectId}
         open={editing}
         feature={feature}
         readOnly={!isEditing}

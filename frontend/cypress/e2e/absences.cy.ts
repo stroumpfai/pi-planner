@@ -11,7 +11,7 @@
  */
 
 const absenceDialog = () => cy.get('[role="dialog"]')
-const teamTab = (name: string) => cy.get('nav[aria-label="Team views"]').contains('button', name)
+const teamTab = (name: string) => cy.get('nav[aria-label="Team views"]').contains('a', name)
 
 /** A half-day cell, addressed the way its tooltip names it. */
 const cell = (member: string, date: string, half: 'am' | 'pm') =>

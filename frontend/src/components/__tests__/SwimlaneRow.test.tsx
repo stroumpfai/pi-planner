@@ -2,6 +2,7 @@ import { vi } from 'vitest'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { withRouter } from '@/test/router'
 import { SwimlaneRow } from '../SwimlaneRow'
 import { useAuthStore } from '@/stores/authStore'
 import { useSwimlaneCollapseStore } from '@/stores/swimlaneCollapseStore'
@@ -36,7 +37,7 @@ vi.mock('@/services/pbis', () => ({ pbisApi: { list: vi.fn().mockResolvedValue([
 const makeWrapper = () => {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return ({ children }: { children: React.ReactNode }) => (
-    <QueryClientProvider client={qc}>{children}</QueryClientProvider>
+    <QueryClientProvider client={qc}>{withRouter(children, '/projects/p-1/pis/pi-1')}</QueryClientProvider>
   )
 }
 

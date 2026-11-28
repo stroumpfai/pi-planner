@@ -166,10 +166,11 @@ pi-planner/
 │   │   ├── hooks/          # Custom hooks (data fetching, SSE, edit lock, etc.)
 │   │   ├── stores/
 │   │   │   ├── authStore.ts    # user, isEditing, isAdmin(), canEdit()
-│   │   │   ├── uiStore.ts      # activeProjectId, activePIId, activeModal
+│   │   │   ├── uiStore.ts      # activeModal (navigation lives in the URL)
 │   │   │   ├── dragStore.ts    # draggingId, draggingType
 │   │   │   ├── toastStore.ts   # toast notifications
 │   │   │   └── settingsStore.ts
+│   │   ├── routes/         # paths.ts (every URL), AppRoutes.tsx (route table)
 │   │   ├── services/       # Typed API client functions (one file per resource)
 │   │   ├── types/
 │   │   │   ├── api.generated.ts  # Generated from openapi.json — see scripts/openapi.sh
@@ -305,6 +306,8 @@ async def get_features(session: AsyncSession, project_id: str) -> list[Feature]:
 
 ### State Management (Frontend)
 - **Server data** → React Query (`useQuery`, `useMutation`)
+- **Where the user is** → the URL. Build paths with `paths.*` (`src/routes/paths.ts`), read them
+  with `useRoute()`; never assemble a path by hand (see `docs/adr/0014-every-page-has-a-url.md`)
 - **UI state** → Zustand (`uiStore`, `dragStore`, `authStore`, `toastStore`)
 - **Never** duplicate server state in Zustand
 
@@ -484,7 +487,7 @@ describe('Create Feature', () => {
   })
 
   it('creates a feature', () => {
-    cy.openProject('Backlog Test')   // no URL routing — navigation is clicked
+    cy.openProject('Backlog Test')   // clicks through, the way a user arrives
     cy.enterEditMode()               // isEditing is client-side state
     cy.contains('button', /\+ feature/i).click()
     cy.get('input[name="title"]').type('Authentication')
@@ -514,9 +517,11 @@ then tears it all down. `cypress:run` / `cypress:open` are aliases of it.
 
 Three things the specs must respect, all consequences of how the app works:
 
-1. **There is no URL routing.** The active project and PI live in `uiStore`, so
-   navigation is clicked, never asserted on the URL, and a `cy.reload()` mid-journey
-   drops you back to the project list. Use `cy.openProject(name)` / `cy.openPI(name)`.
+1. **Every page has a URL** (ADR 0014), so `cy.location('pathname')` can be asserted
+   on and `cy.reload()` stays on the page. URLs carry `system_id`s, which a UI journey
+   rarely knows, so reach pages by clicking — `cy.openProject(name)` / `cy.openPI(name)`
+   / `cy.openTeam(name)` — and `cy.visit()` a path only when the spec created the ids
+   over the API (`routing.cy.ts`).
 2. **`isEditing` is client-side state**, set only by the acquire mutation's
    `onSuccess`. Acquiring the edit lock over the API leaves every write control
    disabled and makes drag-and-drop drops no-ops. Use `cy.enterEditMode()`.

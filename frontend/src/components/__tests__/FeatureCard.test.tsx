@@ -3,7 +3,7 @@ import { render, screen, fireEvent, within } from '@testing-library/react'
 import { DndContext } from '@dnd-kit/core'
 import { FeatureCard } from '../FeatureCard'
 import { useAuthStore } from '@/stores/authStore'
-import { useUiStore } from '@/stores/uiStore'
+import { withRouter } from '@/test/router'
 import { useFeatures, useUpdateFeature, useSplitFeature, useCancelContinuation } from '@/hooks/useFeatures'
 import { usePIs } from '@/hooks/usePIs'
 import { usePBIs } from '@/hooks/usePBIs'
@@ -23,7 +23,7 @@ vi.mock('@/hooks/useStates', () => ({
   useStatesForType: () => ({ states: [], isLoading: false }),
 }))
 
-const renderWithDnd = (ui: React.ReactElement) => render(<DndContext>{ui}</DndContext>)
+const renderWithDnd = (ui: React.ReactElement) => render(withRouter(<DndContext>{ui}</DndContext>, '/projects/p-1/pis/pi-1'))
 
 const baseFeature: Feature = {
   system_id: 'f-1',
@@ -82,7 +82,6 @@ beforeEach(() => {
   vi.clearAllMocks()
   cancelMutate = vi.fn()
   useAuthStore.setState({ user: null, isEditing: false })
-  useUiStore.setState({ activePIId: null })
 })
 
 describe('FeatureCard continuation badges', () => {
@@ -96,29 +95,29 @@ describe('FeatureCard continuation badges', () => {
     mockCommonHooks([baseFeature, continuationFeature])
     renderWithDnd(<FeatureCard feature={continuationFeature} projectId="p-1" />)
     expect(screen.getByText(/also in/i)).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'PI 1' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'PI 1' })).toBeInTheDocument()
   })
 
   it('lists the successor PI on the original feature', () => {
     mockCommonHooks([baseFeature, continuationFeature])
     renderWithDnd(<FeatureCard feature={baseFeature} projectId="p-1" />)
     expect(screen.getByText(/also in/i)).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'PI 2' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'PI 2' })).toBeInTheDocument()
   })
 
   it('jumps to the linked PI when a PI is clicked', async () => {
     mockCommonHooks([baseFeature, continuationFeature])
     renderWithDnd(<FeatureCard feature={baseFeature} projectId="p-1" />)
-    fireEvent.click(screen.getByRole('button', { name: 'PI 2' }))
-    expect(useUiStore.getState().activePIId).toBe('pi-2')
+    fireEvent.click(screen.getByRole('link', { name: 'PI 2' }))
+    expect(screen.getByTestId('location')).toHaveTextContent('/projects/p-1/pis/pi-2')
   })
 
   it('lists each continuation PI as its own link', () => {
     const secondContinuation: Feature = { ...continuationFeature, system_id: 'f-3', pi_id: 'pi-3' }
     mockCommonHooks([baseFeature, continuationFeature, secondContinuation])
     renderWithDnd(<FeatureCard feature={baseFeature} projectId="p-1" />)
-    expect(screen.getByRole('button', { name: 'PI 2' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'PI 3' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'PI 2' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'PI 3' })).toBeInTheDocument()
   })
 
   it('lists the whole chain (both directions) except the PI being viewed', () => {
@@ -126,9 +125,9 @@ describe('FeatureCard continuation badges', () => {
     const chainEnd: Feature = { ...baseFeature, system_id: 'f-3', pi_id: 'pi-3', continued_from_feature_id: 'f-2' }
     mockCommonHooks([baseFeature, continuationFeature, chainEnd])
     renderWithDnd(<FeatureCard feature={continuationFeature} projectId="p-1" />)
-    expect(screen.getByRole('button', { name: 'PI 1' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'PI 3' })).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'PI 2' })).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'PI 1' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'PI 3' })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'PI 2' })).not.toBeInTheDocument()
   })
 })
 

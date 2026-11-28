@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
+import { Link, useNavigate } from 'react-router'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { CopyYearDialog } from '@/components/CopyYearDialog'
 import { HolidayEntryDialog } from '@/components/HolidayEntryDialog'
@@ -11,7 +12,9 @@ import {
   useHolidayCalendars,
   useUpdateHolidayCalendar,
 } from '@/hooks/useHolidays'
+import { useRoute } from '@/hooks/useRoute'
 import { useHolidayCalendarsSSE } from '@/hooks/useSSE'
+import { paths } from '@/routes/paths'
 import { holidayCalendarsApi, holidayErrorMessage } from '@/services/holidays'
 import { useAuthStore } from '@/stores/authStore'
 import type { HolidayCalendarDetail, HolidayEntry } from '@/types'
@@ -34,17 +37,23 @@ export function CalendarsPage() {
   useHolidayCalendarsSSE(true)
   const canEdit = useAuthStore((s) => s.canEdit())
   const { data: calendars, isLoading } = useHolidayCalendars()
-  const [selectedId, setSelectedId] = useState<string | null>(null)
+  // The open calendar is in the URL (/calendars/:id), so it can be bookmarked.
+  const selectedId = useRoute().calendarId
+  const navigate = useNavigate()
+  const select = useCallback((id: string) => navigate(paths.calendars(id)), [navigate])
   const [creating, setCreating] = useState(false)
 
   // Open the first calendar once the list arrives. Only when nothing is open: a
   // calendar created a moment ago is not in the cached list yet, and falling
   // back on "not in the list" would snap away from it. A calendar that goes
-  // away clears the selection itself (onGone).
+  // away — or a bookmark to one that has — clears the selection itself (onGone).
+  // Replace, not push: Back should skip the bare /calendars it stood in for.
   useEffect(() => {
-    if (!calendars || selectedId) return
-    setSelectedId(calendars[0]?.system_id ?? null)
-  }, [calendars, selectedId])
+    const first = calendars?.[0]?.system_id
+    if (selectedId || !first) return
+    navigate(paths.calendars(first), { replace: true })
+  }, [calendars, selectedId, navigate])
+  const onGone = useCallback(() => navigate(paths.calendars(), { replace: true }), [navigate])
 
   return (
     <div className="flex-1 overflow-y-auto p-6">
@@ -64,7 +73,7 @@ export function CalendarsPage() {
               </button>
             )}
           </div>
-          {creating && <NewCalendarForm onDone={(id) => { setCreating(false); if (id) setSelectedId(id) }} />}
+          {creating && <NewCalendarForm onDone={(id) => { setCreating(false); if (id) select(id) }} />}
           {isLoading ? (
             <p className="text-sm text-gray-400">Loading…</p>
           ) : (calendars ?? []).length === 0 ? (
@@ -76,11 +85,10 @@ export function CalendarsPage() {
             <ul className="bg-canvas shadow-soft rounded-xl divide-y divide-white/60 overflow-hidden">
               {(calendars ?? []).map((calendar) => (
                 <li key={calendar.system_id}>
-                  <button
-                    type="button"
-                    onClick={() => setSelectedId(calendar.system_id)}
+                  <Link
+                    to={paths.calendars(calendar.system_id)}
                     aria-current={calendar.system_id === selectedId}
-                    className={`w-full text-left px-4 py-3 hover:bg-band/40 ${calendar.system_id === selectedId ? 'bg-band/60' : ''}`}
+                    className={`block w-full text-left px-4 py-3 hover:bg-band/40 ${calendar.system_id === selectedId ? 'bg-band/60' : ''}`}
                   >
                     <p className="text-sm font-medium text-gray-900 dark:text-gray-100">{calendar.name}</p>
                     <p className="text-xs text-gray-500 dark:text-gray-400">
@@ -88,7 +96,7 @@ export function CalendarsPage() {
                       {calendar.first_year ? ` · ${calendar.first_year}${calendar.last_year !== calendar.first_year ? `–${calendar.last_year}` : ''}` : ''}
                       {` · ${calendar.teams.length === 0 ? 'no team' : calendar.teams.map((t) => t.name).join(', ')}`}
                     </p>
-                  </button>
+                  </Link>
                 </li>
               ))}
             </ul>
@@ -101,7 +109,7 @@ export function CalendarsPage() {
               key={selectedId}
               calendarId={selectedId}
               canEdit={canEdit}
-              onGone={() => setSelectedId(null)}
+              onGone={onGone}
             />
           )}
         </div>

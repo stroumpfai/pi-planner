@@ -7,7 +7,7 @@
  * except whoever works it, and reaches the board as a chip on the sprint.
  *
  * House rules as in the other team specs: team and calendar writes take **no
- * edit lock**, so there is no `cy.enterEditMode()`, and there is no URL routing.
+ * edit lock**, so there is no `cy.enterEditMode()`.
  * "Public holiday" is both the strip's heading and part of the chip and the
  * legend, so those assertions are scoped.
  */
@@ -15,7 +15,7 @@
 export {}
 
 const dialog = () => cy.get('[role="dialog"]')
-const teamTab = (name: string) => cy.get('nav[aria-label="Team views"]').contains('button', name)
+const teamTab = (name: string) => cy.get('nav[aria-label="Team views"]').contains('a', name)
 const cell = (member: string, date: string, half: 'am' | 'pm') =>
   cy.get(`[title="${member} · ${date} ${half}"]`)
 const strip = () => cy.get('section[aria-label="Public holidays"]')
@@ -104,14 +104,14 @@ describe('Holiday calendars', () => {
     cy.contains('− public holidays (2 half-days)').should('be.visible')
 
     // And the board names it on the sprint.
-    cy.contains('button', 'PI Planner').click()
+    cy.contains('a', 'PI Planner').click()
     cy.openProject('ISK Portal')
     cy.openPI('PI 7')
     cy.contains('1 public holiday').should('have.attr', 'title').and('contain', 'Company holiday')
   })
 
   it('manages a calendar and its holidays on the Calendars page', () => {
-    cy.contains('button', /^Holiday calendars$/).click()
+    cy.contains('a', /^Holiday calendars$/).click()
     cy.contains('h2', 'Holiday calendars').parents('section').first().should('contain', 'Switzerland')
 
     cy.contains('button', /^\+ New$/).click()

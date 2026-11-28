@@ -108,6 +108,7 @@ function PBISelectRow({ pbi, projectId, selected, onToggle, swimlaneId, canDragT
       </div>
 
       <PBIFormModal
+        projectId={projectId}
         open={editing}
         pbi={pbi}
         readOnly={!isEditing}

@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { useHolidayCalendars, useSetCalendarEnabled } from '@/hooks/useHolidays'
 import { holidayErrorMessage } from '@/services/holidays'
-import { useUiStore } from '@/stores/uiStore'
+import { Link } from 'react-router'
+import { paths } from '@/routes/paths'
 import type { HolidayCalendarSummary, TeamHolidayEntry } from '@/types'
 
 interface Props {
@@ -26,7 +27,6 @@ interface Props {
 export function HolidayCalendarPanel({ teamId, enabledIds, visibleEntries, canEdit, onCleanup }: Props) {
   const { data: calendars, isLoading } = useHolidayCalendars()
   const toggle = useSetCalendarEnabled(teamId)
-  const setCalendarsOpen = useUiStore((s) => s.setCalendarsOpen)
   const [pending, setPending] = useState<{ calendar: HolidayCalendarSummary; enable: boolean } | null>(null)
   const [error, setError] = useState<string | null>(null)
 
@@ -50,13 +50,9 @@ export function HolidayCalendarPanel({ teamId, enabledIds, visibleEntries, canEd
         <h3 id="holiday-calendars-heading" className="text-sm font-semibold text-gray-900 dark:text-gray-100">
           Holiday calendars
         </h3>
-        <button
-          type="button"
-          onClick={() => setCalendarsOpen(true)}
-          className="text-xs text-blue-600 hover:underline"
-        >
+        <Link to={paths.calendars()} className="text-xs text-blue-600 hover:underline">
           Manage calendars
-        </button>
+        </Link>
         {canEdit && enabledIds.length > 0 && (
           <button type="button" onClick={onCleanup} className="ml-auto text-xs text-gray-500 hover:underline">
             Clean up duplicates

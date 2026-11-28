@@ -1,8 +1,9 @@
 import { useState } from 'react'
+import { Link, useNavigate } from 'react-router'
 import { fmtDate } from '@/utils/dates'
 import { usePIs, useDeletePI } from '@/hooks/usePIs'
 import { useAuthStore } from '@/stores/authStore'
-import { useUiStore } from '@/stores/uiStore'
+import { paths } from '@/routes/paths'
 import { PIStateBadge } from './PIStateBadge'
 import { PIStateButton } from './PIStateButton'
 import { CreatePIModal } from './CreatePIModal'
@@ -12,15 +13,17 @@ import type { PI } from '@/types'
 
 interface Props {
   readonly projectId: string
+  /** The PI whose board is open, or null on the backlog. */
+  readonly activePIId: string | null
 }
 
-export function PIListPanel({ projectId }: Props) {
+export function PIListPanel({ projectId, activePIId }: Props) {
   const [showCreate, setShowCreate] = useState(false)
   const [editTarget, setEditTarget] = useState<PI | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<PI | null>(null)
   const [stateError, setStateError] = useState<string | null>(null)
   const isEditing = useAuthStore((s) => s.isEditing)
-  const { activePIId, setActivePI } = useUiStore()
+  const navigate = useNavigate()
 
   const { data: pis, isLoading } = usePIs(projectId)
   const deletePI = useDeletePI(projectId)
@@ -54,15 +57,15 @@ export function PIListPanel({ projectId }: Props) {
       <div className="flex-1 overflow-y-auto">
         <ul className="divide-y divide-gray-100 dark:divide-white/8">
           <li className={backlogSelectedClass}>
-            <button
-              type="button"
-              className="w-full pl-6 pr-4 py-3 text-left space-y-1 hover:bg-band/40 focus:outline-none focus:ring-1 focus:ring-inset focus:ring-blue-300"
-              onClick={() => setActivePI(null)}
+            <Link
+              to={paths.project(projectId)}
+              aria-current={isBacklogSelected ? 'page' : undefined}
+              className="block w-full pl-6 pr-4 py-3 text-left space-y-1 hover:bg-band/40 focus:outline-none focus:ring-1 focus:ring-inset focus:ring-blue-300"
             >
               <div className="flex items-center justify-between gap-2">
                 <span className="text-sm font-medium text-gray-900 dark:text-gray-100 truncate">Backlog</span>
               </div>
-            </button>
+            </Link>
           </li>
         </ul>
 
@@ -78,10 +81,10 @@ export function PIListPanel({ projectId }: Props) {
               const canEditPI = isEditing && pi.state !== 'closed'
               return (
                 <li key={pi.system_id} className={selectedClass}>
-                  <button
-                    type="button"
-                    className="w-full pl-6 pr-4 py-3 text-left space-y-1 hover:bg-band/40 focus:outline-none focus:ring-1 focus:ring-inset focus:ring-blue-300"
-                    onClick={() => setActivePI(isSelected ? null : pi.system_id)}
+                  <Link
+                    to={isSelected ? paths.project(projectId) : paths.pi(projectId, pi.system_id)}
+                    aria-current={isSelected ? 'page' : undefined}
+                    className="block w-full pl-6 pr-4 py-3 text-left space-y-1 hover:bg-band/40 focus:outline-none focus:ring-1 focus:ring-inset focus:ring-blue-300"
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-sm font-medium text-gray-900 dark:text-gray-100 truncate">{pi.name}</span>
@@ -92,7 +95,7 @@ export function PIListPanel({ projectId }: Props) {
                         {fmtDate(pi.start_date)} → {fmtDate(pi.end_date)}
                       </p>
                     )}
-                  </button>
+                  </Link>
 
                   {isEditing && (
                     <div className="flex items-center gap-2 pl-6 pr-4 pb-3">
@@ -149,7 +152,7 @@ export function PIListPanel({ projectId }: Props) {
         destructive
         onConfirm={() => {
           if (deleteTarget) {
-            if (activePIId === deleteTarget.system_id) setActivePI(null)
+            if (activePIId === deleteTarget.system_id) navigate(paths.project(projectId), { replace: true })
             deletePI.mutate(deleteTarget.system_id)
           }
           setDeleteTarget(null)

@@ -217,6 +217,7 @@ drag, the review panel). `csv-refresh.cy.ts` lists the three it handed down.
 | Spec | Journey |
 |---|---|
 | `auth` | Login, bad password, no session, logout |
+| `routing` | Each page's URL (ADR 0014): reload stays put, Back/Forward, a bookmarked team view, signing in from a deep link, a deleted PI or project behind a bookmark |
 | `projects` | Project CRUD, duplicate-name error, Azure DevOps work-item links, JSON export/import round-trip |
 | `backlog` | Feature and PBI/bug create, edit, delete; persistence across reload; Clear backlog vs everything |
 | `feature-split` | Split PBIs into another PI, continuation lineage, cancel continuation |

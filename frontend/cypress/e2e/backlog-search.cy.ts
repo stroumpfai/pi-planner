@@ -15,12 +15,12 @@ describe('Backlog search in the PI view', () => {
     })
   })
 
-  // The app has no URL routing — navigation is driven by uiStore, so we click through:
+  // Clicked through, the way a user arrives:
   // project list -> project -> the PI in the left-hand PI list panel.
   function goToPI() {
     cy.visit('/')
     cy.contains('Search Test').click()
-    cy.contains('button', 'Q1-2026').click()
+    cy.contains('a', 'Q1-2026').click()
     cy.get('[data-testid="backlog-panel"]').should('be.visible')
   }
 

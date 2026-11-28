@@ -273,8 +273,7 @@ as today. The absence is stored, but it costs nothing on that half while the hol
 ### 6.1 Where it lives
 
 The **Calendars** page is a new top-level destination, beside Teams in the project list's
-navigation, using a `uiStore` flag in the same way as `activeTeamId`. There is no URL routing
-(CLAUDE.md).
+navigation, at `/calendars`; the open calendar is `/calendars/:calendarId` (ADR 0014).
 
 - **The list** shows each calendar's name, description, number of entries, the years it covers,
   and the teams using it.

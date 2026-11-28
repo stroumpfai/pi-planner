@@ -42,8 +42,7 @@ describe('Theme switching', () => {
     cy.window().its('localStorage').invoke('getItem', SCHEME_KEY).should('eq', 'light')
   })
 
-  // Safe to reload here: this journey never leaves the project list, which is
-  // where a reload drops you anyway (the active project lives in uiStore).
+  // The scheme is a per-browser setting, so it must survive a reload of the page.
   it('keeps the chosen scheme across a reload', () => {
     openUserMenu()
     cy.contains('button', /^Dark$/).click()

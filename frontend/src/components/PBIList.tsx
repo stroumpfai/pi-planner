@@ -53,6 +53,7 @@ export function PBIList({ featureId, projectId }: Props) {
       </div>
 
       <PBIFormModal
+        projectId={projectId}
         open={createType !== null}
         defaultType={createType ?? 'story'}
         onClose={() => setCreateType(null)}

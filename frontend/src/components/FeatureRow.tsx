@@ -70,6 +70,7 @@ export function FeatureRow({ feature, projectId }: Props) {
       )}
 
       <FeatureFormModal
+        projectId={projectId}
         open={editing}
         feature={feature}
         readOnly={!isEditing}

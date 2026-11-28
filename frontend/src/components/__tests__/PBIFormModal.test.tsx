@@ -79,7 +79,7 @@ const basePBI: PBI = {
   modified_at: '2026-01-01T00:00:00Z',
 }
 
-const defaultProps = { open: true, onClose, onSubmit }
+const defaultProps = { open: true, projectId: 'p-1', onClose, onSubmit }
 
 beforeEach(() => {
   vi.clearAllMocks()

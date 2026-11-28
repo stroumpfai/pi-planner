@@ -7,13 +7,13 @@
  *
  * Two house rules apply throughout. Team writes take **no edit lock** (§4.1), so
  * there is no `cy.enterEditMode()` anywhere below — `testuser` is an admin and
- * the controls are gated on their role alone. And the app has no URL routing, so
- * the team is opened by clicking, through `cy.openTeam`.
+ * the controls are gated on their role alone. And the team is opened by clicking,
+ * through `cy.openTeam`, the way a user arrives.
  */
 
 const memberDialog = () => cy.get('[role="dialog"]')
 const memberTab = (name: string) =>
-  cy.get('nav[aria-label="Team views"]').contains('button', name)
+  cy.get('nav[aria-label="Team views"]').contains('a', name)
 const memberRow = (name: string) => cy.contains('li', name)
 
 /** Open a member row's ⋯ menu — where Edit, Move up/down and Remove live. */

@@ -6,7 +6,7 @@ import { ProjectListPage } from '../ProjectListPage'
 import * as projectsService from '@/services/projects'
 import * as teamsService from '@/services/teams'
 import { useAuthStore } from '@/stores/authStore'
-import { useUiStore } from '@/stores/uiStore'
+import { withRouter } from '@/test/router'
 import type { Project, Team, User } from '@/types'
 
 const stamps = { created_at: '2026-01-01T00:00:00Z', last_login_at: null, password_changed_at: null }
@@ -39,7 +39,7 @@ const mockTeams = vi.mocked(teamsService.teamsApi)
 function makeWrapper() {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return ({ children }: { children: React.ReactNode }) => (
-    <QueryClientProvider client={qc}>{children}</QueryClientProvider>
+    <QueryClientProvider client={qc}>{withRouter(children)}</QueryClientProvider>
   )
 }
 
@@ -320,7 +320,6 @@ describe('ProjectListPage — Teams section', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     useAuthStore.setState({ user: editor, isEditing: false })
-    useUiStore.setState({ activeProjectId: null, activeTeamId: null, activePIId: null })
     mockApi.list = vi.fn().mockResolvedValue([project()])
     mockTeams.list = vi.fn().mockResolvedValue([team()])
   })
@@ -416,9 +415,8 @@ describe('ProjectListPage — Teams section', () => {
 
   it('opens the team when its row is clicked', async () => {
     render(<ProjectListPage />, { wrapper: makeWrapper() })
-    await userEvent.click(await within(await teamsSection()).findByRole('button', { name: 'Platform' }))
-    expect(useUiStore.getState().activeTeamId).toBe('t-1')
-    expect(useUiStore.getState().activeProjectId).toBeNull()
+    await userEvent.click(await within(await teamsSection()).findByRole('link', { name: 'Platform' }))
+    expect(screen.getByTestId('location')).toHaveTextContent('/teams/t-1/members')
   })
 
   it('opens the create-team modal from the section header', async () => {

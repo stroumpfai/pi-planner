@@ -2,7 +2,7 @@ declare namespace Cypress {
   interface Chainable {
     login(username?: string, password?: string): Chainable<void>
     resetDb(): Chainable<void>
-    /** Visit the app and open a project by name (no URL routing — this clicks). */
+    /** Visit the app and open a project by name (clicks, the way a user arrives). */
     openProject(name: string): Chainable<void>
     /** Open a PI from the left-hand PI list panel. Call after openProject. */
     openPI(name: string): Chainable<void>

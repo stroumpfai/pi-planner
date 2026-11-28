@@ -16,13 +16,15 @@ export type FeatureFormValues = {
 
 interface Props {
   readonly open: boolean
+  /** The project the feature belongs to, or is being created in. */
+  readonly projectId: string
   readonly feature?: Feature
   readonly readOnly?: boolean
   readonly onClose: () => void
   readonly onSubmit: (values: FeatureFormValues) => Promise<unknown>
 }
 
-export function FeatureFormModal({ open, feature, readOnly = false, onClose, onSubmit }: Props) {
+export function FeatureFormModal({ open, projectId, feature, readOnly = false, onClose, onSubmit }: Props) {
   const isEdit = !!feature
   const { register, control, handleSubmit, reset, setError, formState: { errors, isSubmitting } } = useForm<FeatureFormValues>({
     defaultValues: feature
@@ -128,7 +130,7 @@ export function FeatureFormModal({ open, feature, readOnly = false, onClose, onS
               render={({ field }) => (
                 <StateSelect
                   itemType="feature"
-                  projectId={feature?.project_id}
+                  projectId={projectId}
                   value={field.value ?? null}
                   onChange={field.onChange}
                   disabled={readOnly}

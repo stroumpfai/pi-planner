@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link, useNavigate } from 'react-router'
 import { AbsencesView } from '@/components/AbsencesView'
 import { AchievementView } from '@/components/AchievementView'
 import { MeetingsView } from '@/components/MeetingsView'
@@ -7,23 +8,16 @@ import { TeamMembersView } from '@/components/TeamMembersView'
 import { TeamProjectsView } from '@/components/TeamProjectsView'
 import { WorkingDaysView } from '@/components/WorkingDaysView'
 import { useTeamRead } from '@/hooks/useTeams'
-import { useUiStore } from '@/stores/uiStore'
+import { paths, type TeamViewId } from '@/routes/paths'
 
 interface Props {
   readonly teamId: string
+  /** The open view — from the URL, so each one can be bookmarked. */
+  readonly view: TeamViewId
 }
 
-type ViewId =
-  | 'members'
-  | 'working-days'
-  | 'absences'
-  | 'meetings'
-  | 'capacity'
-  | 'achievement'
-  | 'projects'
-
 interface TeamView {
-  readonly id: ViewId
+  readonly id: TeamViewId
   readonly label: string
   /** Built by a later step. Listed, so the rail is the whole area, but never a dead click. */
   readonly pending?: boolean
@@ -54,13 +48,13 @@ const VIEWS: readonly TeamView[] = [
  * grows items as steps land would keep moving under people who had learned it.
  *
  * There is deliberately **no edit-mode button** anywhere here: team writes take
- * no lock (§4.1), and the header's control is gated on `activeProjectId`, which
- * is null while a team is open.
+ * no lock (§4.1), and the header's control shows only when the URL names a
+ * project, which a team URL never does.
  */
-export const TeamPage: React.FC<Props> = ({ teamId }) => {
+export const TeamPage: React.FC<Props> = ({ teamId, view }) => {
   const { data } = useTeamRead(teamId)
-  const setActiveProject = useUiStore((s) => s.setActiveProject)
-  const [view, setView] = useState<ViewId>('members')
+  const navigate = useNavigate()
+  const setView = (next: TeamViewId) => navigate(paths.team(teamId, next))
   const [focusMemberId, setFocusMemberId] = useState<string | null>(null)
 
   const team = data?.team
@@ -72,12 +66,9 @@ export const TeamPage: React.FC<Props> = ({ teamId }) => {
         aria-label="Team views"
         className="w-[172px] shrink-0 border-r border-white/60 dark:border-white/10 px-3 py-4 overflow-y-auto"
       >
-        <button
-          onClick={() => setActiveProject(null)}
-          className="text-xs text-gray-500 dark:text-gray-400 hover:text-blue-600"
-        >
+        <Link to={paths.home()} className="text-xs text-gray-500 dark:text-gray-400 hover:text-blue-600">
           ◄ All teams
-        </button>
+        </Link>
 
         <div className="mt-4 px-1">
           <p className="text-sm font-semibold text-gray-900 dark:text-gray-100 break-words">
@@ -91,22 +82,28 @@ export const TeamPage: React.FC<Props> = ({ teamId }) => {
         <ul className="mt-4 space-y-0.5">
           {VIEWS.map((item) => {
             const active = item.id === view
+            const className = `block w-full text-left px-2.5 py-1.5 rounded-lg text-sm transition-colors ${
+              active
+                ? 'bg-band shadow-soft-inset text-blue-600 dark:text-blue-400 font-medium'
+                : 'text-gray-600 dark:text-gray-300 hover:bg-band/60'
+            }`
             return (
               <li key={item.id}>
-                <button
-                  type="button"
-                  disabled={item.pending}
-                  aria-current={active ? 'page' : undefined}
-                  onClick={() => setView(item.id)}
-                  title={item.pending ? 'Not built yet' : undefined}
-                  className={`w-full text-left px-2.5 py-1.5 rounded-lg text-sm transition-colors ${
-                    active
-                      ? 'bg-band shadow-soft-inset text-blue-600 dark:text-blue-400 font-medium'
-                      : 'text-gray-600 dark:text-gray-300 hover:bg-band/60'
-                  } ${item.pending ? 'opacity-40 cursor-not-allowed hover:bg-transparent' : ''}`}
-                >
-                  {item.label}
-                </button>
+                {item.pending ? (
+                  <button
+                    type="button"
+                    disabled
+                    title="Not built yet"
+                    className={`${className} opacity-40 cursor-not-allowed hover:bg-transparent`}
+                  >
+                    {item.label}
+                  </button>
+                ) : (
+                  // A link, so a view can be opened in a new tab (middle-click).
+                  <Link to={paths.team(teamId, item.id)} aria-current={active ? 'page' : undefined} className={className}>
+                    {item.label}
+                  </Link>
+                )}
               </li>
             )
           })}

@@ -7,7 +7,7 @@
  * column. Setup is over the API; the reading is done in the view.
  */
 
-const achievementTab = (name: string) => cy.get('nav[aria-label="Team views"]').contains('button', name)
+const achievementTab = (name: string) => cy.get('nav[aria-label="Team views"]').contains('a', name)
 
 function seedAchievement() {
   cy.request('POST', '/api/v1/teams', { name: 'Platform' }).then((teamRes) => {

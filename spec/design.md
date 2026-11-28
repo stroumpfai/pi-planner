@@ -115,16 +115,22 @@ export const useFeatures = (projectId: string) =>
 
 **UI state — Zustand**
 
-Only for ephemeral client-side state: modal visibility, current selections, active drag operation, auth session status.
+Only for ephemeral client-side state: modal visibility, active drag operation, auth session status.
 
 ```typescript
 // Stores
-uiStore    // Modal visibility, sort/filter preferences
+uiStore    // Modal visibility
 dragStore  // Active drag operation state
 authStore  // Current user, session, edit lock status
 ```
 
 **Rule**: If it needs to survive a page refresh → React Query. If it's transient UI state → Zustand.
+
+**Navigation — the URL (react-router)**
+
+Where the user is — project, PI, team view, holiday calendar — is the URL, never store state, so
+pages can be bookmarked and walked with Back and Forward. `src/routes/paths.ts` builds every path
+and `useRoute()` reads it; see ADR 0014 for the scheme.
 
 ### 4.2 Component Organization
 

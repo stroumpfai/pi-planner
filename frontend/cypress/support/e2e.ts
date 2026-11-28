@@ -20,19 +20,19 @@ Cypress.Commands.add('resetDb', () => {
   cy.clearCookies()
 })
 
-// The app has no URL routing — the active project and PI live in uiStore, so
-// navigation has to be clicked and there is no URL to assert on. A reload drops
-// you back to the project list, so never reload mid-journey.
+// Every page has a URL (src/routes/paths.ts), so cy.location() can be asserted on
+// and a reload stays put. These helpers still click, the way a user arrives,
+// because a spec rarely knows the system_id a UI journey would need for cy.visit().
 Cypress.Commands.add('openProject', (name: string) => {
   cy.visit('/')
   cy.contains(name).click()
-  cy.contains('button', 'Backlog').should('be.visible')
+  cy.contains('a', 'Backlog').should('be.visible')
 })
 
 // force: true because Radix briefly puts `pointer-events: none` on <body> (its
 // dialog scroll lock) around this transition, which makes an unforced click flaky.
 Cypress.Commands.add('openPI', (name: string) => {
-  cy.contains('button', name).click({ force: true })
+  cy.contains('a', name).click({ force: true })
   cy.get('[data-testid="backlog-panel"]').should('be.visible')
 })
 
@@ -46,11 +46,10 @@ Cypress.Commands.add('enterEditMode', () => {
 
 // Projects and teams share the landing page, so a bare cy.contains(name) can just
 // as easily hit a project row. Every team selector — this one included — scopes to
-// the Teams section first. Like openProject this clicks, because there is no URL
-// routing; the assertion is that the home page is gone rather than anything about
-// the team view itself, which is still a placeholder.
+// the Teams section first. Like openProject this clicks; the assertion is that the
+// home page is gone rather than anything about the team view itself.
 Cypress.Commands.add('openTeam', (name: string) => {
   cy.visit('/')
-  cy.get('section[aria-labelledby="teams-heading"]').contains('button', name).click()
+  cy.get('section[aria-labelledby="teams-heading"]').contains('a', name).click()
   cy.contains('h2', 'Projects').should('not.exist')
 })

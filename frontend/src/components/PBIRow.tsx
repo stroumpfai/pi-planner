@@ -96,6 +96,7 @@ export function PBIRow({ pbi, projectId, swimlaneId = '', isDraggable = false }:
       )}
 
       <PBIFormModal
+        projectId={projectId}
         open={editing}
         pbi={pbi}
         readOnly={!isEditing}

@@ -75,12 +75,12 @@ describe('Feature split and continuation', () => {
     // The origin gains a pointer to the target PI. (Splitting collapses the PBI
     // panel, so what it kept is asserted in the next test, not here.)
     cy.contains('⟲ also in').should('be.visible')
-    cy.contains('button', 'PI-Two').should('be.visible')
+    cy.contains('a', 'PI-Two').should('be.visible')
 
     cy.openPI('PI-Two')
     cy.contains('Checkout').should('be.visible')
     cy.contains('⟲ also in').should('be.visible')
-    cy.contains('button', 'PI-One').should('be.visible')
+    cy.contains('a', 'PI-One').should('be.visible')
   })
 
   it('carries the split PBI into the continuation, and leaves the rest behind', () => {

@@ -6,7 +6,6 @@ import type { PBI } from '@/types'
 import { EFFORT_VALUES } from '@/constants/effort'
 import { useFeature } from '@/hooks/useFeatures'
 import { useStates } from '@/hooks/useStates'
-import { useUiStore } from '@/stores/uiStore'
 import { AdoDetails, formatEpic } from './AdoDetails'
 import { DateInput } from './DateInput'
 import { StateSelect } from './StateSelect'
@@ -36,6 +35,8 @@ function todayIso(): string {
 
 interface Props {
   readonly open: boolean
+  /** The project the item belongs to, or is being created in. */
+  readonly projectId: string
   readonly pbi?: PBI
   readonly defaultType?: 'story' | 'bug'
   readonly readOnly?: boolean
@@ -43,7 +44,7 @@ interface Props {
   readonly onSubmit: (values: PBIFormValues) => Promise<unknown>
 }
 
-export function PBIFormModal({ open, pbi, defaultType = 'story', readOnly = false, onClose, onSubmit }: Props) {
+export function PBIFormModal({ open, projectId, pbi, defaultType = 'story', readOnly = false, onClose, onSubmit }: Props) {
   const isEdit = !!pbi
   const seed = (): PBIFormValues =>
     pbi
@@ -84,10 +85,8 @@ export function PBIFormModal({ open, pbi, defaultType = 'story', readOnly = fals
   const stateId = watch('state_id')
   const completedOn = watch('completed_on') ?? ''
 
-  // Same project resolution as StateSelect, so both read one cached State List.
-  const activeProjectId = useUiStore((s) => s.activeProjectId)
   // Only while open: a closed modal sits mounted in every list row.
-  const { data: allStates } = useStates(pbi?.project_id ?? activeProjectId ?? '', open)
+  const { data: allStates } = useStates(projectId, open)
   const states = (allStates ?? []).filter((s) => s.item_type === itemType)
   // A story's Epic is its feature's. Only while open, like the State List.
   const { data: parentFeature } = useFeature(pbi?.parent_feature_system_id ?? '', open)
@@ -296,7 +295,7 @@ export function PBIFormModal({ open, pbi, defaultType = 'story', readOnly = fals
                 render={({ field }) => (
                   <StateSelect
                     itemType={itemType}
-                    projectId={pbi?.project_id}
+                    projectId={projectId}
                     value={field.value ?? null}
                     onChange={changeState}
                     disabled={readOnly}

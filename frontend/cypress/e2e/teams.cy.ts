@@ -134,9 +134,9 @@ describe('Teams', () => {
     // The shell is a left rail carrying the team, its size and the way out.
     cy.get('nav[aria-label="Team views"]').within(() => {
       cy.contains('Platform').should('be.visible')
-      cy.contains('button', 'Members').should('be.visible')
-      cy.contains('button', 'Capacity').should('be.visible')
-      cy.contains('button', '◄ All teams').should('be.visible')
+      cy.contains('a', 'Members').should('be.visible')
+      cy.contains('a', 'Capacity').should('be.visible')
+      cy.contains('a', '◄ All teams').should('be.visible')
     })
     cy.contains('h2', 'Teams').should('not.exist')
     // A team view has no project to lock, so the lock button must not follow you

@@ -44,8 +44,8 @@ describe('Reports export modal', () => {
     })
   }
 
-  // No URL routing: the active project and PI live in uiStore, so navigation
-  // is clicked through and there is nothing in the URL to assert on.
+  // Clicked through, the way a user arrives: the spec does not hold the ids a
+  // cy.visit() of the board URL would need.
   function goToBoard() {
     cy.openProject('Report Export Test')
     cy.openPI('Report PI')

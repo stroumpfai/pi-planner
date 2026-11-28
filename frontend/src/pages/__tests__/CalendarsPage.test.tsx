@@ -2,6 +2,7 @@ import { vi, type Mock } from 'vitest'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { withRouter } from '@/test/router'
 import { AxiosError, AxiosHeaders } from 'axios'
 import { CalendarsPage } from '../CalendarsPage'
 import * as apiModule from '@/services/api'
@@ -16,10 +17,10 @@ vi.mock('@/hooks/useSSE', () => ({ useHolidayCalendarsSSE: () => undefined }))
 
 const mockApi = apiModule.api as unknown as { get: Mock; post: Mock; patch: Mock; delete: Mock }
 
-function wrapper() {
+function wrapper(path = '/calendars') {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return ({ children }: { children: React.ReactNode }) => (
-    <QueryClientProvider client={qc}>{children}</QueryClientProvider>
+    <QueryClientProvider client={qc}>{withRouter(children, path)}</QueryClientProvider>
   )
 }
 
@@ -167,10 +168,10 @@ describe('CalendarsPage — editing a calendar', () => {
   it('summarises each calendar and opens the one clicked', async () => {
     render(<CalendarsPage />, { wrapper: wrapper() })
     const list = await screen.findByRole('region', { name: 'Holiday calendars' })
-    const zurich = await within(list).findByRole('button', { name: /Zurich/ })
+    const zurich = await within(list).findByRole('link', { name: /Zurich/ })
     expect(zurich).toHaveTextContent('3 holidays · 2026–2027 · no team')
-    expect(within(list).getByRole('button', { name: /Switzerland/ })).toHaveTextContent('1 holiday · 2026 · Platform')
-    expect(within(list).getByRole('button', { name: /Empty/ })).toHaveTextContent('0 holidays · no team')
+    expect(within(list).getByRole('link', { name: /Switzerland/ })).toHaveTextContent('1 holiday · 2026 · Platform')
+    expect(within(list).getByRole('link', { name: /Empty/ })).toHaveTextContent('0 holidays · no team')
     await screen.findByRole('region', { name: 'Switzerland' })
 
     await userEvent.click(zurich)
@@ -178,6 +179,20 @@ describe('CalendarsPage — editing a calendar', () => {
     expect(zurich).toHaveAttribute('aria-current', 'true')
     expect(within(opened).getByText('Not enabled by any team yet.')).toBeInTheDocument()
     expect(within(opened).getByText('No holidays in 2026.')).toBeInTheDocument()
+    expect(screen.getByTestId('location')).toHaveTextContent('/calendars/c-2')
+  })
+
+  it('opens the calendar its URL names, not the first one', async () => {
+    render(<CalendarsPage />, { wrapper: wrapper('/calendars/c-2') })
+    await screen.findByRole('region', { name: 'Zurich' })
+    expect(screen.queryByRole('region', { name: 'Switzerland' })).not.toBeInTheDocument()
+    expect(screen.getByTestId('location')).toHaveTextContent('/calendars/c-2')
+  })
+
+  it('replaces a bare /calendars with the first calendar', async () => {
+    render(<CalendarsPage />, { wrapper: wrapper() })
+    await screen.findByRole('region', { name: 'Switzerland' })
+    expect(screen.getByTestId('location')).toHaveTextContent('/calendars/c-1')
   })
 
   it('creates a calendar and opens it', async () => {

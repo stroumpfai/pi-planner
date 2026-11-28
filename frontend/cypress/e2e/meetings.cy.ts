@@ -12,7 +12,7 @@
 
 const meetingDialog = () => cy.get('[role="dialog"]')
 const meetingsTab = (name: string) =>
-  cy.get('nav[aria-label="Team views"]').contains('button', name)
+  cy.get('nav[aria-label="Team views"]').contains('a', name)
 
 /** A team of two, serving a project whose first sprint is a fortnight in April. */
 function seedMeetingTeam(options: { hoursPerDay?: number } = {}) {

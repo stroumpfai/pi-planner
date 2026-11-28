@@ -203,6 +203,7 @@ export function GroupCard({ group, projectId, featureTitle }: Props) {
       )}
 
       <PBIFormModal
+        projectId={projectId}
         open={!!editingPbi}
         pbi={editingPbi ?? undefined}
         readOnly={!isEditing}

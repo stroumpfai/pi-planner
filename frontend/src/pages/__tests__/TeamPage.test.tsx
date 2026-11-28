@@ -3,6 +3,8 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { TeamPage } from '../TeamPage'
 import { useTeamRead } from '@/hooks/useTeams'
+import { useRoute } from '@/hooks/useRoute'
+import { withRouter } from '@/test/router'
 
 vi.mock('@/hooks/useTeams', () => ({ useTeamRead: vi.fn() }))
 vi.mock('@/components/TeamMembersView', () => ({ TeamMembersView: () => <div>members view</div> }))
@@ -20,6 +22,14 @@ vi.mock('@/components/AchievementView', () => ({
   ),
 }))
 
+/** TeamPage as the app mounts it: its view follows the URL. */
+function RoutedTeamPage() {
+  const { teamView } = useRoute()
+  return <TeamPage teamId="t-1" view={teamView ?? 'members'} />
+}
+
+const renderTeamPage = (path = '/teams/t-1/members') => render(withRouter(<RoutedTeamPage />, path))
+
 describe('TeamPage rail', () => {
   beforeEach(() => {
     vi.mocked(useTeamRead).mockReturnValue({
@@ -28,7 +38,7 @@ describe('TeamPage rail', () => {
   })
 
   it('lists Achievement between Capacity and Projects', () => {
-    render(<TeamPage teamId="t-1" />)
+    renderTeamPage()
 
     const rail = within(screen.getByRole('navigation', { name: 'Team views' }))
     const labels = rail.getAllByRole('listitem').map((item) => item.textContent)
@@ -44,15 +54,18 @@ describe('TeamPage rail', () => {
   })
 
   it('opens the Achievement view, which can send the reader to Projects', async () => {
-    render(<TeamPage teamId="t-1" />)
+    renderTeamPage()
 
-    const entry = screen.getByRole('button', { name: 'Achievement' })
+    const entry = screen.getByRole('link', { name: 'Achievement' })
     await userEvent.click(entry)
     expect(entry).toHaveAttribute('aria-current', 'page')
     expect(screen.getByText('achievement view for t-1')).toBeInTheDocument()
 
+    expect(screen.getByTestId('location')).toHaveTextContent('/teams/t-1/achievement')
+
     await userEvent.click(screen.getByRole('button', { name: 'to projects' }))
     expect(screen.getByText('projects view')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Projects' })).toHaveAttribute('aria-current', 'page')
+    expect(screen.getByTestId('location')).toHaveTextContent('/teams/t-1/projects')
+    expect(screen.getByRole('link', { name: 'Projects' })).toHaveAttribute('aria-current', 'page')
   })
 })

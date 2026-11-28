@@ -941,20 +941,19 @@ Colocation pays for itself immediately: the staleness badge (§6.6) appears on a
 **right beside the team that caused it**, so "3 sprints differ from the team" and the team to
 open are one glance apart.
 
-Navigation follows the app: **there is no URL routing.** The active team lives in `uiStore`
-beside `activeProjectId`, every view is reached by clicking, and a reload returns home.
+Navigation follows the app's URLs (ADR 0014): a team is `/teams/:teamId/:view`, one path per
+view in §7.0's rail, so each view can be bookmarked and Back retraces them. A bare
+`/teams/:teamId` opens Members.
 
 Four consequences for the shell:
 
-1. **`activeTeamId` joins `uiStore`**, and `setActiveTeam` clears `activeProjectId` exactly as
-   `setActiveProject` already clears `activePIId`. The two are **mutually exclusive** — you
-   are in a project or in a team, never both.
-2. **`App.tsx`'s two-way branch becomes three-way**: `activeProjectId` → project views;
-   `activeTeamId` → team views; otherwise the home page.
-3. **The header's `EditLockButton` must not appear in team views.** It renders on
-   `activeProjectId` today, and team editing takes no lock (§4.1) — offering one there would
+1. **A project and a team are mutually exclusive**: a URL names one or the other, never both.
+2. **The route table has a team branch** beside the project and home routes
+   (`src/routes/AppRoutes.tsx`).
+3. **The header's `EditLockButton` must not appear in team views.** It renders only when the
+   URL names a project, and team editing takes no lock (§4.1) — offering one there would
    contradict the whole design.
-4. **SSE subscribes to the team channel** while a team is active, as `useSSE(activeProjectId)`
+4. **SSE subscribes to the team channel** while the URL names a team, as `useSSE(projectId)`
    does for projects.
 
 ### 7.0.1 The sprint window, shared by the team views
