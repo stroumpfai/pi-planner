@@ -29,6 +29,7 @@ from app.schemas import (
     TeamUpdate,
 )
 from app.services.assignment_scope import load_scopes, member_loads
+from app.services.clock import utc_today
 from app.services.concurrency import IfMatch, check_if_match, set_etag
 from app.services.events import broadcaster, team_channel
 from app.services.holiday_import import apply_holiday_import, plan_holiday_import
@@ -99,7 +100,7 @@ async def _summaries(db: AsyncSession, team_ids: list[str]) -> dict[str, _Summar
         assignments.setdefault(assignment.team_id, []).append(assignment)
     scopes = await load_scopes(db, assignment_rows)
 
-    today = date.today()
+    today = utc_today()
     for team_id, summary in summaries.items():
         team_members = members.get(team_id, [])
         team_assignments = assignments.get(team_id, [])

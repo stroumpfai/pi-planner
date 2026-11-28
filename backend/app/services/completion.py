@@ -9,12 +9,13 @@ Stamping fires on the *edge* into a done-category State, never on the level: an 
 already done that stays done keeps its date, and recategorising a State touches no item.
 """
 
-from datetime import date, datetime, timezone
+from datetime import date
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.pbi import PBI
 from app.models.project_state import ProjectState
+from app.services.clock import utc_today
 
 DONE_CATEGORY = "done"
 
@@ -22,10 +23,6 @@ DONE_CATEGORY = "done"
 def is_done(state: ProjectState | None) -> bool:
     """Whether a State counts as finished. Declared by its category, never its wording."""
     return state is not None and state.category == DONE_CATEGORY
-
-
-def utc_today() -> date:
-    return datetime.now(timezone.utc).date()
 
 
 def _same_state(a: ProjectState | None, b: ProjectState | None) -> bool:

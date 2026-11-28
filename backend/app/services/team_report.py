@@ -41,6 +41,7 @@ from app.models.project import Project
 from app.models.sprint import Sprint
 from app.models.team import Team, TeamMember, TeamProject
 from app.services.absences import build_lookup, load_absences, rule_from_row
+from app.services.clock import utc_today
 from app.services.holidays import (
     TeamHolidays,
     build_holiday_lookup,
@@ -179,7 +180,7 @@ class TeamReportModel:
     window: tuple[date, date] | None = None
     # The day the roster and working days read the pattern on: the window's
     # first day, or today when nothing is dated.
-    reference_day: date = field(default_factory=date.today)
+    reference_day: date = field(default_factory=utc_today)
     columns: list[ReportColumn] = field(default_factory=list)
     members: list[MemberReportRow] = field(default_factory=list)
     totals: list[SprintCell | None] = field(default_factory=list)
@@ -403,7 +404,7 @@ async def build_team_report_model(
         project_name=project_name,
         team_name=team.name if team is not None else None,
         window=window,
-        reference_day=window[0] if window is not None else date.today(),
+        reference_day=window[0] if window is not None else utc_today(),
         columns=list(columns),
     )
     if team is None:

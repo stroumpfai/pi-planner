@@ -285,6 +285,8 @@ export const FeatureCard: React.FC<FeatureCardProps> = ({ featureId, title, onEd
 - **SQLAlchemy async**: always `async def`, `await`
 - **No raw SQL** except for complex queries (document why)
 - **snake_case** for functions/variables, **PascalCase** for classes
+- **"Today" is the UTC date**: `utc_today()` from `app/services/clock.py`, never `date.today()`
+  or a naive `datetime.now()` — ruff's `DTZ` rules fail `check.sh` on either
 
 ```python
 async def get_features(session: AsyncSession, project_id: str) -> list[Feature]:

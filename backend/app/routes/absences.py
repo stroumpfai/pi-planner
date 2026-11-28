@@ -47,6 +47,7 @@ from app.schemas.absence import (
 from app.services.absence_ics import TooManyEvents
 from app.services.absence_import import ImportPlan, MemberNotOnTeam, action_for, plan_import
 from app.services.absences import format_halves, response_for
+from app.services.clock import utc_today
 from app.services.concurrency import IfMatch, check_if_match, set_etag
 from app.services.events import broadcaster, team_channel
 from app.services.ics_upload import read_ics_upload
@@ -92,7 +93,7 @@ def _window(window_from: date | None, window_to: date | None) -> tuple[date, dat
     """
     if window_from is not None and window_to is not None:
         return window_from, window_to
-    start, end = default_window(datetime.now(timezone.utc).date())
+    start, end = default_window(utc_today())
     return window_from or start, window_to or end
 
 

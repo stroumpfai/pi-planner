@@ -66,10 +66,13 @@ exclude_lines = [
 line-length = 120
 
 [tool.ruff.lint]
-select = ["E", "F", "I"]
+# DTZ: no date.today() / naive datetime.now() — "today" is the UTC date (app/services/clock.py).
+select = ["E", "F", "I", "DTZ"]
 
 [tool.ruff.lint.per-file-ignores]
 "app/main.py" = ["E402"]
+# Builds naive datetimes on purpose, to check they serialise as UTC.
+"tests/unit/test_schema_serialization.py" = ["DTZ001"]
 
 [tool.mypy]
 python_version = "3.12"
