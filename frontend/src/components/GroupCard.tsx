@@ -9,6 +9,7 @@ import { useFeatures } from '@/hooks/useFeatures'
 import { usePressToOpen, type DragListeners } from '@/hooks/usePressToOpen'
 import { getFeatureColorIdx, lineageRootId, FEATURE_BORDER_COLORS, FEATURE_CHIP_CLASSES } from '@/utils/featureColors'
 import { PBIFormModal } from './PBIFormModal'
+import { ProgressIcon, useProgress } from './ProgressIcon'
 import type { Group, PBI } from '@/types'
 
 export interface GroupDragData {
@@ -42,8 +43,10 @@ export function isLoneStory(group: Group, pbis: readonly PBI[]): boolean {
   return pbis.length === 1 && group.name.trim() === pbis[0].title.trim()
 }
 
-const CARD_BASE =
-  'bg-canvas rounded-xl2 shadow-soft transition-shadow select-none'
+const CARD_BASE = 'rounded-xl2 transition-shadow select-none'
+/** A done lone story sinks into the board: flatter, on the band colour. */
+const CARD_SURFACE = 'bg-canvas shadow-soft'
+const CARD_SURFACE_DONE = 'bg-band shadow-soft-sm'
 
 /** An item on a sprint cell: one story, or a named group of stories. */
 export function GroupCard({ group, projectId, featureTitle }: Props) {
@@ -57,6 +60,7 @@ export function GroupCard({ group, projectId, featureTitle }: Props) {
   const { data: allPbis } = usePBIs(projectId, group.feature_system_id)
   const groupPbis = allPbis?.filter((p) => p.group_id === group.system_id) ?? []
   const loneStory = isLoneStory(group, groupPbis)
+  const loneProgress = useProgress(projectId, loneStory ? groupPbis[0] : undefined)
 
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
     id: `group:${group.system_id}`,
@@ -79,7 +83,7 @@ export function GroupCard({ group, projectId, featureTitle }: Props) {
     : `border-l-4 ${FEATURE_BORDER_COLORS[colorIdx]}`
 
   return (
-    <div ref={setNodeRef} className={`${CARD_BASE} ${frame}`}>
+    <div ref={setNodeRef} className={`${CARD_BASE} ${loneProgress?.category === 'done' ? CARD_SURFACE_DONE : CARD_SURFACE} ${frame}`}>
       {loneStory ? (
         <StoryRow
           group={group}
@@ -89,6 +93,7 @@ export function GroupCard({ group, projectId, featureTitle }: Props) {
           projectId={projectId}
           dragProps={{ attributes, listeners: listeners as DragListeners | undefined }}
           onOpen={setOpenPbi}
+          progress={loneProgress}
         />
       ) : (
         <NamedGroup
@@ -129,11 +134,12 @@ interface PartProps {
 }
 
 /** The visible text of a story: optional ID, then the title. */
-function StoryText({ pbi, fallbackTitle }: { readonly pbi: PBI | undefined; readonly fallbackTitle: string }) {
+function StoryText({ pbi, fallbackTitle, muted = false }: { readonly pbi: PBI | undefined; readonly fallbackTitle: string; readonly muted?: boolean }) {
   const showIds = useSettingsStore((s) => s.showIds)
   const title = pbi?.title ?? fallbackTitle
+  const tone = muted ? 'text-gray-500 dark:text-gray-400' : 'text-gray-700 dark:text-gray-200'
   return (
-    <span className="line-clamp-2 break-words text-xs text-gray-700 dark:text-gray-200 flex-1 min-w-0" title={title}>
+    <span className={`line-clamp-2 break-words text-xs ${tone} flex-1 min-w-0`} title={title}>
       {showIds && pbi?.id != null && <span className="font-mono text-gray-500 dark:text-gray-400">[{pbi.id}] </span>}
       {title}
     </span>
@@ -168,7 +174,10 @@ function FeatureChip({ title, chipClasses }: { readonly title: string; readonly 
 }
 
 /** A lone story: one row, the whole card is both the drag source and the "open" target. */
-function StoryRow({ group, pbi, featureTitle, chipClasses, projectId, dragProps, onOpen }: PartProps & { readonly pbi: PBI | undefined }) {
+function StoryRow({ group, pbi, featureTitle, chipClasses, projectId, dragProps, onOpen, progress }: PartProps & {
+  readonly pbi: PBI | undefined
+  readonly progress: ReturnType<typeof useProgress>
+}) {
   const showFeatureNameInCard = useSettingsStore((s) => s.showFeatureNameInCard)
   const press = usePressToOpen(() => { if (pbi) onOpen(pbi) }, dragProps.listeners)
 
@@ -182,9 +191,10 @@ function StoryRow({ group, pbi, featureTitle, chipClasses, projectId, dragProps,
       aria-label={pbi ? `${pbi.title} — open` : group.name}
       className="flex items-start gap-1.5 px-2 py-1.5 rounded-xl2 cursor-pointer active:shadow-soft-inset focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
     >
+      {progress && <ProgressIcon category={progress.category} state={progress.state} />}
       {featureTitle && showFeatureNameInCard && <FeatureChip title={featureTitle} chipClasses={chipClasses} />}
       {pbi?.item_type === 'bug' && <BugBadge />}
-      <StoryText pbi={pbi} fallbackTitle={group.name} />
+      <StoryText pbi={pbi} fallbackTitle={group.name} muted={progress?.category === 'done'} />
       <EffortPill pbi={pbi} projectId={projectId} />
     </div>
   )
@@ -279,6 +289,7 @@ function NamedGroup({ group, pbis, featureTitle, chipClasses, projectId, dragPro
 
 /** A story inside a named group. Rows don't drag (the header does), so a click always opens. */
 function GroupRow({ pbi, projectId, onOpen }: { readonly pbi: PBI; readonly projectId: string; readonly onOpen: (pbi: PBI) => void }) {
+  const progress = useProgress(projectId, pbi)
   return (
     <button
       type="button"
@@ -286,8 +297,9 @@ function GroupRow({ pbi, projectId, onOpen }: { readonly pbi: PBI; readonly proj
       aria-label={`${pbi.title} — open`}
       className="w-full flex items-start gap-1.5 px-1.5 py-1 rounded-lg text-left hover:bg-blue-50 dark:hover:bg-blue-900/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
     >
+      {progress && <ProgressIcon category={progress.category} state={progress.state} />}
       {pbi.item_type === 'bug' && <BugBadge />}
-      <StoryText pbi={pbi} fallbackTitle={pbi.title} />
+      <StoryText pbi={pbi} fallbackTitle={pbi.title} muted={progress?.category === 'done'} />
       <EffortPill pbi={pbi} projectId={projectId} />
     </button>
   )

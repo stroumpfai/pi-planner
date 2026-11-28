@@ -8,7 +8,9 @@ import { useAuthStore } from '@/stores/authStore'
 import * as pbisService from '@/services/pbis'
 import * as groupsService from '@/services/groups'
 import * as featuresService from '@/services/features'
-import type { Group, PBI } from '@/types'
+import * as statesService from '@/services/states'
+import { useSettingsStore } from '@/stores/settingsStore'
+import type { Group, PBI, ProjectState } from '@/types'
 
 // Nothing here is about the project record: an unset one reads as 'pts', which
 // is what these specs assert on. Mocked so rendering never reaches the network.
@@ -266,5 +268,63 @@ describe('GroupCard — a lone story', () => {
     fireEvent.click(card)
     now.mockRestore()
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+})
+
+describe('GroupCard — progress icon', () => {
+  const state = (system_id: string, value: string, category: ProjectState['category']): ProjectState =>
+    ({ system_id, project_id: 'p-1', item_type: 'story', value, position: 0, category, created_at: '' })
+
+  beforeEach(() => {
+    useSettingsStore.setState({ showProgressIcon: true })
+    vi.mocked(statesService.statesApi.list).mockResolvedValue([
+      state('s-new', 'New', 'not_started'),
+      state('s-active', 'Active', 'in_progress'),
+      state('s-closed', 'Closed', 'done'),
+      state('s-review', 'Review', null),
+    ])
+  })
+
+  it('shows each row its category, with the State name on hover', async () => {
+    vi.mocked(pbisService.pbisApi).list = vi.fn().mockResolvedValue([
+      makePBI({ system_id: 'a', title: 'A', state_id: 's-new' }),
+      makePBI({ system_id: 'b', title: 'B', state_id: 's-active' }),
+      makePBI({ system_id: 'c', title: 'C', state_id: 's-closed' }),
+    ])
+    render(<GroupCard group={makeGroup()} projectId="p-1" />, { wrapper: makeWrapper() })
+    expect(await screen.findByRole('img', { name: 'Not started: New' })).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: 'In progress: Active' })).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: 'Done: Closed' }).parentElement).toHaveAttribute('title', 'Closed')
+  })
+
+  it('shows nothing for a State without a category, or no State', async () => {
+    vi.mocked(pbisService.pbisApi).list = vi.fn().mockResolvedValue([
+      makePBI({ system_id: 'a', title: 'A', state_id: 's-review' }),
+      makePBI({ system_id: 'b', title: 'B', state_id: null }),
+    ])
+    render(<GroupCard group={makeGroup()} projectId="p-1" />, { wrapper: makeWrapper() })
+    await screen.findByText('B')
+    await waitFor(() => expect(statesService.statesApi.list).toHaveBeenCalled())
+    expect(screen.queryByRole('img')).not.toBeInTheDocument()
+  })
+
+  it('greys a done lone story and flattens its card', async () => {
+    vi.mocked(pbisService.pbisApi).list = vi.fn().mockResolvedValue([makePBI({ title: 'Shipped', state_id: 's-closed' })])
+    const { container } = render(
+      <GroupCard group={makeGroup({ is_implicit: true, story_system_id: 'pbi-1', name: 'Shipped' })} projectId="p-1" />,
+      { wrapper: makeWrapper() },
+    )
+    await screen.findByRole('img', { name: 'Done: Closed' })
+    expect(screen.getByText('Shipped').className).toContain('text-gray-500')
+    expect((container.firstChild as HTMLElement).className).toContain('bg-band')
+  })
+
+  it('"Show progress icon" off hides the icons and skips the State List', async () => {
+    useSettingsStore.setState({ showProgressIcon: false })
+    vi.mocked(pbisService.pbisApi).list = vi.fn().mockResolvedValue([makePBI({ title: 'A', state_id: 's-closed' })])
+    render(<GroupCard group={makeGroup()} projectId="p-1" />, { wrapper: makeWrapper() })
+    await screen.findByText('A')
+    expect(screen.queryByRole('img')).not.toBeInTheDocument()
+    expect(statesService.statesApi.list).not.toHaveBeenCalled()
   })
 })
