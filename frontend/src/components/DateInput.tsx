@@ -42,6 +42,26 @@ function openingMonth(value: string, highlight: DateRangeHighlight | undefined):
   return isoToLocalDate(today)
 }
 
+/**
+ * Opening the calendar focuses the chosen day, else today, else the first day shown.
+ * It goes through the popover's own open-focus hook rather than DayPicker's
+ * autoFocus, so the focus moves only once the popover's focus scope is in place and
+ * a surrounding dialog's focus trap leaves it there.
+ *
+ * That also relies on the popover and the dialogs sharing one copy of Radix's
+ * focus-scope and dismissable-layer: a popover release that nests its own copy
+ * (1.3.x against dialog 1.1.x) is invisible to the dialog's trap and closes the
+ * moment it opens. Hence the exact pin in package.json.
+ */
+function focusDay(e: Event) {
+  e.preventDefault()
+  const content = e.currentTarget as HTMLElement | null
+  const day = content?.querySelector<HTMLButtonElement>(
+    '[data-selected="true"] button, [data-today="true"]:not([data-outside="true"]) button, [data-day] button',
+  )
+  day?.focus()
+}
+
 const DAY_BUTTON =
   'h-8 w-8 rounded-md text-sm text-gray-900 dark:text-gray-100 hover:bg-gray-100 dark:hover:bg-gray-700 ' +
   'focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500'
@@ -149,6 +169,7 @@ export function DateInput({ id, value, onChange, className = '', highlight }: Pr
         <Popover.Content
           align="start"
           sideOffset={4}
+          onOpenAutoFocus={focusDay}
           className="z-[60] rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 shadow-lg p-3"
         >
           <DayPicker
@@ -161,7 +182,6 @@ export function DateInput({ id, value, onChange, className = '', highlight }: Pr
             showOutsideDays
             fixedWeeks={false}
             navLayout="around"
-            autoFocus
             modifiers={highlight ? { highlighted: { from: isoToLocalDate(highlight.from), to: isoToLocalDate(highlight.to) } } : undefined}
             modifiersClassNames={{
               highlighted: '[&>button]:bg-blue-100 [&>button]:text-blue-900 dark:[&>button]:bg-blue-900/40 dark:[&>button]:text-blue-100',
