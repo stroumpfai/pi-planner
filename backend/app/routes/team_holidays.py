@@ -7,7 +7,7 @@ lost update to guard against.
 """
 
 from collections import defaultdict
-from datetime import date, datetime, timezone
+from datetime import date
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
@@ -38,6 +38,7 @@ from app.schemas.holiday import (
     TeamHolidaysResponse,
 )
 from app.services.absences import rule_from_row
+from app.services.clock import utc_today
 from app.services.events import broadcaster, team_channel
 from app.services.holidays import (
     entry_days,
@@ -66,7 +67,7 @@ async def _team_or_404(db: AsyncSession, team_id: str) -> Team:
 
 
 def _window(window_from: date | None, window_to: date | None) -> tuple[date, date]:
-    start, end = default_window(datetime.now(timezone.utc).date())
+    start, end = default_window(utc_today())
     return window_from or start, window_to or end
 
 

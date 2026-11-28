@@ -45,6 +45,7 @@ from app.schemas import (
     PatternVersionUpdate,
 )
 from app.services.assignment_scope import forget_members as forget_scoped_members
+from app.services.clock import utc_today
 from app.services.concurrency import (
     IfMatch,
     OptionalIfMatch,
@@ -61,7 +62,7 @@ router = APIRouter(prefix="/api/v1/teams/{team_id}/members", tags=["team-members
 
 
 def _today() -> date:
-    return datetime.now(timezone.utc).date()
+    return utc_today()
 
 
 def _now() -> datetime:

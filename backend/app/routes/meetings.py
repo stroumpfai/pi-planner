@@ -50,6 +50,7 @@ from app.schemas.meeting import (
     MeetingResponse,
     MeetingUpdate,
 )
+from app.services.clock import utc_today
 from app.services.concurrency import IfMatch, check_if_match, set_etag
 from app.services.events import broadcaster, team_channel
 from app.services.meetings import load_sprint_calendar, response_for
@@ -123,7 +124,7 @@ def _window(window_from: date | None, window_to: date | None) -> tuple[date, dat
     """
     if window_from is not None and window_to is not None:
         return window_from, window_to
-    start, end = default_window(datetime.now(timezone.utc).date())
+    start, end = default_window(utc_today())
     return window_from or start, window_to or end
 
 

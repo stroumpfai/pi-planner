@@ -20,6 +20,7 @@ from app.models.project import Project
 from app.models.project_state import ProjectState
 from app.models.sprint import Sprint
 from app.models.swimline import Swimline
+from app.services.clock import utc_today
 from app.services.effort import (
     pi_effort_and_available,
     sprint_efforts_for_pi,
@@ -246,7 +247,7 @@ def _apply_title(canvas: Canvas, pi: PI, opts: PNGExportOptions,
 
 
 def _apply_footer(ax_footer: DataAxes) -> None:
-    date_str = date.today().strftime("%Y-%m-%d")
+    date_str = utc_today().strftime("%Y-%m-%d")
     ax_footer.text(
         1.0, 0.5, f"Exported {date_str}",
         ha="right", va="center", fontsize=7, color="#9ca3af",

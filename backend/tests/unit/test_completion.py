@@ -8,7 +8,8 @@ import pytest
 
 from app.models.pbi import PBI
 from app.models.project_state import ProjectState
-from app.services.completion import apply_completion, is_done, utc_today
+from app.services.clock import utc_today
+from app.services.completion import apply_completion, is_done
 
 TODAY = date(2026, 9, 25)
 EARLIER = date(2026, 9, 1)

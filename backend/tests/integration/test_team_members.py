@@ -14,6 +14,7 @@ from datetime import date, timedelta
 import pytest
 
 from app.schemas import MAX_MEMBERS_PER_TEAM, MAX_PATTERN_VERSIONS_PER_MEMBER
+from app.services.clock import utc_today
 from app.services.events import broadcaster, team_channel
 
 _TEAMS = "/api/v1/teams"
@@ -96,7 +97,9 @@ async def test_the_first_version_starts_when_the_member_joins(client, team):
 
 async def test_without_a_join_date_the_first_version_starts_today(client, team):
     member = await _create_member(client, team["system_id"])
-    assert member["effective_version"]["effective_from"] == date.today().isoformat()
+    # "Today" is the UTC date (app/services/clock.py), not the host's local date:
+    # the two differ for hours around midnight, depending on the zone.
+    assert member["effective_version"]["effective_from"] == utc_today().isoformat()
 
 
 async def test_the_create_form_carries_the_whole_first_pattern(client, team):
