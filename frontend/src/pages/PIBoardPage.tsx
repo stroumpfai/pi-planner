@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import {
   DndContext,
   DragOverlay,
@@ -48,6 +48,9 @@ import { PIEventsRow } from '@/components/PIEventsRow'
 import { PIEventModal } from '@/components/PIEventModal'
 import { ExportPNGModal } from '@/components/ExportPNGModal'
 import { ReportsModal } from '@/components/ReportsModal'
+import { ActionTray, type TrayDropData } from '@/components/ActionTray'
+import { DeleteCardDialog } from '@/components/DeleteCardDialog'
+import { SplitFeatureModal, moveTargets } from '@/components/SplitFeatureModal'
 import type { FeatureDragData } from '@/components/BacklogPanel'
 import type { GroupDragData } from '@/components/GroupCard'
 import type { PBIDragData } from '@/components/PBIRow'
@@ -214,6 +217,21 @@ export function PIBoardPage({ projectId, piId }: Props) {
   const clearDragging = useDragStore((s) => s.clearDragging)
   const laneBoundDrag = useDragStore((s) => s.laneId !== null)
   const returnToFeatureZone = useReturnToFeatureZone(projectId)
+  const boardViewportRef = useRef<HTMLDivElement>(null)
+  const nextPiAvailable = moveTargets(pis ?? [], piId).candidates.length > 0
+  const [moveToPi, setMoveToPi] = useState<GroupDragData | null>(null)
+  const [pendingDelete, setPendingDelete] = useState<GroupDragData | null>(null)
+
+  function deleteCard(gd: GroupDragData) {
+    setPendingDelete(null)
+    groupsApi
+      .deleteWithStories(gd.groupId)
+      .then(() => {
+        void qc.invalidateQueries({ queryKey: ['groups', gd.swimlaneId] })
+        void qc.invalidateQueries({ queryKey: ['pbis', projectId] })
+      })
+      .catch(() => toast.error('Could not delete'))
+  }
 
   const sensors = useSensors(
     // 6 px of travel makes a drag; less is a click (see usePressToOpen).
@@ -275,6 +293,15 @@ export function PIBoardPage({ projectId, piId }: Props) {
           void qc.invalidateQueries({ queryKey: ['pbis', projectId] })
         })
         .catch(() => {/* error reflected on next refetch */})
+      return
+    }
+
+    if (activeData.type === 'group' && overData?.type === 'tray') {
+      const gd = activeData as GroupDragData
+      const action = (overData as TrayDropData).action
+      if (action === 'return') returnToFeatureZone.request(gd)
+      else if (action === 'nextpi') setMoveToPi(gd)
+      else setPendingDelete(gd)
       return
     }
 
@@ -457,10 +484,13 @@ export function PIBoardPage({ projectId, piId }: Props) {
             </div>
           </div>
 
-          <div className="flex-1 overflow-auto">
+          <div className="relative flex-1 flex flex-col overflow-hidden">
+          <div ref={boardViewportRef} className="flex-1 overflow-auto">
             {/* Every row is at least this wide, so on a narrow screen the board
-                scrolls sideways rather than squeezing columns out of line. */}
-            <div style={{ minWidth: boardMinWidth(sprints?.length ?? 0) }}>
+                scrolls sideways rather than squeezing columns out of line.
+                Editors get bottom room deeper than the tray's band, so the last
+                swimlane can always be scrolled clear of it. */}
+            <div style={{ minWidth: boardMinWidth(sprints?.length ?? 0) }} className={canEdit ? 'pb-20' : undefined}>
               {/* Column headers: sticky so they stay visible while swimlanes scroll */}
               <div className="sticky top-0 z-10 flex border-b border-white/50 dark:border-white/5 bg-canvas flex-shrink-0">
                 <div
@@ -495,6 +525,8 @@ export function PIBoardPage({ projectId, piId }: Props) {
               {renderBoardContent()}
             </div>
           </div>
+          {canEdit && <ActionTray viewportRef={boardViewportRef} nextPiAvailable={nextPiAvailable} />}
+          </div>
         </div>
       </div>
 
@@ -522,6 +554,28 @@ export function PIBoardPage({ projectId, piId }: Props) {
       </DragOverlay>
 
       {returnToFeatureZone.dialog}
+
+      {moveToPi && (
+        <SplitFeatureModal
+          open
+          projectId={projectId}
+          featureId={moveToPi.featureId}
+          currentPiId={piId}
+          currentSwimlaneId={moveToPi.swimlaneId}
+          pbiIds={moveToPi.stories.map((st) => st.id)}
+          onClose={() => setMoveToPi(null)}
+        />
+      )}
+
+      <DeleteCardDialog
+        target={pendingDelete && {
+          label: pendingDelete.storyId ? (pendingDelete.stories[0]?.label ?? pendingDelete.label) : pendingDelete.label,
+          isGroup: !pendingDelete.storyId,
+          stories: pendingDelete.stories,
+        }}
+        onConfirm={() => { if (pendingDelete) deleteCard(pendingDelete) }}
+        onCancel={() => setPendingDelete(null)}
+      />
 
       <CreateSwimlaneModal
         open={showCreateSwimline}

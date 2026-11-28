@@ -23,6 +23,8 @@ export interface GroupDragData {
   storyId: string | null
   isImplicit: boolean
   storyCount: number
+  /** Every story on the card, for Next PI and Delete: system_id plus its visible label. */
+  stories: { id: string; label: string }[]
 }
 
 interface Props {
@@ -68,6 +70,7 @@ export function GroupCard({ group, projectId, featureTitle }: Props) {
       storyId: loneStory ? (groupPbis[0]?.system_id ?? group.story_system_id) : null,
       isImplicit: group.is_implicit,
       storyCount: groupPbis.length,
+      stories: groupPbis.map((p) => ({ id: p.system_id, label: p.id == null ? p.title : `[${p.id}] ${p.title}` })),
     } satisfies GroupDragData,
   })
 

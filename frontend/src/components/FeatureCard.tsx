@@ -281,6 +281,7 @@ export function FeatureCard({ feature, projectId, onCreateGroup }: Props) {
         projectId={projectId}
         featureId={feature.system_id}
         currentPiId={feature.pi_id}
+        currentSwimlaneId={feature.swimlane_id}
         pbiIds={Array.from(selectedPbiIds)}
         onClose={() => {
           setSplitModalOpen(false)

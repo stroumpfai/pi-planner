@@ -84,6 +84,10 @@ export function UserMenu({ displayName }: Props) {
   const setShowFeatureNameInCard = useSettingsStore((s) => s.setShowFeatureNameInCard)
   const showPIEvents = useSettingsStore((s) => s.showPIEvents)
   const setShowPIEvents = useSettingsStore((s) => s.setShowPIEvents)
+  const showProgressIcon = useSettingsStore((s) => s.showProgressIcon)
+  const setShowProgressIcon = useSettingsStore((s) => s.setShowProgressIcon)
+  const keepActionRail = useSettingsStore((s) => s.keepActionRail)
+  const setKeepActionRail = useSettingsStore((s) => s.setKeepActionRail)
 
   useEffect(() => {
     const handler = (e: MouseEvent) => {
@@ -111,6 +115,8 @@ export function UserMenu({ displayName }: Props) {
             <DisplayToggle label="Show effort unit" checked={showEffortUnit} onChange={setShowEffortUnit} />
             <DisplayToggle label="Show feature name in sprint card" checked={showFeatureNameInCard} onChange={setShowFeatureNameInCard} />
             <DisplayToggle label="Show PI events" checked={showPIEvents} onChange={setShowPIEvents} />
+            <DisplayToggle label="Show progress icon" checked={showProgressIcon} onChange={setShowProgressIcon} />
+            <DisplayToggle label="Keep action rail visible" checked={keepActionRail} onChange={setKeepActionRail} />
             <ThemePicker />
             <div className="my-1 border-t border-gray-100 dark:border-gray-700" />
             <button

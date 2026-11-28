@@ -3,38 +3,75 @@ import * as Dialog from '@radix-ui/react-dialog'
 import { usePIs } from '@/hooks/usePIs'
 import { useSwimlinesForPI } from '@/hooks/useSwimlinesAndGroups'
 import { useSplitFeature } from '@/hooks/useFeatures'
+import type { PI } from '@/types'
 
 interface Props {
   readonly open: boolean
   readonly projectId: string
   readonly featureId: string
   readonly currentPiId: string | null
+  /** The swimlane the stories leave; a swimline of the same name is preselected in the target PI. */
+  readonly currentSwimlaneId?: string | null
   readonly pbiIds: string[]
   readonly onClose: () => void
 }
 
-export function SplitFeatureModal({ open, projectId, featureId, currentPiId, pbiIds, onClose }: Props) {
+type PIDates = Pick<PI, 'system_id' | 'state' | 'start_date'>
+
+/**
+ * The PIs stories can move to, soonest first, and the one to preselect.
+ *
+ * Closed PIs take no new work, and moving work back into a PI that starts
+ * before this one is never the intent, so both are left out. Without a start
+ * date on the current PI nothing can be called "earlier", so only closed ones go.
+ */
+export function moveTargets<T extends PIDates>(pis: readonly T[], currentPiId: string | null): { candidates: T[]; defaultPiId: string } {
+  const current = pis.find((p) => p.system_id === currentPiId)
+  const from = current?.start_date ?? null
+  const candidates = pis
+    .filter((p) => p.system_id !== currentPiId && p.state !== 'closed')
+    .filter((p) => !from || !p.start_date || p.start_date >= from)
+    .slice()
+    .sort((a, b) => {
+      if (a.start_date && b.start_date) return a.start_date.localeCompare(b.start_date)
+      if (a.start_date) return -1
+      if (b.start_date) return 1
+      return 0
+    })
+  return { candidates, defaultPiId: candidates[0]?.system_id ?? '' }
+}
+
+const sameName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase()
+
+export function SplitFeatureModal({ open, projectId, featureId, currentPiId, currentSwimlaneId, pbiIds, onClose }: Props) {
   const [targetPiId, setTargetPiId] = useState('')
   const [targetSwimlineId, setTargetSwimlineId] = useState('')
   const [error, setError] = useState<string | null>(null)
 
   const { data: pis = [] } = usePIs(projectId)
   const { data: swimlines = [] } = useSwimlinesForPI(targetPiId)
+  const { data: currentSwimlines = [] } = useSwimlinesForPI(currentPiId ?? '')
   const split = useSplitFeature(projectId)
 
-  const candidatePIs = pis.filter((pi) => pi.system_id !== currentPiId)
+  const { candidates: candidatePIs, defaultPiId } = moveTargets(pis, currentPiId)
+  const sourceName = currentSwimlines.find((sl) => sl.system_id === currentSwimlaneId)?.name ?? null
+  const swimlineIds = swimlines.map((sl) => sl.system_id).join(',')
 
   useEffect(() => {
     if (open) {
-      setTargetPiId('')
-      setTargetSwimlineId('')
+      setTargetPiId(defaultPiId)
       setError(null)
     }
+    // Reseed only when the modal opens; defaultPiId changing under an open modal must not undo a choice.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open])
 
+  // A new target PI (or its swimlines arriving) picks the swimline named like the one the stories leave.
   useEffect(() => {
-    setTargetSwimlineId('')
-  }, [targetPiId])
+    const match = sourceName ? swimlines.find((sl) => sameName(sl.name, sourceName)) : undefined
+    setTargetSwimlineId(match?.system_id ?? '')
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [targetPiId, swimlineIds, sourceName])
 
   function handleClose() {
     onClose()

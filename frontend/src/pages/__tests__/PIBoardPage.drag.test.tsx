@@ -53,8 +53,10 @@ vi.mock('@dnd-kit/core', async (importOriginal) => {
 vi.mock('@/components/SwimlaneRow', () => ({ SwimlaneRow: () => <div>swimlane row</div> }))
 vi.mock('@/components/BacklogPanel', () => ({ BacklogPanel: () => <div>backlog</div> }))
 vi.mock('@/components/PIEventsRow', () => ({ PIEventsRow: () => <div>events</div> }))
+// Listens to dnd-kit's monitor, which the stubbed DndContext doesn't provide; its own spec covers it.
+vi.mock('@/components/ActionTray', () => ({ ActionTray: () => <div>action tray</div> }))
 
-vi.mock('@/services/groups', () => ({ groupsApi: { update: vi.fn(), delete: vi.fn() } }))
+vi.mock('@/services/groups', () => ({ groupsApi: { update: vi.fn(), delete: vi.fn(), deleteWithStories: vi.fn() } }))
 vi.mock('@/services/pbis', () => ({ pbisApi: { place: vi.fn(), unplace: vi.fn() } }))
 
 const hooks = vi.hoisted(() => ({
@@ -86,6 +88,7 @@ vi.mock('@/hooks/useHolidays', () => ({ usePIHolidays: () => ({ data: undefined 
 vi.mock('@/hooks/useFeatures', () => ({
   useFeatures: () => ({ data: [{ system_id: 'f-1', id: 101, title: 'Auth', location: 'pi' }] }),
   useUpdateFeature: () => ({ mutate: hooks.updateFeature }),
+  useSplitFeature: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }))
 vi.mock('@/hooks/useProjects', () => ({
   useEffortUnit: () => 'pts',
@@ -144,6 +147,7 @@ describe('PIBoardPage drag handling', () => {
     vi.mocked(pbisApi.place).mockResolvedValue(undefined as never)
     vi.mocked(pbisApi.unplace).mockResolvedValue(undefined as never)
     vi.mocked(groupsApi.delete).mockResolvedValue(undefined as never)
+    vi.mocked(groupsApi.deleteWithStories).mockResolvedValue(undefined as never)
   })
 
   // ── handleDragStart: the overlay label ─────────────────────────────────────
@@ -353,6 +357,48 @@ describe('PIBoardPage drag handling', () => {
     captured.onDragEnd!(drag(card({ storyId: 'pbi-1', isImplicit: true, label: 'Login', storyCount: 1 }), home('f-2')))
     expect(pbisApi.unplace).not.toHaveBeenCalled()
     expect(groupsApi.delete).not.toHaveBeenCalled()
+  })
+
+  // ── Story / group → the action tray ────────────────────────────────────────
+
+  const tray = (action: string) => ({ type: 'tray', action })
+  const twoStories = card({
+    storyId: null, isImplicit: false, label: 'Reporting v2', storyCount: 2,
+    stories: [{ id: 'p-2', label: '[2] Export' }, { id: 'p-3', label: '[3] Filter' }],
+  })
+
+  it('Return on the tray sends a lone story back, like the feature zone does', async () => {
+    renderBoard()
+    await act(async () => captured.onDragEnd!(drag(card({ storyId: 'pbi-1', isImplicit: true, label: 'Login', storyCount: 1 }), tray('return'))))
+    expect(pbisApi.unplace).toHaveBeenCalledWith('pbi-1')
+  })
+
+  it('Next PI opens the Move to PI modal for every story on the card', async () => {
+    renderBoard()
+    act(() => captured.onDragEnd!(drag(twoStories, tray('nextpi'))))
+    const dialog = await screen.findByRole('dialog')
+    expect(within(dialog).getByText('Move to PI')).toBeInTheDocument()
+    expect(within(dialog).getByText(/2 PBIs will move/)).toBeInTheDocument()
+  })
+
+  it('Delete asks first, listing the stories, then deletes the group with them', async () => {
+    renderBoard()
+    act(() => captured.onDragEnd!(drag(twoStories, tray('delete'))))
+    const dialog = await screen.findByRole('dialog')
+    expect(within(dialog).getByText('Delete "Reporting v2" and its 2 stories?')).toBeInTheDocument()
+    expect(groupsApi.deleteWithStories).not.toHaveBeenCalled()
+
+    await act(async () => within(dialog).getByRole('button', { name: 'Delete 2 stories' }).click())
+    expect(groupsApi.deleteWithStories).toHaveBeenCalledWith('g-1')
+    await vi.waitFor(() => expect(invalidate).toHaveBeenCalledWith({ queryKey: ['groups', 'sw-1'] }))
+  })
+
+  it('Delete on a lone story names the story', async () => {
+    renderBoard()
+    act(() => captured.onDragEnd!(drag(card({
+      storyId: 'pbi-1', isImplicit: true, label: 'Login', storyCount: 1, stories: [{ id: 'pbi-1', label: '[9] Login' }],
+    }), tray('delete'))))
+    expect(within(await screen.findByRole('dialog')).getByText('Delete [9] Login?')).toBeInTheDocument()
   })
 
   // ── Auto-scroll ────────────────────────────────────────────────────────────
