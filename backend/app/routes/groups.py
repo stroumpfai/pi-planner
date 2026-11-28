@@ -172,21 +172,42 @@ async def delete_group(
     group_id: str,
     db: Annotated[AsyncSession, Depends(get_session)],
     _: Annotated[User, Depends(require_edit_lock)],
+    with_stories: bool = False,
 ) -> None:
+    """Ungroup (default) or delete the group together with its stories.
+
+    Ungrouping sends every story back to its feature zone, leaving it exactly as
+    ``DELETE /pbis/{id}/place`` would: no group, no swimlane. ``with_stories``
+    deletes the stories too, permanently, in the same transaction.
+    """
     group = await _get_group_or_404(db, group_id)
 
     swimline = await db.get(Swimline, group.swimline_id)
     pi = await db.get(PI, swimline.pi_id) if swimline else None
     project_id = pi.project_id if pi else ""
 
-    # Clear group_id on all PBIs in this group so they return to ungrouped state
     pbis = (await db.execute(
         select(PBI).where(PBI.group_id == group_id)
     )).scalars().all()
+    deleted_stories = [(pbi.system_id, pbi.parent_feature_system_id) for pbi in pbis] if with_stories else []
+
+    # Break the Group↔PBI cycle (group.story_system_id ↔ pbi.group_id) before any
+    # delete, the same way feature deletion does.
+    group.story_system_id = None
+    now = datetime.now(timezone.utc)
     for pbi in pbis:
         pbi.group_id = None
+        pbi.swimlane_id = None
+        pbi.modified_at = now
+    await db.flush()
 
+    if with_stories:
+        for pbi in pbis:
+            await db.delete(pbi)
     await db.delete(group)
     await db.commit()
+
+    for pbi_id, feature_id in deleted_stories:
+        await broadcaster.broadcast(project_id, "pbi:deleted", {"system_id": pbi_id, "feature_id": feature_id})
     await broadcaster.broadcast(project_id, "group:deleted", {"system_id": group_id})
     await notify_team_achievement(db, project_id)

@@ -95,3 +95,11 @@ export const useDeleteGroup = (swimlineId: string) => {
     onSuccess: () => invalidateEffectCaches(qc, swimlineId),
   })
 }
+
+export const useDeleteGroupWithStories = (swimlineId: string) => {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (groupId: string) => groupsApi.deleteWithStories(groupId),
+    onSuccess: () => invalidateEffectCaches(qc, swimlineId),
+  })
+}

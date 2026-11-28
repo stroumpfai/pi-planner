@@ -188,7 +188,14 @@ export interface paths {
   "/api/v1/groups/{group_id}": {
     /** Get Group */
     get: operations["get_group_api_v1_groups__group_id__get"];
-    /** Delete Group */
+    /**
+     * Delete Group
+     * @description Ungroup (default) or delete the group together with its stories.
+     *
+     * Ungrouping sends every story back to its feature zone, leaving it exactly as
+     * ``DELETE /pbis/{id}/place`` would: no group, no swimlane. ``with_stories``
+     * deletes the stories too, permanently, in the same transaction.
+     */
     delete: operations["delete_group_api_v1_groups__group_id__delete"];
     /** Update Group */
     patch: operations["update_group_api_v1_groups__group_id__patch"];
@@ -5781,9 +5788,19 @@ export interface operations {
       };
     };
   };
-  /** Delete Group */
+  /**
+   * Delete Group
+   * @description Ungroup (default) or delete the group together with its stories.
+   *
+   * Ungrouping sends every story back to its feature zone, leaving it exactly as
+   * ``DELETE /pbis/{id}/place`` would: no group, no swimlane. ``with_stories``
+   * deletes the stories too, permanently, in the same transaction.
+   */
   delete_group_api_v1_groups__group_id__delete: {
     parameters: {
+      query?: {
+        with_stories?: boolean;
+      };
       path: {
         group_id: string;
       };

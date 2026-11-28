@@ -14,6 +14,11 @@ export const groupsApi = {
   update: (groupId: string, body: GroupUpdate) =>
     api.patch<Group>(`/groups/${groupId}`, body).then((r) => r.data),
 
+  /** Ungroup: the stories return to their feature zone. */
   delete: (groupId: string) =>
     api.delete(`/groups/${groupId}`),
+
+  /** Delete the group and every story in it — permanent. */
+  deleteWithStories: (groupId: string) =>
+    api.delete(`/groups/${groupId}`, { params: { with_stories: true } }),
 }
