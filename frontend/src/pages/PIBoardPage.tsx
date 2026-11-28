@@ -27,6 +27,8 @@ import { useFeatures, useUpdateFeature } from '@/hooks/useFeatures'
 import { useAuthStore } from '@/stores/authStore'
 import { useSettingsStore } from '@/stores/settingsStore'
 import { useSwimlaneCollapseStore } from '@/stores/swimlaneCollapseStore'
+import { useDragStore } from '@/stores/dragStore'
+import { useReturnToFeatureZone } from '@/hooks/useReturnToFeatureZone'
 import { usePIs } from '@/hooks/usePIs'
 import { useEffortUnit, useProject } from '@/hooks/useProjects'
 import { fetchPICSV } from '@/services/pis'
@@ -208,8 +210,14 @@ export function PIBoardPage({ projectId, piId }: Props) {
     }
   }
 
+  const setDragging = useDragStore((s) => s.setDragging)
+  const clearDragging = useDragStore((s) => s.clearDragging)
+  const laneBoundDrag = useDragStore((s) => s.laneId !== null)
+  const returnToFeatureZone = useReturnToFeatureZone(projectId)
+
   const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
+    // 6 px of travel makes a drag; less is a click (see usePressToOpen).
+    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   )
 
@@ -222,14 +230,24 @@ export function PIBoardPage({ projectId, piId }: Props) {
       const swimlane = swimlines?.find((s) => s.system_id === data.swimlaneId)
       setActiveDrag({ type: 'swimlane', label: swimlane?.name ?? 'Swimlane' })
     } else if (data?.type === 'group') {
-      setActiveDrag({ type: 'group', label: (data as GroupDragData).label })
+      const gd = data as GroupDragData
+      setActiveDrag({ type: 'group', label: gd.label })
+      setDragging(gd.groupId, 'group', { laneId: gd.swimlaneId, featureId: gd.featureId })
     } else if (data?.type === 'pbi') {
-      setActiveDrag({ type: 'pbi', label: (data as PBIDragData).pbiLabel })
+      const pd = data as PBIDragData
+      setActiveDrag({ type: 'pbi', label: pd.pbiLabel })
+      setDragging(pd.pbiId, 'pbi', { laneId: pd.swimlaneId, featureId: pd.featureId })
     }
+  }
+
+  function handleDragCancel() {
+    setActiveDrag(null)
+    clearDragging()
   }
 
   function handleDragEnd({ active, over }: DragEndEvent) {
     setActiveDrag(null)
+    clearDragging()
     if (!over || !canEdit) return
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -257,6 +275,13 @@ export function PIBoardPage({ projectId, piId }: Props) {
           void qc.invalidateQueries({ queryKey: ['pbis', projectId] })
         })
         .catch(() => {/* error reflected on next refetch */})
+      return
+    }
+
+    if (activeData.type === 'group' && overData?.type === 'storyhome') {
+      const gd = activeData as GroupDragData
+      // Only home: a card never lands in another feature's zone.
+      if (overData.featureId === gd.featureId) returnToFeatureZone.request(gd)
       return
     }
 
@@ -323,6 +348,10 @@ export function PIBoardPage({ projectId, piId }: Props) {
       collisionDetection={closestCenter}
       onDragStart={handleDragStart}
       onDragEnd={handleDragEnd}
+      onDragCancel={handleDragCancel}
+      // A story or group can never leave its swimlane, so scrolling the board
+      // vertically under it only gets in the way. Sideways stays, for wide PIs.
+      autoScroll={{ threshold: { x: 0.2, y: laneBoundDrag ? 0 : 0.2 } }}
     >
       <div className="flex h-full overflow-hidden bg-canvas">
         {!focusMode && <BacklogPanel projectId={projectId} />}
@@ -491,6 +520,8 @@ export function PIBoardPage({ projectId, piId }: Props) {
           </div>
         )}
       </DragOverlay>
+
+      {returnToFeatureZone.dialog}
 
       <CreateSwimlaneModal
         open={showCreateSwimline}

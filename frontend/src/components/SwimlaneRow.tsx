@@ -5,6 +5,7 @@ import { useDroppable } from '@dnd-kit/core'
 import { CSS } from '@dnd-kit/utilities'
 import { useAuthStore } from '@/stores/authStore'
 import { useSwimlaneCollapseStore } from '@/stores/swimlaneCollapseStore'
+import { useDragStore } from '@/stores/dragStore'
 import { useDeleteSwimline, useUpdateSwimline, useGroupsForSwimline } from '@/hooks/useSwimlinesAndGroups'
 import { useEffortUnit } from '@/hooks/useProjects'
 import { CapacityBar } from './CapacityBar'
@@ -87,6 +88,8 @@ export function SwimlaneRow({ swimline, sprints, features, projectId, piId }: Pr
     )
   }
   const { data: groups = [] } = useGroupsForSwimline(swimline.system_id)
+  // While a story or group is dragged, the lanes it cannot reach step back.
+  const otherLaneDragging = useDragStore((s) => s.laneId !== null && s.laneId !== swimline.system_id)
 
   const {
     setNodeRef,
@@ -115,7 +118,9 @@ export function SwimlaneRow({ swimline, sprints, features, projectId, piId }: Pr
     <div
       ref={setNodeRef}
       style={style}
-      className={`border-b border-white/50 dark:border-white/5 ${isDragging ? 'opacity-50 z-10 shadow-lg' : ''}`}
+      className={`border-b border-white/50 dark:border-white/5 transition-opacity ${isDragging ? 'opacity-50 z-10 shadow-lg' : ''} ${
+        otherLaneDragging ? 'opacity-40' : ''
+      }`}
     >
       {/* Swimlane header */}
       <div className="flex items-center gap-2 px-3 py-2 bg-band border-b border-white/60 dark:border-white/10">

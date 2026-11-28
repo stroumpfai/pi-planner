@@ -14,7 +14,11 @@ const stamps = { created_at: '2026-01-01T00:00:00Z', last_login_at: null, passwo
 // dnd-kit produces the drag events; this spec is about what the board does with
 // them. Stubbing DndContext hands us the real handlers to call with synthetic
 // payloads — no browser, and it still proves the handlers are wired up.
-const captured: { onDragStart?: (e: DragStartEvent) => void; onDragEnd?: (e: DragEndEvent) => void } = {}
+const captured: {
+  onDragStart?: (e: DragStartEvent) => void
+  onDragEnd?: (e: DragEndEvent) => void
+  autoScroll?: { threshold?: { x: number; y: number } }
+} = {}
 
 // No team serves these projects, so there is no push status to show.
 vi.mock('@/services/teamPush', async (importOriginal) => {
@@ -30,9 +34,11 @@ vi.mock('@dnd-kit/core', async (importOriginal) => {
       children: React.ReactNode
       onDragStart?: (e: DragStartEvent) => void
       onDragEnd?: (e: DragEndEvent) => void
+      autoScroll?: { threshold?: { x: number; y: number } }
     }) => {
       captured.onDragStart = props.onDragStart
       captured.onDragEnd = props.onDragEnd
+      captured.autoScroll = props.autoScroll
       return <div>{props.children}</div>
     },
     // The testid is on the stub, not on production markup: it is the only way to
@@ -48,8 +54,8 @@ vi.mock('@/components/SwimlaneRow', () => ({ SwimlaneRow: () => <div>swimlane ro
 vi.mock('@/components/BacklogPanel', () => ({ BacklogPanel: () => <div>backlog</div> }))
 vi.mock('@/components/PIEventsRow', () => ({ PIEventsRow: () => <div>events</div> }))
 
-vi.mock('@/services/groups', () => ({ groupsApi: { update: vi.fn() } }))
-vi.mock('@/services/pbis', () => ({ pbisApi: { place: vi.fn() } }))
+vi.mock('@/services/groups', () => ({ groupsApi: { update: vi.fn(), delete: vi.fn() } }))
+vi.mock('@/services/pbis', () => ({ pbisApi: { place: vi.fn(), unplace: vi.fn() } }))
 
 const hooks = vi.hoisted(() => ({
   updateFeature: vi.fn(),
@@ -136,6 +142,8 @@ describe('PIBoardPage drag handling', () => {
     vi.clearAllMocks()
     vi.mocked(groupsApi.update).mockResolvedValue(undefined as never)
     vi.mocked(pbisApi.place).mockResolvedValue(undefined as never)
+    vi.mocked(pbisApi.unplace).mockResolvedValue(undefined as never)
+    vi.mocked(groupsApi.delete).mockResolvedValue(undefined as never)
   })
 
   // ── handleDragStart: the overlay label ─────────────────────────────────────
@@ -297,6 +305,73 @@ describe('PIBoardPage drag handling', () => {
 
     await vi.waitFor(() => expect(groupsApi.update).toHaveBeenCalled())
     expect(invalidate).not.toHaveBeenCalled()
+  })
+
+  // ── Story / group → its feature zone ──────────────────────────────────────
+
+  const home = (featureId = 'f-1') => ({ type: 'storyhome', featureId, swimlaneId: 'sw-1' })
+  const card = (extra: Data) =>
+    ({ type: 'group', groupId: 'g-1', swimlaneId: 'sw-1', fromSprintIndex: 1, featureId: 'f-1', ...extra })
+
+  it('unplaces a lone implicit story dropped on its feature zone', async () => {
+    renderBoard()
+    await act(async () => captured.onDragEnd!(drag(card({ storyId: 'pbi-1', isImplicit: true, label: 'Login', storyCount: 1 }), home())))
+    expect(pbisApi.unplace).toHaveBeenCalledWith('pbi-1')
+    await vi.waitFor(() => expect(invalidate).toHaveBeenCalledWith({ queryKey: ['groups', 'sw-1'] }))
+  })
+
+  it('ungroups straight away a group renamed to its only story', async () => {
+    renderBoard()
+    await act(async () => captured.onDragEnd!(drag(card({ storyId: 'pbi-1', isImplicit: false, label: 'Login', storyCount: 1 }), home())))
+    expect(groupsApi.delete).toHaveBeenCalledWith('g-1')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('asks before ungrouping a named group, then ungroups on confirm', async () => {
+    renderBoard()
+    act(() => captured.onDragEnd!(drag(card({ storyId: null, isImplicit: false, label: 'Reporting v2', storyCount: 2 }), home())))
+
+    const dialog = await screen.findByRole('dialog')
+    expect(within(dialog).getByText('Ungroup "Reporting v2"?')).toBeInTheDocument()
+    expect(within(dialog).getByText(/Its 2 stories return to the feature zone/)).toBeInTheDocument()
+    expect(groupsApi.delete).not.toHaveBeenCalled()
+
+    act(() => within(dialog).getByRole('button', { name: 'Ungroup' }).click())
+    expect(groupsApi.delete).toHaveBeenCalledWith('g-1')
+  })
+
+  it('cancelling the confirmation keeps the group', async () => {
+    renderBoard()
+    act(() => captured.onDragEnd!(drag(card({ storyId: null, isImplicit: false, label: 'Reporting v2', storyCount: 2 }), home())))
+    const dialog = await screen.findByRole('dialog')
+    act(() => within(dialog).getByRole('button', { name: 'Cancel' }).click())
+    expect(groupsApi.delete).not.toHaveBeenCalled()
+  })
+
+  it("ignores a card dropped on another feature's zone", () => {
+    renderBoard()
+    captured.onDragEnd!(drag(card({ storyId: 'pbi-1', isImplicit: true, label: 'Login', storyCount: 1 }), home('f-2')))
+    expect(pbisApi.unplace).not.toHaveBeenCalled()
+    expect(groupsApi.delete).not.toHaveBeenCalled()
+  })
+
+  // ── Auto-scroll ────────────────────────────────────────────────────────────
+
+  it('stops vertical auto-scroll while a story or group is dragged, and restores it after', () => {
+    renderBoard()
+    expect(captured.autoScroll?.threshold?.y).toBeGreaterThan(0)
+
+    startDrag(card({ storyId: 'pbi-1', isImplicit: true, label: 'Login', storyCount: 1 }))
+    expect(captured.autoScroll?.threshold).toEqual({ x: 0.2, y: 0 })
+
+    act(() => captured.onDragEnd!(drag(card({}), undefined)))
+    expect(captured.autoScroll?.threshold?.y).toBeGreaterThan(0)
+  })
+
+  it('keeps vertical auto-scroll for a feature drag', () => {
+    renderBoard()
+    startDrag({ type: 'feature', featureId: 'f-1' })
+    expect(captured.autoScroll?.threshold?.y).toBeGreaterThan(0)
   })
 
   // ── Swimlane reorder ───────────────────────────────────────────────────────

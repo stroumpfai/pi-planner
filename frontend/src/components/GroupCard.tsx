@@ -18,6 +18,11 @@ export interface GroupDragData {
   fromSprintIndex: number | null
   /** What the drag preview shows — never the group's system_id. */
   label: string
+  featureId: string
+  /** The story's PBI when the card is a lone story, else null (a named group). */
+  storyId: string | null
+  isImplicit: boolean
+  storyCount: number
 }
 
 interface Props {
@@ -59,6 +64,10 @@ export function GroupCard({ group, projectId, featureTitle }: Props) {
       swimlaneId: group.swimline_id,
       fromSprintIndex: group.sprint_index,
       label: loneStory ? (groupPbis[0]?.title ?? group.name) : group.name,
+      featureId: group.feature_system_id,
+      storyId: loneStory ? (groupPbis[0]?.system_id ?? group.story_system_id) : null,
+      isImplicit: group.is_implicit,
+      storyCount: groupPbis.length,
     } satisfies GroupDragData,
   })
 
