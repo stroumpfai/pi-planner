@@ -387,7 +387,7 @@ describe('piEventsApi', () => {
 
   it('create calls POST /pis/:id/events', async () => {
     mockPost.mockResolvedValue({ data: {} } as never)
-    const body = { name: 'Demo', event_date: '2026-03-01', event_type: 'milestone' } as const
+    const body = { name: 'Demo', event_date: '2026-03-01', color: 'blue' } as const
     await piEventsApi.create('pi-1', body)
     expect(mockPost).toHaveBeenCalledWith('/pis/pi-1/events', body)
   })

@@ -26,7 +26,8 @@ const event = {
   pi_id: 'pi-1',
   name: 'Release',
   event_date: '2026-01-11',
-  event_type: 'deadline',
+  color: 'red',
+  description: null,
   created_at: '2026-01-01T00:00:00Z',
   modified_at: '2026-01-01T00:00:00Z',
 }

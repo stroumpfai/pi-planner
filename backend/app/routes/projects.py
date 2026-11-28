@@ -17,7 +17,7 @@ from app.models.feature import Feature
 from app.models.group import Group
 from app.models.pbi import PBI
 from app.models.pi import PI
-from app.models.pi_event import PIEvent
+from app.models.pi_event import PIEvent, event_color_from
 from app.models.project import Project
 from app.models.project_state import ProjectState
 from app.models.sprint import Sprint
@@ -271,7 +271,8 @@ def _add_pi_structures(
                 pi_id=new_pi_id,
                 name=e["name"],
                 event_date=_opt_date(e.get("event_date")),
-                event_type=e.get("event_type", "other"),
+                color=event_color_from(e),
+                description=e.get("description"),
             ))
 
 

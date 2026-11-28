@@ -125,7 +125,8 @@ const fakeEvent = {
   pi_id: 'pi-1',
   name: 'Go live',
   event_date: '2026-01-08',
-  event_type: 'release' as const,
+  color: 'green' as const,
+  description: null,
   created_at: '2026-01-01T00:00:00Z',
   modified_at: '2026-01-01T00:00:00Z',
 }
@@ -483,7 +484,7 @@ describe('PIBoardPage export buttons', () => {
     })
     render(<PIBoardPage projectId="proj-1" piId="pi-1" />, { wrapper: makeWrapper() })
 
-    await userEvent.click(await screen.findByTitle(/Go live/))
+    await userEvent.click(await screen.findByRole('button', { name: /^Go live,/ }))
 
     expect(await screen.findByRole('dialog')).toBeInTheDocument()
   })

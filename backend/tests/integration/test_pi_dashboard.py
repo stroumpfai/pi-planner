@@ -81,7 +81,7 @@ async def test_dashboard_milestone_timeline(client: AsyncClient, planned_pi: dic
     pi_id = planned_pi["pi_id"]
     await client.post(
         f"/api/v1/pis/{pi_id}/events",
-        json={"name": "Release v1", "event_date": "2025-03-15", "event_type": "release"},
+        json={"name": "Release v1", "event_date": "2025-03-15", "color": "green"},
     )
     body = (await client.get(f"/api/v1/pis/{pi_id}/export/html")).text
     assert "Milestones" in body

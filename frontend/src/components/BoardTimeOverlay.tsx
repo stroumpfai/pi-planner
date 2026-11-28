@@ -1,6 +1,6 @@
 import { usePIEvents } from '@/hooks/usePIEvents'
 import { useSettingsStore } from '@/stores/settingsStore'
-import { EVENT_TYPE_CONFIG } from '@/utils/piEvents'
+import { EVENT_COLOR_CONFIG } from '@/utils/piEvents'
 import { datePosition } from '@/utils/timeline'
 import type { Sprint } from '@/types'
 
@@ -41,7 +41,7 @@ export function BoardTimeOverlay({ piId, sprints }: Props) {
         <div
           key={ev.system_id}
           data-testid="event-line"
-          className={`absolute inset-y-0 border-l-[1.5px] border-dashed opacity-60 ${EVENT_TYPE_CONFIG[ev.event_type].lineClass}`}
+          className={`absolute inset-y-0 border-l-[1.5px] border-dashed opacity-60 ${EVENT_COLOR_CONFIG[ev.color].lineClass}`}
           style={{ left: `${x * 100}%` }}
         />
       ))}

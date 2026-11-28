@@ -15429,24 +15429,36 @@
             "format": "date",
             "title": "Event Date"
           },
-          "event_type": {
+          "color": {
             "type": "string",
             "enum": [
-              "release",
-              "milestone",
-              "deadline",
-              "pilot",
-              "go_no_go",
-              "other"
+              "blue",
+              "green",
+              "orange",
+              "red",
+              "purple",
+              "gray"
             ],
-            "title": "Event Type"
+            "title": "Color",
+            "default": "blue"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
           }
         },
         "type": "object",
         "required": [
           "name",
-          "event_date",
-          "event_type"
+          "event_date"
         ],
         "title": "PIEventCreate"
       },
@@ -15469,17 +15481,28 @@
             "format": "date",
             "title": "Event Date"
           },
-          "event_type": {
+          "color": {
             "type": "string",
             "enum": [
-              "release",
-              "milestone",
-              "deadline",
-              "pilot",
-              "go_no_go",
-              "other"
+              "blue",
+              "green",
+              "orange",
+              "red",
+              "purple",
+              "gray"
             ],
-            "title": "Event Type"
+            "title": "Color"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
           },
           "created_at": {
             "type": "string",
@@ -15498,7 +15521,8 @@
           "pi_id",
           "name",
           "event_date",
-          "event_type",
+          "color",
+          "description",
           "created_at",
           "modified_at"
         ],
@@ -15530,28 +15554,41 @@
             ],
             "title": "Event Date"
           },
-          "event_type": {
+          "color": {
             "anyOf": [
               {
                 "type": "string",
                 "enum": [
-                  "release",
-                  "milestone",
-                  "deadline",
-                  "pilot",
-                  "go_no_go",
-                  "other"
+                  "blue",
+                  "green",
+                  "orange",
+                  "red",
+                  "purple",
+                  "gray"
                 ]
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Event Type"
+            "title": "Color"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
           }
         },
         "type": "object",
-        "title": "PIEventUpdate"
+        "title": "PIEventUpdate",
+        "description": "PATCH: only the fields sent change. ``description`` null or blank clears it."
       },
       "PIIterationPaths": {
         "properties": {

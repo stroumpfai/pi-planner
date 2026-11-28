@@ -54,14 +54,14 @@ describe('PI event mutations', () => {
       await result.current.mutateAsync({
         name: 'Demo',
         event_date: '2026-03-01',
-        event_type: 'milestone',
+        color: 'blue',
       })
     })
 
     expect(mockApi.create).toHaveBeenCalledWith('pi-1', {
       name: 'Demo',
       event_date: '2026-03-01',
-      event_type: 'milestone',
+      color: 'blue',
     })
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['pi-events', 'pi-1'] })
   })

@@ -10,7 +10,7 @@ pi_events_mcp = FastMCP("pi_events")
 
 _UUID_RE = r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
 
-_EventType = Literal["release", "milestone", "deadline", "pilot", "go_no_go", "other"]
+_EventColor = Literal["blue", "green", "orange", "red", "purple", "gray"]
 
 
 @pi_events_mcp.tool()
@@ -19,25 +19,33 @@ async def create_pi_event(
     project_id: Annotated[str, Field(pattern=_UUID_RE, description="Project system_id (UUID) — needed to acquire the edit lock")],
     name: Annotated[str, Field(max_length=100, description="Event name (max 100 chars)")],
     event_date: Annotated[str, Field(description="Event date in ISO 8601 format YYYY-MM-DD")],
-    event_type: Annotated[
-        _EventType,
-        Field(description="Event type: 'release', 'milestone', 'deadline', 'pilot', 'go_no_go', or 'other'"),
-    ],
     ctx: Context,
+    color: Annotated[
+        _EventColor,
+        Field(description="Marker colour: 'blue' (default), 'green', 'orange', 'red', 'purple' or 'gray'. "
+                          "Colours carry no fixed meaning; follow the team's existing events."),
+    ] = "blue",
+    description: Annotated[
+        str | None,
+        Field(default=None, max_length=500, description="Optional notes shown when hovering the event (max 500 chars)"),
+    ] = None,
 ) -> dict:
     """
     Create a PI event (milestone marker) visible on the PI board.
 
-    Events are date-anchored markers that appear as vertical lines on the board.
+    Events are date-anchored markers on the board's Timeline, with a dashed line down the lanes.
     Typical uses: mark a release date, a go/no-go decision, a pilot deployment, or any deadline.
     Returns a PIEventResponse including system_id needed for update_pi_event / delete_pi_event.
     Acquires the edit lock for the duration of the operation.
     """
+    body: dict = {"name": name, "event_date": event_date, "color": color}
+    if description is not None:
+        body["description"] = description
     async with edit_lock(project_id):
         return await call_backend(
             "POST",
             f"/api/v1/pis/{pi_id}/events",
-            json={"name": name, "event_date": event_date, "event_type": event_type},
+            json=body,
         )
 
 
@@ -55,13 +63,17 @@ async def update_pi_event(
         str | None,
         Field(default=None, description="New event date in ISO 8601 format YYYY-MM-DD"),
     ] = None,
-    event_type: Annotated[
-        _EventType | None,
-        Field(default=None, description="New event type"),
+    color: Annotated[
+        _EventColor | None,
+        Field(default=None, description="New marker colour"),
+    ] = None,
+    description: Annotated[
+        str | None,
+        Field(default=None, max_length=500, description="New notes (max 500 chars); an empty string clears them"),
     ] = None,
 ) -> dict:
     """
-    Update a PI event's name, date, and/or type.
+    Update a PI event's name, date, colour and/or notes.
 
     Supply only the fields you want to change — unset fields are left as-is.
     Use list_pi_events (read module) to find the event_id.
@@ -73,8 +85,10 @@ async def update_pi_event(
         body["name"] = name
     if event_date is not None:
         body["event_date"] = event_date
-    if event_type is not None:
-        body["event_type"] = event_type
+    if color is not None:
+        body["color"] = color
+    if description is not None:
+        body["description"] = description
 
     async with edit_lock(project_id):
         return await call_backend(

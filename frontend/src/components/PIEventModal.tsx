@@ -1,23 +1,27 @@
 import { useEffect, useState } from 'react'
 import * as Dialog from '@radix-ui/react-dialog'
 import { useCreatePIEvent, useDeletePIEvent, useUpdatePIEvent } from '@/hooks/usePIEvents'
-import { DateInput } from './DateInput'
-import { EVENT_TYPE_OPTIONS } from '@/utils/piEvents'
-import type { PIEvent, PIEventType } from '@/types'
+import { DateInput, type DateRangeHighlight } from './DateInput'
+import { DEFAULT_EVENT_COLOR, EVENT_COLOR_CONFIG, EVENT_COLORS, EVENT_NOTES_MAX } from '@/utils/piEvents'
+import { toInputDate } from '@/utils/dates'
+import type { PIEvent, PIEventColor } from '@/types'
 
 interface Props {
   readonly open: boolean
   readonly piId: string
   readonly event?: PIEvent
+  /** The PI's dates: the calendar shades and opens on them, and a date outside gets a warning. */
+  readonly piRange?: DateRangeHighlight
   readonly onClose: () => void
 }
 
-export function PIEventModal({ open, piId, event, onClose }: Props) {
+export function PIEventModal({ open, piId, event, piRange, onClose }: Props) {
   const isEdit = !!event
 
   const [name, setName] = useState(event?.name ?? '')
   const [date, setDate] = useState(event?.event_date ?? '')
-  const [type, setType] = useState<PIEventType>(event?.event_type ?? 'milestone')
+  const [color, setColor] = useState<PIEventColor>(event?.color ?? DEFAULT_EVENT_COLOR)
+  const [notes, setNotes] = useState(event?.description ?? '')
   const [error, setError] = useState<string | null>(null)
   const [confirmDelete, setConfirmDelete] = useState(false)
 
@@ -25,7 +29,8 @@ export function PIEventModal({ open, piId, event, onClose }: Props) {
     if (open) {
       setName(event?.name ?? '')
       setDate(event?.event_date ?? '')
-      setType(event?.event_type ?? 'milestone')
+      setColor(event?.color ?? DEFAULT_EVENT_COLOR)
+      setNotes(event?.description ?? '')
       setError(null)
       setConfirmDelete(false)
     }
@@ -41,7 +46,8 @@ export function PIEventModal({ open, piId, event, onClose }: Props) {
   function reset() {
     setName(event?.name ?? '')
     setDate(event?.event_date ?? '')
-    setType(event?.event_type ?? 'milestone')
+    setColor(event?.color ?? DEFAULT_EVENT_COLOR)
+    setNotes(event?.description ?? '')
     setError(null)
     setConfirmDelete(false)
   }
@@ -57,10 +63,11 @@ export function PIEventModal({ open, piId, event, onClose }: Props) {
     if (!date) { setError('Date is required'); return }
     setError(null)
     try {
+      const body = { name: name.trim(), event_date: date, color, description: notes.trim() || null }
       if (isEdit) {
-        await update.mutateAsync({ eventId: event.system_id, body: { name: name.trim(), event_date: date, event_type: type } })
+        await update.mutateAsync({ eventId: event.system_id, body })
       } else {
-        await create.mutateAsync({ name: name.trim(), event_date: date, event_type: type })
+        await create.mutateAsync(body)
       }
       handleClose()
     } catch {
@@ -79,6 +86,7 @@ export function PIEventModal({ open, piId, event, onClose }: Props) {
   }
 
   const isPending = create.isPending || update.isPending || del.isPending
+  const outsidePI = !!piRange && !!date && (date < piRange.from || date > piRange.to)
   const inputClass = 'w-full border border-gray-300 dark:border-gray-600 rounded px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white dark:bg-gray-800 dark:text-gray-100'
 
   return (
@@ -87,7 +95,7 @@ export function PIEventModal({ open, piId, event, onClose }: Props) {
         <Dialog.Overlay className="fixed inset-0 bg-black/30 z-40" />
         <Dialog.Content
           aria-describedby={undefined}
-          className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-50 bg-white dark:bg-gray-900 rounded-lg shadow-xl p-6 w-80"
+          className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-50 bg-white dark:bg-gray-900 rounded-lg shadow-xl p-6 w-96 max-w-[calc(100vw-2rem)]"
         >
           <Dialog.Title className="text-base font-semibold text-gray-900 dark:text-gray-100 mb-4">
             {isEdit ? 'Edit Event' : 'Add Event'}
@@ -118,24 +126,73 @@ export function PIEventModal({ open, piId, event, onClose }: Props) {
                 id="event-date"
                 value={date}
                 onChange={setDate}
+                highlight={piRange}
                 className={inputClass}
               />
+              {outsidePI && piRange && (
+                <p className="mt-1 text-xs text-amber-800 bg-amber-50 border border-amber-200 dark:text-amber-200 dark:bg-amber-900/30 dark:border-amber-800 rounded px-2 py-1.5">
+                  Outside {piRange.label} ({toInputDate(piRange.from)} – {toInputDate(piRange.to)}). You can still save it,
+                  but it won&apos;t appear on this PI&apos;s Timeline.
+                </p>
+              )}
             </div>
 
             <div>
-              <label htmlFor="event-type" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                Type
-              </label>
-              <select
-                id="event-type"
-                value={type}
-                onChange={(e) => setType(e.target.value as PIEventType)}
-                className={inputClass}
-              >
-                {EVENT_TYPE_OPTIONS.map((opt) => (
-                  <option key={opt.value} value={opt.value}>{opt.label}</option>
-                ))}
-              </select>
+              <span id="event-color-label" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">
+                Color
+              </span>
+              <div role="radiogroup" aria-labelledby="event-color-label" className="flex items-center gap-2.5">
+                {EVENT_COLORS.map((c) => {
+                  const cfg = EVENT_COLOR_CONFIG[c]
+                  const checked = c === color
+                  return (
+                    <button
+                      key={c}
+                      type="button"
+                      role="radio"
+                      aria-checked={checked}
+                      aria-label={cfg.label}
+                      title={cfg.label}
+                      tabIndex={checked ? 0 : -1}
+                      onClick={() => setColor(c)}
+                      onKeyDown={(e) => {
+                        const step = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1
+                          : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0
+                        if (!step) return
+                        e.preventDefault()
+                        const next = EVENT_COLORS[(EVENT_COLORS.indexOf(c) + step + EVENT_COLORS.length) % EVENT_COLORS.length]
+                        setColor(next)
+                        const group = e.currentTarget.parentElement
+                        group?.querySelector<HTMLButtonElement>(`[aria-label="${EVENT_COLOR_CONFIG[next].label}"]`)?.focus()
+                      }}
+                      className={`h-6 w-6 rounded-full ${cfg.swatchClass} focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-blue-500 dark:ring-offset-gray-900 ${
+                        checked ? 'ring-2 ring-offset-2 ring-gray-400 dark:ring-gray-300' : ''
+                      }`}
+                    />
+                  )
+                })}
+                <span className="ml-1 text-xs text-gray-500 dark:text-gray-400">{EVENT_COLOR_CONFIG[color].label}</span>
+              </div>
+            </div>
+
+            <div>
+              <div className="flex items-baseline justify-between mb-1">
+                <label htmlFor="event-notes" className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                  Notes <span className="font-normal text-gray-500 dark:text-gray-400">(optional)</span>
+                </label>
+                <span className="text-[11px] text-gray-500 dark:text-gray-400" aria-hidden="true">
+                  {notes.length} / {EVENT_NOTES_MAX}
+                </span>
+              </div>
+              <textarea
+                id="event-notes"
+                rows={3}
+                maxLength={EVENT_NOTES_MAX}
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+                placeholder="What happens on this date, who is involved…"
+                className={`${inputClass} resize-y`}
+              />
             </div>
 
             {error && (

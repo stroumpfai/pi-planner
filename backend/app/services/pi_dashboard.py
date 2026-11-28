@@ -44,8 +44,8 @@ from app.services.effort import (
 )
 from app.services.pi_export import (
     _UTIL_COLORS,
-    EVENT_COLORS,
     _event_x,
+    event_dot_color,
 )
 
 
@@ -79,7 +79,8 @@ class _Lane:
 class _Milestone:
     name: str
     on: date
-    event_type: str
+    color: str
+    notes: str | None
     x_pct: float | None  # position along the sprint axis, 0–100, or None if undatable
 
 
@@ -160,7 +161,7 @@ async def build_dashboard_model(db: AsyncSession, pi: PI) -> DashboardModel:
         x = _event_x(e.event_date, dated_sprints, num_sprints)
         x_pct = None if x is None else max(0.0, min(100.0, x / num_sprints * 100.0))
         milestones.append(
-            _Milestone(name=e.name, on=e.event_date, event_type=e.event_type, x_pct=x_pct)
+            _Milestone(name=e.name, on=e.event_date, color=e.color, notes=e.description, x_pct=x_pct)
         )
 
     return DashboardModel(
@@ -391,13 +392,15 @@ def _render_timeline(m: DashboardModel) -> str:
     markers = []
     undated = []
     for ms in m.milestones:
-        color = EVENT_COLORS.get(ms.event_type, "#6b7280")
+        color = event_dot_color(ms.color)
         label = f"{_esc(ms.name)} · {_fmt_date(ms.on)}"
+        # The hover text carries the notes; the label stays one line.
+        title = label + (f"&#10;{_esc(ms.notes)}" if ms.notes else "")
         if ms.x_pct is None:
-            undated.append(f'<li style="--c:{color}">{label}</li>')
+            undated.append(f'<li style="--c:{color}" title="{title}">{label}</li>')
             continue
         markers.append(
-            f'<div class="marker" style="left:{ms.x_pct:.2f}%;--c:{color}" title="{label}">'
+            f'<div class="marker" style="left:{ms.x_pct:.2f}%;--c:{color}" title="{title}">'
             f'<span class="dot"></span><span class="lbl">{label}</span></div>'
         )
     undated_html = f'<ul class="undated">{"".join(undated)}</ul>' if undated else ""

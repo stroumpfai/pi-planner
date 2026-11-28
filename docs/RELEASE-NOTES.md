@@ -32,6 +32,14 @@
 - The current sprint's column is tinted, so you can see "now" anywhere on the board
 - The sprint pencil only appears when you point at the sprint header
 
+### PI Events
+
+- An event now has a colour instead of a type: pick one of six in the event dialog. Existing events keep the colour they had
+- Events can carry notes (up to 500 characters); an event with notes shows a small icon on the Timeline
+- Point at an event to see its name, weekday and date, and its notes
+- In the event dialog the calendar shades the PI's dates, and a date outside the PI gets a warning
+- Event notes appear in the Readout report's Milestones table (replacing the Type column) and on the dashboard
+
 ### Export
 
 - The PNG export's Events option now draws the board's Timeline under the sprint headers: events at their dates, stacked when close, and the team's holidays as named bands

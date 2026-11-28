@@ -126,7 +126,7 @@ export type PIState = 'draft' | 'in_progress' | 'closed'
 export type PIEvent = components['schemas']['PIEventResponse']
 export type PIEventCreate = components['schemas']['PIEventCreate']
 export type PIEventUpdate = components['schemas']['PIEventUpdate']
-export type PIEventType = PIEvent['event_type']
+export type PIEventColor = PIEvent['color']
 
 export type Swimline = components['schemas']['SwimlineResponse'] & { effort: number; available: number }
 export type SwimlineCreate = components['schemas']['SwimlineCreate']

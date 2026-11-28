@@ -24,6 +24,8 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from typing import Any
 
+from app.models.pi_event import event_color_from
+
 # Entity types in a stable presentation order. Each maps to the tracked,
 # planning-relevant fields whose changes count as a "changed" entity — volatile
 # timestamps are deliberately excluded.
@@ -46,7 +48,7 @@ TRACKED_FIELDS: dict[str, list[str]] = {
         "name", "feature_system_id", "sprint_index", "order_index",
         "is_implicit", "story_system_id",
     ],
-    "events": ["name", "event_date", "event_type"],
+    "events": ["name", "event_date", "color", "description"],
 }
 
 ENTITY_ORDER: list[str] = list(TRACKED_FIELDS.keys())
@@ -88,7 +90,12 @@ def _flatten(project: dict[str, Any]) -> dict[str, dict[str, dict[str, Any]]]:
                 sprint["available"] = sprint["capacity"]
             out["sprints"][s["system_id"]] = sprint
         for e in pi.get("events", []):
-            out["events"][e["system_id"]] = {**e, "pi_id": pi_id}
+            # A snapshot from before event colours has an event_type instead: read it
+            # as the colour it showed, so the diff doesn't report every event changed.
+            out["events"][e["system_id"]] = {
+                **e, "pi_id": pi_id,
+                "color": event_color_from(e), "description": e.get("description"),
+            }
 
     return out
 

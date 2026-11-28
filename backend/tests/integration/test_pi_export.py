@@ -370,7 +370,7 @@ async def test_png_export_with_events(client: AsyncClient, planned_pi: dict) -> 
     pi_id = planned_pi["pi_id"]
     event_resp = await client.post(
         f"/api/v1/pis/{pi_id}/events",
-        json={"name": "Release v1", "event_date": "2025-03-15", "event_type": "release"},
+        json={"name": "Release v1", "event_date": "2025-03-15", "color": "green"},
     )
     assert event_resp.status_code == 201
 
@@ -414,7 +414,7 @@ async def test_png_export_all_options_on(client: AsyncClient, planned_pi: dict) 
     # Add an event so show_events has something to render
     await client.post(
         f"/api/v1/pis/{pi_id}/events",
-        json={"name": "Go-live", "event_date": "2025-06-01", "event_type": "release"},
+        json={"name": "Go-live", "event_date": "2025-06-01", "color": "green"},
     )
 
     params = (
@@ -533,9 +533,9 @@ async def _date_sprints(client: AsyncClient, pi_id: str) -> None:
         assert resp.status_code == 200, resp.text
 
 
-async def _add_event(client: AsyncClient, pi_id: str, name: str, day: str, kind: str = "release") -> None:
+async def _add_event(client: AsyncClient, pi_id: str, name: str, day: str, kind: str = "green") -> None:
     resp = await client.post(f"/api/v1/pis/{pi_id}/events",
-                             json={"name": name, "event_date": day, "event_type": kind})
+                             json={"name": name, "event_date": day, "color": kind})
     assert resp.status_code == 201, resp.text
 
 
@@ -584,8 +584,8 @@ async def test_png_timeline_band_sits_under_the_header_and_grows_as_events_stack
     assert one_row.width == without.width  # nothing hangs off the side any more
 
     # Three events within 17 days cannot share a row: the band stacks them.
-    await _add_event(client, pi_id, "Go-live", "2026-11-04", "deadline")
-    await _add_event(client, pi_id, "Customer demo", "2026-11-06", "milestone")
+    await _add_event(client, pi_id, "Go-live", "2026-11-04", "red")
+    await _add_event(client, pi_id, "Customer demo", "2026-11-06", "blue")
     stacked = await _png(client, pi_id, f"layout={layout}&show_events=true")
     assert stacked.height > one_row.height
 
@@ -602,7 +602,7 @@ async def test_png_timeline_band_needs_a_dated_sprint(client: AsyncClient, plann
 async def test_png_event_lines_follow_their_own_option(client: AsyncClient, planned_pi: dict) -> None:
     pi_id = planned_pi["pi_id"]
     await _date_sprints(client, pi_id)
-    await _add_event(client, pi_id, "Release X", "2026-10-20", "deadline")
+    await _add_event(client, pi_id, "Release X", "2026-10-20", "red")
 
     with_lines = await _png(client, pi_id, "show_events=true")
     without_lines = await _png(client, pi_id, "show_events=true&show_event_lines=false")

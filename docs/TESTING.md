@@ -251,9 +251,12 @@ less than an untested path through code that changes every week.
 
 ### 1. Journeys deliberately left to the cheaper layers
 Every journey that has a browser surface has an E2E spec. What is left out is left
-out on purpose: PI events, sprint capacity editing and column resize are
-unit-tested rather than driven through a browser, which is where the guidance
-below would put them anyway.
+out on purpose: sprint capacity editing and column resize are unit-tested rather
+than driven through a browser, which is where the guidance below would put them
+anyway. PI events were on that list until the event modal gained a calendar
+popover inside its dialog: focus moving between two Radix layers is exactly what
+jsdom can't vouch for, so `board-header.cy.ts` now adds, reopens and re-dates an
+event through the UI.
 
 ⚠️ **Read that per-journey claim narrowly.** It says nothing about *sub-journeys*
 or about what happens where two journeys meet, and that is where a whole class of

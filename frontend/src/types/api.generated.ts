@@ -2836,10 +2836,13 @@ export interface components {
        */
       event_date: string;
       /**
-       * Event Type
+       * Color
+       * @default blue
        * @enum {string}
        */
-      event_type: "release" | "milestone" | "deadline" | "pilot" | "go_no_go" | "other";
+      color?: "blue" | "green" | "orange" | "red" | "purple" | "gray";
+      /** Description */
+      description?: string | null;
     };
     /** PIEventResponse */
     PIEventResponse: {
@@ -2855,10 +2858,12 @@ export interface components {
        */
       event_date: string;
       /**
-       * Event Type
+       * Color
        * @enum {string}
        */
-      event_type: "release" | "milestone" | "deadline" | "pilot" | "go_no_go" | "other";
+      color: "blue" | "green" | "orange" | "red" | "purple" | "gray";
+      /** Description */
+      description: string | null;
       /**
        * Created At
        * Format: date-time
@@ -2870,14 +2875,19 @@ export interface components {
        */
       modified_at: string;
     };
-    /** PIEventUpdate */
+    /**
+     * PIEventUpdate
+     * @description PATCH: only the fields sent change. ``description`` null or blank clears it.
+     */
     PIEventUpdate: {
       /** Name */
       name?: string | null;
       /** Event Date */
       event_date?: string | null;
-      /** Event Type */
-      event_type?: ("release" | "milestone" | "deadline" | "pilot" | "go_no_go" | "other") | null;
+      /** Color */
+      color?: ("blue" | "green" | "orange" | "red" | "purple" | "gray") | null;
+      /** Description */
+      description?: string | null;
     };
     /**
      * PIIterationPaths
