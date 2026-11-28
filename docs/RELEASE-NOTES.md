@@ -37,6 +37,12 @@
 - The PNG export's Events option now draws the board's Timeline under the sprint headers: events at their dates, stacked when close, and the team's holidays as named bands
 - A new "Event lines" option in the PNG export draws a dashed line from each event down the chart; it starts from your "Show event lines" setting
 
+### Dates
+
+- Every date field now has a calendar button; the calendar starts on Monday and marks today
+- Dates can be typed short: 5.3.26 and 05.03.2026 both work
+- A date that can't be read, or doesn't exist (31.02), stays in the field with a message under it instead of silently reverting
+
 # 1.14.0 — 2026-10-11
 
 ### CSV Import
