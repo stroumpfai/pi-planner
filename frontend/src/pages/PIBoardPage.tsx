@@ -222,7 +222,7 @@ export function PIBoardPage({ projectId, piId }: Props) {
       const swimlane = swimlines?.find((s) => s.system_id === data.swimlaneId)
       setActiveDrag({ type: 'swimlane', label: swimlane?.name ?? 'Swimlane' })
     } else if (data?.type === 'group') {
-      setActiveDrag({ type: 'group', label: data.groupId ?? 'Group' })
+      setActiveDrag({ type: 'group', label: (data as GroupDragData).label })
     } else if (data?.type === 'pbi') {
       setActiveDrag({ type: 'pbi', label: (data as PBIDragData).pbiLabel })
     }

@@ -166,8 +166,10 @@ describe('PIBoardPage drag handling', () => {
 
   it('labels a dragged group and a dragged PBI', () => {
     renderBoard()
-    startDrag({ type: 'group', groupId: 'Group 7' })
+    startDrag({ type: 'group', groupId: 'g-7-uuid', label: 'Group 7' })
     expect(overlay().getByText('Group 7')).toBeInTheDocument()
+    // The overlay names the group; its system_id never reaches the UI.
+    expect(overlay().queryByText('g-7-uuid')).not.toBeInTheDocument()
 
     startDrag({ type: 'pbi', pbiLabel: '[7] Login form' })
     expect(overlay().getByText('[7] Login form')).toBeInTheDocument()
