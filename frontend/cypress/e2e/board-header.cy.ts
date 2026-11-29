@@ -114,12 +114,12 @@ describe('PI board header', () => {
     cy.get('[role="dialog"]').should('not.exist')
 
     // The chip carries the notes icon, and the tooltip shows the notes.
-    cy.get('button[aria-label="Kickoff, 28.10.26, has notes"]').should('exist').find('svg').should('exist')
-    cy.get('button[aria-label="Kickoff, 28.10.26, has notes"]').focus()
+    cy.get('button[aria-label="Kickoff, 28.10.2026, has notes"]').should('exist').find('svg').should('exist')
+    cy.get('button[aria-label="Kickoff, 28.10.2026, has notes"]').focus()
     cy.get('[role="tooltip"]').should('contain.text', 'Whole team on site').and('contain.text', 'Wed 28.10.2026')
 
     // Reopen it and pick a new day in the calendar.
-    cy.get('button[aria-label="Kickoff, 28.10.26, has notes"]').click()
+    cy.get('button[aria-label="Kickoff, 28.10.2026, has notes"]').click()
     cy.get('[role="dialog"]').within(() => {
       cy.get('#event-notes').should('have.value', 'Whole team on site')
       cy.get('button[aria-label="Open calendar"]').click()
@@ -128,7 +128,7 @@ describe('PI board header', () => {
     cy.get('button[aria-label*="October 30th, 2026"]').click()
     cy.get('#event-date').should('have.value', '30.10.2026')
     cy.get('[role="dialog"]').contains('button', /^Save$/).click()
-    cy.get('button[aria-label="Kickoff, 30.10.26, has notes"]').should('exist')
+    cy.get('button[aria-label="Kickoff, 30.10.2026, has notes"]').should('exist')
   })
 
   it('keeps an impossible date in the field and does not save it', () => {

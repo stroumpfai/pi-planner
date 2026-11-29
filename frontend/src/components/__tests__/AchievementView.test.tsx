@@ -142,7 +142,7 @@ describe('AchievementView', () => {
     expect(mockApi.get).toHaveBeenCalledWith('/teams/t-1/achievement', { params: {} })
 
     // Column heads: {PI}.{n}, dates beneath, as in the Capacity view.
-    expect(screen.getByRole('columnheader', { name: /Q3-2026\.1/ })).toHaveTextContent('13–24 Jul')
+    expect(screen.getByRole('columnheader', { name: /Q3-2026\.1/ })).toHaveTextContent('13.07.–24.07.')
 
     const a = block('Alpha')
     expect(a.getByRole('rowheader', { name: /Alpha/ })).toHaveTextContent('share 70%')

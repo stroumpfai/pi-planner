@@ -36,6 +36,7 @@ from app.schemas.holiday import (
 )
 from app.services.absences import rule_from_row
 from app.services.clock import utc_today
+from app.services.date_format import fmt_date
 from app.services.events import broadcaster, team_channel
 from app.services.holidays import (
     entry_days,
@@ -160,7 +161,7 @@ async def _exception_target(
     if not entry.start_date <= day <= entry.end_date:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
-            detail={"error": "DAY_NOT_IN_HOLIDAY", "message": f"{day} is not a day of {entry.label}."},
+            detail={"error": "DAY_NOT_IN_HOLIDAY", "message": f"{fmt_date(day)} is not a day of {entry.label}."},
         )
     return entry
 

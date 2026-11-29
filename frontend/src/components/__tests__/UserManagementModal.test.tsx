@@ -107,7 +107,7 @@ describe('UserManagementModal', () => {
     expect(screen.getByText('Password changed:')).toBeInTheDocument()
     // Both created_at and last_login_at render a date; the exact wall clock
     // depends on the runner's TZ, so assert the stable parts only.
-    expect(screen.getAllByText(/Aug \d+, 2026/).length).toBe(2)
+    expect(screen.getAllByText(/\d{2}\.08\.2026 \d{2}:\d{2}/).length).toBe(2)
   })
 
   it('renders Never for a user who has not logged in or changed their password', async () => {

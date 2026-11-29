@@ -82,7 +82,7 @@ describe('TeamMembersView', () => {
     render(<TeamMembersView teamId="t-1" onOpenWorkingDays={onOpenWorkingDays} />, { wrapper: wrapper() })
 
     expect(await screen.findByText('Aïcha Ben Salah')).toBeInTheDocument()
-    expect(screen.getByText('8.0 h · since 01.09.26')).toBeInTheDocument()
+    expect(screen.getByText('8.0 h · since 01.09.2026')).toBeInTheDocument()
     expect(screen.getByText('0.70')).toBeInTheDocument()
   })
 
@@ -91,7 +91,7 @@ describe('TeamMembersView', () => {
     // field (teams.md §7.2).
     render(<TeamMembersView teamId="t-1" onOpenWorkingDays={onOpenWorkingDays} />, { wrapper: wrapper() })
 
-    await userEvent.click(await screen.findByText('8.0 h · since 01.09.26'))
+    await userEvent.click(await screen.findByText('8.0 h · since 01.09.2026'))
     expect(onOpenWorkingDays).toHaveBeenCalledWith('m-1')
 
     // And there is nowhere to type either number on this screen.

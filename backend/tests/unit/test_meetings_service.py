@@ -118,17 +118,17 @@ def test_each_day_of_a_range_costs_the_full_duration():
 
 
 def test_a_one_off_names_its_day_and_half():
-    assert describe(_meeting()) == "2026-09-07, am"
+    assert describe(_meeting()) == "07.09.2026, am"
 
 
 def test_a_block_says_it_repeats_each_day():
     row = _meeting(start_date=date(2026, 9, 7), end_date=date(2026, 9, 9))
-    assert describe(row) == "2026-09-07 – 2026-09-09, am each day"
+    assert describe(row) == "07.09.2026 – 09.09.2026, am each day"
 
 
 def test_a_weekly_meeting_says_it_is_ongoing_when_it_has_no_end():
     row = _meeting(kind="weekly", start_date=date(2026, 9, 1), weekday=1)
-    assert describe(row) == "every Tuesday am, from 2026-09-01, ongoing"
+    assert describe(row) == "every Tuesday am, from 01.09.2026, ongoing"
 
 
 def test_an_interval_meeting_names_the_fortnight_and_its_end():
@@ -140,7 +140,7 @@ def test_an_interval_meeting_names_the_fortnight_and_its_end():
         half="pm",
         end_date=date(2026, 12, 18),
     )
-    assert describe(row) == "every 2nd Friday pm, from 2026-09-04 until 2026-12-18"
+    assert describe(row) == "every 2nd Friday pm, from 04.09.2026 until 18.12.2026"
 
 
 # ── the sprint calendar (ADR 0013) ────────────────────────────────────────────
@@ -220,10 +220,10 @@ def test_a_sprint_meeting_without_a_calendar_never_occurs():
 
 def test_sprint_rules_read_as_sentences():
     review = _meeting(kind="sprint", start_date=date(2026, 9, 1), sprint_day="last", sprint_offset=0, half="pm")
-    assert describe(review) == "last day of every sprint pm, from 2026-09-01, ongoing"
+    assert describe(review) == "last day of every sprint pm, from 01.09.2026, ongoing"
     second = _meeting(kind="sprint", start_date=date(2026, 9, 1), sprint_day="first", sprint_offset=1)
-    assert describe(second) == "2nd day of every sprint am, from 2026-09-01, ongoing"
+    assert describe(second) == "2nd day of every sprint am, from 01.09.2026, ongoing"
     refinement = _meeting(kind="weekly", start_date=date(2026, 9, 1), weekday=3, skip_sprint_days="both")
     assert describe(refinement) == (
-        "every Thursday am, except at the sprint change, from 2026-09-01, ongoing"
+        "every Thursday am, except at the sprint change, from 01.09.2026, ongoing"
     )

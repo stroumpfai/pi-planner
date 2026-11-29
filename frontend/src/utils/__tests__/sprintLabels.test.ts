@@ -19,11 +19,11 @@ describe('sprintLabel', () => {
 
 describe('sprintDateRange', () => {
   it('collapses a range inside one month', () => {
-    expect(sprintDateRange('2026-04-06', '2026-04-17')).toBe('6–17 Apr')
+    expect(sprintDateRange('2026-04-06', '2026-04-17')).toBe('06.04.–17.04.')
   })
 
   it('names both months when a sprint spans them', () => {
-    expect(sprintDateRange('2026-04-20', '2026-05-01')).toBe('20 Apr – 1 May')
+    expect(sprintDateRange('2026-04-20', '2026-05-01')).toBe('20.04.–01.05.')
   })
 
   it('reads "—" when either date is missing', () => {

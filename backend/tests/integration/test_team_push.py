@@ -523,7 +523,7 @@ async def test_a_second_project_cannot_join_with_misaligned_sprints(client, serv
     detail = resp.json()["detail"]
     assert detail["error"] == "SPRINT_DATES_MISALIGNED"
     # Both ranges are named, or there is nothing to go and fix (§6.8).
-    assert "2026-04-07" in detail["message"] and "2026-04-06" in detail["message"]
+    assert "07.04.2026" in detail["message"] and "06.04.2026" in detail["message"]
     assert detail["conflicts"][0]["sprint_number"] == 1
 
 

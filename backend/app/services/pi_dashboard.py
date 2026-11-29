@@ -24,7 +24,7 @@ from __future__ import annotations
 
 import html
 from dataclasses import dataclass
-from datetime import date, datetime, timezone
+from datetime import date
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -35,6 +35,7 @@ from app.models.project import Project
 from app.models.sprint import Sprint
 from app.models.swimline import Swimline
 from app.services.branding import APP_NAME, logo_svg
+from app.services.date_format import fmt_date, fmt_sprint_range, now_stamp
 from app.services.effort import (
     pi_effort_and_available,
     sprint_efforts_for_pi,
@@ -193,11 +194,7 @@ def _num(value: float) -> str:
 
 
 def _fmt_date(d: date | None) -> str:
-    return d.strftime("%d.%m.%Y") if d else "—"
-
-
-def _fmt_date_short(d: date | None) -> str:
-    return d.strftime("%d.%m") if d else "?"
+    return fmt_date(d)
 
 
 def _esc(text: str) -> str:
@@ -270,7 +267,7 @@ def _render_gauges(m: DashboardModel) -> str:
     <div class="gauge">
       <div class="g-head">
         <span class="g-name">Sprint {c.index + 1}</span>
-        <span class="g-dates">{_fmt_date_short(c.start_date)}–{_fmt_date_short(c.end_date)}</span>
+        <span class="g-dates">{fmt_sprint_range(c.start_date, c.end_date)}</span>
       </div>
       <div class="g-bar"><span style="width:{fill:.1f}%;background:{color}"></span></div>
       <div class="g-foot" style="color:{color}">{_num(c.effort)} / {c.available} · {pct}%</div>
@@ -416,7 +413,7 @@ def _render_timeline(m: DashboardModel) -> str:
 
 
 def _render_footer() -> str:
-    stamp = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+    stamp = now_stamp()
     return f'<footer>Generated <time id="stamp">{stamp}</time> · live from plan data</footer>'
 
 

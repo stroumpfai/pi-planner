@@ -1,6 +1,7 @@
 import type { TeamHolidayEntry, TeamMember } from '@/types'
 import { daysBetween } from '@/utils/timelineMonths'
 import type { Half } from '@/utils/workingDays'
+import { fmtDate } from '@/utils/dates'
 
 /**
  * What the Absences view draws from a team's enabled holiday calendars
@@ -159,11 +160,11 @@ export function holidaySpan(entry: {
   const startHalf = entry.start_half ?? 'am'
   const endHalf = entry.end_half ?? 'pm'
   if (end === entry.start_date) {
-    if (startHalf === 'pm') return `${entry.start_date} afternoon`
-    if (endHalf === 'am') return `${entry.start_date} morning`
-    return entry.start_date
+    if (startHalf === 'pm') return `${fmtDate(entry.start_date)} afternoon`
+    if (endHalf === 'am') return `${fmtDate(entry.start_date)} morning`
+    return fmtDate(entry.start_date)
   }
   const open = startHalf === 'pm' ? ' (from the afternoon)' : ''
   const close = endHalf === 'am' ? ' (until noon)' : ''
-  return `${entry.start_date}${open} – ${end}${close}`
+  return `${fmtDate(entry.start_date)}${open} – ${fmtDate(end)}${close}`
 }

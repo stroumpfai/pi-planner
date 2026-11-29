@@ -50,6 +50,10 @@
 - Every date field now has a calendar button; the calendar starts on Monday and marks today
 - Dates can be typed short: 5.3.26 and 05.03.2026 both work
 - A date that can't be read, or doesn't exist (31.02), stays in the field with a message under it instead of silently reverting
+- One date format everywhere: 05.03.2026 in fields, lists, tooltips, holiday and absence descriptions, error messages, reports, the dashboard and the PNG export (board chips included)
+- Times read 05.03.2026 16:05 (snapshots, last push, user accounts); API keys show their date
+- Sprint headers show their days as 06.04.–17.04., on the board, in the team views and in the PNG export
+- The absence dialog's From and To dates each get their own row, so the whole date shows
 
 # 1.14.0 — 2026-10-11
 

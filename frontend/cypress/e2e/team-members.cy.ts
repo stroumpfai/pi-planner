@@ -123,7 +123,7 @@ describe('Team members', () => {
     // …and August still reads the contract it was planned with.
     cy.get('#as-of').clear().type('31.08.2026').blur()
     halfDay('Katrin Hofstetter', 'Fri am').should('have.attr', 'aria-checked', 'true')
-    cy.contains('version from 01.01.26').should('be.visible')
+    cy.contains('version from 01.01.2026').should('be.visible')
   })
 
   it('edits the version in force, warning that closed PIs will not move', () => {

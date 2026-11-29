@@ -93,7 +93,7 @@ describe('AbsenceDialog', () => {
     })
     expect(mockApi.post).not.toHaveBeenCalled()
     expect(screen.getByLabelText('Aïcha Ben Salah')).toBeChecked()
-    expect(screen.getByText(/2026-09-14 – 2026-09-16, pm to am/)).toBeInTheDocument()
+    expect(screen.getByText(/14\.09\.2026 – 16\.09\.2026, pm to am/)).toBeInTheDocument()
   })
 
   it('offers three kinds, so the weekly case has nothing extra to fill in', async () => {
@@ -179,7 +179,7 @@ describe('AbsenceDialog', () => {
       weekday: 4,
       halves: ['am'],
       interval_weeks: 2,
-      summary: 'every 2nd Friday am, from 2026-09-04, ongoing',
+      summary: 'every 2nd Friday am, from 04.09.2026, ongoing',
       occurrences: [],
       created_at: '2026-01-01T00:00:00Z',
       modified_at: '2026-01-01T00:00:00Z',
@@ -215,12 +215,12 @@ describe('describeDraft', () => {
   }
 
   it('says what a one-day holiday costs, not only when it is', () => {
-    expect(describeDraft(base)).toBe('2026-12-25, both halves, 6 people')
+    expect(describeDraft(base)).toBe('25.12.2026, both halves, 6 people')
   })
 
   it('names a single half-day as such', () => {
     expect(describeDraft({ ...base, endHalf: 'am', memberCount: 1 })).toBe(
-      '2026-12-25, am only, 1 person',
+      '25.12.2026, am only, 1 person',
     )
   })
 

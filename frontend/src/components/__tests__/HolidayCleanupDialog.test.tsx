@@ -80,8 +80,8 @@ describe('HolidayCleanupDialog', () => {
     const christmas = await screen.findByRole('checkbox', { name: /Christmas/ })
     expect(mockApi.get).toHaveBeenCalledWith('/teams/t-1/holiday-cleanup')
     expect(christmas).not.toBeChecked()
-    expect(christmas).toHaveAccessibleName('Christmas · 2026-12-24 – 2026-12-26 Anna Keller, Ben Ott')
-    expect(screen.getByRole('checkbox', { name: /Unlabelled absence · 2026-08-01 Anna Keller, Cleo Roth/ })).not.toBeChecked()
+    expect(christmas).toHaveAccessibleName('Christmas · 24.12.2026 – 26.12.2026 Anna Keller, Ben Ott')
+    expect(screen.getByRole('checkbox', { name: /Unlabelled absence · 01\.08\.2026 Anna Keller, Cleo Roth/ })).not.toBeChecked()
     expect(screen.getByRole('button', { name: 'Delete ticked' })).toBeDisabled()
   })
 

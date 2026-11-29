@@ -26,6 +26,7 @@ import {
   type GridCell,
 } from '@/utils/absenceGrid'
 import { HALVES, type Half } from '@/utils/workingDays'
+import { fmtDate } from '@/utils/dates'
 
 interface Props {
   readonly members: readonly TeamMember[]
@@ -381,7 +382,7 @@ export function AbsenceGrid({
                         data-half={half}
                         tabIndex={-1}
                         aria-selected={selected}
-                        title={`${member.name} · ${date} ${half}`}
+                        title={`${member.name} · ${fmtDate(date)} ${half}`}
                         className={`h-[14px] ${HALF_RULE[half]} ${STATE_CLASS[state]} ${
                           inRange ? 'ring-1 ring-blue-500 bg-blue-300' : ''
                         } ${selected ? 'ring-1 ring-gray-900 dark:ring-white' : ''} ${

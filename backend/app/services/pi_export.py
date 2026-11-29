@@ -22,6 +22,7 @@ from app.models.sprint import Sprint
 from app.models.swimline import Swimline
 from app.schemas.holiday import SprintHoliday
 from app.services.clock import utc_today
+from app.services.date_format import fmt_date, fmt_sprint_range
 from app.services.effort import (
     pi_effort_and_available,
     sprint_efforts_for_pi,
@@ -141,7 +142,7 @@ async def export_pi_csv(db: AsyncSession, pi: PI) -> str:
 
 
 def _fmt_date(d: date | None) -> str:
-    return d.strftime("%d.%m.%y") if d else "?"
+    return fmt_date(d, "?")
 
 
 def _swimlane_bar_color(ratio: float) -> tuple[str, str]:
@@ -196,7 +197,7 @@ def _draw_sprint_header(
 
         if sprint and (sprint.start_date or sprint.end_date):
             date_y = 0.67 if show_effort else 0.52
-            date_str = f"{_fmt_date(sprint.start_date)} – {_fmt_date(sprint.end_date)}"
+            date_str = fmt_sprint_range(sprint.start_date, sprint.end_date)
             ax.text(i + 0.5, date_y, date_str,
                     ha="center", va="top", fontsize=7, color="#6b7280")
 
@@ -450,7 +451,7 @@ def _apply_title(canvas: Canvas, pi: PI, opts: PNGExportOptions,
 
 
 def _apply_footer(ax_footer: DataAxes) -> None:
-    date_str = utc_today().strftime("%Y-%m-%d")
+    date_str = fmt_date(utc_today())
     ax_footer.text(
         1.0, 0.5, f"Exported {date_str}",
         ha="right", va="center", fontsize=7, color="#9ca3af",
@@ -879,7 +880,7 @@ def _draw_grid_header(
         sprint = next((s for s in sprints if s.sprint_index == j), None)
         if sprint and (sprint.start_date or sprint.end_date):
             ax_header.text(j + 0.5, 0.26,
-                           f"{_fmt_date(sprint.start_date)} – {_fmt_date(sprint.end_date)}",
+                           fmt_sprint_range(sprint.start_date, sprint.end_date),
                            ha="center", va="center", fontsize=6.5, color="#6b7280")
     ax_header.text(num_sprints + 0.5, 0.62, "Total", ha="center", va="center",
                    fontsize=8, bold=True, color="#374151")

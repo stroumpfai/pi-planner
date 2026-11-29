@@ -34,7 +34,7 @@ describe('DateInput', () => {
   it('renders empty for an empty value and shows the format as a placeholder', () => {
     render(<DateInput {...defaultProps} />)
     expect(field()).toHaveValue('')
-    expect(field()).toHaveAttribute('placeholder', 'dd.mm.yy')
+    expect(field()).toHaveAttribute('placeholder', 'dd.mm.yyyy')
   })
 
   it('does not emit while the user is still typing', async () => {
@@ -88,7 +88,7 @@ describe('DateInput', () => {
 
   it('names an impossible date as such', async () => {
     render(<DateInput {...defaultProps} />)
-    await userEvent.type(field(), '31.02.26')
+    await userEvent.type(field(), '31.02.2026')
     await userEvent.tab()
     expect(onChange).not.toHaveBeenCalled()
     expect(screen.getByText('31.02.2026 is not a real date')).toBeInTheDocument()
@@ -96,10 +96,10 @@ describe('DateInput', () => {
 
   it('clears the error once the text is fixed', async () => {
     render(<ControlledHost initial="" />)
-    await userEvent.type(field(), '31.02.26')
+    await userEvent.type(field(), '31.02.2026')
     await userEvent.tab()
     await userEvent.clear(field())
-    await userEvent.type(field(), '28.02.26')
+    await userEvent.type(field(), '28.02.2026')
     await userEvent.tab()
     expect(screen.queryByText(/not a real date/)).not.toBeInTheDocument()
     expect(field()).not.toHaveAttribute('aria-invalid')
@@ -115,7 +115,7 @@ describe('DateInput', () => {
         <button type="submit">Save</button>
       </form>,
     )
-    await userEvent.type(field(), '31.02.26')
+    await userEvent.type(field(), '31.02.2026')
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
     expect(onSubmit).not.toHaveBeenCalled()
   })
@@ -192,7 +192,7 @@ describe('DateInput', () => {
 
     it('clears an error when a day is picked', async () => {
       render(<ControlledHost initial="" />)
-      await userEvent.type(field(), '31.02.26')
+      await userEvent.type(field(), '31.02.2026')
       await userEvent.tab()
       await openCalendar()
       await userEvent.click(screen.getAllByRole('button', { name: /15th/ })[0])

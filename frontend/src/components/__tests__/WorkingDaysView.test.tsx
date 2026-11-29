@@ -159,7 +159,7 @@ describe('WorkingDaysView', () => {
   it('lets a version marker move the whole view to that date', async () => {
     render(<WorkingDaysView teamId="t-1" />, { wrapper: wrapper() })
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Pattern from 01.01.26' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Pattern from 01.01.2026' }))
 
     await waitFor(() => expect(lastGetParams()?.as_of).toBe('2026-01-01'))
   })

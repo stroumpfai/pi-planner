@@ -31,7 +31,7 @@ from __future__ import annotations
 from collections import defaultdict
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
-from datetime import date, datetime, timezone
+from datetime import date
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -42,6 +42,7 @@ from app.models.sprint import Sprint
 from app.models.team import Team, TeamMember, TeamProject
 from app.services.absences import build_lookup, load_absences, rule_from_row
 from app.services.clock import utc_today
+from app.services.date_format import fmt_date, now_stamp
 from app.services.holidays import (
     TeamHolidays,
     build_holiday_lookup,
@@ -97,10 +98,10 @@ class Span:
     def text(self) -> str:
         if self.start == self.end:
             if self.start_half == self.end_half:
-                return f"{self.start.isoformat()} ({self.start_half})"
-            return self.start.isoformat()
-        first = self.start.isoformat() + (" (pm)" if self.start_half == "pm" else "")
-        last = self.end.isoformat() + (" (am)" if self.end_half == "am" else "")
+                return f"{fmt_date(self.start)} ({self.start_half})"
+            return fmt_date(self.start)
+        first = fmt_date(self.start) + (" (pm)" if self.start_half == "pm" else "")
+        last = fmt_date(self.end) + (" (am)" if self.end_half == "am" else "")
         return f"{first} – {last}"
 
 
@@ -460,14 +461,14 @@ def _num(value: float) -> str:
 
 
 def _iso(day: date | None) -> str:
-    return day.isoformat() if day is not None else "—"
+    return fmt_date(day)
 
 
 def _active_text(row: MemberReportRow) -> str:
     if row.active_from is None and row.active_to is None:
         return "always"
-    start = row.active_from.isoformat() if row.active_from else "…"
-    end = row.active_to.isoformat() if row.active_to else "…"
+    start = fmt_date(row.active_from, "…")
+    end = fmt_date(row.active_to, "…")
     return f"{start} – {end}"
 
 
@@ -488,7 +489,7 @@ def sprint_text(cell: SprintCell | None) -> str:
 
 
 def _now_str() -> str:
-    return datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+    return now_stamp()
 
 
 _TITLE = "Team Report"
@@ -509,7 +510,7 @@ def _no_team_line(model: TeamReportModel) -> str:
 def _undated_note(model: TeamReportModel) -> str:
     return (
         f"No sprint of {model.subject} has dates, so working days show the pattern in "
-        f"effect today ({model.reference_day.isoformat()}) and absences cannot be counted."
+        f"effect today ({fmt_date(model.reference_day)}) and absences cannot be counted."
     )
 
 
@@ -547,7 +548,7 @@ def render_team_markdown(model: TeamReportModel) -> str:
 
     lines += [f"- **Team:** {model.team_name}"]
     if model.window is not None:
-        lines += [f"- **Dates:** {model.window[0].isoformat()} → {model.window[1].isoformat()}"]
+        lines += [f"- **Dates:** {fmt_date(model.window[0])} → {fmt_date(model.window[1])}"]
     lines += ["", "## Roster", ""]
     if not model.members:
         lines += ["No members."]
@@ -570,7 +571,7 @@ def render_team_markdown(model: TeamReportModel) -> str:
     if model.window is None:
         lines += [f"_{_undated_note(model)}_", ""]
     else:
-        lines += [f"_Pattern in effect on {model.reference_day.isoformat()}._", ""]
+        lines += [f"_Pattern in effect on {fmt_date(model.reference_day)}._", ""]
     day_names = [WEEKDAY_NAMES[d] for d in model.weekdays]
     lines += _md_table(
         ["Name", *day_names],
@@ -582,7 +583,7 @@ def render_team_markdown(model: TeamReportModel) -> str:
             ["Name", "From", *day_names, *_PER_DAY],
             [
                 [
-                    change.name, change.effective_from.isoformat(),
+                    change.name, fmt_date(change.effective_from),
                     *[_MD_CELL[change.pattern[d]] for d in model.weekdays],
                     _num(change.hours_per_day), _focus(change.focus),
                 ]
@@ -658,7 +659,7 @@ def render_team_pdf(model: TeamReportModel) -> bytes:
     story.append(para(f"<b>Team:</b> {_esc(model.team_name)}"))
     if model.window is not None:
         story.append(para(
-            f"<b>Dates:</b> {model.window[0].isoformat()} – {model.window[1].isoformat()}"
+            f"<b>Dates:</b> {fmt_date(model.window[0])} – {fmt_date(model.window[1])}"
         ))
     story += [Spacer(1, 12), Paragraph("Roster", styles["Heading2"])]
     if not model.members:
@@ -681,7 +682,7 @@ def render_team_pdf(model: TeamReportModel) -> bytes:
     story += [Spacer(1, 12), Paragraph("Working days", styles["Heading2"])]
     note = (
         _undated_note(model) if model.window is None
-        else f"Pattern in effect on {model.reference_day.isoformat()}."
+        else f"Pattern in effect on {fmt_date(model.reference_day)}."
     )
     story.append(Paragraph(_esc(note), styles["Italic"]))
     day_names = [WEEKDAY_NAMES[d] for d in model.weekdays]
@@ -696,7 +697,7 @@ def render_team_pdf(model: TeamReportModel) -> bytes:
         changes: list[list[object]] = [["Name", "From", *day_names, *_PER_DAY]]
         changes += [
             [
-                para(_esc(change.name)), change.effective_from.isoformat(),
+                para(_esc(change.name)), fmt_date(change.effective_from),
                 *[para(_PDF_CELL[change.pattern[d]]) for d in model.weekdays],
                 _num(change.hours_per_day), _focus(change.focus),
             ]

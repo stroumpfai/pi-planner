@@ -184,10 +184,10 @@ def test_describe_names_the_fortnight_and_says_it_is_ongoing():
     rule = ScheduleRule(
         kind="interval", start_date=date(2026, 9, 4), weekday=4, halves=("am",), interval_weeks=2
     )
-    assert describe(rule) == "every 2nd Friday am, from 2026-09-04, ongoing"
+    assert describe(rule) == "every 2nd Friday am, from 04.09.2026, ongoing"
 
 
 def test_describe_a_one_day_range():
     assert describe(ScheduleRule(kind="range", start_date=date(2026, 12, 25))) == (
-        "2026-12-25, both halves"
+        "25.12.2026, both halves"
     )

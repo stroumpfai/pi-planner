@@ -39,7 +39,7 @@ describe('StalenessBadge', () => {
 
   it('adds the push timestamp where there is room for it', () => {
     render(<StalenessBadge status={status()} showPushedAt />)
-    expect(screen.getByText(/in sync · pushed Apr 20, 2026/)).toBeInTheDocument()
+    expect(screen.getByText(/in sync · pushed 20\.04\.2026 \d{2}:30/)).toBeInTheDocument()
   })
 
   it('renders nothing for a manual project, which can never be behind', () => {

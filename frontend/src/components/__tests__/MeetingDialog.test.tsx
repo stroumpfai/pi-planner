@@ -212,7 +212,7 @@ describe('MeetingDialog', () => {
       duration_minutes: 15,
       order_index: 0,
       member_ids: ['m-1'],
-      summary: 'every Tuesday am, from 2026-09-01, ongoing',
+      summary: 'every Tuesday am, from 01.09.2026, ongoing',
       occurrences: ['2026-09-08'],
       created_at: '2026-01-01T00:00:00Z',
       modified_at: '2026-01-01T00:00:00Z',
@@ -251,7 +251,7 @@ describe('describeMeetingDraft', () => {
   }
 
   it('says what a one-off costs, and to whom', () => {
-    expect(describeMeetingDraft(base)).toBe('2026-09-08, 2 h am, 3 people')
+    expect(describeMeetingDraft(base)).toBe('08.09.2026, 2 h am, 3 people')
   })
 
   it('says a block charges each of its days', () => {

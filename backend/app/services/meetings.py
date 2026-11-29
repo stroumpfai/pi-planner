@@ -37,6 +37,7 @@ from app.models.sprint import Sprint
 from app.models.team import Meeting, TeamProject
 from app.schemas.meeting import MeetingResponse
 from app.services.concurrency import etag_for
+from app.services.date_format import fmt_date
 from app.services.occurrences import ScheduleRule, occurrence_days
 from app.services.sprint_days import (
     NO_CALENDAR,
@@ -83,15 +84,15 @@ def describe(row: Meeting) -> str:
     is one placement repeated, and the sentence says so.
     """
     half = row.half
-    tail = f" until {row.end_date.isoformat()}" if row.end_date else ", ongoing"
+    tail = f" until {fmt_date(row.end_date)}" if row.end_date else ", ongoing"
     if row.kind == "sprint":
         day = _sprint_day_phrase(row.sprint_day or "first", row.sprint_offset or 0)
-        return f"{day} of every sprint {half}, from {row.start_date.isoformat()}{tail}"
+        return f"{day} of every sprint {half}, from {fmt_date(row.start_date)}{tail}"
     if row.kind == "range":
         last = row.end_date or row.start_date
         if last == row.start_date:
-            return f"{row.start_date.isoformat()}, {half}"
-        return f"{row.start_date.isoformat()} – {last.isoformat()}, {half} each day"
+            return f"{fmt_date(row.start_date)}, {half}"
+        return f"{fmt_date(row.start_date)} – {fmt_date(last)}, {half} each day"
 
     day_name = _WEEKDAY_NAMES[row.weekday] if row.weekday is not None else "?"
     every = (
@@ -100,7 +101,7 @@ def describe(row: Meeting) -> str:
         else f"every {day_name}"
     )
     skip = _SKIP_PHRASES.get(row.skip_sprint_days or "none", "")
-    return f"{every} {half}{skip}, from {row.start_date.isoformat()}{tail}"
+    return f"{every} {half}{skip}, from {fmt_date(row.start_date)}{tail}"
 
 
 _SKIP_PHRASES: dict[str, str] = {

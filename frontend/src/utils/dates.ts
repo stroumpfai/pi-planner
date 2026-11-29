@@ -1,8 +1,22 @@
-/** Format an ISO date string (YYYY-MM-DD) as dd.mm.yy for display labels. Returns '?' for null/undefined. */
+/**
+ * The app's one way of writing a date for people: dd.mm.yyyy, from an ISO date
+ * (YYYY-MM-DD). Returns '?' for null/undefined. Date fields, labels, tooltips and
+ * the backend's reports and exports (app/services/date_format.py) all read alike.
+ */
 export function fmtDate(iso: string | null | undefined): string {
   if (!iso) return '?'
-  const [y, m, d] = iso.split('-')
-  return `${d}.${m}.${y.slice(2)}`
+  const [y, m, d] = iso.slice(0, 10).split('-')
+  return `${d}.${m}.${y}`
+}
+
+/** A sprint's days without the year, "06.04.–17.04.", as the sprint headers show them; "—" when either is missing. */
+export function fmtDayRange(start: string | null | undefined, end: string | null | undefined): string {
+  if (!start || !end) return '—'
+  const dayMonth = (iso: string) => {
+    const [, m, d] = iso.split('-')
+    return `${d}.${m}.`
+  }
+  return `${dayMonth(start)}–${dayMonth(end)}`
 }
 
 /** Convert ISO date (YYYY-MM-DD) to dd.mm.yyyy for date input fields. Returns '' for null/undefined. */
@@ -53,14 +67,15 @@ export function localDateToIso(date: Date): string {
   return `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`
 }
 
-/** Format an ISO datetime for display, e.g. "Aug 17, 2026, 4:05 PM". Returns `fallback` for null/undefined/empty. */
+/** An ISO datetime as the viewer's local "05.03.2026 16:05". Returns `fallback` for null/undefined/empty. */
 export function fmtDateTime(iso: string | null | undefined, fallback = '—'): string {
   if (!iso) return fallback
-  return new Date(iso).toLocaleString('en-US', {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit',
-  })
+  const d = new Date(iso)
+  return `${localDateToIso(d).split('-').reverse().join('.')} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`
+}
+
+/** An ISO datetime's local calendar day as dd.mm.yyyy, for when the time doesn't matter. */
+export function fmtLocalDate(iso: string | null | undefined, fallback = '—'): string {
+  if (!iso) return fallback
+  return fmtDate(localDateToIso(new Date(iso)))
 }

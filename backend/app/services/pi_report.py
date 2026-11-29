@@ -13,7 +13,7 @@ from __future__ import annotations
 import io
 import math
 from dataclasses import dataclass, field
-from datetime import date, datetime, timezone
+from datetime import date
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -29,6 +29,7 @@ from app.models.project_state import ProjectState
 from app.models.sprint import Sprint
 from app.models.swimline import Swimline
 from app.services.branding import APP_NAME, logo_drawing
+from app.services.date_format import fmt_date, now_stamp
 from app.services.effort import (
     pi_effort_and_available,
     sprint_efforts_for_pi,
@@ -472,7 +473,7 @@ def _num(value: float) -> str:
 
 
 def _fmt_date(d: date | None) -> str:
-    return d.strftime("%d.%m.%Y") if d else "—"
+    return fmt_date(d)
 
 
 def _md_cell(text: str) -> str:
@@ -485,7 +486,7 @@ def _one_line(text: str) -> str:
 
 
 def _now_str() -> str:
-    return datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+    return now_stamp()
 
 
 def _date_range(start: date | None, end: date | None) -> str:

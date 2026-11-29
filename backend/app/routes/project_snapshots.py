@@ -24,6 +24,7 @@ from app.schemas import (
     SnapshotResponse,
 )
 from app.services.activity import log_activity
+from app.services.date_format import fmt_stamp
 from app.services.events import broadcaster
 from app.services.snapshot import (
     restore_continuations_and_stories,
@@ -220,7 +221,7 @@ async def restore_snapshot(
     safety_data = await serialize_project(db, project)
     safety_name = (
         f'Before restoring "{snapshot.name}" — '
-        f'{datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M")}'
+        f'{fmt_stamp(datetime.now(timezone.utc))}'
     )
     safety_snapshot = ProjectSnapshot(
         project_id=project_id,

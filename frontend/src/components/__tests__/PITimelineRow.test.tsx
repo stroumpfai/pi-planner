@@ -16,8 +16,8 @@ const makeSprint = (index: number, start: string | null, end: string | null): Sp
   effort: 0,
   start_date: start,
   end_date: end,
-  created_at: '2026-01-01T00:00:00Z',
-  modified_at: '2026-01-01T00:00:00Z',
+  created_at: '01.01.2026T00:00:00Z',
+  modified_at: '01.01.2026T00:00:00Z',
 })
 
 const makeEvent = (overrides: Partial<PIEvent> = {}): PIEvent => ({
@@ -27,8 +27,8 @@ const makeEvent = (overrides: Partial<PIEvent> = {}): PIEvent => ({
   event_date: '2026-10-20',
   color: 'green',
   description: null,
-  created_at: '2026-01-01T00:00:00Z',
-  modified_at: '2026-01-01T00:00:00Z',
+  created_at: '01.01.2026T00:00:00Z',
+  modified_at: '01.01.2026T00:00:00Z',
   ...overrides,
 })
 
@@ -110,8 +110,8 @@ describe('PITimelineRow', () => {
       makeEvent({ system_id: 'e2', name: 'Gate' }),
     ]
     renderRow()
-    expect(screen.getByRole('button', { name: 'Demo, 20.10.26, has notes' }).querySelector('svg')).not.toBeNull()
-    expect(screen.getByRole('button', { name: 'Gate, 20.10.26' }).querySelector('svg')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Demo, 20.10.2026, has notes' }).querySelector('svg')).not.toBeNull()
+    expect(screen.getByRole('button', { name: 'Gate, 20.10.2026' }).querySelector('svg')).toBeNull()
   })
 
   it('shows the name, the weekday and date, and the notes in a tooltip on focus', async () => {

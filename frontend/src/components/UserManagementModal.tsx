@@ -11,7 +11,7 @@ import { apiKeysApi } from '@/services/apiKeys'
 import { toast } from '@/stores/toastStore'
 import { useAuthStore } from '@/stores/authStore'
 import { isAppNamePassword, isCommonPassword } from '@/utils/passwordPolicy'
-import { fmtDateTime } from '@/utils/dates'
+import { fmtDateTime, fmtLocalDate } from '@/utils/dates'
 import { ConfirmDialog } from './ConfirmDialog'
 import { PasswordStrengthBar } from './PasswordStrengthBar'
 import type { User, ApiKey, ApiKeyCreate, ApiKeyCreateResponse } from '@/types'
@@ -58,10 +58,6 @@ const issueKeySchema = z.object({
 type IssueKeyValues = z.infer<typeof issueKeySchema>
 
 // ── Helpers ─────────────────────────────────────────────────────────────────
-
-function formatDate(iso: string): string {
-  return new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
-}
 
 function formatRelative(iso: string): string {
   const diffMs = Date.now() - new Date(iso).getTime()
@@ -279,8 +275,8 @@ function ApiKeyCard({ apiKey, onNewToken }: ApiKeyCardProps) {
               <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">{apiKey.purpose}</p>
             )}
             <p className="text-xs text-gray-400 dark:text-gray-500 mt-1">
-              Created: {formatDate(apiKey.created_at)}
-              {apiKey.expires_at ? ` · Expires: ${formatDate(apiKey.expires_at)}` : ' · Never expires'}
+              Created: {fmtLocalDate(apiKey.created_at)}
+              {apiKey.expires_at ? ` · Expires: ${fmtLocalDate(apiKey.expires_at)}` : ' · Never expires'}
             </p>
             {apiKey.last_used_at && (
               <p className="text-xs text-gray-400 dark:text-gray-500">

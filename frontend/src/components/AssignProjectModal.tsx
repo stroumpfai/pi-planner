@@ -14,6 +14,7 @@ import {
   remainingOption,
   type Allocation,
 } from '@/utils/allocation'
+import { fmtDate } from '@/utils/dates'
 
 interface Props {
   readonly open: boolean
@@ -217,9 +218,9 @@ export function AssignProjectModal({ open, teamId, assigned, onClose }: Props) {
               <ul className="text-xs text-red-600 dark:text-red-400 space-y-1 pl-4 list-disc">
                 {conflicts.map((c) => (
                   <li key={`${c.pi_name}-${c.sprint_number}-${c.other_project_id}`}>
-                    Sprint {c.sprint_number} of {c.pi_name} runs {c.start_date} to {c.end_date},
-                    but {c.other_project_name}&rsquo;s {c.other_pi_name} runs {c.other_start_date}{' '}
-                    to {c.other_end_date}.
+                    Sprint {c.sprint_number} of {c.pi_name} runs {fmtDate(c.start_date)} to {fmtDate(c.end_date)},
+                    but {c.other_project_name}&rsquo;s {c.other_pi_name} runs {fmtDate(c.other_start_date)}{' '}
+                    to {fmtDate(c.other_end_date)}.
                   </li>
                 ))}
               </ul>

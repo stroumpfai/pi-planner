@@ -11,6 +11,7 @@ from pydantic import BaseModel, Field, field_validator, model_validator
 
 from app.schemas.absence import Half
 from app.schemas.common import IcsSkipped, UtcDatetime
+from app.services.date_format import fmt_date
 
 # Sanity limits in the style of teams.md §9 (public-holidays.md §3.7).
 MAX_CALENDARS = 200
@@ -160,7 +161,7 @@ class BulkHolidayEntriesRequest(BaseModel):
             # An entry outside the window could never be replaced by the next run.
             raise ValueError(
                 f"every entry must start inside the window; {outside[0].label} "
-                f"({outside[0].start_date}) does not"
+                f"({fmt_date(outside[0].start_date)}) does not"
             )
         return self
 

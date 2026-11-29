@@ -73,7 +73,7 @@ async def test_a_one_day_range_covers_both_halves(client, team, marta):
     assert len(rows) == 1
     assert rows[0]["label"] == "Christmas"
     assert rows[0]["occurrences"] == [{"date": "2026-12-25", "halves": ["am", "pm"]}]
-    assert rows[0]["summary"] == "2026-12-25, both halves"
+    assert rows[0]["summary"] == "25.12.2026, both halves"
 
 
 async def test_one_request_makes_one_record_per_member(client, team):
@@ -137,7 +137,7 @@ async def test_a_recurring_rule_expands_inside_the_window_only(client, team, mar
     row = resp.json()[0]
     assert [o["date"] for o in row["occurrences"]] == ["2026-09-04", "2026-09-18"]
     assert row["occurrences"][0]["halves"] == ["am"]
-    assert row["summary"] == "every 2nd Friday am, from 2026-09-04, ongoing"
+    assert row["summary"] == "every 2nd Friday am, from 04.09.2026, ongoing"
 
 
 async def test_a_rule_outside_the_window_keeps_its_row_and_loses_its_occurrences(

@@ -13,6 +13,8 @@
  * is worse than useless.
  */
 
+import { fmtDayRange } from '@/utils/dates'
+
 const ELLIPSIS = '…'
 
 export function sprintLabel(piName: string, sprintNumber: number, maxPiChars = 12): string {
@@ -21,16 +23,9 @@ export function sprintLabel(piName: string, sprintNumber: number, maxPiChars = 1
   return `${pi}.${sprintNumber}`
 }
 
-/** The dates beneath a column head — "6–17 Apr", or "—" when either is missing. */
+/** The dates beneath a column head — "06.04.–17.04.", or "—" when either is missing. */
 export function sprintDateRange(start: string | null, end: string | null): string {
-  if (!start || !end) return '—'
-  const from = new Date(start)
-  const to = new Date(end)
-  const day = (d: Date) => d.getUTCDate()
-  const month = (d: Date) => d.toLocaleString('en-GB', { month: 'short', timeZone: 'UTC' })
-  return month(from) === month(to)
-    ? `${day(from)}–${day(to)} ${month(to)}`
-    : `${day(from)} ${month(from)} – ${day(to)} ${month(to)}`
+  return fmtDayRange(start, end)
 }
 
 /** One decimal, which is all a capacity figure is ever displayed to (§5.4). */

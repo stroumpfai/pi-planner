@@ -132,13 +132,15 @@ export function DateInput({ id, value, onChange, className = '', highlight }: Pr
               ref={inputRef}
               id={id}
               type="text"
-              placeholder="dd.mm.yy"
+              placeholder="dd.mm.yyyy"
               value={display}
               onChange={(e) => setDisplay(e.target.value)}
               onBlur={handleBlur}
               aria-invalid={error ? true : undefined}
               aria-describedby={error ? errorId : undefined}
-              className={`${classes.input} pr-9 ${error ? '!border-red-500' : ''}`}
+              // min-w: "dd.mm.yyyy" plus the calendar button always fit, however
+              // narrow the caller makes the field.
+              className={`${classes.input} pr-9 min-w-[9.5rem] ${error ? '!border-red-500' : ''}`}
             />
             <Popover.Trigger asChild>
               <button

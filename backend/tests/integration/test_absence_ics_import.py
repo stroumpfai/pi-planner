@@ -113,7 +113,7 @@ async def test_a_preview_writes_nothing_and_lists_what_it_would(client, team, an
     by_uid = {c["source_uid"]: c for c in body["candidates"]}
     assert by_uid["week@x"]["action"] == "create"
     assert by_uid["week@x"]["match"] == "picked"
-    assert by_uid["week@x"]["rule_summary"] == "2026-11-02 – 2026-11-06, from am to pm"
+    assert by_uid["week@x"]["rule_summary"] == "02.11.2026 – 06.11.2026, from am to pm"
     assert by_uid["meet@x"]["selected_by_default"] is False
     assert by_uid["fri@x"]["rule"]["kind"] == "interval"
     assert (by_uid["week@x"]["repeats"], by_uid["fri@x"]["repeats"]) == ("single", "weekly")

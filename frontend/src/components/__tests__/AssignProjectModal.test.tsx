@@ -123,9 +123,9 @@ describe('AssignProjectModal', () => {
     await submitWith(misaligned)
 
     const conflict = await screen.findByText(/Sprint 2 of PI-7 runs/)
-    expect(conflict).toHaveTextContent('2026-04-06')
+    expect(conflict).toHaveTextContent('06.04.2026')
     expect(conflict).toHaveTextContent('Data Exchange')
-    expect(conflict).toHaveTextContent('2026-04-24')
+    expect(conflict).toHaveTextContent('24.04.2026')
   })
 
   it('falls back to try-again for a failure it cannot explain', async () => {

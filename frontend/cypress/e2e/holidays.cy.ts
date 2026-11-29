@@ -17,7 +17,7 @@ export {}
 const dialog = () => cy.get('[role="dialog"]')
 const teamTab = (name: string) => cy.get('nav[aria-label="Team views"]').contains('a', name)
 const cell = (member: string, date: string, half: 'am' | 'pm') =>
-  cy.get(`[title="${member} · ${date} ${half}"]`)
+  cy.get(`[title="${member} · ${date.split('-').reverse().join('.')} ${half}"]`)
 const strip = () => cy.get('section[aria-label="Public holidays"]')
 
 const HOLIDAY = '2026-09-09'
@@ -139,6 +139,6 @@ describe('Holiday calendars', () => {
     cy.get('[role="dialog"]').should('not.exist')
     cy.get('section[aria-label="Company shutdowns"]')
       .should('contain', 'Between the years')
-      .and('contain', '2026-12-28 – 2026-12-31')
+      .and('contain', '28.12.2026 – 31.12.2026')
   })
 })

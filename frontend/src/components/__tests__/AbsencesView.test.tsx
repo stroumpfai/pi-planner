@@ -77,7 +77,7 @@ const absence = (over: Partial<Absence> = {}): Absence =>
     weekday: null,
     halves: null,
     interval_weeks: null,
-    summary: '2026-09-14 – 2026-09-15, from am to pm',
+    summary: '14.09.2026 – 15.09.2026, from am to pm',
     occurrences: [
       { date: '2026-09-14', halves: ['am', 'pm'] },
       { date: '2026-09-15', halves: ['am', 'pm'] },
@@ -181,7 +181,7 @@ describe('AbsencesView', () => {
     render(<AbsencesView teamId="t-1" />, { wrapper: wrapper() })
     await screen.findByRole('grid', { name: /absences by member/i })
 
-    await user.click(screen.getByTitle('Marta Lindqvist · 2026-09-14 am'))
+    await user.click(screen.getByTitle('Marta Lindqvist · 14.09.2026 am'))
 
     // Delete is its own action, never buried inside the edit dialog (§7.4).
     expect(await screen.findByRole('button', { name: /delete absence for Marta/i })).toBeInTheDocument()
@@ -194,7 +194,7 @@ describe('AbsencesView', () => {
     render(<AbsencesView teamId="t-1" />, { wrapper: wrapper() })
     await screen.findByRole('grid', { name: /absences by member/i })
 
-    await user.click(screen.getByTitle('Rui Domingues · 2026-09-14 am'))
+    await user.click(screen.getByTitle('Rui Domingues · 14.09.2026 am'))
     expect(screen.queryByRole('button', { name: /delete absence/i })).not.toBeInTheDocument()
   })
 
@@ -204,7 +204,7 @@ describe('AbsencesView', () => {
     render(<AbsencesView teamId="t-1" />, { wrapper: wrapper() })
     await screen.findByRole('grid', { name: /absences by member/i })
 
-    await user.click(screen.getByTitle('Marta Lindqvist · 2026-09-14 am'))
+    await user.click(screen.getByTitle('Marta Lindqvist · 14.09.2026 am'))
     await user.click(await screen.findByRole('button', { name: /delete absence for Marta/i }))
 
     const dialog = await screen.findByRole('dialog')
@@ -228,7 +228,7 @@ describe('AbsencesView', () => {
           detail: {
             error: 'STALE',
             message: 'changed',
-            current: absence({ summary: '2026-09-14 – 2026-09-25, from am to pm' }),
+            current: absence({ summary: '14.09.2026 – 25.09.2026, from am to pm' }),
           },
         },
       },
@@ -236,7 +236,7 @@ describe('AbsencesView', () => {
     render(<AbsencesView teamId="t-1" />, { wrapper: wrapper() })
     await screen.findByRole('grid', { name: /absences by member/i })
 
-    await user.click(screen.getByTitle('Marta Lindqvist · 2026-09-14 am'))
+    await user.click(screen.getByTitle('Marta Lindqvist · 14.09.2026 am'))
     await user.click(await screen.findByRole('button', { name: /delete absence for Marta/i }))
     await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: /^Delete$/ }))
 
@@ -255,7 +255,7 @@ describe('AbsencesView', () => {
           detail: {
             error: 'STALE',
             message: 'changed',
-            current: absence({ summary: '2026-09-14 – 2026-09-25, from am to pm' }),
+            current: absence({ summary: '14.09.2026 – 25.09.2026, from am to pm' }),
           },
         },
       },
@@ -263,7 +263,7 @@ describe('AbsencesView', () => {
     render(<AbsencesView teamId="t-1" />, { wrapper: wrapper() })
     await screen.findByRole('grid', { name: /absences by member/i })
 
-    await user.click(screen.getByTitle('Marta Lindqvist · 2026-09-14 am'))
+    await user.click(screen.getByTitle('Marta Lindqvist · 14.09.2026 am'))
     await user.click(await screen.findByRole('button', { name: /edit absence for Marta/i }))
     await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Save' }))
 
@@ -271,7 +271,7 @@ describe('AbsencesView', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     const banner = await screen.findByRole('alert')
     expect(within(banner).getByText(/changed under you/i)).toBeInTheDocument()
-    expect(within(banner).getByText(/2026-09-25/)).toBeInTheDocument()
+    expect(within(banner).getByText(/25\.09\.2026/)).toBeInTheDocument()
   })
 
   it('hides every write affordance from a reader, and keeps the grid', async () => {
@@ -491,12 +491,12 @@ describe('AbsencesView', () => {
     render(<AbsencesView teamId="t-1" />, { wrapper: wrapper() })
     await screen.findByRole('grid', { name: /absences by member/i })
 
-    await user.click(screen.getByTitle('Marta Lindqvist · 2026-09-16 am'))
+    await user.click(screen.getByTitle('Marta Lindqvist · 16.09.2026 am'))
     await user.keyboard('{ }{Shift>}{ArrowRight}{/Shift}{Enter}')
 
     const dialog = await screen.findByRole('dialog')
     expect(within(dialog).getByTestId('absence-summary')).toHaveTextContent(
-      '2026-09-16 – 2026-09-17, am to am, 1 person',
+      '16.09.2026 – 17.09.2026, am to am, 1 person',
     )
   })
 
@@ -508,7 +508,7 @@ describe('AbsencesView', () => {
     render(<AbsencesView teamId="t-1" />, { wrapper: wrapper() })
     await screen.findByRole('grid', { name: /absences by member/i })
 
-    await user.click(screen.getByTitle('Marta Lindqvist · 2026-09-16 am'))
+    await user.click(screen.getByTitle('Marta Lindqvist · 16.09.2026 am'))
     // Three steps to cross two people: Marta pm, Rui am, Rui pm. The stride is
     // a half-day, so the afternoons are reachable at all — under the old layout
     // one step landed on Rui and the rest clamped there, morning forever.
@@ -516,7 +516,7 @@ describe('AbsencesView', () => {
 
     const dialog = await screen.findByRole('dialog')
     expect(within(dialog).getByTestId('absence-summary')).toHaveTextContent(
-      '2026-09-16, both halves, 2 people',
+      '16.09.2026, both halves, 2 people',
     )
   })
 
@@ -540,7 +540,7 @@ describe('AbsencesView', () => {
     const grid = await screen.findByRole('grid', { name: /absences by member/i })
 
     // Wednesday the 16th: Marta works it and is not away.
-    const free = within(grid).getByTitle('Marta Lindqvist · 2026-09-16 am')
+    const free = within(grid).getByTitle('Marta Lindqvist · 16.09.2026 am')
     expect(free.className).not.toMatch(/\bbg-canvas\b/)
   })
 
@@ -552,8 +552,8 @@ describe('AbsencesView', () => {
     const strip = await screen.findByRole('region', { name: 'Public holidays' })
     expect(within(strip).getByText('Knabenschiessen')).toBeInTheDocument()
     const grid = screen.getByRole('grid', { name: /absences by member/i })
-    expect(within(grid).getByTitle('Marta Lindqvist · 2026-09-21 am').className).toMatch(/bg-amber/)
-    expect(within(grid).getByTitle('Rui Domingues · 2026-09-21 pm').className).toMatch(/bg-amber/)
+    expect(within(grid).getByTitle('Marta Lindqvist · 21.09.2026 am').className).toMatch(/bg-amber/)
+    expect(within(grid).getByTitle('Rui Domingues · 21.09.2026 pm').className).toMatch(/bg-amber/)
     expect(screen.getByRole('checkbox', { name: /Switzerland/ })).toBeChecked()
   })
 
@@ -568,8 +568,8 @@ describe('AbsencesView', () => {
     })
     render(<AbsencesView teamId="t-1" />, { wrapper: wrapper() })
     const grid = await screen.findByRole('grid', { name: /absences by member/i })
-    expect(within(grid).getByTitle('Marta Lindqvist · 2026-09-21 am').className).toMatch(/bg-amber/)
-    expect(within(grid).getByTitle('Rui Domingues · 2026-09-21 am').className).toMatch(/inset/)
+    expect(within(grid).getByTitle('Marta Lindqvist · 21.09.2026 am').className).toMatch(/bg-amber/)
+    expect(within(grid).getByTitle('Rui Domingues · 21.09.2026 am').className).toMatch(/inset/)
     const strip = screen.getByRole('region', { name: 'Public holidays' })
     expect(within(strip).getByTitle(/1 of 2 members \(Rui Domingues work\)/)).toBeInTheDocument()
   })
@@ -581,7 +581,7 @@ describe('AbsencesView', () => {
     mockApi.put = vi.fn().mockResolvedValue({ data: null })
     render(<AbsencesView teamId="t-1" />, { wrapper: wrapper() })
     const grid = await screen.findByRole('grid', { name: /absences by member/i })
-    await userEvent.click(within(grid).getByTitle('Marta Lindqvist · 2026-09-21 am'))
+    await userEvent.click(within(grid).getByTitle('Marta Lindqvist · 21.09.2026 am'))
     const dialog = await screen.findByRole('dialog')
     expect(within(dialog).getByText('Knabenschiessen')).toBeInTheDocument()
     await userEvent.click(within(dialog).getByRole('checkbox', { name: /works this day/i }))
@@ -615,7 +615,7 @@ describe('AbsencesView', () => {
 
 describe('deletePrompt', () => {
   it('spells out that a recurring entry goes whole', () => {
-    const rule = absence({ kind: 'interval', summary: 'every 2nd Friday am, from 2026-09-04, ongoing' })
+    const rule = absence({ kind: 'interval', summary: 'every 2nd Friday am, from 04.09.2026, ongoing' })
     expect(deletePrompt(rule, 'Aïcha')).toContain('every occurrence')
     expect(deletePrompt(rule, 'Aïcha')).toContain('every 2nd Friday am')
   })
