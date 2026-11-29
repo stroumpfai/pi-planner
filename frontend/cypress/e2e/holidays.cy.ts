@@ -60,7 +60,11 @@ function seed() {
 }
 
 function showSeptember() {
+  // Capacity has a "Jump to month" too, and on a loaded machine the select right
+  // after the click can still be Capacity's: the month lands there and Absences
+  // opens on today. Only the absence grid draws "Months shown", so wait for it.
   teamTab('Absences').click()
+  cy.get('[aria-label="Months shown"]').should('exist')
   cy.get('select[aria-label="Jump to month"]').select('2026-09')
   cy.get('[aria-label="Months shown"]').should('contain', 'Sep 2026')
 }

@@ -31,8 +31,13 @@ Cypress.Commands.add('openProject', (name: string) => {
 
 // force: true because Radix briefly puts `pointer-events: none` on <body> (its
 // dialog scroll lock) around this transition, which makes an unforced click flaky.
+//
+// The wait is for the board's own heading, not just the panel: when one board opens
+// another, the router renders the new PI as a transition, so for a moment the URL
+// is the new PI's while the old board — panel, cards and all — is still on screen.
 Cypress.Commands.add('openPI', (name: string) => {
   cy.contains('a', name).click({ force: true })
+  cy.contains('h2', new RegExp(`^${Cypress._.escapeRegExp(name)}$`)).should('be.visible')
   cy.get('[data-testid="backlog-panel"]').should('be.visible')
 })
 
