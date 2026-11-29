@@ -26,6 +26,7 @@ from app.models.team import TeamProject
 from app.models.user import User
 from app.schemas import ProjectCreate, ProjectResponse, ProjectUpdate
 from app.services.assignment_scope import forget_assignments
+from app.services.current_pi import project_response, project_responses
 from app.services.events import broadcaster, team_channel
 from app.services.snapshot import (
     ado_feature_fields,
@@ -52,7 +53,7 @@ async def list_projects(
     _: Annotated[User, Depends(get_current_user)],
 ) -> list[ProjectResponse]:
     result = await db.execute(select(Project).order_by(Project.modified_at.desc()))
-    return [ProjectResponse.model_validate(p) for p in result.scalars().all()]
+    return await project_responses(db, list(result.scalars().all()))
 
 
 @router.post("/", status_code=status.HTTP_201_CREATED)
@@ -86,7 +87,7 @@ async def get_project(
     db: Annotated[AsyncSession, Depends(get_session)],
     _: Annotated[User, Depends(get_current_user)],
 ) -> ProjectResponse:
-    return ProjectResponse.model_validate(await _get_or_404(db, project_id))
+    return await project_response(db, await _get_or_404(db, project_id))
 
 
 @router.patch("/{project_id}")
@@ -120,7 +121,7 @@ async def update_project(
         )
     await db.refresh(project)
     await broadcaster.broadcast(project_id, "project:updated", {"system_id": project_id})
-    return ProjectResponse.model_validate(project)
+    return await project_response(db, project)
 
 
 @router.delete("/{project_id}", status_code=status.HTTP_204_NO_CONTENT)
@@ -435,7 +436,8 @@ async def import_project(
         )
     # No SSE broadcast: brand-new project has no subscribers yet.
     await db.refresh(project)
-    return ProjectResponse.model_validate(project)
+    # An imported project arrives with its PIs, so it can already be in one.
+    return await project_response(db, project)
 
 
 @router.get("/{project_id}/export")

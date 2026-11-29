@@ -1891,6 +1891,31 @@ export interface components {
       /** Epic Title */
       epic_title?: string | null;
     };
+    /**
+     * CurrentPI
+     * @description The PI a project is in today, for the home page's project cards.
+     *
+     * Picked by dates alone (``services/current_pi.py``): the PI whose start and end
+     * dates cover today. ``state`` rides along for display only and decides nothing.
+     */
+    CurrentPI: {
+      /** System Id */
+      system_id: string;
+      /** Name */
+      name: string;
+      /** State */
+      state: string;
+      /**
+       * Start Date
+       * Format: date
+       */
+      start_date: string;
+      /**
+       * End Date
+       * Format: date
+       */
+      end_date: string;
+    };
     /** EditLockResponse */
     EditLockResponse: {
       /** Project Id */
@@ -3403,6 +3428,7 @@ export interface components {
        * Format: date-time
        */
       modified_at: string;
+      current_pi?: components["schemas"]["CurrentPI"] | null;
     };
     /** ProjectStateCreate */
     ProjectStateCreate: {
@@ -3917,6 +3943,8 @@ export interface components {
        * @default 8
        */
       normal_day_hours?: number;
+      /** Color */
+      color?: ("indigo" | "teal" | "pink" | "amber" | "sky" | "violet" | "lime" | "rose") | null;
     };
     /** TeamHolidayEntry */
     TeamHolidayEntry: {
@@ -3978,6 +4006,11 @@ export interface components {
       description: string | null;
       /** Normal Day Hours */
       normal_day_hours: number;
+      /**
+       * Color
+       * @enum {string}
+       */
+      color: "indigo" | "teal" | "pink" | "amber" | "sky" | "violet" | "lime" | "rose";
       /**
        * Member Count
        * @default 0
@@ -4176,6 +4209,11 @@ export interface components {
       /** Normal Day Hours */
       normal_day_hours: number;
       /**
+       * Color
+       * @enum {string}
+       */
+      color: "indigo" | "teal" | "pink" | "amber" | "sky" | "violet" | "lime" | "rose";
+      /**
        * Member Count
        * @default 0
        */
@@ -4225,6 +4263,8 @@ export interface components {
       description?: string | null;
       /** Normal Day Hours */
       normal_day_hours?: number | null;
+      /** Color */
+      color?: ("indigo" | "teal" | "pink" | "amber" | "sky" | "violet" | "lime" | "rose") | null;
     };
     /** TokenResponse */
     TokenResponse: {

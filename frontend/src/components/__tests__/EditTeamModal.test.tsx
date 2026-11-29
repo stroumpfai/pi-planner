@@ -37,6 +37,7 @@ const team: Team = {
   name: 'Platform',
   description: null,
   normal_day_hours: 8,
+  color: 'indigo',
   member_count: 6,
   project_ids: [],
   created_at: '2026-01-01T00:00:00Z',

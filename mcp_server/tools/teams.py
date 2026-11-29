@@ -35,13 +35,24 @@ the list of teams that exist, never created implicitly (the ADR-0003 rule).
 """
 
 import json
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastmcp import Context, FastMCP
 from pydantic import BaseModel, Field, model_validator
 
 from mcp_server.backend import MCPBackendError, call_backend, call_backend_raw
 from mcp_server.lock import edit_lock
+
+# The backend's palette (backend/app/schemas/team.py, TeamColor). Repeated here
+# because this service never imports the app; test_contract pins the two together.
+TeamColor = Literal["indigo", "teal", "pink", "amber", "sky", "violet", "lime", "rose"]
+_COLOR_FIELD = Field(
+    default=None,
+    description=(
+        "The team's colour on the home page (its pill on project cards and the tint "
+        "of its card). One of the palette keys. Omit on create to get the least-used colour."
+    ),
+)
 
 teams_mcp = FastMCP("teams")
 
@@ -91,6 +102,7 @@ async def create_team(
             ),
         ),
     ] = None,
+    color: Annotated[TeamColor | None, _COLOR_FIELD] = None,
 ) -> dict:
     """
     Create a team.
@@ -111,6 +123,8 @@ async def create_team(
         body["description"] = description
     if normal_day_hours is not None:
         body["normal_day_hours"] = normal_day_hours
+    if color is not None:
+        body["color"] = color
     # No If-Match on a create — a create cannot clobber (§4.2).
     return await call_backend("POST", "/api/v1/teams", json=body)
 
@@ -136,9 +150,10 @@ async def update_team(
             description="New hours-per-normal-day divisor (1.0–24.0)",
         ),
     ] = None,
+    color: Annotated[TeamColor | None, _COLOR_FIELD] = None,
 ) -> dict:
     """
-    Update a team's name, description and/or hours-per-normal-day.
+    Update a team's name, description, hours-per-normal-day and/or colour.
 
     Only supply the fields you want to change — unset fields are left as-is.
 
@@ -168,6 +183,8 @@ async def update_team(
         body["description"] = description
     if normal_day_hours is not None:
         body["normal_day_hours"] = normal_day_hours
+    if color is not None:
+        body["color"] = color
 
     async def attempt() -> dict:
         _team, etag = await read_team_with_etag(team_id)

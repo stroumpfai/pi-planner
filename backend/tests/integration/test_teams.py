@@ -531,3 +531,32 @@ async def test_a_second_editor_racing_the_same_team_gets_412_not_409(client, edi
     )
     assert second.status_code == 412
     assert second.json()["detail"]["error"] == "STALE"
+
+
+# ── Colour (plan-home-page.md, B2) ────────────────────────────────────────────
+
+@pytest.mark.asyncio
+async def test_new_teams_get_distinct_colours_unless_one_is_chosen(client):
+    first = await _create(client, "First")
+    chosen = await _create(client, "Chosen", color="rose")
+    second = await _create(client, "Second")
+    assert (first["color"], chosen["color"], second["color"]) == ("indigo", "rose", "teal")
+    listed = {t["name"]: t["color"] for t in (await client.get(_URL)).json()}
+    assert listed == {"First": "indigo", "Chosen": "rose", "Second": "teal"}
+
+
+@pytest.mark.asyncio
+async def test_a_teams_colour_can_be_changed_and_unknown_colours_are_refused(client):
+    team = await _create(client, "Platform")
+    resp = await client.patch(
+        f"{_URL}/{team['system_id']}", json={"color": "lime"}, headers=_if_match(await _etag(client, team["system_id"]))
+    )
+    assert resp.status_code == 200, resp.text
+    assert resp.json()["color"] == "lime"
+
+    bad = await client.patch(
+        f"{_URL}/{team['system_id']}", json={"color": "#ff0000"},
+        headers=_if_match(await _etag(client, team["system_id"])),
+    )
+    assert bad.status_code == 422
+    assert (await client.post(_URL, json={"name": "Other", "color": "chartreuse"})).status_code == 422

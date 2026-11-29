@@ -292,6 +292,7 @@ const team = (over: Partial<Team> = {}): Team => ({
   name: 'Platform',
   description: null,
   normal_day_hours: 8,
+  color: 'indigo',
   member_count: 6,
   project_ids: ['p-1'],
   project_shares: { 'p-1': 70 },

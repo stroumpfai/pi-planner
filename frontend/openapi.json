@@ -12718,6 +12718,42 @@
         ],
         "title": "CsvRow"
       },
+      "CurrentPI": {
+        "properties": {
+          "system_id": {
+            "type": "string",
+            "title": "System Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "state": {
+            "type": "string",
+            "title": "State"
+          },
+          "start_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Start Date"
+          },
+          "end_date": {
+            "type": "string",
+            "format": "date",
+            "title": "End Date"
+          }
+        },
+        "type": "object",
+        "required": [
+          "system_id",
+          "name",
+          "state",
+          "start_date",
+          "end_date"
+        ],
+        "title": "CurrentPI",
+        "description": "The PI a project is in today, for the home page's project cards.\n\nPicked by dates alone (``services/current_pi.py``): the PI whose start and end\ndates cover today. ``state`` rides along for display only and decides nothing."
+      },
       "EditLockResponse": {
         "properties": {
           "project_id": {
@@ -16945,6 +16981,16 @@
             "type": "string",
             "format": "date-time",
             "title": "Modified At"
+          },
+          "current_pi": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CurrentPI"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -18370,6 +18416,27 @@
             "minimum": 1.0,
             "title": "Normal Day Hours",
             "default": 8.0
+          },
+          "color": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "indigo",
+                  "teal",
+                  "pink",
+                  "amber",
+                  "sky",
+                  "violet",
+                  "lime",
+                  "rose"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Color"
           }
         },
         "type": "object",
@@ -18506,6 +18573,20 @@
             "type": "number",
             "title": "Normal Day Hours"
           },
+          "color": {
+            "type": "string",
+            "enum": [
+              "indigo",
+              "teal",
+              "pink",
+              "amber",
+              "sky",
+              "violet",
+              "lime",
+              "rose"
+            ],
+            "title": "Color"
+          },
           "member_count": {
             "type": "integer",
             "title": "Member Count",
@@ -18579,6 +18660,7 @@
           "name",
           "description",
           "normal_day_hours",
+          "color",
           "created_at",
           "modified_at"
         ],
@@ -18944,6 +19026,20 @@
             "type": "number",
             "title": "Normal Day Hours"
           },
+          "color": {
+            "type": "string",
+            "enum": [
+              "indigo",
+              "teal",
+              "pink",
+              "amber",
+              "sky",
+              "violet",
+              "lime",
+              "rose"
+            ],
+            "title": "Color"
+          },
           "member_count": {
             "type": "integer",
             "title": "Member Count",
@@ -19009,6 +19105,7 @@
           "name",
           "description",
           "normal_day_hours",
+          "color",
           "created_at",
           "modified_at"
         ],
@@ -19054,6 +19151,27 @@
               }
             ],
             "title": "Normal Day Hours"
+          },
+          "color": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "indigo",
+                  "teal",
+                  "pink",
+                  "amber",
+                  "sky",
+                  "violet",
+                  "lime",
+                  "rose"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Color"
           }
         },
         "type": "object",
