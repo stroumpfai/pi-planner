@@ -9,6 +9,20 @@
 
 # Unreleased
 
+### Before you upgrade
+
+- Both containers now run as a non-root user (uid 10001). An existing ./data directory on the host must be writable by that user: run chown -R 10001 data, or set APP_UID/APP_GID in .env to the directory's owner. With plain docker run, pass --user UID:GID
+- The API docs (/docs, /redoc, /openapi.json) are only served when DEBUG is set, and /health now returns only the status. Keep DEBUG unset in production
+
+### Links and tabs
+
+- Every page has its own address: projects, PI boards, each team view and the holiday calendars can be bookmarked, survive a reload, and Back/Forward step through them
+- Navigation items are real links, so middle-click opens them in a new tab
+- A link to a deleted project or team says so; a link to a deleted PI opens the backlog
+- Signing in from a link lands on that page; signing out returns to the home page
+- Edit mode follows your edit lock: a new tab or a reload on a project you hold the lock for opens in edit mode, Release in one tab ends it in all of them, and another project opens read-only
+- A lock that times out, or is released elsewhere, can no longer be revived by another tab's heartbeat
+
 ### Reports
 
 - New Team report in the PI Reports menu: the team's members, working days and absences for the PI, with leave shown only as "Absent"
@@ -31,6 +45,8 @@
 - A dashed line runs from each event down through the swimlanes ("Show event lines" in the user menu turns it off)
 - The current sprint's column is tinted, so you can see "now" anywhere on the board
 - The sprint pencil only appears when you point at the sprint header
+- Cards and events stay under their sprint header at any window width; below about 1024 px the board scrolls sideways instead of squeezing
+- Ungroup now sends stories back to the feature zone, the same as Unplace
 
 ### PI Events
 
@@ -42,6 +58,12 @@
 
 ### Export
 
+- The Export PNG and Reports dialogs show a live preview of what Export will save, updating as you change the options; click it to see it full size
+- Report previews show the real PDF, or the Markdown formatted (with a "Show source" toggle)
+- Exports are named "Project - PI - Type", e.g. "Demo - PI 2027.1 - Heatmap.png", instead of "PI_2027.1.png"
+- In Chrome and Edge, Export opens a Save dialog that starts in the folder you last used; Firefox and Safari save to the download folder under the new name
+- The HTML dashboard and PDF reports carry the PI Planner logo
+- PNG exports no longer draw swimlane bars over the sprint header, cut off event labels or the last row, or leave uneven margins
 - The PNG export's Events option now draws the board's Timeline under the sprint headers: events at their dates, stacked when close, and the team's holidays as named bands
 - A new "Event lines" option in the PNG export draws a dashed line from each event down the chart; it starts from your "Show event lines" setting
 
@@ -54,6 +76,11 @@
 - Times read 05.03.2026 16:05 (snapshots, last push, user accounts); API keys show their date
 - Sprint headers show their days as 06.04.–17.04., on the board, in the team views and in the PNG export
 - The absence dialog's From and To dates each get their own row, so the whole date shows
+- "Today" is the same date wherever the server runs (UTC), so current team assignments, the Team report and the PNG export's date no longer shift around midnight
+
+### Look
+
+- PI Planner has a logo, in the header, on the login page and as the browser tab's icon, and is called "PI Planner" everywhere
 
 ### Home page
 
