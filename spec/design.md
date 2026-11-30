@@ -443,7 +443,7 @@ POST   /auth/login
 POST   /auth/logout
 
 # Projects
-GET    /projects
+GET    /projects                                    # each with current_pi: the PI whose dates cover today
 POST   /projects
 GET    /projects/{id}
 PATCH  /projects/{id}

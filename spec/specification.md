@@ -507,7 +507,7 @@ It is a type change, reported in the preview and decided there — see 9.3.
 ## 12. Screens (Phase 1)
 
 1. **Login**: Username/password, "Remember me", submit
-2. **Project List**: All projects, active highlighted, export button
+2. **Home**: two perspectives — Projects (cards A–Z with the current PI and the serving team's colour pill) and Teams (one lane per team with its projects); see `spec/teams.md` §7.0
 3. **Backlog Panel**: Features list, expandable PBIs, create/import buttons
 4. **PI Board**: Swimlanes, sprint columns, groups, feature zone, drag-drop
 5. **Edit Lock Indicator**: Status bar with editor name or "Request Edit Mode" button

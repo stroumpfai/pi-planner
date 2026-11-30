@@ -1,4 +1,4 @@
-<!-- since: 54f4636 — scripts/release-notes.sh moves this marker.
+<!-- since: a40ec54 — scripts/release-notes.sh moves this marker.
      Format (read by backend/app/services/release_notes.py):
      - "# Unreleased" and "# X.Y.Z — YYYY-MM-DD" are the only level-1 headings.
        "Unreleased" is a working area and is never shown in the app.
@@ -54,6 +54,14 @@
 - Times read 05.03.2026 16:05 (snapshots, last push, user accounts); API keys show their date
 - Sprint headers show their days as 06.04.–17.04., on the board, in the team views and in the PNG export
 - The absence dialog's From and To dates each get their own row, so the whole date shows
+
+### Home page
+
+- The home page has two views, switched at the top: Projects and Teams. The choice is kept in the address, so a link or a reload opens the same view
+- Projects: every project A–Z as a card showing the PI it is in today with its dates, and a pill in its team's colour with the team's share; the pill opens the team
+- Teams: one lane per team, A–Z, with the team's card in its colour, a bar per member (amber when over 100%) and the projects it serves; projects without a team are gathered at the end
+- Project and team cards keep their actions behind a ⋯ menu (Edit, Export, Delete, and Snapshots for projects), and one Import menu takes a project or a team file
+- Every team has a colour, picked automatically for new teams and changeable in the team's edit dialog
 
 # 1.14.0 — 2026-10-11
 
