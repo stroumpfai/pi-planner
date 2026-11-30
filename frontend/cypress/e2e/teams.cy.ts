@@ -164,6 +164,20 @@ describe('Teams', () => {
     cy.location('search').should('equal', '')
   })
 
+  it('opens a team from anywhere on its card, but not from its ⋯', () => {
+    cy.request('POST', '/api/v1/teams', { name: 'Clickable Team' }).then((res) => {
+      cy.reload()
+      cy.get('button[aria-label="Actions for team Clickable Team"]').click()
+      cy.get('[role="menu"]').should('be.visible')
+      cy.get('body').type('{esc}')
+      cy.location('pathname').should('eq', '/')
+
+      // The card's lower edge, by the counts, not the name: the whole card is the way in.
+      teamRow('Clickable Team').children().first().click('bottom')
+      cy.location('pathname').should('eq', `/teams/${res.body.system_id}/members`)
+    })
+  })
+
   it('opens a team with cy.openTeam and leaves the home page behind', () => {
     cy.request('POST', '/api/v1/teams', { name: 'Platform' })
 

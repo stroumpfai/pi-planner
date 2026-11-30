@@ -33,6 +33,35 @@ describe('Project CRUD', () => {
     cy.contains('To Delete').should('not.exist')
   })
 
+  it('opens a project from anywhere on its card, but not from its ⋯ or team pill', () => {
+    cy.request('POST', '/api/v1/projects/', { name: 'Clickable', description: 'A card, not just a name' })
+      .then((projectRes) => {
+        cy.request('POST', '/api/v1/teams', { name: 'Crew' }).then((teamRes) => {
+          cy.request('POST', `/api/v1/teams/${teamRes.body.system_id}/projects`, {
+            project_id: projectRes.body.system_id,
+          })
+        })
+        cy.reload()
+
+        // The ⋯ keeps its own click: it opens the menu and stays on the home page.
+        cy.get('button[aria-label="Actions for project Clickable"]').click()
+        cy.get('[role="menu"]').should('be.visible')
+        cy.get('body').type('{esc}')
+        cy.location('pathname').should('eq', '/')
+
+        // The team pill leads to the team, not the project.
+        cy.projectCard('Clickable').contains('a', 'Crew').click()
+        cy.location('pathname').should('match', /^\/teams\//)
+
+        // Anywhere else on the card opens the project. Clicking the card at a point,
+        // as a mouse does: the name link's overlay is what is on top there, which is
+        // why Cypress would refuse to click the description text underneath it.
+        cy.visit('/')
+        cy.projectCard('Clickable').click('bottom')
+        cy.location('pathname').should('eq', `/projects/${projectRes.body.system_id}`)
+      })
+  })
+
   it('duplicate project name shows inline error', () => {
     cy.request('POST', '/api/v1/projects/', { name: 'Existing Project' })
     cy.reload()

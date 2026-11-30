@@ -5,6 +5,7 @@ import { StalenessBadge } from '@/components/StalenessBadge'
 import { TeamPill } from '@/components/TeamPill'
 import { fmtDate } from '@/utils/dates'
 import { formatShare } from '@/utils/shares'
+import { CARD_LINK, CARD_LINK_HOST } from '@/utils/cardLink'
 import type { Project, ProjectPushStatus, Team } from '@/types'
 
 interface Props {
@@ -40,11 +41,11 @@ export function ProjectCard({ project, team, variant, pushStatus, actions }: Pro
   return (
     <article
       aria-labelledby={headingId}
-      className={`${variant === 'lane' ? 'h-20' : 'min-h-[104px]'} box-border flex flex-col gap-2 bg-white dark:bg-gray-800 rounded-xl shadow-soft-sm hover:shadow-soft transition-shadow pl-4 pr-2 py-2.5`}
+      className={`${variant === 'lane' ? 'h-20' : 'min-h-[104px]'} ${CARD_LINK_HOST} box-border flex flex-col gap-2 bg-white dark:bg-gray-800 rounded-xl shadow-soft-sm hover:shadow-soft transition-shadow pl-4 pr-2 py-2.5`}
     >
       <div className="flex items-center gap-1.5 min-w-0">
         <h3 id={headingId} className="min-w-0 truncate text-base font-semibold text-gray-900 dark:text-gray-100">
-          <Link to={paths.project(project.system_id)} className="hover:text-blue-700 dark:hover:text-blue-400">
+          <Link to={paths.project(project.system_id)} className={`${CARD_LINK} group-hover:text-blue-700 dark:group-hover:text-blue-400`}>
             {project.name}
           </Link>
         </h3>
@@ -55,7 +56,7 @@ export function ProjectCard({ project, team, variant, pushStatus, actions }: Pro
             rel="noopener noreferrer"
             aria-label="Open in Azure DevOps"
             title="Open in Azure DevOps"
-            className="shrink-0 text-blue-600 hover:text-blue-800 dark:text-blue-400"
+            className="relative z-10 shrink-0 text-blue-600 hover:text-blue-800 dark:text-blue-400"
           >
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M14 4h6v6" />

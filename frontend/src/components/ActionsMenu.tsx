@@ -30,7 +30,7 @@ export function ActionsMenu({ label, actions, className = 'text-gray-500 dark:te
       <DropdownMenu.Trigger
         aria-label={label}
         title={label}
-        className={`shrink-0 w-8 h-8 -my-1 flex items-center justify-center rounded-lg hover:bg-black/5 dark:hover:bg-white/10 ${className}`}
+        className={`relative z-10 shrink-0 w-8 h-8 -my-1 flex items-center justify-center rounded-lg hover:bg-black/5 dark:hover:bg-white/10 ${className}`}
       >
         <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
           <circle cx="5" cy="12" r="1.8" />

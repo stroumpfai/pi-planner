@@ -3,6 +3,7 @@ import { paths } from '@/routes/paths'
 import { ActionsMenu, type Action } from '@/components/ActionsMenu'
 import { MemberLoadStrip } from '@/components/MemberLoadStrip'
 import { teamColor } from '@/utils/teamColors'
+import { CARD_LINK, CARD_LINK_HOST } from '@/utils/cardLink'
 import type { Team } from '@/types'
 
 interface Props {
@@ -29,7 +30,7 @@ export function TeamCard({ team, actions }: Props) {
   const projectCount = team.project_ids?.length ?? 0
   return (
     <div
-      className={`h-20 w-full sm:w-[216px] shrink-0 self-start box-border flex flex-col gap-1.5 rounded-xl border border-l-4 pl-3 pr-1.5 py-2.5 ${colors.card}`}
+      className={`${CARD_LINK_HOST} h-20 w-full sm:w-[216px] shrink-0 self-start box-border flex flex-col gap-1.5 rounded-xl border border-l-4 pl-3 pr-1.5 py-2.5 ${colors.card}`}
     >
       <div className="flex items-center gap-2.5 h-8 min-w-0">
         <span
@@ -39,7 +40,7 @@ export function TeamCard({ team, actions }: Props) {
           {initials(team.name)}
         </span>
         <h3 id={`team-heading-${team.system_id}`} className={`min-w-0 truncate text-base font-bold ${colors.title}`}>
-          <Link to={paths.team(team.system_id)} className="hover:underline">
+          <Link to={paths.team(team.system_id)} className={`${CARD_LINK} group-hover:underline`}>
             {team.name}
           </Link>
         </h3>

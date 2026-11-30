@@ -36,7 +36,7 @@ export function TeamPill({ team, projectId }: Props) {
       to={paths.team(team.system_id)}
       aria-label={`Team ${team.name}, ${share}`}
       title={`Open team ${team.name}`}
-      className={`min-w-0 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold hover:ring-2 hover:ring-black/10 dark:hover:ring-white/20 ${colors.pill}`}
+      className={`relative z-10 min-w-0 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold hover:ring-2 hover:ring-black/10 dark:hover:ring-white/20 ${colors.pill}`}
     >
       <span className={`shrink-0 w-2 h-2 rounded-full ${colors.solid}`} aria-hidden="true" />
       <span className="truncate">{team.name}</span>
