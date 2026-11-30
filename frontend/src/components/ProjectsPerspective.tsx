@@ -44,7 +44,7 @@ export function ProjectsPerspective({ projects, teamByProject, pushStatusOf, act
               key={project.system_id}
               project={project}
               team={teamByProject.get(project.system_id)}
-              showTeamPill
+              variant="projects"
               pushStatus={pushStatusOf(project.system_id)}
               actions={actionsFor(project)}
             />

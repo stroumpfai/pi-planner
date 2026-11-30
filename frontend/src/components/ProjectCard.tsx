@@ -4,14 +4,19 @@ import { ActionsMenu, type Action } from '@/components/ActionsMenu'
 import { StalenessBadge } from '@/components/StalenessBadge'
 import { TeamPill } from '@/components/TeamPill'
 import { fmtDate } from '@/utils/dates'
+import { formatShare } from '@/utils/shares'
 import type { Project, ProjectPushStatus, Team } from '@/types'
 
 interface Props {
   readonly project: Project
   /** The team serving it, if any — for the pill and the share. */
   readonly team: Team | undefined
-  /** False in the Teams perspective, where the lane already says whose project it is. */
-  readonly showTeamPill: boolean
+  /**
+   * `projects`: the full card, ending in the team pill. `lane`: the Teams
+   * perspective's compact card — the lane already says whose project it is, so it
+   * shows only the share, and drops the description to match the team card's height.
+   */
+  readonly variant: 'projects' | 'lane'
   readonly pushStatus: ProjectPushStatus | null
   /** The ⋯ menu's items; null for readers, who get no menu at all. */
   readonly actions: readonly Action[] | null
@@ -25,7 +30,7 @@ interface Props {
  * capacity figures are left to the board on purpose: this page answers "what is
  * there and where does it stand", not "how full is it".
  */
-export function ProjectCard({ project, team, showTeamPill, pushStatus, actions }: Props) {
+export function ProjectCard({ project, team, variant, pushStatus, actions }: Props) {
   const pi = project.current_pi
   const headingId = `project-card-${project.system_id}`
   // The staleness badge asks for an action, so it is the one push state worth a
@@ -35,7 +40,7 @@ export function ProjectCard({ project, team, showTeamPill, pushStatus, actions }
   return (
     <article
       aria-labelledby={headingId}
-      className="min-h-[104px] flex flex-col gap-2 bg-white dark:bg-gray-800 rounded-xl shadow-soft-sm hover:shadow-soft transition-shadow pl-4 pr-2 py-3"
+      className={`${variant === 'lane' ? 'h-20' : 'min-h-[104px]'} box-border flex flex-col gap-2 bg-white dark:bg-gray-800 rounded-xl shadow-soft-sm hover:shadow-soft transition-shadow pl-4 pr-2 py-2.5`}
     >
       <div className="flex items-center gap-1.5 min-w-0">
         <h3 id={headingId} className="min-w-0 truncate text-base font-semibold text-gray-900 dark:text-gray-100">
@@ -66,8 +71,10 @@ export function ProjectCard({ project, team, showTeamPill, pushStatus, actions }
         )}
       </div>
 
-      {/* Always rendered, so cards with and without a description line up. */}
-      <p className="-mt-1 min-h-[1rem] truncate text-xs text-gray-500 dark:text-gray-400">{project.description}</p>
+      {/* Always rendered on a full card, so cards with and without a description line up. */}
+      {variant === 'projects' && (
+        <p className="-mt-1 min-h-[1rem] truncate text-xs text-gray-500 dark:text-gray-400">{project.description}</p>
+      )}
 
       <div className="mt-auto flex items-center justify-between gap-2 pr-2 min-w-0">
         {pi ? (
@@ -82,7 +89,19 @@ export function ProjectCard({ project, team, showTeamPill, pushStatus, actions }
         )}
         <div className="flex items-center gap-1.5 min-w-0">
           {stale && <StalenessBadge status={pushStatus} />}
-          {showTeamPill && <TeamPill team={team} projectId={project.system_id} />}
+          {variant === 'projects' && <TeamPill team={team} projectId={project.system_id} />}
+          {variant === 'lane' && team && (
+            <span
+              title={`Share of ${team.name}`}
+              className="shrink-0 px-2 py-0.5 rounded-full bg-gray-100 dark:bg-gray-700 text-xs font-semibold text-gray-700 dark:text-gray-200"
+            >
+              {formatShare(
+                team.project_shares?.[project.system_id],
+                team.project_share_days?.[project.system_id],
+                team.remaining_project_id === project.system_id,
+              )}
+            </span>
+          )}
         </div>
       </div>
     </article>

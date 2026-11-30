@@ -318,9 +318,7 @@ describe('ProjectListPage — Projects perspective', () => {
   })
 })
 
-// The teams table is the Teams perspective until the team lanes replace it
-// (plan-home-page.md, phase 4).
-describe('ProjectListPage — Teams perspective (table)', () => {
+describe('ProjectListPage — Teams perspective', () => {
   afterEach(() => {
     vi.unstubAllGlobals()
     vi.restoreAllMocks()
@@ -332,91 +330,131 @@ describe('ProjectListPage — Teams perspective (table)', () => {
     mockTeams.list = vi.fn().mockResolvedValue([team()])
   })
 
-  it('counts members in their own column and names what the team serves', async () => {
-    mockApi.list = vi.fn().mockResolvedValue([project()])
-    render(<ProjectListPage />, { wrapper: makeWrapper('/?view=teams') })
+  const renderTeams = () => render(<ProjectListPage />, { wrapper: makeWrapper('/?view=teams') })
+  /** A team's lane: the list item named by the team's heading. */
+  const lane = async (name: string) =>
+    within(await within(await teamsSection()).findByRole('listitem', { name }))
+  const openTeamActions = async (name: string) => {
+    await userEvent.click(await screen.findByRole('button', { name: `Actions for team ${name}` }))
+    return (await screen.findAllByRole('menuitem')).map((item) => item.textContent ?? '')
+  }
 
-    const row = within(await within(await teamsSection()).findByRole('listitem'))
-    // The count is a number under a Members header; its accessible label keeps
-    // the words a screen reader needs.
-    expect(row.getByLabelText('6 members')).toHaveTextContent('6')
-    // Serves names each project with its share — the pairing the landing page exists for.
-    expect(row.getByText(/ISK Portal/)).toBeInTheDocument()
-    expect(row.getByText('70%')).toBeInTheDocument()
+  it('selects the Teams tab and shows no Projects region', async () => {
+    renderTeams()
+    await teamsSection()
+    expect(screen.getByRole('tab', { name: 'Teams · 1' })).toHaveAttribute('aria-selected', 'true')
+    expect(screen.queryByRole('region', { name: 'Projects' })).not.toBeInTheDocument()
   })
 
-  it('warns on the team row, naming whoever carries more than 100%', async () => {
-    // The shares are only all visible here, so this is where over-allocation
-    // surfaces (§6.3) — per member, since a project may count only some (ADR 0009).
-    mockApi.list = vi.fn().mockResolvedValue([project(), project({ system_id: 'p-2', name: 'Data Exchange' })])
+  it('gives each team a lane, A–Z, holding its own projects A–Z', async () => {
+    mockApi.list = vi.fn().mockResolvedValue([
+      project({ system_id: 'p-1', name: 'Testing Third' }),
+      project({ system_id: 'p-2', name: 'Testing' }),
+      project({ system_id: 'p-3', name: 'ISK' }),
+    ])
+    mockTeams.list = vi.fn().mockResolvedValue([
+      team({ system_id: 't-2', name: 'DevOps', color: 'teal', project_ids: ['p-3'], project_shares: { 'p-3': 100 } }),
+      team({ system_id: 't-1', name: 'ASTRANA', project_ids: ['p-1', 'p-2'], project_shares: { 'p-1': 50, 'p-2': 100 } }),
+    ])
+    renderTeams()
+
+    const lanes = await within(await teamsSection()).findAllByRole('listitem')
+    expect(lanes.map((l) => within(l).getAllByRole('heading')[0].textContent)).toEqual(['ASTRANA', 'DevOps'])
+    const astrana = await lane('ASTRANA')
+    expect(astrana.getAllByRole('article').map((a) => within(a).getByRole('heading').textContent))
+      .toEqual(['Testing', 'Testing Third'])
+    expect((await lane('DevOps')).getByRole('article', { name: 'ISK' })).toBeInTheDocument()
+  })
+
+  it('shows the share on a lane card, without a team pill or description', async () => {
+    mockApi.list = vi.fn().mockResolvedValue([project({ description: 'Heavy traffic controls' })])
+    renderTeams()
+    const c = within((await lane('Platform')).getByRole('article', { name: 'ISK Portal' }))
+    expect(c.getByTitle('Share of Platform')).toHaveTextContent('70%')
+    expect(c.queryByRole('link', { name: /^Team / })).not.toBeInTheDocument()
+    expect(c.queryByText('Heavy traffic controls')).not.toBeInTheDocument()
+  })
+
+  it('heads the lane with a tinted team card: initials, name link and counts', async () => {
+    mockTeams.list = vi.fn().mockResolvedValue([team({ name: 'Data Platform', color: 'violet' })])
+    renderTeams()
+    const l = await lane('Data Platform')
+    expect(l.getByText('DP')).toHaveClass('bg-violet-600')
+    expect(l.getByText('6 members · 1 project')).toBeInTheDocument()
+    await userEvent.click(l.getByRole('link', { name: 'Data Platform' }))
+    expect(screen.getByTestId('location')).toHaveTextContent('/teams/t-1/members')
+  })
+
+  it('draws a bar per counting member, amber only for those over 100%', async () => {
     mockTeams.list = vi.fn().mockResolvedValue([
       team({
-        project_ids: ['p-1', 'p-2'],
-        project_shares: { 'p-1': 70, 'p-2': 60 },
         member_loads: [
           { member_id: 'm-1', name: 'Anna', share_pct: 130, days_per_week: 6.5, contracted_days: 5 },
           { member_id: 'm-2', name: 'Bruno', share_pct: 60, days_per_week: 3, contracted_days: 5 },
         ],
       }),
     ])
-    render(<ProjectListPage />, { wrapper: makeWrapper('/?view=teams') })
-
-    expect(await screen.findByText('over-allocated: Anna 130%')).toBeInTheDocument()
+    renderTeams()
+    const strip = (await lane('Platform')).getByRole('img', { name: 'Member loads: 1 within contract, 1 over' })
+    const bars = [...strip.children]
+    expect(bars).toHaveLength(2)
+    expect(bars[0]).toHaveClass('bg-amber-400')
+    expect(bars[1]).not.toHaveClass('bg-amber-400')
+    // Names stay on the team page; the home page only has to make overload stand out.
+    expect(screen.queryByText(/Anna/)).not.toBeInTheDocument()
   })
 
-  it('does not warn when the shares only add up past 100% across different members', async () => {
-    mockApi.list = vi.fn().mockResolvedValue([project(), project({ system_id: 'p-2', name: 'Data Exchange' })])
-    mockTeams.list = vi.fn().mockResolvedValue([
-      team({
-        project_ids: ['p-1', 'p-2'],
-        project_shares: { 'p-1': 100, 'p-2': 100 },
-        member_loads: [
-          { member_id: 'm-1', name: 'Anna', share_pct: 100, days_per_week: 5, contracted_days: 5 },
-          { member_id: 'm-2', name: 'Bruno', share_pct: 100, days_per_week: 5, contracted_days: 5 },
-        ],
-      }),
-    ])
-    render(<ProjectListPage />, { wrapper: makeWrapper('/?view=teams') })
-
-    await within(await teamsSection()).findAllByText(/Data Exchange/)
-    expect(screen.queryByText(/over-allocated/)).not.toBeInTheDocument()
-  })
-
-  it('says a team serves nothing rather than showing an empty column', async () => {
+  it('offers a team with no project a way to assign one', async () => {
     mockTeams.list = vi.fn().mockResolvedValue([team({ project_ids: [], project_shares: {} })])
-    render(<ProjectListPage />, { wrapper: makeWrapper('/?view=teams') })
-
-    expect(await screen.findByText('no project yet')).toBeInTheDocument()
+    renderTeams()
+    await userEvent.click(
+      (await lane('Platform')).getByRole('link', { name: 'No project yet — assign one from the team page' }),
+    )
+    expect(screen.getByTestId('location')).toHaveTextContent('/teams/t-1/projects')
   })
 
-  it('shows the teams empty state when there are none', async () => {
+  it('gathers projects no team serves in a No team lane, and only when there are some', async () => {
+    mockApi.list = vi.fn().mockResolvedValue([project(), project({ system_id: 'p-2', name: 'ISK (imported)' })])
+    renderTeams()
+    const noTeam = within(await screen.findByRole('region', { name: 'No team' }))
+    expect(noTeam.getByText("Capacity can't be computed for these projects")).toBeInTheDocument()
+    expect(noTeam.getByRole('article', { name: 'ISK (imported)' })).toBeInTheDocument()
+    expect(noTeam.queryByRole('article', { name: 'ISK Portal' })).not.toBeInTheDocument()
+  })
+
+  it('has no No team lane when every project is served', async () => {
+    renderTeams()
+    await lane('Platform')
+    expect(screen.queryByRole('region', { name: 'No team' })).not.toBeInTheDocument()
+  })
+
+  it('shows the teams empty state, and still the projects without a team', async () => {
     mockTeams.list = vi.fn().mockResolvedValue([])
-    render(<ProjectListPage />, { wrapper: makeWrapper('/?view=teams') })
+    renderTeams()
     expect(
-      await screen.findByText(
-        'No teams yet — a team lets you compute sprint capacity from who is available.',
-      ),
+      await screen.findByText('No teams yet — a team lets you compute sprint capacity from who is available.'),
     ).toBeInTheDocument()
+    expect(within(screen.getByRole('region', { name: 'No team' })).getByRole('article', { name: 'ISK Portal' }))
+      .toBeInTheDocument()
   })
 
-  it('opens the team when its row is clicked', async () => {
-    render(<ProjectListPage />, { wrapper: makeWrapper('/?view=teams') })
-    await userEvent.click(await within(await teamsSection()).findByRole('link', { name: 'Platform' }))
-    expect(screen.getByTestId('location')).toHaveTextContent('/teams/t-1/members')
+  it("offers Edit, Export and Delete… behind a team card's ⋯", async () => {
+    renderTeams()
+    expect(await openTeamActions('Platform')).toEqual(['Edit', 'Export', 'Delete…'])
   })
 
-  it('gives a reader the team rows and counts but no write affordances', async () => {
-    useAuthStore.setState({ user: { ...editor, username: 'reader', role: 'reader' } })
-    render(<ProjectListPage />, { wrapper: makeWrapper('/?view=teams') })
-
-    const teams = await teamsSection()
-    expect(await within(teams).findByText('Platform')).toBeInTheDocument()
-    // A reader loses the Actions column and both + buttons; the counts and the
-    // shares stay, because they are information rather than actions (design §1).
-    expect(within(teams).getByLabelText('6 members')).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /new team/i })).not.toBeInTheDocument()
-    expect(within(teams).queryByRole('button', { name: /^edit$/i })).not.toBeInTheDocument()
-    expect(within(teams).queryByRole('button', { name: /^delete$/i })).not.toBeInTheDocument()
+  it('exports the team file', async () => {
+    URL.createObjectURL = vi.fn(() => 'blob:fake')
+    URL.revokeObjectURL = vi.fn()
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response('{}', { headers: { 'Content-Disposition': 'attachment; filename="Platform.json"' } }),
+    )
+    vi.stubGlobal('fetch', fetchMock)
+    renderTeams()
+    await openTeamActions('Platform')
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Export' }))
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledWith('/api/v1/teams/t-1/export', { credentials: 'include' }))
   })
 
   it('names the projects that block a team deletion', async () => {
@@ -431,9 +469,9 @@ describe('ProjectListPage — Teams perspective (table)', () => {
         ],
       }),
     )
-    render(<ProjectListPage />, { wrapper: makeWrapper('/?view=teams') })
-
-    await userEvent.click(await within(await teamsSection()).findByRole('button', { name: /^delete$/i }))
+    renderTeams()
+    await openTeamActions('Platform')
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Delete…' }))
     const dialog = screen.getByRole('dialog')
     await userEvent.click(within(dialog).getByRole('button', { name: /^delete$/i }))
 
@@ -446,29 +484,29 @@ describe('ProjectListPage — Teams perspective (table)', () => {
   it('deletes a team with the If-Match it read', async () => {
     mockTeams.get = vi.fn().mockResolvedValue({ team: team(), etag: '"tag-9"' })
     mockTeams.delete = vi.fn().mockResolvedValue(undefined)
-    render(<ProjectListPage />, { wrapper: makeWrapper('/?view=teams') })
-
-    await userEvent.click(await within(await teamsSection()).findByRole('button', { name: /^delete$/i }))
+    renderTeams()
+    await openTeamActions('Platform')
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Delete…' }))
     const dialog = screen.getByRole('dialog')
     await userEvent.click(within(dialog).getByRole('button', { name: /^delete$/i }))
-
     await waitFor(() => expect(mockTeams.delete).toHaveBeenCalledWith('t-1', '"tag-9"'))
   })
 
-  it('Export button on a team row fetches the team export endpoint', async () => {
-    vi.stubGlobal('URL', { createObjectURL: vi.fn().mockReturnValue('blob:fake'), revokeObjectURL: vi.fn() })
-    const fetchMock = vi.fn().mockResolvedValue(
-      new Response(new Blob(['{}'], { type: 'application/json' }), {
-        headers: { 'Content-Disposition': 'attachment; filename="Platform.json"' },
-      }),
-    )
-    vi.stubGlobal('fetch', fetchMock)
-    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+  it('opens the team edit modal', async () => {
+    mockTeams.get = vi.fn().mockResolvedValue({ team: team(), etag: '"tag-1"' })
+    renderTeams()
+    await openTeamActions('Platform')
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Edit' }))
+    expect(await screen.findByRole('dialog')).toBeInTheDocument()
+  })
 
-    render(<ProjectListPage />, { wrapper: makeWrapper('/?view=teams') })
-    const teams = await teamsSection()
-    await userEvent.click(within(teams).getByRole('button', { name: 'Export' }))
-
-    expect(fetchMock).toHaveBeenCalledWith('/api/v1/teams/t-1/export', { credentials: 'include' })
+  it('gives a reader the lanes and counts but no ⋯ anywhere', async () => {
+    useAuthStore.setState({ user: { ...editor, username: 'reader', role: 'reader' } })
+    renderTeams()
+    const l = await lane('Platform')
+    expect(l.getByText('6 members · 1 project')).toBeInTheDocument()
+    expect(l.getByRole('article', { name: 'ISK Portal' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^Actions for/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /new team/i })).not.toBeInTheDocument()
   })
 })
