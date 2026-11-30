@@ -16,13 +16,17 @@ from app.services.events import broadcaster
 router = APIRouter(tags=["edit-lock"])
 
 
+def _is_live(lock: EditLock, now: datetime) -> bool:
+    """Whether the lock is still held: it has an expiry, and that is still ahead."""
+    return lock.expires_at is not None and lock.expires_at.replace(tzinfo=timezone.utc) > now
+
+
 def _lock_response(lock: EditLock | None) -> EditLockResponse:
     if lock is None:
         return EditLockResponse(
             project_id="", locked_by_username=None, locked_at=None, expires_at=None, is_locked=False
         )
-    now = datetime.now(timezone.utc)
-    is_locked = bool(lock.expires_at and lock.expires_at.replace(tzinfo=timezone.utc) > now)
+    is_locked = _is_live(lock, datetime.now(timezone.utc))
     return EditLockResponse(
         project_id=lock.project_id,
         locked_by_username=lock.locked_by_username if is_locked else None,
@@ -107,8 +111,7 @@ async def keepalive_edit_lock(
     # A released or timed-out lock stays ended: the heartbeat of a second tab (or
     # of a laptop waking up) must not quietly bring it back. The client re-reads
     # the lock on a refused beat and leaves edit mode.
-    expired = lock is None or lock.expires_at is None or lock.expires_at.replace(tzinfo=timezone.utc) <= now
-    if lock is None or expired or lock.locked_by_username != current_user.username:
+    if lock is None or not _is_live(lock, now) or lock.locked_by_username != current_user.username:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="You do not hold this lock")
 
     lock.expires_at = now + timedelta(minutes=settings.edit_lock_timeout_minutes)

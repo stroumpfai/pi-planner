@@ -17,7 +17,7 @@ export {}
 const dialog = () => cy.get('[role="dialog"]')
 const teamTab = (name: string) => cy.get('nav[aria-label="Team views"]').contains('a', name)
 const cell = (member: string, date: string, half: 'am' | 'pm') =>
-  cy.get(`[title="${member} · ${date} ${half}"]`)
+  cy.get(`[title="${member} · ${date.split('-').reverse().join('.')} ${half}"]`)
 const strip = () => cy.get('section[aria-label="Public holidays"]')
 
 const HOLIDAY = '2026-09-09'
@@ -60,7 +60,11 @@ function seed() {
 }
 
 function showSeptember() {
+  // Capacity has a "Jump to month" too, and on a loaded machine the select right
+  // after the click can still be Capacity's: the month lands there and Absences
+  // opens on today. Only the absence grid draws "Months shown", so wait for it.
   teamTab('Absences').click()
+  cy.get('[aria-label="Months shown"]').should('exist')
   cy.get('select[aria-label="Jump to month"]').select('2026-09')
   cy.get('[aria-label="Months shown"]').should('contain', 'Sep 2026')
 }
@@ -139,6 +143,6 @@ describe('Holiday calendars', () => {
     cy.get('[role="dialog"]').should('not.exist')
     cy.get('section[aria-label="Company shutdowns"]')
       .should('contain', 'Between the years')
-      .and('contain', '2026-12-28 – 2026-12-31')
+      .and('contain', '28.12.2026 – 31.12.2026')
   })
 })

@@ -354,3 +354,24 @@ def test_upgrade_adds_share_remaining_off_and_one_per_team(tmp_path):
         conn.execute(insert.format(id="a2", pid="p2"))
         with pytest.raises(sqlite3.IntegrityError):
             conn.execute(insert.format(id="a3", pid="p3"))
+
+
+def test_team_colours_are_back_filled_in_creation_order(tmp_path):
+    """Existing teams get distinct colours, oldest first (plan-home-page.md, B2)."""
+    db_path = tmp_path / "colours.sqlite"
+    _alembic("a1e2c3d4f5b6", db_path)  # head before teams.color
+
+    with sqlite3.connect(db_path) as conn:
+        for index, (team_id, name) in enumerate([("t-b", "Second"), ("t-a", "First"), ("t-c", "Third")]):
+            created = f"2026-08-3{index} 12:00:00" if team_id != "t-a" else "2026-08-01 12:00:00"
+            conn.execute(
+                "INSERT INTO teams (system_id, name, normal_day_hours, created_at, modified_at)"
+                f" VALUES ('{team_id}', '{name}', 8.0, '{created}', '{created}')"
+            )
+
+    _alembic("head", db_path)
+
+    assert _columns(db_path, "teams")["color"] is False  # NOT NULL
+    with sqlite3.connect(db_path) as conn:
+        colours = dict(conn.execute("SELECT name, color FROM teams").fetchall())
+    assert colours == {"First": "indigo", "Second": "teal", "Third": "pink"}

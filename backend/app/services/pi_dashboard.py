@@ -24,7 +24,7 @@ from __future__ import annotations
 
 import html
 from dataclasses import dataclass
-from datetime import date, datetime, timezone
+from datetime import date
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -35,6 +35,7 @@ from app.models.project import Project
 from app.models.sprint import Sprint
 from app.models.swimline import Swimline
 from app.services.branding import APP_NAME, logo_svg
+from app.services.date_format import fmt_date, fmt_sprint_range, now_stamp
 from app.services.effort import (
     pi_effort_and_available,
     sprint_efforts_for_pi,
@@ -44,8 +45,8 @@ from app.services.effort import (
 )
 from app.services.pi_export import (
     _UTIL_COLORS,
-    EVENT_COLORS,
     _event_x,
+    event_dot_color,
 )
 
 
@@ -79,7 +80,8 @@ class _Lane:
 class _Milestone:
     name: str
     on: date
-    event_type: str
+    color: str
+    notes: str | None
     x_pct: float | None  # position along the sprint axis, 0–100, or None if undatable
 
 
@@ -160,7 +162,7 @@ async def build_dashboard_model(db: AsyncSession, pi: PI) -> DashboardModel:
         x = _event_x(e.event_date, dated_sprints, num_sprints)
         x_pct = None if x is None else max(0.0, min(100.0, x / num_sprints * 100.0))
         milestones.append(
-            _Milestone(name=e.name, on=e.event_date, event_type=e.event_type, x_pct=x_pct)
+            _Milestone(name=e.name, on=e.event_date, color=e.color, notes=e.description, x_pct=x_pct)
         )
 
     return DashboardModel(
@@ -192,11 +194,7 @@ def _num(value: float) -> str:
 
 
 def _fmt_date(d: date | None) -> str:
-    return d.strftime("%d.%m.%Y") if d else "—"
-
-
-def _fmt_date_short(d: date | None) -> str:
-    return d.strftime("%d.%m") if d else "?"
+    return fmt_date(d)
 
 
 def _esc(text: str) -> str:
@@ -269,7 +267,7 @@ def _render_gauges(m: DashboardModel) -> str:
     <div class="gauge">
       <div class="g-head">
         <span class="g-name">Sprint {c.index + 1}</span>
-        <span class="g-dates">{_fmt_date_short(c.start_date)}–{_fmt_date_short(c.end_date)}</span>
+        <span class="g-dates">{fmt_sprint_range(c.start_date, c.end_date)}</span>
       </div>
       <div class="g-bar"><span style="width:{fill:.1f}%;background:{color}"></span></div>
       <div class="g-foot" style="color:{color}">{_num(c.effort)} / {c.available} · {pct}%</div>
@@ -391,13 +389,15 @@ def _render_timeline(m: DashboardModel) -> str:
     markers = []
     undated = []
     for ms in m.milestones:
-        color = EVENT_COLORS.get(ms.event_type, "#6b7280")
+        color = event_dot_color(ms.color)
         label = f"{_esc(ms.name)} · {_fmt_date(ms.on)}"
+        # The hover text carries the notes; the label stays one line.
+        title = label + (f"&#10;{_esc(ms.notes)}" if ms.notes else "")
         if ms.x_pct is None:
-            undated.append(f'<li style="--c:{color}">{label}</li>')
+            undated.append(f'<li style="--c:{color}" title="{title}">{label}</li>')
             continue
         markers.append(
-            f'<div class="marker" style="left:{ms.x_pct:.2f}%;--c:{color}" title="{label}">'
+            f'<div class="marker" style="left:{ms.x_pct:.2f}%;--c:{color}" title="{title}">'
             f'<span class="dot"></span><span class="lbl">{label}</span></div>'
         )
     undated_html = f'<ul class="undated">{"".join(undated)}</ul>' if undated else ""
@@ -413,7 +413,7 @@ def _render_timeline(m: DashboardModel) -> str:
 
 
 def _render_footer() -> str:
-    stamp = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+    stamp = now_stamp()
     return f'<footer>Generated <time id="stamp">{stamp}</time> · live from plan data</footer>'
 
 

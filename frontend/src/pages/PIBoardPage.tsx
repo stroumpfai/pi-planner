@@ -527,6 +527,7 @@ export function PIBoardPage({ projectId, piId }: Props) {
         open={eventModal.open}
         piId={piId}
         event={eventModal.event}
+        piRange={pi?.start_date && pi.end_date ? { from: pi.start_date, to: pi.end_date, label: pi.name } : undefined}
         onClose={() => setEventModal({ open: false })}
       />
 

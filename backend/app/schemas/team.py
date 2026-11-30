@@ -1,5 +1,5 @@
 from datetime import date
-from typing import Annotated, Literal
+from typing import Annotated, Literal, get_args
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
@@ -9,6 +9,13 @@ from app.schemas.common import UtcDatetime
 # where the landing page is still readable, and the list is not paginated.
 MAX_TEAMS = 50
 
+# A team's colour on the home page: its pill on every project card and the tint of
+# its card and lane. Stored, not hashed from the id — with eight colours a hash
+# gives three teams a shared colour about a third of the time. Keys, not hex: the
+# frontend owns how each one looks in light and dark (``utils/teamColors.ts``).
+TeamColor = Literal["indigo", "teal", "pink", "amber", "sky", "violet", "lime", "rose"]
+TEAM_COLORS: tuple[str, ...] = get_args(TeamColor)
+
 
 class TeamCreate(BaseModel):
     name: str = Field(..., min_length=1, max_length=100)
@@ -17,12 +24,15 @@ class TeamCreate(BaseModel):
     # than a hardcoded 8 because a 37.5 h week is ordinary, and a 7.5 h day would
     # otherwise inflate every headline figure by 6.7%.
     normal_day_hours: float = Field(8.0, ge=1.0, le=24.0)
+    # Omitted → the server picks the least-used colour.
+    color: TeamColor | None = None
 
 
 class TeamUpdate(BaseModel):
     name: str | None = Field(None, min_length=1, max_length=100)
     description: str | None = Field(None, max_length=2000)
     normal_day_hours: float | None = Field(None, ge=1.0, le=24.0)
+    color: TeamColor | None = None
 
 
 class MemberLoad(BaseModel):
@@ -51,6 +61,7 @@ class TeamResponse(BaseModel):
     name: str
     description: str | None
     normal_day_hours: float
+    color: TeamColor
     member_count: int = 0
     # The projects this team serves, **anchor first**. The home page builds the
     # reverse map from it to fill each project row's Team column, so a project

@@ -13,7 +13,7 @@ from __future__ import annotations
 import io
 import math
 from dataclasses import dataclass, field
-from datetime import date, datetime, timezone
+from datetime import date
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -29,6 +29,7 @@ from app.models.project_state import ProjectState
 from app.models.sprint import Sprint
 from app.models.swimline import Swimline
 from app.services.branding import APP_NAME, logo_drawing
+from app.services.date_format import fmt_date, now_stamp
 from app.services.effort import (
     pi_effort_and_available,
     sprint_efforts_for_pi,
@@ -111,7 +112,7 @@ class SprintLoad:
 class Milestone:
     name: str
     on: date
-    event_type: str
+    notes: str | None
 
 
 @dataclass
@@ -341,7 +342,7 @@ async def build_readout_model(db: AsyncSession, pi: PI) -> ReadoutModel:
         select(PIEvent).where(PIEvent.pi_id == pi.system_id).order_by(PIEvent.event_date.asc())
     )
     milestones = [
-        Milestone(name=e.name, on=e.event_date, event_type=e.event_type)
+        Milestone(name=e.name, on=e.event_date, notes=e.description)
         for e in events_result.scalars().all()
     ]
 
@@ -472,15 +473,20 @@ def _num(value: float) -> str:
 
 
 def _fmt_date(d: date | None) -> str:
-    return d.strftime("%d.%m.%Y") if d else "—"
+    return fmt_date(d)
 
 
 def _md_cell(text: str) -> str:
     return text.replace("|", "\\|")
 
 
+def _one_line(text: str) -> str:
+    """Multi-line text for a Markdown table cell, which can't hold a newline."""
+    return " ".join(text.split())
+
+
 def _now_str() -> str:
-    return datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+    return now_stamp()
 
 
 def _date_range(start: date | None, end: date | None) -> str:
@@ -567,9 +573,9 @@ def render_readout_markdown(model: ReadoutModel) -> str:
 
     lines += ["", "## Milestones", ""]
     if model.milestones:
-        lines += ["| Date | Event | Type |", "|------|-------|------|"]
+        lines += ["| Date | Event | Notes |", "|------|-------|-------|"]
         lines += [
-            f"| {_fmt_date(m.on)} | {_md_cell(m.name)} | {m.event_type} |"
+            f"| {_fmt_date(m.on)} | {_md_cell(m.name)} | {_md_cell(_one_line(m.notes or ''))} |"
             for m in model.milestones
         ]
     else:
@@ -760,7 +766,7 @@ def render_readiness_pdf(model: ReadinessModel) -> bytes:
 
 
 def render_readout_pdf(model: ReadoutModel) -> bytes:
-    from reportlab.lib.styles import getSampleStyleSheet
+    from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
     from reportlab.lib.units import inch
     from reportlab.platypus import Image, Paragraph, Spacer, Table
 
@@ -810,9 +816,17 @@ def render_readout_pdf(model: ReadoutModel) -> bytes:
 
     story.append(Paragraph("Milestones", styles["Heading2"]))
     if model.milestones:
-        ms_rows = [["Date", "Event", "Type"]]
-        ms_rows += [[_fmt_date(m.on), m.name, m.event_type] for m in model.milestones]
-        story.append(_grid(Table(ms_rows, hAlign="LEFT")))
+        cell = ParagraphStyle("milestone-notes", parent=styles["Normal"], fontSize=9, leading=11)
+        ms_rows: list[list[object]] = [["Date", "Event", "Notes"]]
+        ms_rows += [
+            [
+                _fmt_date(m.on),
+                Paragraph(_esc(m.name), cell),
+                Paragraph(_esc(m.notes or "").replace("\n", "<br/>"), cell),
+            ]
+            for m in model.milestones
+        ]
+        story.append(_grid(Table(ms_rows, hAlign="LEFT", colWidths=[60, 150, 270])))
     else:
         story.append(Paragraph("<i>No milestones defined.</i>", styles["Normal"]))
 

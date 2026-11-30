@@ -98,9 +98,9 @@ describe('stripRows', () => {
 describe('holidaySpan', () => {
   it('names half days', () => {
     expect(holidaySpan({ start_date: '2026-12-24', start_half: 'pm', end_date: '2026-12-24', end_half: 'pm' }))
-      .toBe('2026-12-24 afternoon')
+      .toBe('24.12.2026 afternoon')
     expect(holidaySpan({ start_date: '2026-12-31', start_half: 'am', end_date: '2026-12-31', end_half: 'am' }))
-      .toBe('2026-12-31 morning')
-    expect(holidaySpan({ start_date: '2026-04-03', end_date: '2026-04-06' })).toBe('2026-04-03 – 2026-04-06')
+      .toBe('31.12.2026 morning')
+    expect(holidaySpan({ start_date: '2026-04-03', end_date: '2026-04-06' })).toBe('03.04.2026 – 06.04.2026')
   })
 })

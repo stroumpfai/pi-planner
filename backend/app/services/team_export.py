@@ -135,6 +135,7 @@ async def serialize_team(db: AsyncSession, team: Team) -> dict[str, Any]:
             "name": team.name,
             "description": team.description,
             "normal_day_hours": team.normal_day_hours,
+            "color": team.color,
             "created_at": team.created_at.isoformat(),
             "modified_at": team.modified_at.isoformat(),
             "members": member_data,

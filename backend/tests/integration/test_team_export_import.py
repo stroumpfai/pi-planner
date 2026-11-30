@@ -403,3 +403,30 @@ async def test_an_imported_absence_keeps_its_source_uid_through_export_and_impor
     export = (await client.get(f"{_TEAMS}/{resp.json()['system_id']}/export")).json()
     uids = {a["start_date"]: a["source_uid"] for a in export["team"]["absences"]}
     assert uids == {"2026-03-01": "evt@outlook", "2026-03-02": None, "2026-03-03": None}
+
+
+# ── Colour (plan-home-page.md, B2) ────────────────────────────────────────────
+
+@pytest.mark.asyncio
+async def test_a_team_file_carries_its_colour_both_ways(client: AsyncClient):
+    team = (await client.post(_TEAMS, json={"name": "Coloured", "color": "violet"})).json()
+    exported = (await client.get(f"{_TEAMS}/{team['system_id']}/export")).json()
+    assert exported["team"]["color"] == "violet"
+
+    imported = await client.post(_TEAMS + "/import", files=[_upload(exported)])
+    assert imported.status_code == 201, imported.text
+    teams = {t["name"]: t["color"] for t in (await client.get(_TEAMS)).json()}
+    assert sorted(teams.values()) == ["violet", "violet"]
+
+
+@pytest.mark.asyncio
+async def test_a_file_without_a_known_colour_gets_a_fresh_pick(client: AsyncClient):
+    await client.post(_TEAMS, json={"name": "Existing"})  # takes indigo
+    for name, payload in [
+        ("Old file", _make_export_payload("Old file")),  # written before teams had colours
+        ("Odd file", _make_export_payload("Odd file", color="mauve")),
+    ]:
+        resp = await client.post(_TEAMS + "/import", files=[_upload(payload)])
+        assert resp.status_code == 201, resp.text
+    teams = {t["name"]: t["color"] for t in (await client.get(_TEAMS)).json()}
+    assert teams == {"Existing": "indigo", "Old file": "teal", "Odd file": "pink"}

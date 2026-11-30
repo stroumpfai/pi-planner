@@ -305,7 +305,7 @@ describe('CalendarsPage — editing a calendar', () => {
 
     await userEvent.click(within(opened).getByRole('button', { name: 'Delete National day' }))
     const confirm = await screen.findByRole('dialog', { name: 'Delete holiday' })
-    expect(confirm).toHaveTextContent('Delete National day (2026-08-01)? Its 2 "works this holiday" marks go with it. This cannot be undone.')
+    expect(confirm).toHaveTextContent('Delete National day (01.08.2026)? Its 2 "works this holiday" marks go with it. This cannot be undone.')
     await userEvent.click(within(confirm).getByRole('button', { name: 'Delete' }))
 
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
@@ -319,7 +319,7 @@ describe('CalendarsPage — editing a calendar', () => {
 
     await userEvent.click(within(opened).getByRole('button', { name: 'Delete National day' }))
     const confirm = await screen.findByRole('dialog', { name: 'Delete holiday' })
-    expect(confirm).toHaveTextContent('Delete National day (2026-08-01)? This cannot be undone.')
+    expect(confirm).toHaveTextContent('Delete National day (01.08.2026)? This cannot be undone.')
     await userEvent.click(within(confirm).getByRole('button', { name: 'Cancel' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     expect(mockApi.delete).not.toHaveBeenCalled()

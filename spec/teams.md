@@ -37,6 +37,7 @@ PBIs to members, and importing holiday calendars from an external source. `role`
 | `name` | Required, max 100 chars, unique across the instance |
 | `description` | Optional, max 2000 chars |
 | `normal_day_hours` | Float 1.0–24.0, default 8.0 — the divisor that turns hours into days (§5.2) |
+| `color` | One of eight palette keys (`indigo`, `teal`, `pink`, `amber`, `sky`, `violet`, `lime`, `rose`). Omitted on create → the least-used key. Marks the team on the home page (§7.0, ADR 0016) |
 | `created_at` / `modified_at` | Timestamps |
 
 Teams are **not** planning items: the dual-ID system (§2.2 of the product spec) does not
@@ -860,10 +861,11 @@ state is made visible rather than hidden:
   make no difference is how people learn to ignore the badge.
 - The check is cheap: a handful of sprints per PI, computed on read.
 
-Surfaces: a badge on the PI board header and on the project row of the home page — *"3 sprints
-differ from the team"* — opening the review dialog (§6.7). Because the team list sits on that
-same page (§7.0), the stale project and the team that moved are visible together, and the team
-row repeats the count per project it serves.
+Surfaces: a badge on the PI board header and on the project's card on the home page — *"3 sprints
+differ from the team"* — opening the review dialog (§6.7). The card names the team that feeds it
+in a pill beside the badge (§7.0), so the stale project and the team that moved are visible
+together. The home page shows the badge only when the project is stale; "in sync" and "never
+pushed" stay on the board header.
 
 `manual` projects are never stale — nothing is meant to flow into them.
 
@@ -931,15 +933,27 @@ badge says so, and someone pushes it later.
 
 ### 7.0 Where teams live
 
-**The team list sits on the project list page.** `ProjectListPage` is already the app's home
-— `App.tsx` renders it whenever no project is active — so it becomes a landing page with two
-sections, **Projects** and **Teams**, rather than a new destination reached from somewhere
-else. Teams are peers of projects, not a sub-feature of one, and the page that lists one
-should list the other.
+**Teams share the home page with projects.** `ProjectListPage` is the app's home — `App.tsx`
+renders it whenever no project or team is open — and it shows the same projects and teams
+through two **perspectives**, switched in its header and kept in the URL (`/` and
+`/?view=teams`, ADR 0014):
 
-Colocation pays for itself immediately: the staleness badge (§6.6) appears on a project row
-**right beside the team that caused it**, so "3 sprints differ from the team" and the team to
-open are one glance apart.
+- **Projects** (the default): every project A–Z as a card — name, description, the PI whose
+  dates cover today (`ProjectResponse.current_pi`, decided by dates alone), and a pill in the
+  serving team's colour with its share, which opens the team. A project no team serves says
+  "No team".
+- **Teams**: one lane per team, A–Z. The lane opens with the team's card, tinted in its colour
+  (ADR 0016), with member and project counts and a bar per counting member, amber when over
+  100%. The team's projects follow as compact cards with their share. Projects no team serves
+  close the page in a dashed "No team" lane.
+
+Teams are peers of projects, not a sub-feature of one, and the page that lists one should list
+the other. A project card and its team's lane share a colour, so the two perspectives read as
+one map. Both perspectives inset their cards alike, so switching does not move the first row.
+
+Colocation pays for itself: the staleness badge (§6.6) sits on the project card, **right beside
+the team that caused it**, so "3 sprints differ from the team" and the team to open are one
+glance apart.
 
 Navigation follows the app's URLs (ADR 0014): a team is `/teams/:teamId/:view`, one path per
 view in §7.0's rail, so each view can be bookmarked and Back retraces them. A bare
@@ -977,14 +991,15 @@ for the fourth sprint, matching the board's own "Sprint 1…5" numbering over st
 `Release train 2026 H2`; the label truncates on the PI part and never on the sprint number,
 which is the half that disambiguates adjacent columns.
 
-For Cypress: a `cy.openTeam(name)` alongside `cy.openProject(name)`. Note that project and
-team names now share one page, so `cy.contains('Alpha')` can match either — specs must scope
-to the section, the same way the existing suite anchors action labels.
+For Cypress: a `cy.openTeam(name)` alongside `cy.openProject(name)`, which opens the Teams
+perspective. A project card names its team, so `cy.contains('Alpha')` can match either —
+specs scope to the Teams section, or use `cy.projectCard(name)` / `cy.projectAction(name, item)`,
+and match action labels exactly.
 
 ### 7.1 Team list
-Sits under the Projects section on the home page. Per row: team name, member count, and which
-projects it serves — each with its staleness badge (§6.6) when the project is behind. Create /
-rename / delete, and a row opens the team's views.
+The home page's Teams perspective (§7.0): one lane per team, its card opening the team's
+views. Create from the page header; edit, export and delete from the card's ⋯. A team serving
+nothing shows a dashed "No project yet" slot that opens its Projects view.
 
 ### 7.2 Members view
 One row per member: name, validity dates, and the **currently effective** focus and hours per
@@ -1568,7 +1583,7 @@ No open questions remain. The ones that shaped this document, and how they were 
 | Versioning working days | **`effective_from`**, half-open intervals, earliest extends backwards | §3.3 |
 | Versioning `hours_per_day` and `focus` | **Both versioned** — everything that varies over time is dated | §3.3 |
 | Public and national holidays | **No holiday entity** — an absence created for all members, correctable per person | §3.4 |
-| Where teams live in the UI | **On the project list page**, as a peer section — not a separate destination | §7.0 |
+| Where teams live in the UI | **On the home page**, as a peer perspective of projects — not a separate destination | §7.0 |
 | `role` and `organisation` | Optional, descriptive, **not versioned** — one team is staffed from several organisations | §3.2 |
 | Planning horizon | **Unbounded data**, 4-month display window; 10-year typo warning | §7.4 |
 | Recurrence model | **Three explicit kinds** — `range`, `weekly`, `interval` — shared by absences and meetings, one modal | §3.4, §3.5 |

@@ -78,11 +78,10 @@ describe('Pushing team capacity to a project', () => {
   it('carries a team change through to the board, and only on an explicit push', () => {
     assignWithFactor()
 
-    // The home page pairs the project with the team that feeds it, so a board
-    // behind its team is visible without opening either (§7.0).
+    // The home page's project card names the team that feeds it and flags a board
+    // behind that team, so it is visible without opening either (§7.0).
     cy.visit('/')
-    cy.get('section[aria-labelledby="projects-heading"]')
-      .contains('li', 'ISK Portal')
+    cy.projectCard('ISK Portal')
       .should('contain', '2 sprints differ from the team')
 
     // Nothing has reached the board yet: Available is still what it was created
@@ -132,8 +131,7 @@ describe('Pushing team capacity to a project', () => {
     })
 
     cy.visit('/')
-    cy.get('section[aria-labelledby="projects-heading"]')
-      .contains('li', 'ISK Portal')
+    cy.projectCard('ISK Portal')
       .should('contain', '1 sprint differs from the team')
 
     cy.openTeam('Platform')
@@ -178,8 +176,7 @@ describe('Pushing team capacity to a project', () => {
     })
 
     cy.visit('/')
-    cy.get('section[aria-labelledby="projects-heading"]')
-      .contains('li', 'ISK Portal')
+    cy.projectCard('ISK Portal')
       .should('not.contain', 'sprints differ')
 
     cy.openTeam('Platform')

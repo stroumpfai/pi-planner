@@ -860,3 +860,42 @@ async def test_import_of_an_export_without_completion_dates_leaves_items_undated
 
     [imported] = (await client.get(f"/api/v1/projects/{new_pid}/pbis")).json()
     assert imported["completed_on"] is None
+
+
+# ── current PI (plan-home-page.md, B1) ───────────────────────────────────────
+
+
+async def _project_with_pis(client: AsyncClient, name: str, pis: list[dict[str, str]]) -> str:
+    pid: str = (await client.post("/api/v1/projects/", json={"name": name})).json()["system_id"]
+    for pi in pis:
+        assert (await client.post(f"/api/v1/projects/{pid}/pis", json=pi)).status_code == 201
+    return pid
+
+
+@pytest.mark.asyncio
+async def test_list_projects_names_each_projects_current_pi(client):
+    from datetime import timedelta
+
+    from app.services.clock import utc_today
+
+    today = utc_today()
+    day = timedelta(days=1)
+    running = await _project_with_pis(client, "Running", [
+        {"name": "PI past", "start_date": str(today - 90 * day), "end_date": str(today - 10 * day)},
+        {"name": "PI now", "start_date": str(today - 2 * day), "end_date": str(today + 60 * day)},
+    ])
+    idle = await _project_with_pis(client, "Idle", [
+        {"name": "PI later", "start_date": str(today + 10 * day), "end_date": str(today + 90 * day)},
+        {"name": "PI undated"},
+    ])
+
+    by_id = {p["system_id"]: p for p in (await client.get("/api/v1/projects/")).json()}
+    assert by_id[running]["current_pi"]["name"] == "PI now"
+    assert by_id[running]["current_pi"]["start_date"] == str(today - 2 * day)
+    assert by_id[running]["current_pi"]["end_date"] == str(today + 60 * day)
+    assert by_id[idle]["current_pi"] is None
+
+    # One project, and the response after an edit, say the same.
+    assert (await client.get(f"/api/v1/projects/{running}")).json()["current_pi"]["name"] == "PI now"
+    patched = await client.patch(f"/api/v1/projects/{running}", json={"description": "x"})
+    assert patched.json()["current_pi"]["name"] == "PI now"

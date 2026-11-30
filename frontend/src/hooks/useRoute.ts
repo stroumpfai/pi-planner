@@ -1,5 +1,5 @@
-import { matchPath, useLocation } from 'react-router'
-import { fromSegment, isTeamViewId, PATTERNS, type TeamViewId } from '@/routes/paths'
+import { matchPath, useLocation, useNavigate, useSearchParams } from 'react-router'
+import { fromSegment, homeViewOf, isTeamViewId, paths, PATTERNS, type HomeView, type TeamViewId } from '@/routes/paths'
 
 export interface RouteState {
   readonly projectId: string | null
@@ -39,4 +39,18 @@ export function useRoute(): RouteState {
     calendarsOpen: calendars !== null,
     calendarId: param(calendar?.params.calendarId),
   }
+}
+
+/**
+ * The home page's perspective, read from `?view=` and switched by replacing the
+ * entry — Back leaves the home page rather than flipping between its two views.
+ */
+export function useHomeView(): readonly [HomeView, (view: HomeView) => void] {
+  const [params] = useSearchParams()
+  const navigate = useNavigate()
+  const view = homeViewOf(params.get('view'))
+  const setView = (next: HomeView) => {
+    if (next !== view) void navigate(paths.home(next), { replace: true })
+  }
+  return [view, setView] as const
 }

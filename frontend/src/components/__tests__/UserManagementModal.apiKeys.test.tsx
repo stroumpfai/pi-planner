@@ -192,7 +192,7 @@ describe('UserManagementModal — API Keys tab', () => {
     mockKeys.listAll = vi.fn().mockResolvedValue([makeKey({ expires_at: '2026-11-01T10:00:00+00:00' })])
     await openKeysTab()
 
-    expect(await screen.findByText(/Expires: Nov \d+, 2026/)).toBeInTheDocument()
+    expect(await screen.findByText(/Expires: \d{2}\.11\.2026/)).toBeInTheDocument()
   })
 
   it('formats last-used stamps relative to now', async () => {

@@ -74,7 +74,7 @@ describe('Team capacity', () => {
 
     capacityTab('Capacity').click()
     cy.contains('Q2-2026.1').should('be.visible')
-    cy.contains('6–17 Apr').should('be.visible')
+    cy.contains('06.04.–17.04.').should('be.visible')
     // Ten working days at 8 h, focus 1.0 — 80 h, 10 PD.
     cy.contains('10.0 PD').should('be.visible')
     cy.contains('80.0 h').should('be.visible')

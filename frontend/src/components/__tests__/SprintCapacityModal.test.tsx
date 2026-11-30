@@ -114,7 +114,7 @@ describe('SprintCapacityModal', () => {
 
     expect(screen.getByLabelText(/^Available/)).toHaveAttribute('readonly')
     expect(screen.getByText(/Derived from team Platform/)).toBeInTheDocument()
-    expect(screen.getByText(/pushed Apr 20, 2026/)).toBeInTheDocument()
+    expect(screen.getByText(/pushed 20\.04\.2026/)).toBeInTheDocument()
   })
 
   it('saves the dates without touching Available on a derived sprint', async () => {

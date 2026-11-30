@@ -402,3 +402,28 @@ async def test_holidays_tools_all_registered():
     names = await _tool_names(holidays_mcp)
     assert names == EXPECTED_HOLIDAYS_TOOLS, f"holidays tools drifted: {names}"
     assert "delete_holiday_calendar" not in names
+
+
+@pytest.mark.asyncio
+async def test_team_tools_accept_only_the_palette_colours():
+    # Must match backend/app/schemas/team.py TeamColor, in order.
+    palette = ["indigo", "teal", "pink", "amber", "sky", "violet", "lime", "rose"]
+    for tool in ("create_team", "update_team"):
+        schema = await _get_tool_schema(teams_mcp, tool)
+        enums = [branch["enum"] for branch in schema["properties"]["color"]["anyOf"] if "enum" in branch]
+        assert enums == [palette], tool
+
+
+def _color_enums(schema: dict) -> list[list[str]]:
+    color = schema["properties"]["color"]
+    branches = color.get("anyOf", [color])
+    return [branch["enum"] for branch in branches if "enum" in branch]
+
+
+@pytest.mark.asyncio
+async def test_pi_event_tools_accept_only_the_event_colours():
+    # Must match backend/app/models/pi_event.py PIEventColor, in order.
+    palette = ["blue", "green", "orange", "red", "purple", "gray"]
+    for tool in ("create_pi_event", "update_pi_event"):
+        schema = await _get_tool_schema(pi_events_mcp, tool)
+        assert _color_enums(schema) == [palette], tool

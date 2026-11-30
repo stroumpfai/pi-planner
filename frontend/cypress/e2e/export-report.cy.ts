@@ -153,7 +153,7 @@ describe('Reports export modal', () => {
       expect(response?.statusCode).to.eq(200)
       const body = String(response?.body)
       expect(body).to.include('Rita Report')
-      expect(body).to.include('Absent: 2026-10-07 – 2026-10-08')
+      expect(body).to.include('Absent: 07.10.2026 – 08.10.2026')
       expect(body).not.to.include('Private matter')
     })
     exportAndClose()

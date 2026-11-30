@@ -4,8 +4,13 @@ import type { ProjectCreate, ProjectUpdate } from '@/types'
 
 const PROJECTS_KEY = ['projects'] as const
 
-export const useProjects = () =>
-  useQuery({ queryKey: PROJECTS_KEY, queryFn: projectsApi.list })
+/**
+ * Every project. `fresh` refetches on mount: the home page shows each project's
+ * current PI, which other users, MCP agents and the date itself change without
+ * this tab hearing of it — the home page subscribes to no project's events.
+ */
+export const useProjects = ({ fresh = false }: { fresh?: boolean } = {}) =>
+  useQuery({ queryKey: PROJECTS_KEY, queryFn: projectsApi.list, refetchOnMount: fresh ? 'always' : true })
 
 export const useProject = (projectId: string) =>
   useQuery({

@@ -100,7 +100,7 @@ describe('SnapshotsModal', () => {
 
     await waitFor(() => expect(mockApi.create).toHaveBeenCalled())
     const [, body] = mockApi.create.mock.calls[0]
-    expect(body.name).toMatch(/^Snapshot \d{4}-\d{2}-\d{2} \d{2}:\d{2}$/)
+    expect(body.name).toMatch(/^Snapshot \d{2}\.\d{2}\.\d{4} \d{2}:\d{2}$/)
   })
 
   // ── Restore flow ─────────────────────────────────────────────────────────────

@@ -46,7 +46,7 @@ describe('SprintColumnHeader', () => {
         usedEffort={0}
       />
     )
-    expect(screen.getByText('01.01.26 – 14.01.26')).toBeInTheDocument()
+    expect(screen.getByText('01.01.2026 – 14.01.2026')).toBeInTheDocument()
   })
 
   it('does not show dates when absent', () => {
@@ -77,7 +77,7 @@ describe('SprintColumnHeader', () => {
       />,
     )
     expect(screen.getByText(/Platform/)).toBeInTheDocument()
-    expect(screen.getByText(/pushed Apr 20, 2026/)).toBeInTheDocument()
+    expect(screen.getByText(/pushed 20\.04\.2026/)).toBeInTheDocument()
   })
 
   it('keeps the pencil on a derived sprint, because the dates are still editable', () => {
@@ -136,7 +136,7 @@ describe('SprintColumnHeader', () => {
     // On the dates' row, not a row of its own — or this column's bar would sit
     // lower than its neighbours'.
     expect(chip.parentElement).toContainElement(screen.getByText(/–/))
-    expect(chip.title).toContain('Easter Monday · 2026-04-06 · National')
-    expect(chip.title).toContain('Office closed · 2026-04-07 afternoon · Company')
+    expect(chip.title).toContain('Easter Monday · 06.04.2026 · National')
+    expect(chip.title).toContain('Office closed · 07.04.2026 afternoon · Company')
   })
 })

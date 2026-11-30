@@ -106,6 +106,8 @@ describe('URL routing', () => {
   it('makes every way into a page a link with its URL', () => {
     cy.visit('/')
     cy.contains('a', 'Routing Test').should('have.attr', 'href', `/projects/${projectId}`)
+    // The team pill on the project card is a link too; the Teams perspective lists the team itself.
+    cy.visit('/?view=teams')
     cy.get('section[aria-labelledby="teams-heading"]')
       .contains('a', 'Routing Team')
       .should('have.attr', 'href', `/teams/${teamId}/members`)

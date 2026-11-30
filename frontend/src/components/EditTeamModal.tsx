@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 import * as Dialog from '@radix-ui/react-dialog'
-import { useForm } from 'react-hook-form'
+import { Controller, useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { useTeamRead, useUpdateTeam } from '@/hooks/useTeams'
 import { teamErrorCode, TEAM_CHANGED_MESSAGE } from '@/services/teams'
 import { errorDetail } from '@/services/api'
-import type { Team } from '@/types'
+import { TeamColorPicker } from '@/components/TeamColorPicker'
+import { TEAM_COLORS } from '@/utils/teamColors'
+import type { Team, TeamColor } from '@/types'
 
 const schema = z.object({
   name: z.string().trim().min(1, 'Name is required').max(100),
@@ -15,6 +17,7 @@ const schema = z.object({
     .number({ error: 'Hours per day is required' })
     .min(1, 'Must be between 1 and 24 hours')
     .max(24, 'Must be between 1 and 24 hours'),
+  color: z.enum(TEAM_COLORS as unknown as [TeamColor, ...TeamColor[]]).nullable(),
 })
 
 type FormValues = z.infer<typeof schema>
@@ -32,7 +35,7 @@ export function EditTeamModal({ open, team, onClose }: Props) {
   const { data: baseline, refetch } = useTeamRead(team.system_id)
   const [formError, setFormError] = useState<string | null>(null)
   const populated = useRef(false)
-  const { register, handleSubmit, reset, setError, formState: { errors, isSubmitting } } = useForm<FormValues>({
+  const { register, control, handleSubmit, reset, setError, formState: { errors, isSubmitting } } = useForm<FormValues>({
     resolver: zodResolver(schema),
   })
 
@@ -49,6 +52,7 @@ export function EditTeamModal({ open, team, onClose }: Props) {
       name: baseline.team.name,
       description: baseline.team.description ?? '',
       normal_day_hours: baseline.team.normal_day_hours,
+      color: baseline.team.color,
     })
     setFormError(null)
   }, [open, baseline, reset])
@@ -66,6 +70,7 @@ export function EditTeamModal({ open, team, onClose }: Props) {
           name: values.name.trim(),
           description: values.description?.trim() || null,
           normal_day_hours: values.normal_day_hours,
+          ...(values.color ? { color: values.color } : {}),
         },
       })
       onClose()
@@ -145,6 +150,14 @@ export function EditTeamModal({ open, team, onClose }: Props) {
                 figure this team produces.
               </p>
             </div>
+
+            <Controller
+              control={control}
+              name="color"
+              render={({ field }) => (
+                <TeamColorPicker idPrefix="edit-team-color" value={field.value ?? null} onChange={field.onChange} />
+              )}
+            />
 
             {formError && <p role="alert" className="text-xs text-red-600">{formError}</p>}
 

@@ -92,8 +92,8 @@ describe('IcsImportDialog', () => {
     expect(config.headers).toEqual({ 'Content-Type': 'multipart/form-data' })
 
     expect(within(section).getByText('2 to add · 1 already there · 1 skipped')).toBeInTheDocument()
-    expect(within(section).getByText('2027-01-01 · New Year')).toBeInTheDocument()
-    expect(within(section).getByText('2027-12-24 afternoon · Christmas Eve')).toBeInTheDocument()
+    expect(within(section).getByText('01.01.2027 · New Year')).toBeInTheDocument()
+    expect(within(section).getByText('24.12.2027 afternoon · Christmas Eve')).toBeInTheDocument()
     expect(within(section).getByText('Team standup: repeats weekly; only yearly events are read')).toBeInTheDocument()
     expect(within(section).getByText('3 long titles were shortened to 100 characters.')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Preview' })).not.toBeInTheDocument()

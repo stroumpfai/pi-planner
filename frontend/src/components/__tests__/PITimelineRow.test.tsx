@@ -16,8 +16,8 @@ const makeSprint = (index: number, start: string | null, end: string | null): Sp
   effort: 0,
   start_date: start,
   end_date: end,
-  created_at: '2026-01-01T00:00:00Z',
-  modified_at: '2026-01-01T00:00:00Z',
+  created_at: '01.01.2026T00:00:00Z',
+  modified_at: '01.01.2026T00:00:00Z',
 })
 
 const makeEvent = (overrides: Partial<PIEvent> = {}): PIEvent => ({
@@ -25,9 +25,10 @@ const makeEvent = (overrides: Partial<PIEvent> = {}): PIEvent => ({
   pi_id: 'pi-1',
   name: 'Release X',
   event_date: '2026-10-20',
-  event_type: 'release',
-  created_at: '2026-01-01T00:00:00Z',
-  modified_at: '2026-01-01T00:00:00Z',
+  color: 'green',
+  description: null,
+  created_at: '01.01.2026T00:00:00Z',
+  modified_at: '01.01.2026T00:00:00Z',
   ...overrides,
 })
 
@@ -86,31 +87,52 @@ describe('PITimelineRow', () => {
   it('places a marker at its date, not at the start of its sprint', () => {
     events.list = [makeEvent()]
     renderRow()
-    const marker = screen.getByTitle(/Release: Release X/)
+    const marker = screen.getByRole('button', { name: /^Release X,/ })
     // 20.10 is the middle of day 5 of 21 in the fourth of five sprints. jsdom has no
     // layout, so the marker keeps its percentage position.
     expect(parseFloat(marker.style.left)).toBeCloseTo(((3 + 4.5 / 21) / 5) * 100)
   })
 
-  it('names the type, the event and its date on hover', () => {
+  it('draws each marker in its colour', () => {
     events.list = [
-      makeEvent({ system_id: 'e1', event_type: 'milestone', name: 'Demo' }),
-      makeEvent({ system_id: 'e2', event_type: 'go_no_go', name: 'Gate' }),
+      makeEvent({ system_id: 'e1', color: 'blue', name: 'Demo' }),
+      makeEvent({ system_id: 'e2', color: 'orange', name: 'Gate' }),
     ]
     renderRow()
-    expect(screen.getByTitle(/^Milestone: Demo — /)).toBeInTheDocument()
-    expect(screen.getByTitle(/^Go\/No-Go: Gate — /)).toBeInTheDocument()
+    const chip = (name: RegExp) => screen.getByRole('button', { name }).querySelector('.rounded')!
+    expect(chip(/^Demo,/).className).toContain('bg-blue-100')
+    expect(chip(/^Gate,/).className).toContain('bg-orange-100')
+  })
+
+  it('marks an event that has notes, and only that one', () => {
+    events.list = [
+      makeEvent({ system_id: 'e1', name: 'Demo', description: 'Bring the build' }),
+      makeEvent({ system_id: 'e2', name: 'Gate' }),
+    ]
+    renderRow()
+    expect(screen.getByRole('button', { name: 'Demo, 20.10.2026, has notes' }).querySelector('svg')).not.toBeNull()
+    expect(screen.getByRole('button', { name: 'Gate, 20.10.2026' }).querySelector('svg')).toBeNull()
+  })
+
+  it('shows the name, the weekday and date, and the notes in a tooltip on focus', async () => {
+    events.list = [makeEvent({ name: 'Demo', description: 'Steering board.\nBring the build.' })]
+    renderRow()
+    screen.getByRole('button', { name: /^Demo,/ }).focus()
+    const tip = await screen.findByRole('tooltip')
+    expect(tip).toHaveTextContent('Demo')
+    expect(tip).toHaveTextContent('Tue 20.10.2026')
+    expect(tip).toHaveTextContent('Steering board. Bring the build.')
   })
 
   it('opens the event for editing only with the edit lock', async () => {
     events.list = [makeEvent()]
     const reader = renderRow()
-    await userEvent.click(screen.getByTitle(/Release X/))
+    await userEvent.click(screen.getByRole('button', { name: /^Release X,/ }))
     expect(reader.onEdit).not.toHaveBeenCalled()
     reader.unmount()
 
     const editor = renderRow({ canEdit: true })
-    await userEvent.click(screen.getByTitle(/Release X/))
+    await userEvent.click(screen.getByRole('button', { name: /^Release X,/ }))
     expect(editor.onEdit).toHaveBeenCalledWith(expect.objectContaining({ system_id: 'ev-1' }))
   })
 

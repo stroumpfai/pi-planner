@@ -1,10 +1,11 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
+import * as Tooltip from '@radix-ui/react-tooltip'
 import { usePIEvents } from '@/hooks/usePIEvents'
 import { CURRENT_SPRINT_TINT, SPRINT_COLUMN } from '@/utils/boardLayout'
 import { useSettingsStore } from '@/stores/settingsStore'
-import { EVENT_TYPE_CONFIG } from '@/utils/piEvents'
+import { EVENT_COLOR_CONFIG } from '@/utils/piEvents'
 import { datePosition, spanPosition, stackMarkers, type MarkerPlacement } from '@/utils/timeline'
-import { fmtDate } from '@/utils/dates'
+import { fmtDate, isoToLocalDate, toInputDate } from '@/utils/dates'
 import { holidaySpan } from '@/utils/holidayGrid'
 import type { PIEvent, Sprint, SprintHoliday } from '@/types'
 
@@ -29,6 +30,22 @@ function uniqueHolidays(holidays: readonly SprintHoliday[]): SprintHoliday[] {
   const seen = new Map<string, SprintHoliday>()
   for (const h of holidays) seen.set(`${h.label}|${h.start_date}|${h.end_date}`, h)
   return [...seen.values()]
+}
+
+/** "Tue 20.10.2026": the tooltip names the weekday, which the chip has no room for. */
+function longDate(iso: string): string {
+  const weekday = isoToLocalDate(iso).toLocaleDateString('en-US', { weekday: 'short' })
+  return `${weekday} ${toInputDate(iso)}`
+}
+
+function NotesIcon() {
+  return (
+    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true" className="flex-shrink-0">
+      <line x1="5" y1="7" x2="19" y2="7" />
+      <line x1="5" y1="12" x2="19" y2="12" />
+      <line x1="5" y1="17" x2="13" y2="17" />
+    </svg>
+  )
 }
 
 /**
@@ -112,32 +129,58 @@ export function PITimelineRow({ piId, sprints, canEdit, onEdit, holidays, curren
           />
         ))}
 
-        {positioned.map(({ ev, x }, i) => {
-          const cfg = EVENT_TYPE_CONFIG[ev.event_type]
-          const place = layout?.placements[i]
-          return (
-            <button
-              key={ev.system_id}
-              ref={(el) => { markerRefs.current[i] = el }}
-              type="button"
-              onClick={canEdit ? () => onEdit(ev) : undefined}
-              title={`${cfg.label}: ${ev.name} — ${fmtDate(ev.event_date)}`}
-              className={`absolute flex items-center gap-1 whitespace-nowrap text-xs font-medium leading-none ${
-                place?.flip ? 'flex-row-reverse' : ''
-              } ${canEdit ? 'cursor-pointer hover:opacity-80' : 'cursor-default'}`}
-              style={{
-                left: place ? place.left : `${x * 100}%`,
-                top: PADDING + (place?.row ?? 0) * ROW_HEIGHT,
-                height: ROW_HEIGHT - 4,
-              }}
-            >
-              <span aria-hidden="true" className={`w-2.5 h-2.5 rotate-45 rounded-[2px] flex-shrink-0 ${cfg.dotClass}`} />
-              <span className={`rounded px-1.5 py-0.5 ${cfg.colorClass}`}>
-                {ev.name} <span className="opacity-60">{fmtDate(ev.event_date)}</span>
-              </span>
-            </button>
-          )
-        })}
+        <Tooltip.Provider delayDuration={200}>
+          {positioned.map(({ ev, x }, i) => {
+            const cfg = EVENT_COLOR_CONFIG[ev.color]
+            const place = layout?.placements[i]
+            return (
+              <Tooltip.Root key={ev.system_id}>
+                <Tooltip.Trigger asChild>
+                  <button
+                    ref={(el) => { markerRefs.current[i] = el }}
+                    type="button"
+                    onClick={canEdit ? () => onEdit(ev) : undefined}
+                    aria-label={`${ev.name}, ${fmtDate(ev.event_date)}${ev.description ? ', has notes' : ''}`}
+                    className={`absolute flex items-center gap-1 whitespace-nowrap text-xs font-medium leading-none ${
+                      place?.flip ? 'flex-row-reverse' : ''
+                    } ${canEdit ? 'cursor-pointer hover:opacity-80' : 'cursor-default'}`}
+                    style={{
+                      left: place ? place.left : `${x * 100}%`,
+                      top: PADDING + (place?.row ?? 0) * ROW_HEIGHT,
+                      height: ROW_HEIGHT - 4,
+                    }}
+                  >
+                    <span aria-hidden="true" className={`w-2.5 h-2.5 rotate-45 rounded-[2px] flex-shrink-0 ${cfg.dotClass}`} />
+                    <span className={`flex items-center gap-1 rounded px-1.5 py-0.5 ${cfg.colorClass}`}>
+                      {ev.name} <span className="opacity-60">{fmtDate(ev.event_date)}</span>
+                      {ev.description && <NotesIcon />}
+                    </span>
+                  </button>
+                </Tooltip.Trigger>
+                <Tooltip.Portal>
+                  <Tooltip.Content
+                    side="bottom"
+                    align="start"
+                    sideOffset={6}
+                    collisionPadding={8}
+                    className="z-50 max-w-[280px] rounded-md bg-gray-900 dark:bg-gray-700 px-3 py-2 text-gray-50 shadow-lg"
+                  >
+                    <span className="flex items-center gap-1.5 text-[13px] font-semibold">
+                      <span aria-hidden="true" className={`w-2 h-2 rotate-45 rounded-[1px] flex-shrink-0 ${cfg.dotClass}`} />
+                      {ev.name}
+                    </span>
+                    <span className="block text-xs text-gray-400 dark:text-gray-300">{longDate(ev.event_date)}</span>
+                    {ev.description && (
+                      <span className="mt-1 block whitespace-pre-line break-words text-xs leading-snug text-gray-200">
+                        {ev.description}
+                      </span>
+                    )}
+                  </Tooltip.Content>
+                </Tooltip.Portal>
+              </Tooltip.Root>
+            )
+          })}
+        </Tooltip.Provider>
       </div>
     </div>
   )

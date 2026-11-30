@@ -107,8 +107,8 @@ def _ctx(*, show_events: bool = True, events: list[Any] | None = None,
     )
 
 
-def _event(name: str, day: date, kind: str = "release") -> Any:
-    return SimpleNamespace(name=name, event_date=day, event_type=kind)
+def _event(name: str, day: date, color: str = "green") -> Any:
+    return SimpleNamespace(name=name, event_date=day, color=color)
 
 
 def test_the_band_is_left_out_when_it_is_off_or_has_nothing_to_show() -> None:
@@ -122,8 +122,8 @@ def test_close_events_stack_and_the_band_grows_with_them() -> None:
     one = _layout_timeline(_ctx(events=[_event("Release X", date(2026, 10, 20))]), 11.0)
     three = _layout_timeline(_ctx(events=[
         _event("Release X", date(2026, 10, 20)),
-        _event("Go-live", date(2026, 11, 4), "deadline"),
-        _event("Customer demo", date(2026, 11, 6), "milestone"),
+        _event("Go-live", date(2026, 11, 4), "red"),
+        _event("Customer demo", date(2026, 11, 6), "blue"),
     ]), 11.0)
     assert one is not None and three is not None
     assert one.rows == 1

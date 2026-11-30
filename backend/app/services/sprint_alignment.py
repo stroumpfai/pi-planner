@@ -33,6 +33,7 @@ from app.models.pi import PI
 from app.models.project import Project
 from app.models.sprint import Sprint
 from app.models.team import TeamProject
+from app.services.date_format import fmt_date
 
 
 @dataclass(frozen=True)
@@ -87,9 +88,9 @@ class AlignmentConflict:
     def message(self) -> str:
         return (
             f"Sprint {self.sprint_index + 1} of {self.pi_name} runs "
-            f"{self.start_date}–{self.end_date}, but sprint {self.sprint_index + 1} of "
+            f"{fmt_date(self.start_date)}–{fmt_date(self.end_date)}, but sprint {self.sprint_index + 1} of "
             f"'{self.other_project_name}' {self.other_pi_name} runs "
-            f"{self.other_start_date}–{self.other_end_date}. Projects served by one team "
+            f"{fmt_date(self.other_start_date)}–{fmt_date(self.other_end_date)}. Projects served by one team "
             "must keep the same sprint calendar."
         )
 

@@ -15,6 +15,7 @@ import {
 import type { Absence, AbsenceCreate, ScheduleKind, TeamMember } from '@/types'
 import { previewOccurrences, weekdayIndex } from '@/utils/absenceGrid'
 import { WEEKDAY_LABELS, WEEKDAYS, type Half } from '@/utils/workingDays'
+import { fmtDate } from '@/utils/dates'
 
 /** The draft a drag across the grid hands over — never written without review. */
 export interface AbsenceDraft {
@@ -314,10 +315,14 @@ export function AbsenceDialog({
               />
 
               {kind === 'range' ? (
-                <div className="grid grid-cols-2 gap-3">
+                // One row each: a date with its calendar button and a half beside it
+                // doesn't fit twice across this column.
+                <div className="space-y-3">
                   <Field label="From" htmlFor="absence-from">
-                    <div className="flex gap-2">
-                      <DateInput id="absence-from" value={startDate} onChange={setStartDate} className={inputClass} />
+                    <div className="flex items-start gap-2">
+                      <div className="flex-1 min-w-0">
+                        <DateInput id="absence-from" value={startDate} onChange={setStartDate} className={inputClass} />
+                      </div>
                       <HalfSelect
                         id="absence-from-half"
                         label="Starting half"
@@ -327,8 +332,10 @@ export function AbsenceDialog({
                     </div>
                   </Field>
                   <Field label="To" htmlFor="absence-to" hint="inclusive">
-                    <div className="flex gap-2">
-                      <DateInput id="absence-to" value={endDate} onChange={setEndDate} className={inputClass} />
+                    <div className="flex items-start gap-2">
+                      <div className="flex-1 min-w-0">
+                        <DateInput id="absence-to" value={endDate} onChange={setEndDate} className={inputClass} />
+                      </div>
                       <HalfSelect id="absence-to-half" label="Ending half" value={endHalf} onChange={setEndHalf} />
                     </div>
                   </Field>
@@ -489,7 +496,7 @@ export function describeDraft(draft: DraftSummary): string {
 
   if (draft.kind === 'range') {
     const last = draft.endDate || draft.startDate
-    const span = last === draft.startDate ? draft.startDate : `${draft.startDate} – ${last}`
+    const span = last === draft.startDate ? fmtDate(draft.startDate) : `${fmtDate(draft.startDate)} – ${fmtDate(last)}`
     const halves =
       last === draft.startDate && draft.startHalf === draft.endHalf
         ? `${draft.startHalf} only`
@@ -502,6 +509,6 @@ export function describeDraft(draft: DraftSummary): string {
   const dayLabel = WEEKDAY_LABELS[WEEKDAYS[draft.weekday]]
   const halves = draft.halves === 'both' ? 'both halves' : draft.halves
   const every = draft.kind === 'interval' ? `every ${draft.intervalWeeks} weeks on ${dayLabel}` : `every ${dayLabel}`
-  const until = draft.endDate ? `until ${draft.endDate}` : 'ongoing'
-  return `${every}, ${halves}, from ${draft.startDate} ${until}, ${people}`
+  const until = draft.endDate ? `until ${fmtDate(draft.endDate)}` : 'ongoing'
+  return `${every}, ${halves}, from ${fmtDate(draft.startDate)} ${until}, ${people}`
 }

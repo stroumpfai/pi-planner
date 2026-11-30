@@ -5,8 +5,12 @@ import type { components } from './api.generated'
 export type Project = components['schemas']['ProjectResponse']
 export type ProjectCreate = components['schemas']['ProjectCreate']
 export type ProjectUpdate = components['schemas']['ProjectUpdate']
+/** The PI whose dates cover today, as the home page's project cards show it. */
+export type CurrentPI = components['schemas']['CurrentPI']
 
 export type Team = components['schemas']['TeamResponse']
+/** A palette key; `utils/teamColors.ts` owns how each one looks. */
+export type TeamColor = Team['color']
 export type MemberLoad = components['schemas']['MemberLoad']
 export type MemberShare = components['schemas']['MemberShare']
 export type TeamCreate = components['schemas']['TeamCreate']
@@ -126,7 +130,7 @@ export type PIState = 'draft' | 'in_progress' | 'closed'
 export type PIEvent = components['schemas']['PIEventResponse']
 export type PIEventCreate = components['schemas']['PIEventCreate']
 export type PIEventUpdate = components['schemas']['PIEventUpdate']
-export type PIEventType = PIEvent['event_type']
+export type PIEventColor = PIEvent['color']
 
 export type Swimline = components['schemas']['SwimlineResponse'] & { effort: number; available: number }
 export type SwimlineCreate = components['schemas']['SwimlineCreate']

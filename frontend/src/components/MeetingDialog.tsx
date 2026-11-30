@@ -14,6 +14,7 @@ import { attendeesOf, meetingErrorCode, staleMeeting } from '@/services/meetings
 import type { Meeting, MeetingCreate, MeetingKind, SkipSprintDays, SprintEdge, TeamMember } from '@/types'
 import { previewOccurrences, weekdayIndex } from '@/utils/absenceGrid'
 import { WEEKDAY_LABELS, WEEKDAYS, type Half } from '@/utils/workingDays'
+import { fmtDate } from '@/utils/dates'
 
 interface Props {
   readonly open: boolean
@@ -605,14 +606,14 @@ export function describeMeetingDraft(draft: MeetingDraftSummary): string {
   if (draft.kind === 'range') {
     const last = draft.endDate || draft.startDate
     const span =
-      last === draft.startDate ? draft.startDate : `${draft.startDate} – ${last}, each day`
+      last === draft.startDate ? fmtDate(draft.startDate) : `${fmtDate(draft.startDate)} – ${fmtDate(last)}, each day`
     return `${span}, ${length}, ${who}`
   }
 
-  const until = draft.endDate ? `until ${draft.endDate}` : 'ongoing'
+  const until = draft.endDate ? `until ${fmtDate(draft.endDate)}` : 'ongoing'
   if (draft.kind === 'sprint') {
     const day = sprintDayLabel(draft.sprintDay ?? 'first', draft.sprintOffset ?? 0).toLowerCase()
-    return `${day} of every sprint, ${length}, from ${draft.startDate} ${until}, ${who}`
+    return `${day} of every sprint, ${length}, from ${fmtDate(draft.startDate)} ${until}, ${who}`
   }
 
   const dayLabel = WEEKDAY_LABELS[WEEKDAYS[draft.weekday]]
@@ -621,5 +622,5 @@ export function describeMeetingDraft(draft: MeetingDraftSummary): string {
       ? `every ${draft.intervalWeeks} weeks on ${dayLabel}`
       : `every ${dayLabel}`
   const skip = SKIP_PHRASES[draft.skip ?? 'none']
-  return `${every}${skip}, ${length}, from ${draft.startDate} ${until}, ${who}`
+  return `${every}${skip}, ${length}, from ${fmtDate(draft.startDate)} ${until}, ${who}`
 }

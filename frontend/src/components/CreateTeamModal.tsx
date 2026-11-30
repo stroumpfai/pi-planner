@@ -1,11 +1,14 @@
 import { useState } from 'react'
 import * as Dialog from '@radix-ui/react-dialog'
-import { useForm } from 'react-hook-form'
+import { Controller, useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { useCreateTeam } from '@/hooks/useTeams'
 import { teamErrorCode } from '@/services/teams'
 import { errorDetail } from '@/services/api'
+import { TeamColorPicker } from '@/components/TeamColorPicker'
+import { TEAM_COLORS } from '@/utils/teamColors'
+import type { TeamColor } from '@/types'
 
 const schema = z.object({
   name: z.string().trim().min(1, 'Name is required').max(100),
@@ -14,6 +17,7 @@ const schema = z.object({
     .number({ error: 'Hours per day is required' })
     .min(1, 'Must be between 1 and 24 hours')
     .max(24, 'Must be between 1 and 24 hours'),
+  color: z.enum(TEAM_COLORS as unknown as [TeamColor, ...TeamColor[]]).nullable(),
 })
 
 type FormValues = z.infer<typeof schema>
@@ -26,13 +30,13 @@ interface Props {
 export function CreateTeamModal({ open, onClose }: Props) {
   const create = useCreateTeam()
   const [formError, setFormError] = useState<string | null>(null)
-  const { register, handleSubmit, reset, setError, formState: { errors, isSubmitting } } = useForm<FormValues>({
+  const { register, control, handleSubmit, reset, setError, formState: { errors, isSubmitting } } = useForm<FormValues>({
     resolver: zodResolver(schema),
-    defaultValues: { normal_day_hours: 8 },
+    defaultValues: { normal_day_hours: 8, color: null },
   })
 
   const close = () => {
-    reset({ normal_day_hours: 8 })
+    reset({ normal_day_hours: 8, color: null })
     setFormError(null)
     onClose()
   }
@@ -44,6 +48,8 @@ export function CreateTeamModal({ open, onClose }: Props) {
         name: values.name.trim(),
         description: values.description?.trim() || null,
         normal_day_hours: values.normal_day_hours,
+        // Unset → the server picks the least-used colour.
+        ...(values.color ? { color: values.color } : {}),
       })
       close()
     } catch (err) {
@@ -115,6 +121,14 @@ export function CreateTeamModal({ open, onClose }: Props) {
                 those are set per member.
               </p>
             </div>
+
+            <Controller
+              control={control}
+              name="color"
+              render={({ field }) => (
+                <TeamColorPicker idPrefix="new-team-color" value={field.value ?? null} onChange={field.onChange} allowAutomatic />
+              )}
+            />
 
             {formError && <p role="alert" className="text-xs text-red-600">{formError}</p>}
 

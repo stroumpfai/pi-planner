@@ -1,3 +1,4 @@
+from datetime import date
 from urllib.parse import urlparse
 
 from pydantic import BaseModel, Field, field_validator
@@ -73,6 +74,22 @@ class ProjectUpdate(BaseModel):
     )
 
 
+class CurrentPI(BaseModel):
+    """The PI a project is in today, for the home page's project cards.
+
+    Picked by dates alone (``services/current_pi.py``): the PI whose start and end
+    dates cover today. ``state`` rides along for display only and decides nothing.
+    """
+
+    system_id: str
+    name: str
+    state: str
+    start_date: date
+    end_date: date
+
+    model_config = {"from_attributes": True}
+
+
 class ProjectResponse(BaseModel):
     system_id: str
     name: str
@@ -82,5 +99,8 @@ class ProjectResponse(BaseModel):
     effort_unit: str
     created_at: UtcDatetime
     modified_at: UtcDatetime
+    # The PI whose dates cover today (UTC), or None when no PI does. Filled by
+    # ``services.current_pi`` — one query for the whole list, never one per project.
+    current_pi: CurrentPI | None = None
 
     model_config = {"from_attributes": True}

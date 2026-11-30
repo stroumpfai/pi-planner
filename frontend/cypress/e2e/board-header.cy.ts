@@ -32,13 +32,13 @@ describe('PI board header', () => {
           }
         })
         cy.request('POST', `/api/v1/pis/${piId}/events`, {
-          name: 'Release X', event_date: '2026-10-20', event_type: 'release',
+          name: 'Release X', event_date: '2026-10-20', color: 'green',
         })
         cy.request('POST', `/api/v1/pis/${piId}/events`, {
-          name: 'Go-live', event_date: '2026-11-04', event_type: 'deadline',
+          name: 'Go-live', event_date: '2026-11-04', color: 'red',
         })
         cy.request('POST', `/api/v1/pis/${piId}/events`, {
-          name: 'Customer demo', event_date: '2026-11-06', event_type: 'milestone',
+          name: 'Customer demo', event_date: '2026-11-06', color: 'blue',
         })
       })
     })
@@ -63,7 +63,7 @@ describe('PI board header', () => {
 
   it('places each event at its date, stacking markers so none hides another', () => {
     openBoard()
-    cy.get('button[title^="Release: "], button[title^="Deadline: "], button[title^="Milestone: "]')
+    cy.get('button[aria-label^="Release X,"], button[aria-label^="Go-live,"], button[aria-label^="Customer demo,"]')
       .should('have.length', 3)
       .then(($markers) => {
         const boxes = [...$markers].map((m) => m.getBoundingClientRect())
@@ -80,7 +80,7 @@ describe('PI board header', () => {
       })
     // Release X (20.10) sits inside the Sprint 4 column, well right of its left edge.
     cy.contains('span', /^Sprint 4$/).then(($header) => {
-      cy.get('button[title^="Release: Release X"]').should(($m) => {
+      cy.get('button[aria-label^="Release X,"]').should(($m) => {
         expect($m[0].getBoundingClientRect().left).to.be.greaterThan($header[0].getBoundingClientRect().left + 20)
       })
     })
@@ -89,7 +89,7 @@ describe('PI board header', () => {
   it('lets an editor open an event from its marker and add one from the toolbar', () => {
     openBoard()
     cy.enterEditMode()
-    cy.get('button[title^="Release: Release X"]').click()
+    cy.get('button[aria-label^="Release X,"]').click()
     cy.get('[role="dialog"]').should('be.visible').within(() => {
       cy.contains('button', /^Cancel$/).click()
     })
@@ -97,6 +97,53 @@ describe('PI board header', () => {
 
     cy.contains('button', /^\+ Event$/).click()
     cy.get('[role="dialog"]').should('be.visible')
+  })
+
+  it('adds an event with a short date, a colour and notes, then moves it with the calendar', () => {
+    openBoard()
+    cy.enterEditMode()
+    cy.contains('button', /^\+ Event$/).click()
+    cy.get('[role="dialog"]').within(() => {
+      cy.get('#event-name').type('Kickoff')
+      cy.get('#event-date').type('28.10.26').blur()
+      cy.get('#event-date').should('have.value', '28.10.2026')
+      cy.get('[role="radio"][aria-label="Purple"]').click().should('have.attr', 'aria-checked', 'true')
+      cy.get('#event-notes').type('Whole team on site')
+      cy.contains('button', /^Add$/).click()
+    })
+    cy.get('[role="dialog"]').should('not.exist')
+
+    // The chip carries the notes icon, and the tooltip shows the notes.
+    cy.get('button[aria-label="Kickoff, 28.10.2026, has notes"]').should('exist').find('svg').should('exist')
+    cy.get('button[aria-label="Kickoff, 28.10.2026, has notes"]').focus()
+    cy.get('[role="tooltip"]').should('contain.text', 'Whole team on site').and('contain.text', 'Wed 28.10.2026')
+
+    // Reopen it and pick a new day in the calendar.
+    cy.get('button[aria-label="Kickoff, 28.10.2026, has notes"]').click()
+    cy.get('[role="dialog"]').within(() => {
+      cy.get('#event-notes').should('have.value', 'Whole team on site')
+      cy.get('button[aria-label="Open calendar"]').click()
+    })
+    cy.contains('October 2026').should('be.visible')
+    cy.get('button[aria-label*="October 30th, 2026"]').click()
+    cy.get('#event-date').should('have.value', '30.10.2026')
+    cy.get('[role="dialog"]').contains('button', /^Save$/).click()
+    cy.get('button[aria-label="Kickoff, 30.10.2026, has notes"]').should('exist')
+  })
+
+  it('keeps an impossible date in the field and does not save it', () => {
+    openBoard()
+    cy.enterEditMode()
+    cy.contains('button', /^\+ Event$/).click()
+    cy.get('[role="dialog"]').within(() => {
+      cy.get('#event-name').type('Never')
+      cy.get('#event-date').type('31.02.26').blur()
+      cy.contains('31.02.2026 is not a real date').should('be.visible')
+      cy.get('#event-date').should('have.value', '31.02.26')
+      cy.contains('button', /^Add$/).click()
+    })
+    cy.get('[role="dialog"]').should('be.visible')
+    cy.get('button[aria-label^="Never,"]').should('not.exist')
   })
 
   it('drops a line per event, which the user menu turns off', () => {
@@ -107,7 +154,7 @@ describe('PI board header', () => {
     cy.get('[role="switch"][aria-label="Show event lines"]').should('have.attr', 'aria-checked', 'true').click()
     cy.get('[data-testid="event-line"]').should('not.exist')
     // The markers stay: only the lines went.
-    cy.get('button[title^="Release: Release X"]').should('exist')
+    cy.get('button[aria-label^="Release X,"]').should('exist')
   })
 
   it('keeps the sprint headers and the timeline in one sticky block', () => {

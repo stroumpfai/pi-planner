@@ -13,9 +13,9 @@
 const absenceDialog = () => cy.get('[role="dialog"]')
 const teamTab = (name: string) => cy.get('nav[aria-label="Team views"]').contains('a', name)
 
-/** A half-day cell, addressed the way its tooltip names it. */
+/** A half-day cell, addressed the way its tooltip names it; `date` is ISO, the tooltip says dd.mm.yyyy. */
 const cell = (member: string, date: string, half: 'am' | 'pm') =>
-  cy.get(`[title="${member} · ${date} ${half}"]`)
+  cy.get(`[title="${member} · ${date.split('-').reverse().join('.')} ${half}"]`)
 
 interface Seeded {
   teamId: string
@@ -66,7 +66,11 @@ function seed(): Cypress.Chainable<Seeded> {
 
 /** Move the grid onto September 2026, whatever month the suite runs in. */
 function showSeptember() {
+  // Capacity has a "Jump to month" too, and on a loaded machine the select right
+  // after the click can still be Capacity's: the month lands there and Absences
+  // opens on today. Only the absence grid draws "Months shown", so wait for it.
   teamTab('Absences').click()
+  cy.get('[aria-label="Months shown"]').should('exist')
   cy.get('select[aria-label="Jump to month"]').select('2026-09')
   cy.get('[aria-label="Months shown"]').should('contain', 'Sep 2026')
 }
@@ -148,6 +152,28 @@ describe('Absences', () => {
             expect($until[0].getBoundingClientRect().top).to.be.closeTo(top, 1)
           })
       })
+  })
+
+  it('shows a whole dd.mm.yyyy date in every date field of every kind', () => {
+    showSeptember()
+    cy.contains('button', /^\+ Add absence$/).click()
+
+    // A date the field can't show in full is the bug this guards: text wider
+    // than the input scrolls instead of showing, which only layout can tell.
+    const fitsWhole = (selector: string) =>
+      absenceDialog().find(selector).clear().type('28.12.2026').blur()
+        .should(($input) => {
+          const input = $input[0] as HTMLInputElement
+          expect(input.scrollWidth, `${selector} cuts its date`).to.be.at.most(input.clientWidth)
+        })
+
+    fitsWhole('#absence-from')
+    fitsWhole('#absence-to')
+    for (const kind of ['Weekly', 'Interval']) {
+      absenceDialog().contains('button', new RegExp(`^${kind}$`)).click()
+      fitsWhole('#absence-anchor')
+      fitsWhole('#absence-until')
+    }
   })
 
   it('books a fortnightly Friday and previews which Fridays it means', () => {

@@ -66,6 +66,9 @@ class Team(Base):
         Float, nullable=False, server_default=text(str(DEFAULT_NORMAL_DAY_HOURS)),
         default=DEFAULT_NORMAL_DAY_HOURS,
     )
+    # A key of ``schemas.team.TeamColor``. Routes pick one on create
+    # (``services.team_colors``); the server default only covers raw inserts.
+    color: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'indigo'"), default="indigo")
     created_at: Mapped[datetime] = mapped_column(default=_utcnow)
     modified_at: Mapped[datetime] = mapped_column(default=_utcnow, onupdate=_utcnow)
 

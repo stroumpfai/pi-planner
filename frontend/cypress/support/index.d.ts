@@ -12,5 +12,9 @@ declare namespace Cypress {
     enterEditMode(): Chainable<void>
     /** Open the PI board's Export menu and choose an item ("CSV file", "PNG image", "Reports"). */
     openExport(item: string): Chainable<void>
+    /** A project's card on the home page, by its exact name (the card's accessible name). */
+    projectCard(name: string): Chainable<JQuery<HTMLElement>>
+    /** Open a home-page project card's ⋯ menu and choose an item ("Edit", "Snapshots", "Export", "Delete…"). */
+    projectAction(name: string, item: string): Chainable<void>
   }
 }

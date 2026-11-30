@@ -35,6 +35,7 @@ from dataclasses import dataclass
 from datetime import date, timedelta
 from typing import Literal
 
+from app.services.date_format import fmt_date
 from app.services.team_capacity import HALVES, Half
 
 Kind = Literal["range", "weekly", "interval"]
@@ -164,8 +165,8 @@ def describe(rule: ScheduleRule) -> str:
         last = rule.end_date or rule.start_date
         halves = _halves_phrase(rule)
         if last == rule.start_date:
-            return f"{rule.start_date.isoformat()}, {halves}"
-        return f"{rule.start_date.isoformat()} – {last.isoformat()}, {halves}"
+            return f"{fmt_date(rule.start_date)}, {halves}"
+        return f"{fmt_date(rule.start_date)} – {fmt_date(last)}, {halves}"
 
     day_name = _WEEKDAY_NAMES[rule.weekday] if rule.weekday is not None else "?"
     halves = ", ".join(rule.halves)
@@ -174,8 +175,8 @@ def describe(rule: ScheduleRule) -> str:
         if rule.kind == "interval"
         else f"every {day_name}"
     )
-    tail = f" until {rule.end_date.isoformat()}" if rule.end_date else ", ongoing"
-    return f"{every} {halves}, from {rule.start_date.isoformat()}{tail}"
+    tail = f" until {fmt_date(rule.end_date)}" if rule.end_date else ", ongoing"
+    return f"{every} {halves}, from {fmt_date(rule.start_date)}{tail}"
 
 
 _WEEKDAY_NAMES: tuple[str, ...] = (

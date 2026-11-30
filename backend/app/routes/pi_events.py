@@ -57,7 +57,8 @@ async def create_event(
         pi_id=pi_id,
         name=body.name,
         event_date=body.event_date,
-        event_type=body.event_type,
+        color=body.color,
+        description=body.description,
     )
     db.add(event)
     await db.commit()
@@ -84,8 +85,10 @@ async def update_event(
         event.name = body.name
     if "event_date" in fields and body.event_date is not None:
         event.event_date = body.event_date
-    if "event_type" in fields and body.event_type is not None:
-        event.event_type = body.event_type
+    if "color" in fields and body.color is not None:
+        event.color = body.color
+    if "description" in fields:
+        event.description = body.description
 
     event.modified_at = datetime.now(timezone.utc)
     await db.commit()

@@ -15,13 +15,14 @@ from app.models.feature import Feature
 from app.models.group import Group
 from app.models.pbi import PBI
 from app.models.pi import PI
-from app.models.pi_event import PIEvent
+from app.models.pi_event import DEFAULT_EVENT_COLOR, PIEvent
 from app.models.project import Project
 from app.models.project_state import ProjectState
 from app.models.sprint import Sprint
 from app.models.swimline import Swimline
 from app.schemas.holiday import SprintHoliday
 from app.services.clock import utc_today
+from app.services.date_format import fmt_date, fmt_sprint_range
 from app.services.effort import (
     pi_effort_and_available,
     sprint_efforts_for_pi,
@@ -48,14 +49,6 @@ class PNGExportOptions:
     split_by_swimline: bool = False  # list only
     show_id: bool = False  # list only
 
-EVENT_COLORS: dict[str, str] = {
-    "release":   "#10b981",
-    "milestone": "#6366f1",
-    "deadline":  "#ef4444",
-    "pilot":     "#8b5cf6",
-    "go_no_go":  "#f59e0b",
-    "other":     "#6b7280",
-}
 
 
 def _event_x(
@@ -149,7 +142,7 @@ async def export_pi_csv(db: AsyncSession, pi: PI) -> str:
 
 
 def _fmt_date(d: date | None) -> str:
-    return d.strftime("%d.%m.%y") if d else "?"
+    return fmt_date(d, "?")
 
 
 def _swimlane_bar_color(ratio: float) -> tuple[str, str]:
@@ -204,7 +197,7 @@ def _draw_sprint_header(
 
         if sprint and (sprint.start_date or sprint.end_date):
             date_y = 0.67 if show_effort else 0.52
-            date_str = f"{_fmt_date(sprint.start_date)} – {_fmt_date(sprint.end_date)}"
+            date_str = fmt_sprint_range(sprint.start_date, sprint.end_date)
             ax.text(i + 0.5, date_y, date_str,
                     ha="center", va="top", fontsize=7, color="#6b7280")
 
@@ -227,16 +220,21 @@ def _draw_sprint_header(
 # its sprint's column plus how far through that sprint it falls (sprints may differ
 # in length; columns don't). x is in sprint-column units, 0 … num_sprints.
 
-# Each event type's diamond and line (Tailwind 500), and its label chip (100 / 800),
-# as EVENT_TYPE_CONFIG in frontend/src/utils/piEvents.ts.
+# Each event colour's diamond and line (Tailwind 500), and its label chip (100 / 800),
+# as EVENT_COLOR_CONFIG in frontend/src/utils/piEvents.ts.
 _EVENT_STYLE: dict[str, tuple[str, str, str]] = {
-    "release":   ("#22c55e", "#dcfce7", "#166534"),
-    "milestone": ("#3b82f6", "#dbeafe", "#1e40af"),
-    "deadline":  ("#ef4444", "#fee2e2", "#991b1b"),
-    "pilot":     ("#a855f7", "#f3e8ff", "#6b21a8"),
-    "go_no_go":  ("#f97316", "#ffedd5", "#9a3412"),
-    "other":     ("#6b7280", "#f3f4f6", "#374151"),
+    "blue":   ("#3b82f6", "#dbeafe", "#1e40af"),
+    "green":  ("#22c55e", "#dcfce7", "#166534"),
+    "orange": ("#f97316", "#ffedd5", "#9a3412"),
+    "red":    ("#ef4444", "#fee2e2", "#991b1b"),
+    "purple": ("#a855f7", "#f3e8ff", "#6b21a8"),
+    "gray":   ("#6b7280", "#f3f4f6", "#374151"),
 }
+
+
+def event_dot_color(color: str) -> str:
+    """The hex an event of this colour draws its marker in."""
+    return _EVENT_STYLE.get(color, _EVENT_STYLE[DEFAULT_EVENT_COLOR])[0]
 _HOLIDAY_FILL = "#fef3c7"  # amber-100
 _HOLIDAY_EDGE = "#fbbf24"  # amber-400
 _HOLIDAY_INK = "#92400e"   # amber-800
@@ -413,7 +411,7 @@ def _draw_timeline(ax: DataAxes, timeline: _Timeline, fig_width: float, num_spri
                     ha="center", va="center", fontsize=_TL_DATE_FONT, color=_HOLIDAY_INK, zorder=1.5)
 
     for m in timeline.markers:
-        dot, chip, ink = _EVENT_STYLE.get(m.event.event_type, _EVENT_STYLE["other"])
+        dot, chip, ink = _EVENT_STYLE.get(m.event.color, _EVENT_STYLE[DEFAULT_EVENT_COLOR])
         p = m.placement
         y = h - _TL_PAD - (p.row + 0.5) * _TL_ROW_H
         lead = _TL_DIAMOND + _TL_DIAMOND_GAP
@@ -438,7 +436,7 @@ def _draw_event_lines(ax: DataAxes, timeline: _Timeline | None, opts: PNGExportO
     if timeline is None or not opts.show_event_lines:
         return
     for m in timeline.markers:
-        dot = _EVENT_STYLE.get(m.event.event_type, _EVENT_STYLE["other"])[0]
+        dot = event_dot_color(m.event.color)
         ax.vline(m.x, color=dot, linestyle="--", linewidth=0.8, zorder=2.5, alpha=0.8)
 
 
@@ -453,7 +451,7 @@ def _apply_title(canvas: Canvas, pi: PI, opts: PNGExportOptions,
 
 
 def _apply_footer(ax_footer: DataAxes) -> None:
-    date_str = utc_today().strftime("%Y-%m-%d")
+    date_str = fmt_date(utc_today())
     ax_footer.text(
         1.0, 0.5, f"Exported {date_str}",
         ha="right", va="center", fontsize=7, color="#9ca3af",
@@ -882,7 +880,7 @@ def _draw_grid_header(
         sprint = next((s for s in sprints if s.sprint_index == j), None)
         if sprint and (sprint.start_date or sprint.end_date):
             ax_header.text(j + 0.5, 0.26,
-                           f"{_fmt_date(sprint.start_date)} – {_fmt_date(sprint.end_date)}",
+                           fmt_sprint_range(sprint.start_date, sprint.end_date),
                            ha="center", va="center", fontsize=6.5, color="#6b7280")
     ax_header.text(num_sprints + 0.5, 0.62, "Total", ha="center", va="center",
                    fontsize=8, bold=True, color="#374151")

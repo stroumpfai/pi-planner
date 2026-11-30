@@ -172,7 +172,8 @@ async def test_list_pi_events_calls_correct_path(mock_backend, mock_ctx, patch_g
                     "pi_id": PI_ID,
                     "name": "Release v2.0",
                     "event_date": "2026-06-15",
-                    "event_type": "release",
+                    "color": "green",
+                    "description": None,
                     "created_at": "2026-06-01T00:00:00Z",
                     "modified_at": "2026-06-01T00:00:00Z",
                 }
@@ -181,7 +182,7 @@ async def test_list_pi_events_calls_correct_path(mock_backend, mock_ctx, patch_g
     )
     result = await list_pi_events(pi_id=PI_ID, ctx=mock_ctx)
     assert result["items"][0]["system_id"] == "event-uuid-1"
-    assert result["items"][0]["event_type"] == "release"
+    assert result["items"][0]["color"] == "green"
 
 
 async def test_list_pi_events_empty(mock_backend, mock_ctx, patch_get_http_request):

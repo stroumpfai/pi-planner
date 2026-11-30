@@ -158,7 +158,7 @@ async def test_readout_markdown(client: AsyncClient, planned_pi: dict) -> None:
     pi_id = planned_pi["pi_id"]
     await client.post(
         f"/api/v1/pis/{pi_id}/events",
-        json={"name": "Release v1", "event_date": "2025-03-15", "event_type": "release"},
+        json={"name": "Release v1", "event_date": "2025-03-15", "color": "green"},
     )
     resp = await client.get(f"/api/v1/pis/{pi_id}/report?report_type=readout")
     assert resp.status_code == 200

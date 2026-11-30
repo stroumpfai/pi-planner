@@ -169,6 +169,11 @@ describe('PI planning journey', () => {
     // be something the drag itself makes appear (the action tray). `viaBottom`
     // first brings the pointer to the bottom edge of the window, which is what
     // raises the tray.
+    //
+    // A target the drag makes appear also needs `hovered`: dnd-kit measures a
+    // droppable a frame or so after it mounts, and a pointer released before then
+    // drops on whatever was measured. Waiting for the target's hover style is
+    // waiting for dnd-kit to see it.
     function dragOnto(
       handle: () => Cypress.Chainable<JQuery<HTMLElement>>,
       target: () => Cypress.Chainable<JQuery<HTMLElement>>,
@@ -283,7 +288,10 @@ describe('PI planning journey', () => {
       cy.wait('@groups')
 
       cy.intercept('DELETE', /\/api\/v1\/groups\/[^/?]+\?with_stories=true$/).as('deleteCard')
-      dragOnto(() => cell(0).contains('Card capture'), () => cy.get('[data-tray-target="delete"]'), { viaBottom: true })
+      dragOnto(() => cell(0).contains('Card capture'), () => cy.get('[data-tray-target="delete"]'), {
+        viaBottom: true,
+        hovered: (t) => t().should('have.class', 'border-solid'),
+      })
 
       cy.get('[role="dialog"]').within(() => {
         cy.contains('Permanent. There is no trash and no undo.')
@@ -314,7 +322,10 @@ describe('PI planning journey', () => {
       cy.openPI('Q1-2026')
       cy.wait('@groups')
 
-      dragOnto(() => cell(0).contains('Card capture'), () => cy.get('[data-tray-target="nextpi"]'), { viaBottom: true })
+      dragOnto(() => cell(0).contains('Card capture'), () => cy.get('[data-tray-target="nextpi"]'), {
+        viaBottom: true,
+        hovered: (t) => t().should('have.class', 'border-solid'),
+      })
 
       cy.get('[role="dialog"]').within(() => {
         cy.contains('Move to PI')

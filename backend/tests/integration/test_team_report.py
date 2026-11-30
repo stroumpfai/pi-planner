@@ -136,7 +136,7 @@ async def test_markdown_structure(client: AsyncClient, team_pi: dict) -> None:
     text = resp.text
     assert text.startswith("# Team Report — PI 26.4")
     assert "- **Team:** Platform" in text
-    assert "- **Dates:** 2026-10-05 → 2026-10-30" in text
+    assert "- **Dates:** 05.10.2026 → 30.10.2026" in text
     for heading in ("## Roster", "## Working days", "## Absences"):
         assert heading in text
     roster = text.split("## Roster")[1].split("## Working days")[0]
@@ -150,13 +150,13 @@ async def test_markdown_structure(client: AsyncClient, team_pi: dict) -> None:
 async def test_an_absence_label_never_leaks(client: AsyncClient, team_pi: dict) -> None:
     markdown = (await client.get(_report(team_pi["pi_id"]))).text
     assert SECRET not in markdown
-    assert "Absent: 2026-10-07 – 2026-10-09" in markdown
-    assert "Absent: every Wednesday pm, from 2026-01-07, ongoing" in markdown
+    assert "Absent: 07.10.2026 – 09.10.2026" in markdown
+    assert "Absent: every Wednesday pm, from 07.01.2026, ongoing" in markdown
 
     pdf = _pdf_text((await client.get(_report(team_pi["pi_id"], "pdf"))).content)
     assert SECRET not in pdf
     # The positive control: text is searchable, so the absence above means something.
-    assert "Absent: 2026-10-07" in pdf
+    assert "Absent: 07.10.2026" in pdf
     assert "Ana" in pdf
 
 
@@ -165,7 +165,7 @@ async def test_public_holidays_show_their_label_and_who_works_them(
     client: AsyncClient, team_pi: dict
 ) -> None:
     text = (await client.get(_report(team_pi["pi_id"]))).text
-    assert "- 2026-10-12 — Public holiday: Founders Day (Company) — working: Ben" in text
+    assert "- 12.10.2026 — Public holiday: Founders Day (Company) — working: Ben" in text
 
 
 @pytest.mark.asyncio
@@ -189,7 +189,7 @@ async def test_a_pattern_change_inside_the_pi_is_listed(client: AsyncClient, tea
     working = text.split("## Working days")[1].split("## Absences")[0]
     assert "| Ben | ✓ | ✓ | ✓ | ✓ | – |" in working
     assert "### Changes during this PI" in working
-    assert "| Ben | 2026-10-19 | ✓ | ✓ | ✓ | – | – | 6 | 80% |" in working
+    assert "| Ben | 19.10.2026 | ✓ | ✓ | ✓ | – | – | 6 | 80% |" in working
     assert "Sat" not in working
 
 

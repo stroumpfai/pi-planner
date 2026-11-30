@@ -55,29 +55,29 @@ def _range(start: date, end: date, start_half="am", end_half="pm") -> ScheduleRu
 
 def test_a_range_absence_is_clipped_at_both_window_ends():
     rule = _range(date(2026, 9, 28), date(2026, 10, 30))
-    assert absence_lines([rule], START, END) == ["Absent: 2026-10-05 – 2026-10-16"]
+    assert absence_lines([rule], START, END) == ["Absent: 05.10.2026 – 16.10.2026"]
 
 
 def test_half_day_edges_are_named():
     assert absence_lines([_range(date(2026, 10, 6), date(2026, 10, 8), "pm", "am")], START, END) == [
-        "Absent: 2026-10-06 (pm) – 2026-10-08 (am)"
+        "Absent: 06.10.2026 (pm) – 08.10.2026 (am)"
     ]
     assert absence_lines([_range(date(2026, 10, 14), date(2026, 10, 14), "am", "am")], START, END) == [
-        "Absent: 2026-10-14 (am)"
+        "Absent: 14.10.2026 (am)"
     ]
     assert absence_lines([_range(date(2026, 10, 14), date(2026, 10, 14))], START, END) == [
-        "Absent: 2026-10-14"
+        "Absent: 14.10.2026"
     ]
 
 
 def test_overlapping_ranges_merge_into_one_span():
     rules = [_range(date(2026, 10, 5), date(2026, 10, 7)), _range(date(2026, 10, 7), date(2026, 10, 9))]
-    assert absence_lines(rules, START, END) == ["Absent: 2026-10-05 – 2026-10-09"]
+    assert absence_lines(rules, START, END) == ["Absent: 05.10.2026 – 09.10.2026"]
 
 
 def test_a_gap_of_one_half_keeps_two_spans():
     spans = merge_spans([(date(2026, 10, 5), "am"), (date(2026, 10, 6), "am")])
-    assert [s.text() for s in spans] == ["2026-10-05 (am)", "2026-10-06 (am)"]
+    assert [s.text() for s in spans] == ["05.10.2026 (am)", "06.10.2026 (am)"]
 
 
 def test_recurring_rules_read_as_their_sentence_not_their_dates():
@@ -87,8 +87,8 @@ def test_recurring_rules_read_as_their_sentence_not_their_dates():
         end_date=date(2026, 12, 31),
     )
     assert absence_lines([weekly, fortnightly], START, END) == [
-        "Absent: every Wednesday pm, from 2026-01-07, ongoing",
-        "Absent: every 2nd Friday am, pm, from 2026-01-02 until 2026-12-31",
+        "Absent: every Wednesday pm, from 07.01.2026, ongoing",
+        "Absent: every 2nd Friday am, pm, from 02.01.2026 until 31.12.2026",
     ]
 
 

@@ -75,7 +75,7 @@ async def test_a_new_team_has_no_meetings(client, team):
 async def test_a_one_day_meeting_occurs_once_in_the_half_it_names(client, team, marta):
     row = await _meeting(client, team["system_id"], [marta["system_id"]])
     assert row["occurrences"] == ["2026-09-07"]
-    assert row["summary"] == "2026-09-07, am"
+    assert row["summary"] == "07.09.2026, am"
     assert row["member_ids"] == [marta["system_id"]]
 
 
@@ -102,7 +102,7 @@ async def test_a_range_meeting_occurs_on_every_day_of_the_block(client, team, ma
         title="Workshop", start_date="2026-09-07", end_date="2026-09-09", duration_minutes=480,
     )
     assert row["occurrences"] == ["2026-09-07", "2026-09-08", "2026-09-09"]
-    assert row["summary"] == "2026-09-07 – 2026-09-09, am each day"
+    assert row["summary"] == "07.09.2026 – 09.09.2026, am each day"
 
 
 async def test_a_recurring_meeting_is_one_row(client, team, marta):
@@ -112,7 +112,7 @@ async def test_a_recurring_meeting_is_one_row(client, team, marta):
         title="Stand-up", kind="weekly", start_date="2026-09-01", weekday=1,
         duration_minutes=15,
     )
-    assert row["summary"] == "every Tuesday am, from 2026-09-01, ongoing"
+    assert row["summary"] == "every Tuesday am, from 01.09.2026, ongoing"
     assert len(row["occurrences"]) == 18
     assert len((await client.get(_url(team["system_id"]))).json()) == 1
 
@@ -123,7 +123,7 @@ async def test_an_interval_meeting_names_its_fortnight(client, team, marta):
         title="Retro", kind="interval", start_date="2026-09-04", weekday=4, interval_weeks=2,
         half="pm", duration_minutes=60,
     )
-    assert row["summary"] == "every 2nd Friday pm, from 2026-09-04, ongoing"
+    assert row["summary"] == "every 2nd Friday pm, from 04.09.2026, ongoing"
     assert row["occurrences"][:3] == ["2026-09-04", "2026-09-18", "2026-10-02"]
 
 
@@ -210,7 +210,7 @@ async def test_editing_changes_the_whole_series(client, team, marta):
         json={"weekday": 3},
         headers=_if_match(row["etag"]),
     )
-    assert resp.json()["summary"] == "every Thursday am, from 2026-09-01, ongoing"
+    assert resp.json()["summary"] == "every Thursday am, from 01.09.2026, ongoing"
 
 
 async def test_a_patch_that_would_leave_an_incoherent_rule_is_refused(client, team, marta):
@@ -552,7 +552,7 @@ async def test_refinement_gives_way_to_the_sprint_change(client, team, marta):
     ).json()[0]
     assert listed["occurrences"] == ["2026-09-10", "2026-09-24"]
     assert listed["skipped"] == ["2026-09-03", "2026-09-17"]
-    assert row["summary"] == "every Thursday am, except a sprint's first day, from 2026-09-01, ongoing"
+    assert row["summary"] == "every Thursday am, except a sprint's first day, from 01.09.2026, ongoing"
 
 
 async def test_sprint_meetings_and_skips_reach_the_capacity_figure(client, team, marta):

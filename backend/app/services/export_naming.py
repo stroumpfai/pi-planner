@@ -8,6 +8,7 @@ user can edit them before saving — keep the two in step.
 
 import re
 import unicodedata
+from typing import Literal
 from urllib.parse import quote
 
 # Not allowed in a filename on Windows or macOS.
@@ -45,7 +46,10 @@ def export_filename(project_name: str | None, pi_name: str, kind: str, ext: str)
     return f"{stem}.{ext}"
 
 
-def content_disposition(filename: str, disposition: str = "attachment") -> str:
+Disposition = Literal["attachment", "inline"]
+
+
+def content_disposition(filename: str, disposition: Disposition = "attachment") -> str:
     """A ``Content-Disposition`` value that carries any filename safely.
 
     HTTP headers are Latin-1, so a name like "Équipe Zürich" can't go in the

@@ -261,9 +261,9 @@ async def list_pi_events(
     """
     List all events (milestone markers) for a PI, ordered by event_date ascending.
 
-    Returns each event's system_id, name, event_date, event_type, and timestamps.
-    Use the system_id with update_pi_event or delete_pi_event to modify events.
-    Event types: 'release', 'milestone', 'deadline', 'pilot', 'go_no_go', 'other'.
+    Returns each event's system_id, name, event_date, color, description (notes, or
+    null), and timestamps. Use the system_id with update_pi_event or delete_pi_event.
+    Colours: 'blue', 'green', 'orange', 'red', 'purple', 'gray'.
     """
     return await call_backend("GET", f"/api/v1/pis/{pi_id}/events")
 

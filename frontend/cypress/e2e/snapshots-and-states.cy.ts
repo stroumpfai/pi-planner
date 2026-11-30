@@ -12,7 +12,7 @@ describe('Project snapshots', () => {
 
   function openSnapshots() {
     cy.visit('/')
-    cy.contains('li', 'Snapshot Test').find('button[aria-label="Snapshots"]').click()
+    cy.projectAction('Snapshot Test', 'Snapshots')
     cy.get('[role="dialog"]').should('be.visible')
   }
 
@@ -58,7 +58,7 @@ describe('Project State lists', () => {
 
   function openStatesEditor() {
     cy.visit('/')
-    cy.contains('li', 'States Test').find('button[aria-label="Edit"]').click()
+    cy.projectAction('States Test', 'Edit')
     cy.contains('button', /manage states/i).click()
     cy.get('[data-testid="state-list-feature"]').should('be.visible')
   }
@@ -142,7 +142,7 @@ describe('Done-ness and completion dates', () => {
 
   it('marks a State as done, never guessing from its name', () => {
     cy.visit('/')
-    cy.contains('li', 'Done Test').find('button[aria-label="Edit"]').click()
+    cy.projectAction('Done Test', 'Edit')
     cy.contains('button', /manage states/i).click()
 
     // Imported or typed, a State called "Done" starts uncategorised (ADR 0006).

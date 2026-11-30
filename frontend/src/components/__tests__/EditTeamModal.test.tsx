@@ -1,5 +1,5 @@
 import { vi, type Mock } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { EditTeamModal } from '../EditTeamModal'
@@ -37,6 +37,7 @@ const team: Team = {
   name: 'Platform',
   description: null,
   normal_day_hours: 8,
+  color: 'indigo',
   member_count: 6,
   project_ids: [],
   created_at: '2026-01-01T00:00:00Z',
@@ -84,7 +85,27 @@ describe('EditTeamModal', () => {
     expect(mockApi.get).toHaveBeenCalledTimes(1)
     expect(mockApi.patch).toHaveBeenCalledWith(
       '/teams/t-1',
-      { name: 'Platform Core', description: null, normal_day_hours: 8 },
+      { name: 'Platform Core', description: null, normal_day_hours: 8, color: 'indigo' },
+      { headers: { 'If-Match': '"tag-1"' } },
+    )
+  })
+
+  it('shows the current colour and saves a new one', async () => {
+    mockApi.get.mockResolvedValue(readResponse('"tag-1"', { color: 'teal' }))
+    mockApi.patch.mockResolvedValue(readResponse('"tag-2"', { color: 'rose' }))
+
+    render(<EditTeamModal open team={team} onClose={onClose} />, { wrapper: makeWrapper() })
+    const group = within(await screen.findByRole('group', { name: 'Colour' }))
+    expect(group.getByRole('radio', { name: 'Teal' })).toBeChecked()
+    // Editing has no "Automatic": the team already has a colour.
+    expect(group.queryByRole('radio', { name: 'Automatic' })).not.toBeInTheDocument()
+
+    await userEvent.click(group.getByRole('radio', { name: 'Rose' }))
+    await userEvent.click(screen.getByRole('button', { name: /^save$/i }))
+    await waitFor(() => expect(onClose).toHaveBeenCalled())
+    expect(mockApi.patch).toHaveBeenCalledWith(
+      '/teams/t-1',
+      expect.objectContaining({ color: 'rose' }),
       { headers: { 'If-Match': '"tag-1"' } },
     )
   })
@@ -153,7 +174,7 @@ describe('EditTeamModal', () => {
     // and the user's typing is still what gets sent.
     expect(mockApi.patch).toHaveBeenLastCalledWith(
       '/teams/t-1',
-      { name: 'Platform Core', description: null, normal_day_hours: 8 },
+      { name: 'Platform Core', description: null, normal_day_hours: 8, color: 'indigo' },
       { headers: { 'If-Match': '"tag-2"' } },
     )
   })

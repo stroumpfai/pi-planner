@@ -303,7 +303,7 @@ async def test_restore_preserves_continuation_and_adjacent_fields(client, projec
     # A PI event and a bug-typed PBI so we cover the other newly-preserved fields.
     await client.post(
         f"/api/v1/pis/{seeded['pi_id']}/events",
-        json={"name": "Release", "event_date": "2026-03-01", "event_type": "release"},
+        json={"name": "Release", "event_date": "2026-03-01", "color": "green", "description": "Ship it"},
     )
     bug_id = (await client.post(
         f"/api/v1/projects/{pid}/pbis",
@@ -332,7 +332,8 @@ async def test_restore_preserves_continuation_and_adjacent_fields(client, projec
     # PI events preserved (previously destroyed on restore).
     pi = next(pi for pi in export["pis"] if pi["system_id"] == seeded["pi_id"])
     assert [e["name"] for e in pi["events"]] == ["Release"]
-    assert pi["events"][0]["event_type"] == "release"
+    assert pi["events"][0]["color"] == "green"
+    assert pi["events"][0]["description"] == "Ship it"
 
 
 @pytest.mark.asyncio

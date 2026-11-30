@@ -26,6 +26,18 @@ export type TeamViewId = (typeof TEAM_VIEW_IDS)[number]
 export const isTeamViewId = (value: string | undefined): value is TeamViewId =>
   (TEAM_VIEW_IDS as readonly string[]).includes(value ?? '')
 
+/**
+ * The home page's two perspectives (plan-home-page.md). Projects is the default and
+ * has no query string, so `/` stays the address everyone already has.
+ */
+export const HOME_VIEWS = ['projects', 'teams'] as const
+
+export type HomeView = (typeof HOME_VIEWS)[number]
+
+/** Anything but `teams` — a missing, empty or unknown `?view=` — reads as Projects. */
+export const homeViewOf = (value: string | null | undefined): HomeView =>
+  value === 'teams' ? 'teams' : 'projects'
+
 /** An entity id as it is written into a URL segment. */
 const toSegment = (id: string): string => encodeURIComponent(id)
 
@@ -33,7 +45,7 @@ const toSegment = (id: string): string => encodeURIComponent(id)
 export const fromSegment = (segment: string): string => segment
 
 export const paths = {
-  home: (): string => '/',
+  home: (view: HomeView = 'projects'): string => (view === 'teams' ? '/?view=teams' : '/'),
   project: (projectId: string): string => `/projects/${toSegment(projectId)}`,
   pi: (projectId: string, piId: string): string =>
     `/projects/${toSegment(projectId)}/pis/${toSegment(piId)}`,

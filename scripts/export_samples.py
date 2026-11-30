@@ -142,12 +142,12 @@ async def _build_demo_pi(client: AsyncClient) -> str:
                                   json={"sprint_index": sprint_index})
 
     # Two events close enough to stack in the timeline band, as they would on the board.
-    for name, offset, kind in [("Beta release", SPRINT_DAYS * 2 + 4, "release"),
-                               ("Customer demo", SPRINT_DAYS * 2 + 7, "milestone"),
-                               ("Go / No-Go", SPRINT_DAYS * 4 + 2, "go_no_go")]:
+    for name, offset, color in [("Beta release", SPRINT_DAYS * 2 + 4, "green"),
+                                ("Customer demo", SPRINT_DAYS * 2 + 7, "blue"),
+                                ("Go / No-Go", SPRINT_DAYS * 4 + 2, "orange")]:
         await client.post(f"/api/v1/pis/{pi_id}/events", json={
             "name": name, "event_date": (PI_START + timedelta(days=offset)).isoformat(),
-            "event_type": kind,
+            "color": color,
         })
 
     # A team serving the project, with a holiday that costs it three days in Sprint 4.
