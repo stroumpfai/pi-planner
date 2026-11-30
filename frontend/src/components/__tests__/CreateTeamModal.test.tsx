@@ -1,5 +1,5 @@
 import { vi } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { CreateTeamModal } from '../CreateTeamModal'
@@ -66,6 +66,23 @@ describe('CreateTeamModal', () => {
       description: null,
       normal_day_hours: 8,
     })
+  })
+
+  it('lets the server pick the colour unless one is chosen', async () => {
+    mockTeams.create = vi.fn().mockResolvedValue({ system_id: 't-1', name: 'Platform' })
+    render(<CreateTeamModal open onClose={onClose} />, { wrapper: makeWrapper() })
+
+    const group = within(screen.getByRole('group', { name: 'Colour' }))
+    expect(group.getByRole('radio', { name: 'Automatic' })).toBeChecked()
+    expect(group.getAllByRole('radio').map((r) => r.getAttribute('aria-label'))).toEqual([
+      'Automatic', 'Indigo', 'Teal', 'Pink', 'Amber', 'Sky', 'Violet', 'Lime', 'Rose',
+    ])
+
+    await userEvent.type(screen.getByLabelText(/^name/i), 'Platform')
+    await userEvent.click(group.getByRole('radio', { name: 'Violet' }))
+    await userEvent.click(screen.getByRole('button', { name: /create team/i }))
+
+    await waitFor(() => expect(mockTeams.create).toHaveBeenCalledWith(expect.objectContaining({ color: 'violet' })))
   })
 
   it('sends an edited hours-per-day', async () => {
