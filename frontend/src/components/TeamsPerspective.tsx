@@ -3,9 +3,9 @@ import { Link } from 'react-router'
 import { paths } from '@/routes/paths'
 import { ProjectCard } from '@/components/ProjectCard'
 import { TeamCard } from '@/components/TeamCard'
-import { byName } from '@/components/ProjectsPerspective'
 import type { Action } from '@/components/ActionsMenu'
 import type { Project, ProjectPushStatus, Team } from '@/types'
+import { compareByName } from '@/utils/names'
 
 interface Props {
   readonly teams: readonly Team[]
@@ -28,10 +28,10 @@ const LANE_PROJECTS = 'flex-1 basis-[520px] min-w-0 grid grid-cols-[repeat(auto-
  * row of cards sits at the same height in both.
  */
 export function TeamsPerspective({ teams, projects, teamsLoading, pushStatusOf, projectActionsFor, teamActionsFor }: Props) {
-  const sortedTeams = useMemo(() => [...teams].sort((a, b) => byName.compare(a.name, b.name)), [teams])
+  const sortedTeams = useMemo(() => [...teams].sort(compareByName), [teams])
   const { served, unserved } = useMemo(() => {
     const byId = new Map(projects.map((project) => [project.system_id, project]))
-    const sortProjects = (list: Project[]) => list.sort((a, b) => byName.compare(a.name, b.name))
+    const sortProjects = (list: Project[]) => list.sort(compareByName)
     const servedBy = new Map<string, Project[]>()
     const taken = new Set<string>()
     for (const team of teams) {

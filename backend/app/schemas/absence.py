@@ -23,6 +23,7 @@ from typing import Literal
 from pydantic import BaseModel, Field, model_validator
 
 from app.schemas.common import IcsSkipped, UtcDatetime
+from app.services.clock import utc_today
 
 # spec/teams.md §9. Multi-year plans are expected: annual leave is routinely
 # entered twelve months out, so the ceiling is per member and generous.
@@ -295,3 +296,14 @@ def default_window(today: date) -> tuple[date, date]:
     year, month = divmod(start.month - 1 + DEFAULT_WINDOW_MONTHS, 12)
     end = start.replace(year=start.year + year, month=month + 1) - timedelta(days=1)
     return start, end
+
+
+def resolve_window(window_from: date | None, window_to: date | None) -> tuple[date, date]:
+    """The span a read expands recurring rows over: the bounds it names, else the default year's.
+
+    Absences, meetings and holidays all default to the minimap's year rather than to
+    "everything": a rule with no end date has no last occurrence, so an unbounded
+    expansion is not a larger answer but a non-terminating one.
+    """
+    start, end = default_window(utc_today())
+    return window_from or start, window_to or end

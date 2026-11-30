@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from datetime import date, datetime
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Literal, get_args
 from uuid import uuid4
 
 from sqlalchemy import Date, ForeignKey, Index, Text, func, text
@@ -14,9 +14,12 @@ if TYPE_CHECKING:
     from app.models.pi import PI
 
 # The colours an event can take. The board, the PNG export and the dashboard map
-# each to its shades; frontend/src/utils/piEvents.ts holds the same list.
-EVENT_COLORS = ("blue", "green", "orange", "red", "purple", "gray")
-DEFAULT_EVENT_COLOR = "blue"
+# each to its shades. The API schema takes this literal, so the frontend's
+# generated type follows it; mcp_server/tools/pi_events.py holds a copy that its
+# contract test checks.
+PIEventColor = Literal["blue", "green", "orange", "red", "purple", "gray"]
+EVENT_COLORS: tuple[str, ...] = get_args(PIEventColor)
+DEFAULT_EVENT_COLOR: PIEventColor = "blue"
 
 # Events used to have a type, whose only visible effect was a colour. Data from
 # before colours (old snapshots and project exports) keeps the look it had.

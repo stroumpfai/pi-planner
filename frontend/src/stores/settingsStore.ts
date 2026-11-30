@@ -46,57 +46,43 @@ function readColorScheme(): ColorScheme {
   return 'system'
 }
 
-export const useSettingsStore = create<SettingsState>((set) => ({
-  keepActionRail: localStorage.getItem(KEEP_ACTION_RAIL_KEY) === 'true',
-  setKeepActionRail: (keepActionRail) => {
-    localStorage.setItem(KEEP_ACTION_RAIL_KEY, String(keepActionRail))
-    set({ keepActionRail })
-  },
-  showProgressIcon: localStorage.getItem(SHOW_PROGRESS_ICON_KEY) !== 'false',
-  setShowProgressIcon: (showProgressIcon) => {
-    localStorage.setItem(SHOW_PROGRESS_ICON_KEY, String(showProgressIcon))
-    set({ showProgressIcon })
-  },
-  showIds: localStorage.getItem(SHOW_IDS_KEY) !== 'false',
-  setShowIds: (showIds) => {
-    localStorage.setItem(SHOW_IDS_KEY, String(showIds))
-    set({ showIds })
-  },
-  showEffortUnit: localStorage.getItem(SHOW_EFFORT_UNIT_KEY) !== 'false',
-  setShowEffortUnit: (showEffortUnit) => {
-    localStorage.setItem(SHOW_EFFORT_UNIT_KEY, String(showEffortUnit))
-    set({ showEffortUnit })
-  },
-  featureColumnWidth: Number(localStorage.getItem(FEATURE_COL_WIDTH_KEY)) || DEFAULT_COL_WIDTH,
-  setFeatureColumnWidth: (featureColumnWidth) => {
-    localStorage.setItem(FEATURE_COL_WIDTH_KEY, String(featureColumnWidth))
-    set({ featureColumnWidth })
-  },
-  showFeatureNameInCard: localStorage.getItem(SHOW_FEATURE_NAME_IN_CARD_KEY) === 'true',
-  setShowFeatureNameInCard: (showFeatureNameInCard) => {
-    localStorage.setItem(SHOW_FEATURE_NAME_IN_CARD_KEY, String(showFeatureNameInCard))
-    set({ showFeatureNameInCard })
-  },
-  colorScheme: readColorScheme(),
-  setColorScheme: (colorScheme) => {
-    localStorage.setItem(COLOR_SCHEME_KEY, colorScheme)
-    set({ colorScheme })
-  },
-  showPIEvents: localStorage.getItem(SHOW_PI_EVENTS_KEY) !== 'false',
-  setShowPIEvents: (showPIEvents) => {
-    localStorage.setItem(SHOW_PI_EVENTS_KEY, String(showPIEvents))
-    set({ showPIEvents })
-  },
-  showEventLines: localStorage.getItem(SHOW_EVENT_LINES_KEY) !== 'false',
-  setShowEventLines: (showEventLines) => {
-    localStorage.setItem(SHOW_EVENT_LINES_KEY, String(showEventLines))
-    set({ showEventLines })
-  },
-  focusMode: localStorage.getItem(FOCUS_MODE_KEY) === 'true',
-  toggleFocusMode: () =>
-    set((s) => {
-      const next = !s.focusMode
-      localStorage.setItem(FOCUS_MODE_KEY, String(next))
-      return { focusMode: next }
-    }),
-}))
+/** A stored on/off setting: only the opposite of its default, spelled out, overrides it. */
+function readBool(key: string, fallback: boolean): boolean {
+  const stored = localStorage.getItem(key)
+  return fallback ? stored !== 'false' : stored === 'true'
+}
+
+export const useSettingsStore = create<SettingsState>((set) => {
+  /** Store a setting and publish it: every setter is this, for its own key and field. */
+  const save = <K extends keyof SettingsState>(key: string, field: K, value: SettingsState[K]) => {
+    localStorage.setItem(key, String(value))
+    set({ [field]: value } as Pick<SettingsState, K>)
+  }
+  return {
+    keepActionRail: readBool(KEEP_ACTION_RAIL_KEY, false),
+    setKeepActionRail: (v) => save(KEEP_ACTION_RAIL_KEY, 'keepActionRail', v),
+    showProgressIcon: readBool(SHOW_PROGRESS_ICON_KEY, true),
+    setShowProgressIcon: (v) => save(SHOW_PROGRESS_ICON_KEY, 'showProgressIcon', v),
+    showIds: readBool(SHOW_IDS_KEY, true),
+    setShowIds: (v) => save(SHOW_IDS_KEY, 'showIds', v),
+    showEffortUnit: readBool(SHOW_EFFORT_UNIT_KEY, true),
+    setShowEffortUnit: (v) => save(SHOW_EFFORT_UNIT_KEY, 'showEffortUnit', v),
+    featureColumnWidth: Number(localStorage.getItem(FEATURE_COL_WIDTH_KEY)) || DEFAULT_COL_WIDTH,
+    setFeatureColumnWidth: (v) => save(FEATURE_COL_WIDTH_KEY, 'featureColumnWidth', v),
+    showFeatureNameInCard: readBool(SHOW_FEATURE_NAME_IN_CARD_KEY, false),
+    setShowFeatureNameInCard: (v) => save(SHOW_FEATURE_NAME_IN_CARD_KEY, 'showFeatureNameInCard', v),
+    colorScheme: readColorScheme(),
+    setColorScheme: (v) => save(COLOR_SCHEME_KEY, 'colorScheme', v),
+    showPIEvents: readBool(SHOW_PI_EVENTS_KEY, true),
+    setShowPIEvents: (v) => save(SHOW_PI_EVENTS_KEY, 'showPIEvents', v),
+    showEventLines: readBool(SHOW_EVENT_LINES_KEY, true),
+    setShowEventLines: (v) => save(SHOW_EVENT_LINES_KEY, 'showEventLines', v),
+    focusMode: readBool(FOCUS_MODE_KEY, false),
+    toggleFocusMode: () =>
+      set((s) => {
+        const next = !s.focusMode
+        localStorage.setItem(FOCUS_MODE_KEY, String(next))
+        return { focusMode: next }
+      }),
+  }
+})

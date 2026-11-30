@@ -29,6 +29,7 @@ from app.services.export_naming import (
     DASHBOARD_LABEL,
     PNG_LAYOUT_LABELS,
     REPORT_TYPE_LABELS,
+    Disposition,
     content_disposition,
     export_filename,
 )
@@ -62,7 +63,7 @@ async def _get_or_404(db: AsyncSession, pi_id: str) -> PI:
 
 
 async def _export_disposition(
-    db: AsyncSession, pi: PI, kind: str, ext: str, disposition: str = "attachment",
+    db: AsyncSession, pi: PI, kind: str, ext: str, disposition: Disposition = "attachment",
 ) -> str:
     """Content-Disposition for a PI export, named "<Project> - <PI> - <kind>.<ext>"."""
     project = await db.get(Project, pi.project_id)

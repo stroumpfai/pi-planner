@@ -61,10 +61,6 @@ from app.services.team_capacity import resolve_version
 router = APIRouter(prefix="/api/v1/teams/{team_id}/members", tags=["team-members"])
 
 
-def _today() -> date:
-    return utc_today()
-
-
 def _now() -> datetime:
     return datetime.now(timezone.utc)
 
@@ -229,7 +225,7 @@ async def list_members(
     as_of: AsOf = None,
 ) -> list[MemberResponse]:
     await _team_or_404(db, team_id)
-    return await _list_responses(db, team_id, as_of or _today())
+    return await _list_responses(db, team_id, as_of or utc_today())
 
 
 @router.post("", status_code=status.HTTP_201_CREATED)
@@ -278,7 +274,7 @@ async def create_member(
     pattern = body.pattern
     version = MemberPatternVersion(
         member=member,
-        effective_from=pattern.effective_from or body.active_from or _today(),
+        effective_from=pattern.effective_from or body.active_from or utc_today(),
         **pattern.model_dump(exclude={"effective_from"}),
     )
     db.add(version)
@@ -294,7 +290,7 @@ async def create_member(
         team_channel(team_id), "team:member:created", {"system_id": member.system_id}
     )
     set_etag(response, member.modified_at)
-    return await _one_response(db, member, _today())
+    return await _one_response(db, member, utc_today())
 
 
 @router.post("/reorder")
@@ -322,7 +318,7 @@ async def reorder_members(
 
     await db.commit()
     await broadcaster.broadcast(team_channel(team_id), "team:member:reordered", {"team_id": team_id})
-    return await _list_responses(db, team_id, _today())
+    return await _list_responses(db, team_id, utc_today())
 
 
 @router.patch("/{member_id}")
@@ -336,7 +332,7 @@ async def update_member(
     _: Annotated[User, Depends(require_editor_or_above)],
 ) -> MemberResponse:
     member = await _member_or_404(db, team_id, member_id)
-    check_if_match(if_match, member.modified_at, await _one_response(db, member, _today()))
+    check_if_match(if_match, member.modified_at, await _one_response(db, member, utc_today()))
 
     if body.name is not None:
         member.name = body.name
@@ -367,7 +363,7 @@ async def update_member(
         team_channel(team_id), "team:member:updated", {"system_id": member_id}
     )
     set_etag(response, member.modified_at)
-    return await _one_response(db, member, _today())
+    return await _one_response(db, member, utc_today())
 
 
 @router.delete("/{member_id}", status_code=status.HTTP_204_NO_CONTENT)
@@ -385,7 +381,7 @@ async def delete_member(
     non-destructive alternative when someone has merely left.
     """
     member = await _member_or_404(db, team_id, member_id)
-    check_if_match(if_match, member.modified_at, await _one_response(db, member, _today()))
+    check_if_match(if_match, member.modified_at, await _one_response(db, member, utc_today()))
 
     # Loaded eagerly so the ORM cascade can run without a lazy load mid-flush.
     await db.refresh(member, ["pattern_versions", "absences", "meeting_attendances"])

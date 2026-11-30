@@ -20,7 +20,7 @@ from app.models.holiday import HolidayCalendar, HolidayEntry, HolidayException, 
 from app.models.pi import PI
 from app.models.team import Absence, Team, TeamMember
 from app.models.user import User
-from app.schemas.absence import default_window
+from app.schemas.absence import resolve_window
 from app.schemas.holiday import (
     MAX_CALENDARS_PER_TEAM,
     CleanupGroup,
@@ -35,7 +35,6 @@ from app.schemas.holiday import (
     TeamHolidaysResponse,
 )
 from app.services.absences import rule_from_row
-from app.services.clock import utc_today
 from app.services.date_format import fmt_date
 from app.services.events import broadcaster, team_channel
 from app.services.holidays import (
@@ -63,10 +62,6 @@ async def _team_or_404(db: AsyncSession, team_id: str) -> Team:
     return team
 
 
-def _window(window_from: date | None, window_to: date | None) -> tuple[date, date]:
-    start, end = default_window(utc_today())
-    return window_from or start, window_to or end
-
 
 # ── the team's effective holidays (§5.2, §5.3) ───────────────────────────────
 
@@ -81,7 +76,7 @@ async def get_team_holidays(
     and it is expanded by the same generator the capacity figure is.
     """
     await _team_or_404(db, team_id)
-    start, end = _window(window_from, window_to)
+    start, end = resolve_window(window_from, window_to)
     holidays = await load_team_holidays(db, team_id, start, end)
     by_entry: dict[str, list[HolidayExceptionRef]] = defaultdict(list)
     for member_id, entry_id, day in sorted(holidays.exceptions, key=lambda x: (x[1], x[2], x[0])):

@@ -42,12 +42,11 @@ from app.schemas.absence import (
     BulkAbsenceRequest,
     BulkAbsenceResult,
     ScheduleFields,
-    default_window,
+    resolve_window,
 )
 from app.services.absence_ics import TooManyEvents
 from app.services.absence_import import ImportPlan, MemberNotOnTeam, action_for, plan_import
 from app.services.absences import format_halves, response_for
-from app.services.clock import utc_today
 from app.services.concurrency import IfMatch, check_if_match, set_etag
 from app.services.events import broadcaster, team_channel
 from app.services.ics_upload import read_ics_upload
@@ -83,18 +82,6 @@ async def _members_of(db: AsyncSession, team_id: str) -> dict[str, TeamMember]:
     result = await db.execute(select(TeamMember).where(TeamMember.team_id == team_id))
     return {member.system_id: member for member in result.scalars().all()}
 
-
-def _window(window_from: date | None, window_to: date | None) -> tuple[date, date]:
-    """The span occurrences are expanded over.
-
-    Defaults to the year the minimap spans, rather than to "everything": a rule
-    with no end date has no last occurrence, so an unbounded expansion is not a
-    larger answer but a non-terminating one.
-    """
-    if window_from is not None and window_to is not None:
-        return window_from, window_to
-    start, end = default_window(utc_today())
-    return window_from or start, window_to or end
 
 
 def _apply_rule(row: Absence, fields: ScheduleFields) -> None:
@@ -147,7 +134,7 @@ async def list_absences(
     drawn from rows the grid is not currently showing (§7.4).
     """
     await _team_or_404(db, team_id)
-    start, end = _window(window_from, window_to)
+    start, end = resolve_window(window_from, window_to)
 
     query = select(Absence).where(Absence.team_id == team_id)
     if member_id:
@@ -202,7 +189,7 @@ async def create_absences(
         "team:absence:created",
         {"system_ids": [row.system_id for row in rows]},
     )
-    start, end = _window(window_from, window_to)
+    start, end = resolve_window(window_from, window_to)
     return [response_for(row, start, end) for row in rows]
 
 
@@ -224,7 +211,7 @@ async def update_absence(
     so a partial edit cannot leave a weekly entry without a weekday.
     """
     row = await _absence_or_404(db, team_id, absence_id)
-    start, end = _window(window_from, window_to)
+    start, end = resolve_window(window_from, window_to)
     check_if_match(if_match, row.modified_at, response_for(row, start, end))
 
     current = response_for(row).model_dump()

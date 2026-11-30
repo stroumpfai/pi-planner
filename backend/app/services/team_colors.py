@@ -20,3 +20,14 @@ def least_used_color(in_use: list[str]) -> str:
 
 async def pick_team_color(db: AsyncSession) -> str:
     return least_used_color(list((await db.execute(select(Team.color))).scalars()))
+
+
+async def resolve_team_color(db: AsyncSession, requested: object) -> str:
+    """The colour asked for if the palette has it, else a fresh pick.
+
+    A create that names no colour, and a team file exported before teams had colours
+    (or naming one this version doesn't know), both get the least-used colour.
+    """
+    if isinstance(requested, str) and requested in TEAM_COLORS:
+        return requested
+    return await pick_team_color(db)

@@ -5,18 +5,12 @@ import { MemberLoadStrip } from '@/components/MemberLoadStrip'
 import { teamColor } from '@/utils/teamColors'
 import { CARD_LINK, CARD_LINK_HOST } from '@/utils/cardLink'
 import type { Team } from '@/types'
+import { initials } from '@/utils/names'
 
 interface Props {
   readonly team: Team
   /** The ⋯ menu's items; null for readers. */
   readonly actions: readonly Action[] | null
-}
-
-/** "ASTRANA" → "AS", "Data Platform" → "DP". */
-export function initials(name: string): string {
-  const words = name.trim().split(/\s+/).filter(Boolean)
-  const letters = words.length > 1 ? words[0][0] + words[1][0] : (words[0] ?? '?').slice(0, 2)
-  return letters.toUpperCase()
 }
 
 const plural = (count: number, noun: string) => `${count} ${noun}${count === 1 ? '' : 's'}`

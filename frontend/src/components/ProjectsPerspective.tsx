@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import { ProjectCard } from '@/components/ProjectCard'
 import type { Action } from '@/components/ActionsMenu'
 import type { Project, ProjectPushStatus, Team } from '@/types'
+import { compareByName } from '@/utils/names'
 
 interface Props {
   readonly projects: readonly Project[]
@@ -10,9 +11,6 @@ interface Props {
   readonly actionsFor: (project: Project) => readonly Action[] | null
 }
 
-/** "Project 2" before "Project 10", and case never decides the order. */
-export const byName = new Intl.Collator(undefined, { sensitivity: 'base', numeric: true })
-
 /**
  * Every project A–Z, each naming the team that serves it.
  *
@@ -20,7 +18,7 @@ export const byName = new Intl.Collator(undefined, { sensitivity: 'base', numeri
  * row of cards sits at the same height in both and switching does not jump.
  */
 export function ProjectsPerspective({ projects, teamByProject, pushStatusOf, actionsFor }: Props) {
-  const sorted = useMemo(() => [...projects].sort((a, b) => byName.compare(a.name, b.name)), [projects])
+  const sorted = useMemo(() => [...projects].sort(compareByName), [projects])
 
   return (
     <section aria-labelledby="projects-heading">

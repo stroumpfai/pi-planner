@@ -10,6 +10,7 @@ pi_events_mcp = FastMCP("pi_events")
 
 _UUID_RE = r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
 
+# Must match backend/app/models/pi_event.py PIEventColor (checked by test_contract.py).
 _EventColor = Literal["blue", "green", "orange", "red", "purple", "gray"]
 
 

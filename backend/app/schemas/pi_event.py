@@ -1,11 +1,9 @@
 from datetime import date
-from typing import Literal
 
 from pydantic import BaseModel, Field, field_validator
 
+from app.models.pi_event import DEFAULT_EVENT_COLOR, PIEventColor
 from app.schemas.common import UtcDatetime
-
-PIEventColor = Literal["blue", "green", "orange", "red", "purple", "gray"]
 
 EVENT_DESCRIPTION_MAX = 500
 
@@ -20,7 +18,7 @@ def _blank_to_none(v: str | None) -> str | None:
 class PIEventCreate(BaseModel):
     name: str = Field(..., max_length=100)
     event_date: date
-    color: PIEventColor = "blue"
+    color: PIEventColor = DEFAULT_EVENT_COLOR
     description: str | None = Field(None, max_length=EVENT_DESCRIPTION_MAX)
 
     _description = field_validator("description")(_blank_to_none)

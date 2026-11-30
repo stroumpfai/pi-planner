@@ -39,7 +39,7 @@ from app.database import get_session
 from app.middleware.deps import get_current_user, require_editor_or_above
 from app.models.team import Meeting, MeetingAttendee, Team, TeamMember
 from app.models.user import User
-from app.schemas.absence import default_window
+from app.schemas.absence import resolve_window
 from app.schemas.meeting import (
     MAX_MEETINGS_PER_TEAM,
     BulkMeetingRequest,
@@ -50,7 +50,6 @@ from app.schemas.meeting import (
     MeetingResponse,
     MeetingUpdate,
 )
-from app.services.clock import utc_today
 from app.services.concurrency import IfMatch, check_if_match, set_etag
 from app.services.events import broadcaster, team_channel
 from app.services.meetings import load_sprint_calendar, response_for
@@ -113,19 +112,6 @@ def _checked_attendees(wanted: list[str], members: list[str]) -> list[str]:
     chosen = set(wanted)
     return [mid for mid in members if mid in chosen]
 
-
-def _window(window_from: date | None, window_to: date | None) -> tuple[date, date]:
-    """The span occurrences are expanded over.
-
-    Defaults to the same year absences default to — the reader of a matrix is
-    usually about to pick one sprint out of it, and a rule with no end date has no
-    last occurrence, so an unbounded expansion is not a larger answer but a
-    non-terminating one.
-    """
-    if window_from is not None and window_to is not None:
-        return window_from, window_to
-    start, end = default_window(utc_today())
-    return window_from or start, window_to or end
 
 
 def _apply_rule(row: Meeting, fields: MeetingFields) -> None:
@@ -213,7 +199,7 @@ async def list_meetings(
     columns are unchanged (§7.5).
     """
     await _team_or_404(db, team_id)
-    start, end = _window(window_from, window_to)
+    start, end = resolve_window(window_from, window_to)
     calendar = await load_sprint_calendar(db, team_id)
 
     result = await db.execute(
@@ -256,7 +242,7 @@ async def create_meeting(
     await broadcaster.broadcast(
         team_channel(team_id), "team:meeting:created", {"system_id": row.system_id}
     )
-    start, end = _window(window_from, window_to)
+    start, end = resolve_window(window_from, window_to)
     return response_for(row, await load_sprint_calendar(db, team_id), start, end)
 
 
@@ -292,7 +278,7 @@ async def reorder_meetings(
     await broadcaster.broadcast(
         team_channel(team_id), "team:meeting:reordered", {"team_id": team_id}
     )
-    start, end = _window(window_from, window_to)
+    start, end = resolve_window(window_from, window_to)
     calendar = await load_sprint_calendar(db, team_id)
     return [
         response_for(row, calendar, start, end)
@@ -320,7 +306,7 @@ async def update_meeting(
     how a matrix cell toggle arrives.
     """
     row = await _meeting_or_404(db, team_id, meeting_id)
-    start, end = _window(window_from, window_to)
+    start, end = resolve_window(window_from, window_to)
     calendar = await load_sprint_calendar(db, team_id)
     check_if_match(if_match, row.modified_at, response_for(row, calendar, start, end))
 

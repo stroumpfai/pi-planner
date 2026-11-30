@@ -28,14 +28,13 @@ from app.schemas import (
     TeamResponse,
     TeamUpdate,
 )
-from app.schemas.team import TEAM_COLORS
 from app.services.assignment_scope import load_scopes, member_loads
 from app.services.clock import utc_today
 from app.services.concurrency import IfMatch, check_if_match, set_etag
 from app.services.events import broadcaster, team_channel
 from app.services.holiday_import import apply_holiday_import, plan_holiday_import
 from app.services.holidays import forget_team
-from app.services.team_colors import pick_team_color
+from app.services.team_colors import resolve_team_color
 from app.services.team_export import serialize_team
 
 _IMPORT_MAX_BYTES = 10 * 1024 * 1024  # 10 MB
@@ -176,7 +175,7 @@ async def create_team(
         name=body.name,
         description=body.description,
         normal_day_hours=body.normal_day_hours,
-        color=body.color or await pick_team_color(db),
+        color=await resolve_team_color(db, body.color),
     )
     db.add(team)
     try:
@@ -515,11 +514,7 @@ async def import_team(
         name=resolved_name,
         description=team_data.get("description"),
         normal_day_hours=team_data.get("normal_day_hours", 8.0),
-        # The file's colour if it names one this version knows, else a fresh pick:
-        # files exported before teams had colours carry none.
-        color=(
-            team_data["color"] if team_data.get("color") in TEAM_COLORS else await pick_team_color(db)
-        ),
+        color=await resolve_team_color(db, team_data.get("color")),
     )
     db.add(team)
     _add_members(db, team_data, new_team_id, member_id_map)
