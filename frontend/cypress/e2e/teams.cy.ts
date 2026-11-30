@@ -1,8 +1,9 @@
 /**
  * Teams on the home page — create, rename, delete (teams.md §3.1, §4.2, §10).
  *
- * Projects and teams are peers on one page, so **every** selector here scopes to
- * its own <section> first. A bare cy.contains('Platform') would match a project
+ * Projects and teams are the home page's two perspectives (`/` and `/?view=teams`),
+ * and a project card names its team, so **every** selector here scopes to the
+ * Teams <section> first. A bare cy.contains('Platform') would match a project
  * row just as happily as a team row, and the failure that causes is silent: the
  * spec passes against the wrong element until somebody names a project after a
  * team.
@@ -14,7 +15,6 @@
  */
 
 const teamsSection = () => cy.get('section[aria-labelledby="teams-heading"]')
-const projectsSection = () => cy.get('section[aria-labelledby="projects-heading"]')
 
 /** A team's row, scoped to the Teams section so a same-named project cannot match. */
 const teamRow = (name: string) => teamsSection().contains('li', name)
@@ -29,6 +29,8 @@ describe('Teams', () => {
   beforeEach(() => {
     cy.resetDb()
     cy.login()
+    // Teams are the home page's second perspective; cy.reload() keeps the query.
+    cy.visit('/?view=teams')
   })
 
   it('shows the empty state on a fresh instance, and clears it once a team exists', () => {
@@ -42,7 +44,7 @@ describe('Teams', () => {
   })
 
   it('creates a team from the home page and lists it with its counts', () => {
-    teamsSection().contains('button', /^\+ New Team$/).click()
+    cy.contains('button', /^\+ New Team$/).click()
 
     dialog().find('input[name="name"]').type('Platform')
     dialog().find('textarea[name="description"]').type('Runs the shared services')
@@ -85,7 +87,7 @@ describe('Teams', () => {
   })
 
   it('runs the whole journey without a reload: create, rename, delete', () => {
-    teamsSection().contains('button', /^\+ New Team$/).click()
+    cy.contains('button', /^\+ New Team$/).click()
     dialog().find('input[name="name"]').type('Journey Team')
     dialog().contains('button', /^Create Team$/).click()
     teamRow('Journey Team').should('be.visible')
@@ -101,29 +103,30 @@ describe('Teams', () => {
     teamsSection().contains(EMPTY_STATE).should('be.visible')
   })
 
-  it('keeps a project and a team of the same name in their own sections', () => {
+  it('keeps a project and a team of the same name in their own perspectives', () => {
     // The reason every selector above is scoped. If this passes with the scoping
     // removed, the scoping is not doing its job.
     cy.request('POST', '/api/v1/projects/', { name: 'Atlas' })
     cy.request('POST', '/api/v1/teams', { name: 'Atlas' })
     cy.reload()
 
-    projectsSection().contains('li', 'Atlas').should('contain', 'No team')
     teamRow('Atlas').find('[aria-label="0 members"]').should('be.visible')
-    // The project row has a Snapshots button; the team row does not. Each section
-    // therefore found its own row and not the other one's. (Not Export: since
-    // teams gained JSON export, both rows carry one.)
-    projectsSection().contains('li', 'Atlas').find('button[aria-label="Snapshots"]').should('exist')
+    // The project card has Snapshots behind its ⋯; the team row does not.
     teamRow('Atlas').find('button[aria-label="Snapshots"]').should('not.exist')
+
+    cy.contains('[role="tab"]', /^Projects/).click()
+    cy.location('search').should('equal', '')
+    cy.projectCard('Atlas').should('contain', 'No team')
+    cy.projectAction('Atlas', 'Snapshots')
+    cy.get('[role="dialog"]').contains('h2', 'Snapshots').should('be.visible')
   })
 
-  it('shows "No team" on a project row while nothing is assigned', () => {
-    // Assignment arrives in step 4; until then every project reads "No team".
+  it('shows "No team" on a project card while nothing is assigned', () => {
     cy.request('POST', '/api/v1/projects/', { name: 'Apollo' })
     cy.request('POST', '/api/v1/teams', { name: 'Platform' })
-    cy.reload()
+    cy.visit('/')
 
-    projectsSection().contains('li', 'Apollo').should('contain', 'No team')
+    cy.projectCard('Apollo').should('contain', 'No team')
   })
 
   it('opens a team with cy.openTeam and leaves the home page behind', () => {
@@ -148,7 +151,7 @@ describe('Teams', () => {
     cy.request('POST', '/api/v1/teams', { name: 'Platform' })
     cy.reload()
 
-    teamsSection().contains('button', /^\+ New Team$/).click()
+    cy.contains('button', /^\+ New Team$/).click()
     dialog().find('input[name="name"]').type('Platform')
     dialog().contains('button', /^Create Team$/).click()
 

@@ -165,6 +165,8 @@ function handleSSEEvent(
     case 'pi:state_changed':
     case 'pi:deleted':
       qc.invalidateQueries({ queryKey: ['pis', projectId] })
+      // The projects list names each project's current PI.
+      qc.invalidateQueries({ queryKey: ['projects'], exact: true })
       break
 
     // ── Swimlines ─────────────────────────────────────────────────────────

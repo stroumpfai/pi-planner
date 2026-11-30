@@ -2,8 +2,13 @@ import { MemoryRouter, useLocation } from 'react-router'
 
 /** Renders the current path, so a test can assert where a click navigated. */
 export function LocationProbe() {
-  const { pathname } = useLocation()
-  return <output data-testid="location">{pathname}</output>
+  const { pathname, search } = useLocation()
+  return (
+    <>
+      <output data-testid="location">{pathname}</output>
+      <output data-testid="location-search">{search}</output>
+    </>
+  )
 }
 
 /**

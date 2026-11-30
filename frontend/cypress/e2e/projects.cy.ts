@@ -5,10 +5,8 @@ describe('Project CRUD', () => {
   })
 
   // Project-level Edit/Delete are gated on role (canEdit), not on the edit lock,
-  // so an admin sees them without requesting edit mode. The action labels are
-  // matched with anchored regexes: the project-name button comes first in the DOM,
-  // so a substring match on "Delete" would hit a project called "To Delete".
-  const projectRow = (name: string) => cy.contains('li', name)
+  // so an admin sees them without requesting edit mode. They sit behind each
+  // card's ⋯, matched exactly: a substring "Delete" would hit "To Delete".
 
   it('creates a project and it appears in the list', () => {
     cy.contains('button', /new project|create project/i).click()
@@ -20,7 +18,7 @@ describe('Project CRUD', () => {
   it('renames a project and new name is reflected', () => {
     cy.request('POST', '/api/v1/projects/', { name: 'Original Name' })
     cy.reload()
-    projectRow('Original Name').find('button[aria-label="Edit"]').click()
+    cy.projectAction('Original Name', 'Edit')
     cy.get('input[name="name"]').clear().type('Renamed Project')
     cy.get('button[type="submit"]').click()
     cy.contains('Renamed Project').should('be.visible')
@@ -30,7 +28,7 @@ describe('Project CRUD', () => {
   it('deletes a project with confirmation and it disappears from the list', () => {
     cy.request('POST', '/api/v1/projects/', { name: 'To Delete' })
     cy.reload()
-    projectRow('To Delete').find('button[aria-label="Delete"]').click()
+    cy.projectAction('To Delete', 'Delete…')
     cy.get('[role="dialog"]').contains('button', /^Delete$/).click()
     cy.contains('To Delete').should('not.exist')
   })
@@ -62,7 +60,7 @@ describe('Work-item deep links', () => {
 
   it('configures the Azure DevOps preset via the edit modal', () => {
     cy.reload()
-    cy.contains('li', 'Linked Project').find('button[aria-label="Edit"]').click()
+    cy.projectAction('Linked Project', 'Edit')
     cy.get('select#edit-proj-link-preset').should('have.value', 'azure_devops')
   })
 
@@ -85,8 +83,6 @@ describe('Work-item deep links', () => {
 // driven end to end: what the export actually returned is what gets uploaded.
 describe('Project JSON export and import', () => {
   let projectId: string
-
-  const projectRow = (name: string) => cy.contains('li', name)
 
   beforeEach(() => {
     cy.resetDb()
@@ -115,7 +111,7 @@ describe('Project JSON export and import', () => {
   // observe, and its body is what the import half consumes.
   function exportProject() {
     cy.intercept('GET', '/api/v1/projects/*/export').as('exportProject')
-    projectRow('Portable').find('button[aria-label="Export"]').click()
+    cy.projectAction('Portable', 'Export')
     return cy.wait('@exportProject').its('response')
   }
 
@@ -144,8 +140,8 @@ describe('Project JSON export and import', () => {
     })
 
     // The name collides with the original, so the backend disambiguates it.
-    cy.contains('li', 'Portable (imported)').should('be.visible')
-    cy.contains('li', /^Portable/).should('exist')
+    cy.projectCard('Portable (imported)').should('be.visible')
+    cy.projectCard('Portable').should('exist')
 
     cy.openProject('Portable (imported)')
     cy.contains('[404]').should('be.visible')

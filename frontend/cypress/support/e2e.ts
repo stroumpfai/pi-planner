@@ -50,6 +50,17 @@ Cypress.Commands.add('openExport', (item: string) => {
   cy.contains('[role="menuitem"]', item).click()
 })
 
+// Home-page cards are <article>s named by their heading. An item name can collide
+// with an action label ("To Delete"), so actions are matched exactly.
+Cypress.Commands.add('projectCard', (name: string) =>
+  cy.get(`article[aria-labelledby]`).filter((_, el) => el.querySelector('h3')?.textContent === name).should('have.length', 1),
+)
+
+Cypress.Commands.add('projectAction', (name: string, item: string) => {
+  cy.get(`button[aria-label="Actions for project ${name}"]`).click()
+  cy.get('[role="menuitem"]').filter((_, el) => el.textContent === item).click()
+})
+
 Cypress.Commands.add('enterEditMode', () => {
   cy.contains('button', 'Request Edit Mode').click()
   cy.contains('You • Editor').should('be.visible')
@@ -60,7 +71,7 @@ Cypress.Commands.add('enterEditMode', () => {
 // the Teams section first. Like openProject this clicks; the assertion is that the
 // home page is gone rather than anything about the team view itself.
 Cypress.Commands.add('openTeam', (name: string) => {
-  cy.visit('/')
+  cy.visit('/?view=teams')
   cy.get('section[aria-labelledby="teams-heading"]').contains('a', name).click()
   cy.contains('h2', 'Projects').should('not.exist')
 })
