@@ -31,6 +31,7 @@ from app.services.events import broadcaster, team_channel
 from app.services.snapshot import (
     ado_feature_fields,
     ado_pbi_fields,
+    is_placeholder,
     serialize_project,
     sprint_available,
 )
@@ -307,6 +308,7 @@ def _add_features(db: AsyncSession, proj_data: dict[str, Any], new_project_id: s
             swimlane_id=_remap(id_map, f.get("swimlane_id")),
             state_id=_remap(id_map, f.get("state_id")),
             **ado_feature_fields(f),
+            is_placeholder=is_placeholder(f),
         ))
 
 

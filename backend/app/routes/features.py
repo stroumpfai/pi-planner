@@ -267,6 +267,8 @@ async def split_feature(
         epic_title=feature.epic_title,
         area_path=feature.area_path,
         state_changed_on=feature.state_changed_on,
+        # A later-PI part of a placeholder is still a placeholder.
+        is_placeholder=feature.is_placeholder,
     )
     db.add(new_feature)
     await db.flush()

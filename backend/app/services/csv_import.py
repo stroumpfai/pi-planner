@@ -4,8 +4,9 @@ from typing import NamedTuple
 from uuid import uuid4
 
 from fastapi import HTTPException, status
-from sqlalchemy import func, select
+from sqlalchemy import exists, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import aliased
 
 from app.models.feature import Feature
 from app.models.pbi import PBI
@@ -14,14 +15,15 @@ from app.schemas.csv_import import (
     CsvImportError,
     CsvImportResult,
     CsvRow,
-    OrphanLocation,
+    NeedsParentRow,
     PlannedChange,
     UnmatchedIteration,
 )
 from app.services.completion import apply_completion, is_done, load_state
 from app.services.continuation import descendant_ids, lineage_members, newest_leaf
+from app.services.csv_parents import NeedsParent, parentless_rows
 from app.services.events import broadcaster
-from app.services.feature_delete import delete_features
+from app.services.feature_delete import FeatureDeletion, delete_features
 from app.services.iteration_placement import (
     load_iteration_index,
     normalise_iteration_path,
@@ -271,8 +273,6 @@ class AdoColumns(NamedTuple):
     every item, a blank cell clears it. Nothing but the import writes these fields.
     """
 
-    parent: bool = False
-    """A feature's Parent is its Epic; on a story it is the feature (handled apart)."""
     area_path: bool = False
     committed: bool = False
     state_change_date: bool = False
@@ -280,17 +280,14 @@ class AdoColumns(NamedTuple):
 
 def _feature_ado_values(feature: Feature, row: CsvRow, cols: AdoColumns) -> dict[str, object]:
     """The Azure DevOps fields this row sets on ``feature``, keyed by attribute."""
-    values: dict[str, object] = {}
-    if cols.parent:
-        values["epic_id"] = row.parent_id
-        # A file that names the Epic without listing it (the older export has no
-        # Epic rows) keeps the title an earlier file gave — if it is the same Epic.
-        if row.parent_id is None:
-            values["epic_title"] = None
-        elif row.epic_title is not None:
-            values["epic_title"] = row.epic_title.strip() or None
-        elif row.parent_id != feature.epic_id:
-            values["epic_title"] = None
+    # A feature's Parent is its Epic, and only features with one reach this far
+    # (ADR 0017). A file that names the Epic without listing it (the older export
+    # has no Epic rows) keeps the title an earlier file gave, if it is the same Epic.
+    values: dict[str, object] = {"epic_id": row.parent_id}
+    if row.epic_title is not None:
+        values["epic_title"] = row.epic_title.strip() or None
+    elif row.parent_id != feature.epic_id:
+        values["epic_title"] = None
     if cols.area_path:
         values["area_path"] = (row.area_path or "").strip() or None
     if cols.state_change_date:
@@ -543,6 +540,7 @@ class _StoryOutcome(NamedTuple):
     updated: int = 0
     reparented: int = 0
     reparent_skipped: int = 0
+    placeholder_moves: int = 0
     freed_group_id: str | None = None
     system_id: str | None = None
     """The story the row landed on, for iteration placement."""
@@ -567,8 +565,8 @@ async def _upsert_one_story(
     db: AsyncSession,
     project_id: str,
     row: CsvRow,
-    target: _ParentTarget | None,
-    unassigned_sysid: str | None,
+    target: _ParentTarget,
+    placeholder_ids: frozenset[str],
     pbi_map: dict[int, str],
     has_state_column: bool,
     apply_reparenting: bool,
@@ -622,14 +620,16 @@ async def _upsert_one_story(
         # The file names a different feature than the one holding this story. A
         # member of the same lineage does not count: that is a split someone made
         # on the board, and the CSV has no way to express it.
-        moved = (
-            target is not None
-            and pbi.parent_feature_system_id not in target.members
-        )
+        moved = pbi.parent_feature_system_id not in target.members
+        # Out of an "Unassigned" placeholder the move is automatic: nothing was
+        # planned under a placeholder that a move could undo (ADR 0017).
+        from_placeholder = previous_parent in placeholder_ids
+
         def _from_to(to_sysid: str) -> str:
             return (
                 f"{parent_titles.get(previous_parent, 'another feature')}"
                 f" → {parent_titles.get(to_sysid, 'another feature')}"
+                + (", out of its sprint" if pbi.group_id else "")
             )
 
         if not moved:
@@ -638,7 +638,7 @@ async def _upsert_one_story(
                 user_id=row.user_id, row=row.row_number, changes=changed,
             )
             return _StoryOutcome(updated=1, system_id=pbi.system_id)
-        if not apply_reparenting:
+        if not apply_reparenting and not from_placeholder:
             plan.add(
                 "skipped", row.item_type, row.title,
                 user_id=row.user_id, row=row.row_number,
@@ -646,7 +646,7 @@ async def _upsert_one_story(
             )
             return _StoryOutcome(updated=1, reparent_skipped=1, system_id=pbi.system_id)
 
-        new_parent = await db.get(Feature, target.leaf) if target else None
+        new_parent = await db.get(Feature, target.leaf)
         if new_parent is None:
             plan.add(
                 "skipped", row.item_type, row.title,
@@ -654,17 +654,20 @@ async def _upsert_one_story(
                 detail="its new feature could not be resolved",
             )
             return _StoryOutcome(updated=1, reparent_skipped=1, system_id=pbi.system_id)
+        detail = _from_to(new_parent.system_id)
         freed = await _reparent(db, pbi, new_parent)
         plan.add(
             "moved", row.item_type, row.title,
-            user_id=row.user_id, row=row.row_number, changes=changed,
-            detail=_from_to(new_parent.system_id),
+            user_id=row.user_id, row=row.row_number, changes=changed, detail=detail,
         )
         return _StoryOutcome(
-            updated=1, reparented=1, freed_group_id=freed, system_id=pbi.system_id,
+            updated=1,
+            reparented=0 if from_placeholder else 1,
+            placeholder_moves=1 if from_placeholder else 0,
+            freed_group_id=freed, system_id=pbi.system_id,
         )
 
-    parent_sysid = target.leaf if target is not None else unassigned_sysid
+    parent_sysid = target.leaf
     new_pbi = PBI(
         system_id=str(uuid4()),
         project_id=project_id,
@@ -680,13 +683,8 @@ async def _upsert_one_story(
     completion.apply(new_pbi, None, await load_state(db, new_pbi.state_id), row)
     db.add(new_pbi)
     plan.add(
-        "created" if target is not None else "orphaned",
-        row.item_type, row.title, user_id=row.user_id, row=row.row_number,
-        detail=(
-            f"under {parent_titles[parent_sysid]}"
-            if target is not None and parent_sysid in parent_titles
-            else 'under "Unassigned"'
-        ),
+        "created", row.item_type, row.title, user_id=row.user_id, row=row.row_number,
+        detail=f"under {parent_titles[parent_sysid]}" if parent_sysid in parent_titles else None,
     )
     return _StoryOutcome(created=1, system_id=new_pbi.system_id)
 
@@ -697,7 +695,7 @@ async def _upsert_stories(
     story_rows: list[CsvRow],
     parent_lookup: dict[int, str],
     pbi_map: dict[int, str],
-    unassigned_sysid: str | None,
+    placeholder_ids: frozenset[str],
     has_state_column: bool,
     apply_reparenting: bool,
     plan: ImportPlan,
@@ -726,15 +724,14 @@ async def _upsert_stories(
     freed_group_ids: list[str] = []
     row_sysids: list[tuple[CsvRow, str]] = []
     for row in story_rows:
-        matched_sysid = (
-            parent_lookup[row.parent_id]
-            if row.parent_id is not None and row.parent_id in parent_lookup
-            else None
-        )
+        # Every row here has a parent: the rest were set aside (ADR 0017).
+        parent_sysid = parent_lookup.get(row.parent_id) if row.parent_id is not None else None
+        target = targets.get(parent_sysid) if parent_sysid is not None else None
+        if target is None:
+            continue
         outcome = await _upsert_one_story(
-            db, project_id, row,
-            targets.get(matched_sysid) if matched_sysid is not None else None,
-            unassigned_sysid, pbi_map, has_state_column, apply_reparenting,
+            db, project_id, row, target,
+            placeholder_ids, pbi_map, has_state_column, apply_reparenting,
             plan, parent_titles, completion, ado,
         )
         totals = _StoryOutcome(
@@ -742,6 +739,7 @@ async def _upsert_stories(
             updated=totals.updated + outcome.updated,
             reparented=totals.reparented + outcome.reparented,
             reparent_skipped=totals.reparent_skipped + outcome.reparent_skipped,
+            placeholder_moves=totals.placeholder_moves + outcome.placeholder_moves,
         )
         if outcome.freed_group_id:
             freed_group_ids.append(outcome.freed_group_id)
@@ -877,72 +875,95 @@ async def _place_from_iterations(
     await db.flush()
 
 
-_UNASSIGNED_TITLE = "Unassigned"
+async def _project_epic_ids(db: AsyncSession, project_id: str) -> set[int]:
+    """The Epic IDs the project's features carry, so a story filed under one is caught
+    even when this file lists no Epic rows."""
+    return {
+        epic_id
+        for epic_id in (await db.execute(
+            select(Feature.epic_id).where(
+                Feature.project_id == project_id, Feature.epic_id.is_not(None),
+            ).distinct()
+        )).scalars().all()
+        if epic_id is not None
+    }
 
 
-async def _get_or_create_unassigned(db: AsyncSession, project_id: str) -> str:
-    """Return the system_id of the project's backlog "Unassigned" placeholder feature.
-
-    Reused across imports: creating a fresh one every time would leave an empty
-    placeholder behind on each re-import, since orphan stories that already exist
-    are updated in place and stay under the original.
-
-    Only a placeholder still sitting in the backlog qualifies. Once one has been
-    moved onto the PI board it is no longer a landing spot — reusing it would put
-    imported stories straight onto the board, and imports go to the backlog only.
-    """
-    existing = (await db.execute(
-        select(Feature.system_id).where(
-            Feature.project_id == project_id,
-            Feature.user_id.is_(None),
-            Feature.title == _UNASSIGNED_TITLE,
-            Feature.location == "backlog",
-        ).order_by(Feature.created_at).limit(1)
-    )).scalar_one_or_none()
-    if existing is not None:
-        return existing
-
-    sysid = str(uuid4())
-    db.add(Feature(
-        system_id=sysid,
-        project_id=project_id,
-        user_id=None,
-        title=_UNASSIGNED_TITLE,
-        location="backlog",
-    ))
-    return sysid
-
-
-async def _orphan_locations(
+async def _needs_parent_rows(
     db: AsyncSession,
-    orphan_rows: list[CsvRow],
+    rows: list[CsvRow],
+    set_aside: dict[int, NeedsParent],
     pbi_map: dict[int, str],
-) -> list[OrphanLocation]:
-    """Group the orphan rows that matched an existing story by the feature holding them.
+) -> list[NeedsParentRow]:
+    """The report of set-aside rows, in file order.
 
-    An orphan row whose ID is already in the project is updated where it sits — the
-    import never re-parents it — so the result has to name that feature, and say
-    whether it is in the backlog or on the PI board, for the summary to be truthful.
+    A story the project already holds is left exactly where it is, so the report
+    names the feature holding it: the PO sees what the planner still shows.
     """
-    sysids = [
-        pbi_map[r.user_id]
-        for r in orphan_rows
-        if r.user_id is not None and r.user_id in pbi_map
+    held = [
+        pbi_map[r.user_id] for r in rows
+        if r.row_number in set_aside and r.item_type != "feature"
+        and r.user_id is not None and r.user_id in pbi_map
     ]
-    if not sysids:
-        return []
+    current: dict[str, str] = {}
+    if held:
+        current = {
+            pbi_id: title
+            for pbi_id, title in (await db.execute(
+                select(PBI.system_id, Feature.title)
+                .join(Feature, PBI.parent_feature_system_id == Feature.system_id)
+                .where(PBI.system_id.in_(held))
+            )).all()
+        }
+    report: list[NeedsParentRow] = []
+    for row in sorted(rows, key=lambda r: r.row_number):
+        verdict = set_aside.get(row.row_number)
+        if verdict is None:
+            continue
+        held_id = (
+            pbi_map.get(row.user_id)
+            if row.item_type != "feature" and row.user_id is not None else None
+        )
+        report.append(NeedsParentRow(
+            row=row.row_number, user_id=row.user_id, item_type=row.item_type,
+            title=row.title, reason=verdict.reason, parent_id=verdict.parent_id,
+            current_feature=current.get(held_id) if held_id is not None else None,
+        ))
+    return report
 
-    rows = (await db.execute(
-        select(Feature.title, Feature.location, func.count())
-        .join(PBI, PBI.parent_feature_system_id == Feature.system_id)
-        .where(PBI.system_id.in_(sysids))
-        .group_by(Feature.system_id)
-        .order_by(func.count().desc(), Feature.title)
-    )).all()
-    return [
-        OrphanLocation(feature_title=title, location=location, count=count)
-        for title, location, count in rows
-    ]
+
+async def _delete_empty_placeholders(
+    db: AsyncSession, project_id: str, plan: ImportPlan,
+) -> FeatureDeletion:
+    """Delete every "Unassigned" placeholder that holds no story any more (ADR 0017).
+
+    A placeholder exists only to hold stories the import could not place, so an
+    empty one is noise. One split across PIs goes from its last part back: a part
+    with a later part still holding stories stays, because deleting a feature takes
+    its continuations with it.
+    """
+    await db.flush()
+    feature_ids: list[str] = []
+    group_ids: list[str] = []
+    later_part = aliased(Feature)
+    while True:
+        empty = (await db.execute(
+            select(Feature.system_id, Feature.title).where(
+                Feature.project_id == project_id,
+                Feature.is_placeholder.is_(True),
+                ~exists().where(PBI.parent_feature_system_id == Feature.system_id),
+                ~exists().where(later_part.continued_from_feature_id == Feature.system_id),
+            )
+        )).all()
+        if not empty:
+            break
+        for _sysid, title in empty:
+            plan.add("deleted", "feature", title, detail="placeholder left empty")
+        deletion = await delete_features(db, [sysid for sysid, _ in empty])
+        feature_ids += deletion.feature_ids
+        group_ids += deletion.group_ids
+        await db.flush()
+    return FeatureDeletion(feature_ids=feature_ids, pbis=[], group_ids=group_ids)
 
 
 async def _count_states(db: AsyncSession, project_id: str) -> int:
@@ -967,6 +988,8 @@ async def execute_import(
     has_iteration_column: bool = False,
     apply_iterations: bool = False,
     ado_columns: AdoColumns | None = None,
+    epic_ids: list[int] | None = None,
+    removed_feature_ids: list[int] | None = None,
 ) -> CsvImportResult:
     ado = ado_columns or AdoColumns()
     errors = _validate_rows(rows)
@@ -1012,6 +1035,19 @@ async def execute_import(
             detail={"errors": [e.model_dump() for e in cross_errors]},
         )
 
+    # Rows whose parent is missing or wrong are set aside whole: nothing is created
+    # or updated for them until the source is fixed (ADR 0017).
+    set_aside = parentless_rows(
+        rows,
+        project_feature_ids=feature_map.keys(),
+        project_story_ids=pbi_map.keys(),
+        project_epic_ids=await _project_epic_ids(db, project_id),
+        file_epic_ids=set(epic_ids or []),
+        removed_feature_ids=set(removed_feature_ids or []),
+    )
+    needs_parent = await _needs_parent_rows(db, rows, set_aside, pbi_map)
+    rows = [r for r in rows if r.row_number not in set_aside]
+
     feature_rows = [r for r in rows if r.item_type == "feature"]
     story_rows = [r for r in rows if r.item_type in ("story", "bug")]
 
@@ -1041,20 +1077,10 @@ async def execute_import(
                 promoted_feature.description = description
 
     # A Parent naming a feature the project already holds resolves to it, even when
-    # that feature is not a row in this file. Without this an incremental export —
-    # this sprint's new stories, nothing else — orphans every one of them into
-    # "Unassigned", and the whole tree has to be re-sent every time.
+    # that feature is not a row in this file, so an incremental export (this
+    # sprint's new stories, nothing else) needs no copy of the whole tree.
     parent_lookup = {**feature_map, **csv_feature_sysid}
 
-    orphan_rows = [
-        r for r in story_rows
-        if r.parent_id is None or r.parent_id not in parent_lookup
-    ]
-    orphan_count = len(orphan_rows)
-
-    # Rows the file could not have placed on its own — worth reporting, since the
-    # preview counted them against the file alone and the user is owed the reason
-    # their orphan count came out lower than the preview promised.
     parented_from_project = sum(
         1 for r in story_rows
         if r.parent_id is not None
@@ -1063,18 +1089,11 @@ async def execute_import(
         and (r.user_id is None or r.user_id not in pbi_map)
     )
 
-    # Only rows that will be *created* need the placeholder as their parent; an
-    # orphan row matching an existing story is updated in place and keeps its
-    # current feature, so a file of pure updates must not conjure one.
-    new_orphan_rows = [
-        r for r in orphan_rows if r.user_id is None or r.user_id not in pbi_map
-    ]
-    orphan_locations = await _orphan_locations(db, orphan_rows, pbi_map)
-
-    unassigned_sysid: str | None = None
-    if new_orphan_rows:
-        unassigned_sysid = await _get_or_create_unassigned(db, project_id)
-        await db.flush()
+    placeholder_ids = frozenset((await db.execute(
+        select(Feature.system_id).where(
+            Feature.project_id == project_id, Feature.is_placeholder.is_(True),
+        )
+    )).scalars().all())
 
     # Titles for anything a story might be filed under, so the plan can say
     # "Auth → Payments" rather than name two UUIDs.
@@ -1087,10 +1106,13 @@ async def execute_import(
 
     completion = CompletionTally(has_completion_columns)
     stories, freed_group_ids, story_row_sysids = await _upsert_stories(
-        db, project_id, story_rows, parent_lookup, pbi_map, unassigned_sysid,
+        db, project_id, story_rows, parent_lookup, pbi_map, placeholder_ids,
         has_state_column, apply_reparenting, plan, parent_titles, completion, ado,
     )
     deleted_group_ids += freed_group_ids
+    emptied = await _delete_empty_placeholders(db, project_id, plan)
+    deleted_feature_ids += emptied.feature_ids
+    deleted_group_ids += emptied.group_ids
     if placing:
         await db.flush()
         await _place_from_iterations(db, project_id, story_row_sysids, plan, iterations)
@@ -1103,9 +1125,9 @@ async def execute_import(
         updated_stories=stories.updated,
         removed_features=len(deleted_feature_ids),
         removed_stories=len(deleted_pbis),
-        orphan_stories=orphan_count,
-        orphan_stories_placed=len(new_orphan_rows),
-        orphan_stories_existing=orphan_locations,
+        needs_parent=needs_parent,
+        placeholder_moves=stories.placeholder_moves,
+        placeholders_deleted=len(emptied.feature_ids),
         stories_parented_from_project=parented_from_project,
         stories_reparented=stories.reparented,
         stories_reparent_skipped=stories.reparent_skipped,

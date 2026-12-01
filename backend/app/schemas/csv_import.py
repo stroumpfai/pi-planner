@@ -1,4 +1,5 @@
 from datetime import date
+from typing import Literal
 
 from pydantic import BaseModel, Field, field_validator
 
@@ -71,10 +72,15 @@ class CsvImportRequest(BaseModel):
     # the import dialog asks by default. A file without the column places nothing.
     has_iteration_column: bool = False
     apply_iterations: bool = False
+    # The IDs of the file's Epic rows. Epics are not imported, but a story whose
+    # Parent is one of them is filed under the wrong kind of item (ADR 0017).
+    epic_ids: list[int] = []
+    # Features the file marks Removed and the user is letting go. Their child rows
+    # are set aside rather than created under nothing (ADR 0017).
+    removed_feature_ids: list[int] = []
     # Which Azure DevOps columns the file had. Each defaults to False, which leaves
-    # the matching field alone on every item. A feature's Parent is its Epic, so
-    # has_parent_column governs the feature's epic.
-    has_parent_column: bool = False
+    # the matching field alone on every item. Parent is not among them: the import
+    # requires it, so a feature's Epic is always written.
     has_area_path_column: bool = False
     has_committed_column: bool = False
     has_state_change_date_column: bool = False
@@ -109,11 +115,37 @@ class CsvImportError(BaseModel):
     message: str
 
 
-class OrphanLocation(BaseModel):
-    """Where orphan rows that matched an existing story already live."""
-    feature_title: str
-    location: str       # "backlog" | "pi"
-    count: int
+NeedsParentReason = Literal[
+    "no_parent", "parent_not_found", "parent_is_epic", "parent_is_feature",
+    "parent_is_story", "parent_removed", "parent_not_imported",
+]
+"""Why a row was set aside (ADR 0017):
+
+- ``no_parent``: Parent is blank.
+- ``parent_not_found``: a story's Parent is in neither the file nor the project.
+- ``parent_is_epic`` / ``parent_is_feature`` / ``parent_is_story``: Parent names
+  the wrong kind of item — an Epic or a story for a story, a feature or a story
+  for a feature.
+- ``parent_removed``: the parent feature is Removed in the file and being deleted.
+- ``parent_not_imported``: the parent is a new feature that was itself set aside.
+"""
+
+
+class NeedsParentRow(BaseModel):
+    """A row the import set aside because its parent is missing or wrong.
+
+    Nothing is created or updated for it: the fix belongs in Azure DevOps or Jira,
+    and the next import picks it up.
+    """
+    row: int
+    user_id: int | None
+    item_type: str          # feature | story | bug
+    title: str
+    reason: NeedsParentReason
+    parent_id: int | None
+    current_feature: str | None = None
+    """For a story already in the project: the title of the feature it sits under
+    in the planner, untouched by this import."""
 
 
 class UnmatchedIteration(BaseModel):
@@ -129,16 +161,16 @@ class CsvImportResult(BaseModel):
     updated_stories: int
     removed_features: int
     removed_stories: int
-    orphan_stories: int          # rows in the file with no resolvable parent
-    # Of those, the ones newly created under the "Unassigned" placeholder. The rest
-    # matched stories already in the project and were updated where they sit, which
-    # may be under a feature on the PI board rather than in the backlog.
-    orphan_stories_placed: int = 0
-    orphan_stories_existing: list[OrphanLocation] = []
+    # Rows set aside because their parent is missing or wrong (ADR 0017). Listed in
+    # full, never capped like the plan: this is the PO's to-do list in ADO or Jira.
+    needs_parent: list[NeedsParentRow] = []
+    # Stories moved out of an "Unassigned" placeholder now that the file names their
+    # parent — automatically, whatever apply_reparenting says — and the placeholders
+    # that left empty, which are deleted.
+    placeholder_moves: int = 0
+    placeholders_deleted: int = 0
     # Stories created under a feature the project already held but the file did not
-    # list. These would have become orphans before Parent resolved against the
-    # project, so naming them explains why the orphan count came out below the
-    # preview's estimate.
+    # list: an incremental export resolves against the project, not just the file.
     stories_parented_from_project: int = 0
     # Existing stories whose Parent names a different feature than the one holding
     # them. Moved when the import was asked to; counted as skipped when it was not,

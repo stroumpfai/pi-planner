@@ -50,6 +50,9 @@ class FeatureResponse(BaseModel):
     epic_title: str | None = None
     area_path: str | None = None
     state_changed_on: date | None = None
+    # An "Unassigned" feature the CSV import used to file parentless stories under
+    # (ADR 0017). Read-only: imports empty and delete these.
+    is_placeholder: bool = False
     project_id: str
     created_at: UtcDatetime
     modified_at: UtcDatetime

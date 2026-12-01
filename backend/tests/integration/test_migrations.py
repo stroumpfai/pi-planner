@@ -375,3 +375,29 @@ def test_team_colours_are_back_filled_in_creation_order(tmp_path):
     with sqlite3.connect(db_path) as conn:
         colours = dict(conn.execute("SELECT name, color FROM teams").fetchall())
     assert colours == {"First": "indigo", "Second": "teal", "Third": "pink"}
+
+
+def test_unassigned_features_are_marked_as_placeholders(tmp_path):
+    """Only an ID-less "Unassigned" is the import's old placeholder (ADR 0017)."""
+    db_path = tmp_path / "placeholders.sqlite"
+    _alembic("a9b8c7d6e5f4", db_path)  # head before features.is_placeholder
+
+    with sqlite3.connect(db_path) as conn:
+        for system_id, user_id, title, location in [
+            ("f-backlog", "NULL", "Unassigned", "backlog"),
+            ("f-board", "NULL", "Unassigned", "pi"),
+            ("f-numbered", "7", "Unassigned", "backlog"),
+            ("f-renamed", "NULL", "Unassigned stories", "backlog"),
+            ("f-real", "101", "Auth", "backlog"),
+        ]:
+            conn.execute(
+                "INSERT INTO features (system_id, project_id, user_id, title, location, created_at, modified_at)"
+                f" VALUES ('{system_id}', 'p1', {user_id}, '{title}', '{location}', '{_NOW}', '{_NOW}')"
+            )
+
+    _alembic("head", db_path)
+
+    assert _columns(db_path, "features")["is_placeholder"] is False  # NOT NULL
+    with sqlite3.connect(db_path) as conn:
+        marked = {row[0] for row in conn.execute("SELECT system_id FROM features WHERE is_placeholder")}
+    assert marked == {"f-backlog", "f-board"}

@@ -4,7 +4,7 @@ from datetime import date, datetime
 from typing import TYPE_CHECKING
 from uuid import uuid4
 
-from sqlalchemy import Date, ForeignKey, Index, Integer, Text, UniqueConstraint, func
+from sqlalchemy import Boolean, Date, ForeignKey, Index, Integer, Text, UniqueConstraint, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
@@ -44,6 +44,12 @@ class Feature(Base):
     epic_title: Mapped[str | None] = mapped_column(Text)
     area_path: Mapped[str | None] = mapped_column(Text)
     state_changed_on: Mapped[date | None] = mapped_column(Date)
+    # The "Unassigned" feature the CSV import used to file parentless stories under
+    # (ADR 0017). Set only by the migration that introduced it and by project
+    # imports of older files; the CSV import empties these and deletes them.
+    is_placeholder: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="0"
+    )
     created_at: Mapped[datetime] = mapped_column(default=func.now())
     modified_at: Mapped[datetime] = mapped_column(default=func.now(), onupdate=func.now())
 
