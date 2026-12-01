@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { parseImportCSV, buildPreview, selectImportRows } from '../csvParser'
+import { parseImportCSV, buildPreview, goneFeatureIds } from '../csvParser'
 
 // Columns: Work Item Type, Title 1, ID, Effort, Parent, State
 const HEADER = 'Work Item Type,Title 1,ID,Effort,Parent,State'
@@ -25,7 +25,7 @@ describe('the Parent column', () => {
     expect(result.rows[0].parentId).toBe(101)
   })
 
-  it('treats a blank Parent as a deliberate orphan, not an error', () => {
+  it('reads a blank Parent as no parent, for the import to set aside — not a file error', () => {
     const result = parentOf('')
     expect(result.errors).toHaveLength(0)
     expect(result.rows[0].parentId).toBeNull()
@@ -153,7 +153,7 @@ describe('parseImportCSV', () => {
     expect(result.removedItems).toHaveLength(0)
   })
 
-  it('counts active child rows whose parent feature is Removed but keeps them in rows', () => {
+  it('keeps active child rows whose parent feature is Removed, for the import to report', () => {
     const result = parseImportCSV(
       csv(
         'Feature,Doomed,101,,,Removed',
@@ -165,7 +165,6 @@ describe('parseImportCSV', () => {
     // The rows survive parsing — reconcile has not decided the feature's fate yet.
     expect(result.rows).toHaveLength(3)
     expect(result.removedFeatureIds).toEqual([101])
-    expect(result.childrenOfRemovedCount).toBe(2)
   })
 
   it('records an error for an out-of-range ID', () => {
@@ -218,62 +217,51 @@ describe('parseImportCSV', () => {
   })
 })
 
-// ── selectImportRows ──────────────────────────────────────────────────────────
+// ── goneFeatureIds ───────────────────────────────────────────────────────────
 
-describe('selectImportRows', () => {
-  const withRemovedFeature = () =>
-    parseImportCSV(
-      csv(
-        'Feature,Doomed,101,,,Removed',
-        'Product Backlog Item,Child A,201,3,101,',
-        'Bug,Child B,202,2,101,',
-        'Product Backlog Item,Survivor,203,3,999,',
-      ),
-    )
+describe('goneFeatureIds', () => {
+  const twoRemoved = () =>
+    parseImportCSV(csv('Feature,Kept,101,,900,Removed', 'Feature,Doomed,102,,900,Removed'))
 
-  it('drops children of a Removed feature when nothing is kept', () => {
-    const rows = selectImportRows(withRemovedFeature())
-    expect(rows.map((r) => r.title)).toEqual(['Survivor'])
+  it('is every Removed feature when nothing is kept', () => {
+    expect(goneFeatureIds(twoRemoved())).toEqual([101, 102])
   })
 
-  it('keeps the children of a Removed feature the user chose to keep', () => {
-    const rows = selectImportRows(withRemovedFeature(), new Set([101]))
-    expect(rows.map((r) => r.title)).toEqual(['Child A', 'Child B', 'Survivor'])
+  it('leaves out the Removed features the user chose to keep', () => {
+    expect(goneFeatureIds(twoRemoved(), new Set([101]))).toEqual([102])
+  })
+})
+
+// ── Missing Parent column ────────────────────────────────────────────────────
+
+describe('a file with no Parent column', () => {
+  it('is refused: it cannot say which feature or Epic anything belongs to', () => {
+    const result = parseImportCSV('Work Item Type,Title 1,ID\nFeature,Auth,101\n')
+    expect(result.errors).toEqual([expect.objectContaining({ row: 0, message: expect.stringMatching(/no Parent column/) })])
   })
 
-  it('drops children of the Removed features that are still going', () => {
-    const result = parseImportCSV(
-      csv(
-        'Feature,Kept,101,,,Removed',
-        'Feature,Doomed,102,,,Removed',
-        'Product Backlog Item,Under Kept,201,3,101,',
-        'Product Backlog Item,Under Doomed,202,3,102,',
-      ),
-    )
-    const rows = selectImportRows(result, new Set([101]))
-    expect(rows.map((r) => r.title)).toEqual(['Under Kept'])
-  })
-
-  it('never drops a feature row of its own', () => {
-    const result = parseImportCSV(
-      csv('Feature,Doomed,101,,,Removed', 'Feature,Nested,102,,101,'),
-    )
-    expect(selectImportRows(result).map((r) => r.title)).toEqual(['Nested'])
+  it('collects the Epic rows\' IDs', () => {
+    const result = parseImportCSV(csv('Epic,Security,900,,,', 'Feature,Auth,101,,900,'))
+    expect(result.epicIds).toEqual([900])
   })
 })
 
 // ── buildPreview ───────────────────────────────────────────────────────────────
 
 describe('buildPreview', () => {
+  const project = (features: number[], stories: number[] = [], epics: number[] = []) => ({
+    featureIds: new Set(features), storyIds: new Set(stories), epicIds: new Set(epics),
+  })
+
   it('returns hasErrors false and correct counts when no errors', () => {
     const result = parseImportCSV(
-      csv('Feature,Auth,101,,,', 'Product Backlog Item,Login,,3,101,'),
+      csv('Feature,Auth,101,,900,', 'Product Backlog Item,Login,,3,101,'),
     )
     const preview = buildPreview(result)
     expect(preview.hasErrors).toBe(false)
     expect(preview.featureCount).toBe(1)
     expect(preview.storyCount).toBe(1)
-    expect(preview.orphanCount).toBe(0)
+    expect(preview.needsParentCount).toBe(0)
   })
 
   it('returns hasErrors true when parse result has errors', () => {
@@ -282,44 +270,46 @@ describe('buildPreview', () => {
     expect(preview.hasErrors).toBe(true)
   })
 
-  it('counts orphan stories when parent ID has no matching feature', () => {
-    const result = parseImportCSV(csv('Product Backlog Item,Login,,3,999,'))
-    const preview = buildPreview(result)
-    expect(preview.orphanCount).toBe(1)
+  it('sets aside a story whose parent is in neither the file nor the project', () => {
+    const preview = buildPreview(parseImportCSV(csv('Product Backlog Item,Login,,3,999,')), project([101]))
+    expect(preview.needsParentCount).toBe(1)
+    expect(preview.storyCount).toBe(0)
   })
 
   // The backend resolves a Parent against the project as well as the file, so a
-  // preview that only looked at the file would promise orphans it will not create.
-  it('does not count a story whose parent is a feature the project already holds', () => {
+  // preview that only looked at the file would set aside rows that import.
+  it('does not set aside a story whose parent is a feature the project already holds', () => {
     const result = parseImportCSV(csv('Product Backlog Item,Login,,3,101,'))
-    expect(buildPreview(result, new Set([101])).orphanCount).toBe(0)
+    expect(buildPreview(result, project([101])).needsParentCount).toBe(0)
   })
 
-  it('still counts a story whose parent is in neither the file nor the project', () => {
-    const result = parseImportCSV(csv('Product Backlog Item,Login,,3,999,'))
-    expect(buildPreview(result, new Set([101])).orphanCount).toBe(1)
+  it('sets aside a blank Parent whatever the project holds, on a feature as on a story', () => {
+    const result = parseImportCSV(csv('Feature,Auth,102,,,', 'Product Backlog Item,Login,,3,,'))
+    const preview = buildPreview(result, project([101]))
+    expect(preview.needsParentCount).toBe(2)
+    expect([preview.featureCount, preview.storyCount]).toEqual([0, 0])
   })
 
-  it('treats an absent Parent as an orphan whatever the project holds', () => {
-    const result = parseImportCSV(csv('Product Backlog Item,Login,,3,,'))
-    expect(buildPreview(result, new Set([101])).orphanCount).toBe(1)
+  it('sets aside a story filed under an Epic the project knows', () => {
+    const result = parseImportCSV(csv('Product Backlog Item,Login,,3,900,'))
+    expect(buildPreview(result, project([101], [], [900])).needsParentCount).toBe(1)
   })
 
   it('reflects removedRows from the parse result', () => {
     const result = parseImportCSV(
-      csv('Feature,Removed,,,, Removed', 'Feature,Active,,,,'),
+      csv('Feature,Removed,,,, Removed', 'Feature,Active,,,900,'),
     )
     const preview = buildPreview(result)
     expect(preview.removedRows).toBe(1)
     expect(preview.totalRows).toBe(2)
   })
 
-  it('reflects children dropped with a removed parent feature', () => {
+  it('sets aside the children of a removed parent feature', () => {
     const result = parseImportCSV(
-      csv('Feature,Doomed,101,,,Removed', 'Product Backlog Item,Child,201,3,101,'),
+      csv('Feature,Doomed,101,,900,Removed', 'Product Backlog Item,Child,201,3,101,'),
     )
-    const preview = buildPreview(result)
-    expect(preview.childrenRemovedWithParent).toBe(1)
+    const preview = buildPreview(result, project([101]))
+    expect(preview.needsParentCount).toBe(1)
     expect(preview.storyCount).toBe(0)
   })
 })
@@ -486,11 +476,11 @@ describe('the two Azure DevOps exports', () => {
 
   it('reports which Azure DevOps columns each export has', () => {
     const planner = parseImportCSV(PLANNER_EXPORT)
-    expect([planner.hasParentColumn, planner.hasAreaPathColumn, planner.hasCommittedColumn, planner.hasStateChangeDateColumn])
-      .toEqual([true, false, true, false])
+    expect([planner.hasAreaPathColumn, planner.hasCommittedColumn, planner.hasStateChangeDateColumn])
+      .toEqual([false, true, false])
     const epic = parseImportCSV(EPIC_EXPORT)
-    expect([epic.hasParentColumn, epic.hasAreaPathColumn, epic.hasCommittedColumn, epic.hasStateChangeDateColumn])
-      .toEqual([true, true, true, true])
+    expect([epic.hasAreaPathColumn, epic.hasCommittedColumn, epic.hasStateChangeDateColumn])
+      .toEqual([true, true, true])
   })
 
   it('reads State Change Date into the file\'s one date format', () => {

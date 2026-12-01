@@ -17,6 +17,7 @@ import { ConfirmDialog } from './ConfirmDialog'
 import { getFeatureColorIdx, lineageRootId, FEATURE_BORDER_COLORS } from '@/utils/featureColors'
 import type { Feature } from '@/types'
 import type { FeatureDragData } from './BacklogPanel'
+import { PlaceholderBadge } from './PlaceholderBadge'
 
 interface Props {
   readonly feature: Feature
@@ -147,6 +148,7 @@ export function FeatureCard({ feature, projectId, onCreateGroup }: Props) {
         >
           <span className="text-gray-400 dark:text-gray-500 font-mono text-xs">{idPrefix}</span>
           {feature.title}
+          <PlaceholderBadge feature={feature} />
         </span>
         <div className="flex items-center justify-end">
           <ItemEditButton editable={isEditing} onActivate={() => setEditing(true)} withinDragHandle />

@@ -4,6 +4,7 @@ import {
   detectDateFormat, toIsoDate,
   type DateCell, type DateFormat, type DateFormatDetection,
 } from '@/utils/dateFormat'
+import { parentlessRows, type ProjectIds } from '@/utils/needsParent'
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -40,16 +41,15 @@ export interface ParseError {
 
 export interface ParseResult {
   /**
-   * Every active (non-Removed) row in the file, including child rows whose parent
-   * feature is Removed — those are only dropped by `selectImportRows`, once the
-   * reconcile step has settled which Removed features are actually going away.
+   * Every active (non-Removed) row in the file. Child rows of a Removed feature are
+   * among them: the import sets them aside and reports them, unless the reconcile
+   * step keeps their feature (see `goneFeatureIds`).
    */
   rows: ParsedRow[]
   totalRows: number       // all data rows before any filtering
   removedCount: number    // rows dropped because State is 'Removed' (any case)
   removedItems: ParsedRow[]         // Removed rows that carry a valid ID (candidates for deletion)
   removedFeatureIds: number[]       // IDs of the Removed rows that are features
-  childrenOfRemovedCount: number    // active child rows a full removal would drop
   hasStateColumn: boolean // false when the file has no State header at all
   /** True when the header has `Closed Date` or `Resolved Date`: the import then owns
    *  every row's completion date (a blank pair clears it). False leaves them alone. */
@@ -58,13 +58,14 @@ export interface ParseResult {
    *  PI board. False leaves every placement alone. */
   hasIterationColumn: boolean
   /** Which Azure DevOps-only columns the header has. Each false leaves that field alone
-   *  on every item; a feature's Parent is its Epic, so `hasParentColumn` covers that. */
-  hasParentColumn: boolean
+   *  on every item. Parent is not optional: a file without it is refused. */
   hasAreaPathColumn: boolean
   hasCommittedColumn: boolean
   hasStateChangeDateColumn: boolean
   /** Epic rows: never imported as items, only read for their titles. */
   epicCount: number
+  /** The Epic rows' IDs: a story whose Parent is one of them has no feature. */
+  epicIds: number[]
   /** The file's one date format, judged from every cell of every `*Date` column. */
   dateFormat: DateFormatDetection
   errors: ParseError[]
@@ -73,10 +74,10 @@ export interface ParseResult {
 export interface ImportPreview {
   totalRows: number
   removedRows: number
-  childrenRemovedWithParent: number
-  featureCount: number
-  storyCount: number
-  orphanCount: number     // stories whose Parent names no feature in the file or the project
+  featureCount: number    // features that will import (rows set aside not counted)
+  storyCount: number      // stories and bugs that will import
+  /** Rows set aside because their parent is missing or wrong (ADR 0017). */
+  needsParentCount: number
   hasStateColumn: boolean
   stateValues: string[]   // distinct States found, first-seen spelling, in discovery order
   hasCompletionColumns: boolean
@@ -189,8 +190,7 @@ function parseEffort(
  * Exports differ by query and by tenant: a bare ID, an ID with the parent's title
  * after it, sometimes with a `#`. All of those identify a parent. A cell holding
  * only a title identifies nothing, and is the case this pattern exists to reject
- * — `Number.parseInt` returned null for it, which read as "no parent" and sent the
- * story to "Unassigned" without a word.
+ * — `Number.parseInt` returned null for it, which read as "no parent".
  *
  * The trailing `\b` is what separates `101: Auth` (a parent) from `101abc` (a
  * typo): digits have to end at a boundary, not run into other word characters.
@@ -204,10 +204,9 @@ function parseParentIdLenient(raw: string): number | null {
 }
 
 /**
- * A blank Parent is a deliberate orphan and always allowed. Anything else is held
- * to the same rule as the ID column: it must name an ID in range, or the file is
- * wrong in a way that would otherwise show up as work silently piling into
- * "Unassigned".
+ * A blank Parent reads as no parent, which the import sets aside and reports
+ * (ADR 0017). Anything else is held to the same rule as the ID column: it must
+ * name an ID in range, or the file itself is wrong.
  */
 function parseParentId(
   raw: string,
@@ -314,13 +313,24 @@ export function parseImportCSV(text: string): ParseResult {
   // Epics are not items here. Read first, so a feature finds its Epic's title
   // wherever in the file the Epic row sits.
   const epicTitles = new Map<number, string>()
+  const epicIds: number[] = []
   let epicCount = 0
   for (const raw of allDataRows) {
     if ((raw[COL_TYPE] ?? '').trim() !== TYPE_EPIC) continue
     epicCount++
     const id = parseUserIdLenient(raw[COL_ID] ?? '')
     const title = resolveTitle(raw, titles)
+    if (id !== null) epicIds.push(id)
     if (id !== null && title !== '') epicTitles.set(id, title)
+  }
+
+  // Every story belongs to a feature and every feature to an Epic, so a file that
+  // can't say which is refused rather than imported with every row set aside.
+  if (fields.length > 0 && !fields.includes(COL_PARENT)) {
+    errors.push({
+      row: 0,
+      message: 'The file has no Parent column — add it to the export: every story needs its feature, and every feature its Epic',
+    })
   }
 
   // One file, one format: judged from the whole file before any row is read.
@@ -404,15 +414,9 @@ export function parseImportCSV(text: string): ParseResult {
     })
   })
 
-  // Remove-with-parent: a Removed feature takes its child stories too. The rows stay
-  // in `rows` — whether they are dropped depends on what the user decides about each
-  // Removed feature in reconcile — so this is only the preview count: what would go
-  // if every Removed feature is in fact removed.
   const removedFeatureIds = removedItems
     .filter((r) => r.itemType === 'feature')
     .map((r) => r.userId as number)
-  const childrenOfRemovedCount =
-    rows.length - dropChildrenOf(rows, new Set(removedFeatureIds)).length
 
   // Intra-file duplicate ID check (across all active rows)
   const seenIds = new Map<number, number>()  // id → first rowNumber
@@ -431,78 +435,49 @@ export function parseImportCSV(text: string): ParseResult {
 
   return {
     rows, totalRows, removedCount, removedItems, removedFeatureIds,
-    childrenOfRemovedCount, hasStateColumn, hasCompletionColumns, hasIterationColumn,
-    hasParentColumn: fields.includes(COL_PARENT),
+    hasStateColumn, hasCompletionColumns, hasIterationColumn,
     hasAreaPathColumn: fields.includes(COL_AREA_PATH),
     hasCommittedColumn: fields.includes(COL_COMMITTED),
     hasStateChangeDateColumn: fields.includes(COL_STATE_CHANGE_DATE),
-    epicCount, dateFormat, errors,
+    epicCount, epicIds, dateFormat, errors,
   }
 }
 
-// ── Import row selection ──────────────────────────────────────────────────────
-
-function dropChildrenOf(rows: readonly ParsedRow[], featureIds: ReadonlySet<number>): ParsedRow[] {
-  if (featureIds.size === 0) return [...rows]
-  return rows.filter(
-    (r) => r.itemType === 'feature' || r.parentId === null || !featureIds.has(r.parentId),
-  )
-}
+// ── Removed features ──────────────────────────────────────────────────────────
 
 /**
- * The rows an import should actually send.
+ * The Removed features that are going: every one the reconcile step did not keep.
  *
- * A Removed feature takes its child stories with it, so active child rows whose
- * parent feature is Removed in this file are dropped — they must not be imported
- * or orphaned into "Unassigned". `keptFeatureIds` names the Removed features the
- * user chose to *keep* during reconcile: those are staying, so their children are
- * part of the import after all and must not be silently discarded.
+ * Their child rows in the file have no feature left to go under, so the import
+ * sets them aside and names the reason. A kept feature's children import as usual.
  */
-export function selectImportRows(
+export function goneFeatureIds(
   result: ParseResult,
   keptFeatureIds: ReadonlySet<number> = new Set(),
-): ParsedRow[] {
-  return dropChildrenOf(
-    result.rows,
-    new Set(result.removedFeatureIds.filter((id) => !keptFeatureIds.has(id))),
-  )
+): number[] {
+  return result.removedFeatureIds.filter((id) => !keptFeatureIds.has(id))
 }
 
 // ── Preview builder ───────────────────────────────────────────────────────────
 
+const NO_PROJECT: ProjectIds = { featureIds: new Set(), storyIds: new Set(), epicIds: new Set() }
+
 /**
  * Summarise what an import would do.
  *
- * `knownFeatureIds` are the feature IDs the project already holds. The backend
- * resolves a story's Parent against those as well as against the file, so a
- * preview that ignored them would report orphans the import is not going to
- * create — the exact overstatement that made partial files look broken.
+ * `project` is what the project already holds. The backend resolves a story's
+ * Parent against it as well as against the file, so a preview that ignored it
+ * would set aside rows the import is going to take.
  */
-export function buildPreview(
-  result: ParseResult,
-  knownFeatureIds: ReadonlySet<number> = new Set(),
-): ImportPreview {
-  // Reconcile has not happened yet, so preview the default: every Removed feature
-  // goes, taking its children with it.
-  const rows = selectImportRows(result)
-  const featureIds = new Set<number>()
-  let featureCount = 0
-  let storyCount = 0
-
-  for (const row of rows) {
-    if (row.itemType === 'feature') {
-      featureCount++
-      if (row.userId !== null) featureIds.add(row.userId)
-    } else {
-      storyCount++
-    }
-  }
-
-  const orphanCount = rows
-    .filter((r) => r.itemType === 'story' || r.itemType === 'bug')
-    .filter((r) => r.parentId === null
-      || !(featureIds.has(r.parentId) || knownFeatureIds.has(r.parentId)))
-    .length
+export function buildPreview(result: ParseResult, project: ProjectIds = NO_PROJECT): ImportPreview {
+  // Reconcile has not happened yet, so preview the default: every Removed feature goes.
+  const rows = result.rows
+  const setAside = parentlessRows(
+    rows, project, new Set(result.epicIds), new Set(goneFeatureIds(result)),
+  )
+  const importing = rows.filter((r) => !setAside.has(r.rowNumber))
+  const featureCount = importing.filter((r) => r.itemType === 'feature').length
+  const storyCount = importing.length - featureCount
 
   // Distinct States across all three lists, deduped the same way the backend does.
   const seenStates = new Map<string, string>()
@@ -514,10 +489,9 @@ export function buildPreview(
   return {
     totalRows: result.totalRows,
     removedRows: result.removedCount,
-    childrenRemovedWithParent: result.childrenOfRemovedCount,
     featureCount,
     storyCount,
-    orphanCount,
+    needsParentCount: setAside.size,
     hasStateColumn: result.hasStateColumn,
     stateValues: [...seenStates.values()],
     hasCompletionColumns: result.hasCompletionColumns,

@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import * as Dialog from '@radix-ui/react-dialog'
 import type { AxiosError } from 'axios'
-import { parseImportCSV, buildPreview, selectImportRows, completedOnFor, isoDateFor } from '@/utils/csvParser'
+import { parseImportCSV, buildPreview, goneFeatureIds, completedOnFor, isoDateFor } from '@/utils/csvParser'
 import type { ImportPreview, ParsedRow, ParseResult } from '@/utils/csvParser'
 import { DATE_FORMAT_LABELS } from '@/utils/dateFormat'
 import type { DateFormat, DateFormatDetection } from '@/utils/dateFormat'
+import type { ProjectIds } from '@/utils/needsParent'
 import { DateFormatChoice } from './DateFormatChoice'
+import { NeedsParentReport } from './NeedsParentReport'
 import type { DateSample } from './DateFormatChoice'
 import { useCsvImport, useCsvDryRun } from '@/hooks/useCsvImport'
 import { useAnyIterationPath } from '@/hooks/useSprints'
@@ -313,6 +315,17 @@ function totalDeleted(candidates: RemovalCandidate[], selected: ReadonlySet<stri
     .reduce((n, c) => n + 1 + c.continuationCount + c.storyCount, 0)
 }
 
+/** The business IDs the project already holds, which a Parent may name. */
+function projectIds(features: readonly Feature[], pbis: readonly PBI[]): ProjectIds {
+  const ids = (list: readonly (number | null | undefined)[]) =>
+    new Set(list.filter((id): id is number => id != null))
+  return {
+    featureIds: ids(features.map((f) => f.id)),
+    storyIds: ids(pbis.map((p) => p.id)),
+    epicIds: ids(features.map((f) => f.epic_id)),
+  }
+}
+
 // ── Sub-views ─────────────────────────────────────────────────────────────────
 
 function PreviewTable({ preview }: { readonly preview: ImportPreview }) {
@@ -327,14 +340,6 @@ function PreviewTable({ preview }: { readonly preview: ImportPreview }) {
           <td className="py-1.5 text-gray-500">Removed (filtered out)</td>
           <td className="py-1.5 text-right font-medium text-gray-800">{preview.removedRows}</td>
         </tr>
-        {preview.childrenRemovedWithParent > 0 && (
-          <tr>
-            <td className="py-1.5 text-gray-500 text-xs">
-              ↳ {preview.childrenRemovedWithParent} child {preview.childrenRemovedWithParent === 1 ? 'story' : 'stories'} dropped (parent feature removed)
-            </td>
-            <td />
-          </tr>
-        )}
         {preview.epicCount > 0 && (
           <tr>
             <td className="py-1.5 text-gray-500">
@@ -352,10 +357,11 @@ function PreviewTable({ preview }: { readonly preview: ImportPreview }) {
           <td className="py-1.5 text-gray-500">Stories to import</td>
           <td className="py-1.5 text-right font-medium text-gray-800">{preview.storyCount}</td>
         </tr>
-        {preview.orphanCount > 0 && (
+        {preview.needsParentCount > 0 && (
           <tr>
-            <td className="py-1.5 text-amber-600 text-xs">
-              ↳ {preview.orphanCount} orphan {preview.orphanCount === 1 ? 'story' : 'stories'} (no parent in this file or the project) — new ones go to &quot;Unassigned&quot;, ones already in the project stay where they are
+            <td className="py-1.5 text-amber-700 text-xs">
+              {preview.needsParentCount} {preview.needsParentCount === 1 ? 'item needs' : 'items need'} a
+              parent and won&apos;t be imported — the review lists them, to fix in your tracker
             </td>
             <td />
           </tr>
@@ -748,7 +754,6 @@ const ACTION_LABEL: Record<string, string> = {
   moved: 'Moved',
   retyped: 'Converted',
   deleted: 'Deleted',
-  orphaned: 'Unassigned',
   placed: 'Placed',
   skipped: 'Left alone',
 }
@@ -759,12 +764,11 @@ const ACTION_TONE: Record<string, string> = {
   moved: 'text-blue-700 bg-blue-50',
   retyped: 'text-blue-700 bg-blue-50',
   deleted: 'text-red-700 bg-red-50',
-  orphaned: 'text-amber-700 bg-amber-50',
   placed: 'text-indigo-700 bg-indigo-50',
   skipped: 'text-gray-600 bg-gray-100',
 }
 
-const ACTION_ORDER = ['deleted', 'retyped', 'moved', 'created', 'orphaned', 'placed', 'updated', 'skipped']
+const ACTION_ORDER = ['deleted', 'retyped', 'moved', 'created', 'placed', 'updated', 'skipped']
 
 /**
  * What the import will do, from having done it and rolled back.
@@ -938,11 +942,8 @@ export function ImportCSVModal({ open, projectId, file, features, pbis, pis, onC
       setParsed(parseResult)
       const { features: f, pbis: p } = projectItems.current
       // A Parent resolves against the project as well as the file, so the preview
-      // has to know what the project holds or it over-reports orphans.
-      const nextPreview = buildPreview(
-        parseResult,
-        new Set(f.map((feat) => feat.id).filter((id): id is number => id != null)),
-      )
+      // has to know what the project holds or it would set aside rows that import.
+      const nextPreview = buildPreview(parseResult, projectIds(f, p))
       setPreview(nextPreview)
       // No default format — but the last answer for this project is a fair guess
       // at the next export from the same machine.
@@ -950,8 +951,8 @@ export function ImportCSVModal({ open, projectId, file, features, pbis, pis, onC
         setChosenFormat(loadDateFormat(projectIdRef.current, nextPreview.dateFormat.candidates))
       }
       setCandidates(computeCandidates(parseResult.removedItems, f, p, projectPIs.current))
-      setReparents(computeReparents(selectImportRows(parseResult), f, p))
-      setTypeChanges(computeTypeChanges(selectImportRows(parseResult), f, p))
+      setReparents(computeReparents(parseResult.rows, f, p))
+      setTypeChanges(computeTypeChanges(parseResult.rows, f, p))
     })
   }, [open, file])
 
@@ -970,8 +971,8 @@ export function ImportCSVModal({ open, projectId, file, features, pbis, pis, onC
     return f
   }, [candidates, removeSelection])
 
-  // A Removed feature the user keeps takes its child rows back into the import — the
-  // parser holds them precisely so this decision can still go either way.
+  // A Removed feature the user keeps takes its child rows back into the import; the
+  // children of one that goes are set aside and reported (ADR 0017).
   const keptRemovedFeatureIds = useMemo(() => {
     const kept = new Set<number>()
     for (const c of candidates) {
@@ -980,15 +981,13 @@ export function ImportCSVModal({ open, projectId, file, features, pbis, pis, onC
     return kept
   }, [candidates, removeSelection])
 
-  const rowsToImport: ParsedRow[] = useMemo(
-    () => (parsed === null ? [] : selectImportRows(parsed, keptRemovedFeatureIds)),
-    [parsed, keptRemovedFeatureIds],
-  )
+  const rowsToImport: ParsedRow[] = parsed?.rows ?? []
 
-  // Child rows that survive only because their feature is being kept — worth naming,
-  // since the preview counted them as dropped.
-  const keptChildCount =
-    parsed === null ? 0 : rowsToImport.length - selectImportRows(parsed).length
+  // Child rows that import only because their feature is being kept — worth naming,
+  // since the preview counted them as set aside.
+  const keptChildCount = rowsToImport.filter(
+    (r) => r.itemType !== 'feature' && r.parentId !== null && keptRemovedFeatureIds.has(r.parentId),
+  ).length
 
   function toggleRemove(systemId: string, remove: boolean) {
     setRemoveSelection((prev) => {
@@ -1038,8 +1037,10 @@ export function ImportCSVModal({ open, projectId, file, features, pbis, pis, onC
       // Likewise a file with no Iteration Path column leaves every placement.
       has_iteration_column: preview?.hasIterationColumn ?? false,
       apply_iterations: (preview?.hasIterationColumn ?? false) && applyIterations,
+      // What the backend needs to tell a missing parent from a wrong one (ADR 0017).
+      epic_ids: parsed?.epicIds ?? [],
+      removed_feature_ids: parsed === null ? [] : goneFeatureIds(parsed, keptRemovedFeatureIds),
       // Azure DevOps fields stored as they are; a column the file lacks is left alone.
-      has_parent_column: parsed?.hasParentColumn ?? false,
       has_area_path_column: parsed?.hasAreaPathColumn ?? false,
       has_committed_column: parsed?.hasCommittedColumn ?? false,
       has_state_change_date_column: parsed?.hasStateChangeDateColumn ?? false,
@@ -1292,6 +1293,7 @@ export function ImportCSVModal({ open, projectId, file, features, pbis, pis, onC
                 <p className="text-sm text-gray-400">Working it out…</p>
               ) : (
                 <>
+                  <NeedsParentReport projectId={projectId} rows={plan.needs_parent ?? []} />
                   <ReviewList plan={plan.plan ?? []} truncated={plan.plan_truncated ?? false} />
                   <CompletionOutcome result={plan} />
                   <IterationOutcome result={plan} />
@@ -1395,24 +1397,24 @@ export function ImportCSVModal({ open, projectId, file, features, pbis, pis, onC
                 </p>
               )}
 
-              {(result.orphan_stories_placed ?? 0) > 0 && (
-                <p className="text-xs text-amber-600 mt-2">
-                  {result.orphan_stories_placed} orphan {result.orphan_stories_placed === 1 ? 'story' : 'stories'} placed in &quot;Unassigned&quot; feature
+              {(result.placeholder_moves ?? 0) > 0 && (
+                <p className="text-xs text-gray-500 mt-2">
+                  {result.placeholder_moves}{' '}
+                  {result.placeholder_moves === 1 ? 'story' : 'stories'} moved out of
+                  &quot;Unassigned&quot; to the feature the file names
                 </p>
               )}
 
-              {/* Orphan rows matching an item already in the project are updated where
-                  they sit — naming that feature keeps the summary honest, especially
-                  when it is on the PI board and so invisible from the backlog. */}
-              {(result.orphan_stories_existing ?? []).map((loc, i) => (
-                <p key={`${loc.feature_title}-${i}`} className="text-xs text-gray-500 mt-2">
-                  {loc.count} orphan {loc.count === 1 ? 'story' : 'stories'} already{' '}
-                  {loc.count === 1 ? 'exists' : 'exist'} under &quot;{loc.feature_title}&quot; —{' '}
-                  {loc.location === 'backlog'
-                    ? 'left in the backlog'
-                    : 'on the PI board, not the backlog'}
+              {(result.placeholders_deleted ?? 0) > 0 && (
+                <p className="text-xs text-gray-500 mt-2">
+                  {result.placeholders_deleted} empty &quot;Unassigned&quot;{' '}
+                  {result.placeholders_deleted === 1 ? 'placeholder' : 'placeholders'} deleted
                 </p>
-              ))}
+              )}
+
+              <div className="mt-4">
+                <NeedsParentReport projectId={projectId} rows={result.needs_parent ?? []} done />
+              </div>
 
               <div className="flex justify-end mt-6">
                 <button
