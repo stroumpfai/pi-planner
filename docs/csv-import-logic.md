@@ -14,7 +14,7 @@ does.
 Ready-made files to try this out with are in [`csv-samples/`](csv-samples/) — see
 the table at the end.
 
-## The three rules everything follows
+## The four rules everything follows
 
 1. **Placement comes only from a clear `Iteration Path`.** An item moves on the PI
    board only when its path matches one you set on a PI or sprint — see
@@ -25,6 +25,10 @@ the table at the end.
 3. **The file is not a mirror.** Items missing from the file are left alone.
    Deleting only ever happens through `State=Removed`, and only after you tick
    the item on the confirmation screen.
+4. **Nothing comes in without its parent.** Every story and bug belongs to a
+   feature, and every feature to an Epic. A row whose parent is missing or wrong
+   is not imported at all, but listed for fixing in Azure DevOps or Jira — see
+   [Items without a parent](#items-without-a-parent).
 
 You need **Edit Mode** to import. Everyone else sees the result live.
 
@@ -41,7 +45,7 @@ columns are ignored.
 | `ID` | The business ID | 1–999 999. May be blank → always creates a new item. |
 | `Title 1`, `Title 2`, … | The item's title | One column per level of the tree query; the title is the deepest non-empty one. See *Titles* below. |
 | `Effort` | Story / bug effort | Only `0, 0.5, 1, 2, 3, 5, 8, 13, 21`. `0,5` and `0.5` both work. **Ignored on features** — a feature's effort is the sum of its stories. |
-| `Parent` | Which feature a story belongs to | See *Parent* below. |
+| `Parent` | Required. A story's feature, a feature's Epic | See *Parent* below. A file without the column is refused. |
 | `State` | The item's State, or the delete instruction | See *State* below. |
 | `Closed Date` | When a story or bug was completed | See *Completion dates* below. |
 | `Resolved Date` | Fallback for `Closed Date` | Used only where `Closed Date` is blank. |
@@ -66,8 +70,8 @@ column, so both layouts — and any other depth — read the same.
 
 ### Parent
 
-The cell must start with the parent feature's ID. All of these resolve to
-feature 101:
+On a story or bug, `Parent` is its feature; on a feature, its Epic. The cell must
+start with the parent's ID. All of these resolve to 101:
 
 ```
 101          #101          101 Authentication          101: Authentication
@@ -76,10 +80,11 @@ feature 101:
 A cell with no leading ID (`Authentication`) is an **error** — it isn't silently
 treated as "no parent".
 
-A blank `Parent` is fine and means "no parent" (see *Orphans*).
+A blank `Parent` means "no parent", and sets the row aside (see
+[Items without a parent](#items-without-a-parent)).
 
-The parent may be a feature listed in this file **or** a feature already in the
-project. That is what makes partial exports work — you can import this sprint's
+A story's parent may be a feature listed in this file **or** a feature already in
+the project. That is what makes partial exports work — you can import this sprint's
 new stories alone without re-sending the whole tree.
 
 ### State
@@ -205,17 +210,43 @@ Places features and stories on the PI board. It has a chapter of its own:
 | `Parent` names a different feature than the one holding it | Not moved unless you ask. See *Re-parenting*. |
 | Story ↔ bug switched, file has no `State` column | The State is cleared, because the old value belongs to the other list. |
 
-### Orphans
+### Items without a parent
 
-A story is an orphan when `Parent` is blank, or names an ID that is neither in
-the file nor in the project.
+Every story and bug belongs to a feature, and every feature to an Epic. A row that
+breaks this is **set aside**: nothing is created or updated for it, and the review
+lists it under **Won't be imported — N items need a parent**, with what to fix:
 
-- **New** orphan stories are created under a placeholder feature called
-  **"Unassigned"** in the backlog. The same placeholder is reused on every
-  import, so you don't collect a pile of them.
-- **Existing** orphan stories are left exactly where they are — an import never
-  detaches something you already parented by hand. The summary names the feature
-  they were found under.
+| Reason | When |
+|---|---|
+| No parent feature / No Epic | `Parent` is blank |
+| Parent 4711 is not in the file or the project | A story's `Parent` matches nothing the import knows |
+| Parent 900 is an Epic, not a feature | A story's `Parent` is an Epic: one of the file's Epic rows, or an Epic the project's features carry |
+| Parent 101 is a feature, not an Epic | A feature's `Parent` is another feature |
+| Parent 201 is a story, not a feature (or an Epic) | `Parent` is a story |
+| Its feature 102 is being removed | The feature is `Removed` in the file and you ticked it for deletion |
+| Its feature 103 is not imported either | The story's feature is new, and set aside itself |
+
+A feature's `Parent` that the import does not know as a feature or a story is taken
+as its Epic: the export without Epic rows can't confirm it.
+
+- **An item already in the project is left exactly as it is**, not updated, until
+  its row has a parent. The list names the feature it still sits under.
+- **A feature waiting for its Epic still takes its stories**, if it is already in
+  the project: their parent is real.
+- Each ID links to the item in Azure DevOps or Jira when the project has its
+  tracker URL set. **Copy IDs** copies them for an `ID In (…)` query; **Download
+  list** saves the list as a CSV.
+
+Fix them at the source and import again: the rows come in like any other.
+
+#### The "Unassigned" placeholders
+
+Earlier versions filed parentless stories under a feature called **"Unassigned"**.
+Those features are marked **Placeholder** in the backlog and on the board. When a
+file names the parent of a story sitting in one, the story **moves there on its
+own**, without the re-parenting tick-box, even out of a sprint; a clear
+`Iteration Path` then places it again. A placeholder left with no story is
+deleted by the import, and listed under **Deleted**.
 
 ---
 
@@ -395,12 +426,14 @@ is what will happen:
 |---|---|
 | **New** | Created. Stories say which feature they land under |
 | **Updated** | Matched an existing item. Names the fields that differ, or says *no change* |
-| **Moved** | Re-parented, as `old feature → new feature` |
+| **Moved** | Re-parented, as `old feature → new feature` (", out of its sprint" when it was in one) |
 | **Converted** | A story becoming a feature, and whether that costs a sprint placement |
-| **Deleted** | Including the continuations and stories a removal reaches, which no row in your file mentions |
-| **Unassigned** | An orphan going to the placeholder feature |
+| **Deleted** | Including the continuations and stories a removal reaches, which no row in your file mentions, and placeholders left empty |
 | **Placed** | Placed or moved on the PI board from its Iteration Path, e.g. `→ PI 08 · Needs Swimlane`, `Sprint 1 → Sprint 3` |
 | **Left alone** | A change the import found and is not applying, with the reason |
+
+Rows set aside for want of a parent are listed above all of this, never folded
+away (see [Items without a parent](#items-without-a-parent)).
 
 Rows that change nothing are folded away behind **N rows unchanged**, which
 expands. A refresh is mostly those — a file of 180 rows where two stories moved
@@ -420,6 +453,7 @@ imported** until the file is fixed and re-selected:
 - unknown `Work Item Type`;
 - `ID` that isn't a whole number, or is outside 1–999 999;
 - the same `ID` on two rows of the file;
+- no `Parent` column;
 - `Parent` that names no ID, or one outside 1–999 999;
 - `Effort` that isn't a number, or isn't one of the allowed values;
 - dates that no single date format can read (see *The date format*);
@@ -454,7 +488,7 @@ several of them are built to be applied *after* `01-basic.csv`.
 |---|---|
 | `01-basic.csv` | A clean first import: two features, stories, a bug, States. |
 | `02-update.csv` | Re-import: updates existing items, adds one, leaves the rest alone. |
-| `03-orphans.csv` | Blank and unresolvable `Parent` → the "Unassigned" feature. |
+| `03-needs-parent.csv` | One row per reason a row is set aside for want of a parent. |
 | `04-removed.csv` | `State=Removed`, the reconcile screen, and children dropped with their parent. |
 | `05-no-state-column.csv` | A file with no `State` column — States left untouched. |
 | `06-parent-formats.csv` | The `Parent` cell shapes Azure DevOps writes. |

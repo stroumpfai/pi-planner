@@ -4,7 +4,7 @@
 // `csv-import.cy.ts` imports into an empty project; `feature-split.cy.ts` plans on
 // a board. Neither crosses into the other, and every defect found in the CSV
 // review lived at that crossing: a 500 deleting a planned feature, continuations
-// drifting from the source, partial files orphaning, silent parent changes, a
+// drifting from the source, partial files losing their parents, silent parent changes, a
 // retyped row aborting the file.
 //
 // What is deliberately not here: scenarios whose outcome is a backend rule with the
@@ -84,14 +84,13 @@ describe('CSV refresh of a project that already has data', () => {
     openBacklogAsEditor()
 
     upload([
-      'Feature,Auth & SSO,101,,,',
+      'Feature,Auth & SSO,101,,900,',
       'Product Backlog Item,Login form,201,3,101,',
       'Product Backlog Item,Password reset,202,5,101,',
     ].join('\n'))
     confirmImport()
 
     cy.contains('Auth & SSO').should('be.visible')
-    cy.contains('Auth').should('not.contain.text', 'Unassigned')
     expandFeature('Auth & SSO')
     cy.contains('Login form').should('exist')
     cy.contains('Password reset').should('exist')
@@ -168,7 +167,7 @@ describe('CSV refresh of a project that already has data', () => {
     seedFeature('Auth', 101)
     openBacklogAsEditor()
 
-    upload('Feature,Auth & SSO,101,,,\nFeature,Brand new,102,,,')
+    upload('Feature,Auth & SSO,101,,900,\nFeature,Brand new,102,,900,')
     cy.contains('button', /^Review changes$/).click()
     cy.contains(/what this import will do/i).should('be.visible')
     cy.contains('Brand new').should('be.visible')
@@ -195,7 +194,7 @@ describe('CSV refresh of a project that already has data', () => {
     upload([
       'Product Backlog Item,Login form,201,,101,',
       'Product Backlog Item,Password reset,202,,101,',
-      'Feature,Auth renamed,101,,,',
+      'Feature,Auth renamed,101,,900,',
     ].join('\n'))
     cy.contains('button', /^Review changes$/).click()
 
@@ -222,14 +221,13 @@ describe('CSV refresh of a project that already has data', () => {
     cy.contains(/linked to a feature already in the project/i).should('be.visible')
     cy.get('[role="dialog"]').contains('button', /^Close$/).click()
 
-    cy.contains('Unassigned').should('not.exist')
     expandFeature('Auth')
     cy.contains('Found mid-sprint').should('exist')
   })
 
-  // A Parent column holding titles rather than IDs used to import cleanly and pile
-  // every story into "Unassigned". The file is now rejected instead.
-  it('rejects a Parent that names no ID rather than orphaning the story', () => {
+  // A Parent column holding titles rather than IDs used to import cleanly, reading
+  // every story as having no parent. The file is now rejected instead.
+  it('rejects a Parent that names no ID rather than reading it as no parent', () => {
     seedFeature('Auth', 101)
     openBacklogAsEditor()
 
@@ -243,6 +241,38 @@ describe('CSV refresh of a project that already has data', () => {
     )
     cy.contains(/Parent "Auth" does not name an ID/).should('be.visible')
     cy.contains('button', /^Review changes$/).should('be.disabled')
+  })
+
+  // ── C1b: a row with no parent (ADR 0017) ──────────────────────────────────
+
+  // The rule is the tracker's: every story has a feature. A row that breaks it is
+  // not imported, but listed with a link to the item, for the PO to fix there.
+  it('lists a story with no parent for fixing in the tracker, and takes it once fixed', () => {
+    cy.request('PATCH', `/api/v1/projects/${projectId}`, {
+      azure_devops_url: 'https://dev.azure.com/acme/planner', work_item_path_template: '_workitems/edit/{id}',
+    })
+    seedFeature('Auth', 101)
+    openBacklogAsEditor()
+
+    upload('Product Backlog Item,Login form,201,3,,')
+    cy.contains(/1 item needs a parent and won.t be imported/i).should('be.visible')
+    cy.contains('button', /^Review changes$/).click()
+    cy.contains('section', /needs a parent/).within(() => {
+      cy.contains('No parent feature').should('be.visible')
+      cy.contains('a', '[201]').should('have.attr', 'href', 'https://dev.azure.com/acme/planner/_workitems/edit/201')
+    })
+    cy.contains('This file changes nothing.').should('be.visible')
+    cy.contains('button', /^Confirm Import$/).click()
+    cy.contains(/import complete/i).should('be.visible')
+    cy.contains(/not imported — 1 item needs a parent/i).should('be.visible')
+    cy.get('[role="dialog"]').contains('button', /^Close$/).click()
+    cy.request(`/api/v1/projects/${projectId}/pbis`).its('body').should('have.length', 0)
+
+    // Fixed in the tracker, exported again.
+    upload('Product Backlog Item,Login form,201,3,101,')
+    confirmImport()
+    expandFeature('Auth')
+    cy.contains('Login form').should('exist')
   })
 
   // ── C2: a Parent that has changed ──────────────────────────────────────────
@@ -266,7 +296,7 @@ describe('CSV refresh of a project that already has data', () => {
     seedFeature('Auth', 101).then((f) => seedStory('Password reset', 201, f.body.system_id))
     openBacklogAsEditor()
 
-    upload('Feature,Account recovery,201,,,')
+    upload('Feature,Account recovery,201,,900,')
     cy.contains(/1 story is a feature in this file/i).should('be.visible')
     tick(/is a feature in this file/i)
     confirmImport()
