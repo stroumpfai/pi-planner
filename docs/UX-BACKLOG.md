@@ -13,7 +13,7 @@ confirm dialogs already say "permanent".
 
 | # | Priority | Item | Status |
 |---|----------|------|--------|
-| 1 | P1 | Drag-and-drop shows no progress while saving and fails silently | ☐ |
+| 1 | P1 | Drag-and-drop shows no progress while saving and fails silently | ☑ |
 | 2 | P1 | The edit lock never times out while the editor's tab is open | ☐ |
 | 3 | P1 | Errors are easy to miss | ☐ |
 | 4 | P2 | Readers can't tell when the lock will be free | ☐ |
@@ -31,7 +31,7 @@ confirm dialogs already say "permanent".
 
 ### 1. Drag-and-drop shows no progress while saving and fails silently
 
-- [ ] Done
+- [x] Done — branch `feat/optimistic-board-drops`: `src/hooks/useBoardDrops.ts`
 
 **Problem.** In `src/pages/PIBoardPage.tsx` (`handleDragEnd`), placing a story,
 moving a group and reordering swimlanes all call the API and then invalidate

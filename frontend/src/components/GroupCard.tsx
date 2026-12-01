@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useDraggable } from '@dnd-kit/core'
 import { usePBIs, useUpdatePBI } from '@/hooks/usePBIs'
+import { isOptimisticGroup } from '@/hooks/useBoardDrops'
 import { useUpdateGroup } from '@/hooks/useSwimlinesAndGroups'
 import { useAuthStore } from '@/stores/authStore'
 import { useEffortUnit } from '@/hooks/useProjects'
@@ -64,6 +65,8 @@ export function GroupCard({ group, projectId, featureTitle }: Props) {
 
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
     id: `group:${group.system_id}`,
+    // A story placed a moment ago has no server id yet; it can move once it has one.
+    disabled: isOptimisticGroup(group.system_id),
     data: {
       type: 'group',
       groupId: group.system_id,

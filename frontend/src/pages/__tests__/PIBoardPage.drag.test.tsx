@@ -61,8 +61,20 @@ vi.mock('@/services/groups', () => ({ groupsApi: { update: vi.fn(), delete: vi.f
 vi.mock('@/services/pbis', () => ({ pbisApi: { place: vi.fn(), unplace: vi.fn() } }))
 
 const hooks = vi.hoisted(() => ({
-  updateFeature: vi.fn(),
-  reorderSwimlines: vi.fn(),
+  moveFeature: vi.fn(),
+  moveGroup: vi.fn(),
+  placeStory: vi.fn(),
+  reorderSwimlanes: vi.fn(),
+}))
+
+// The drops' cache patching, rollback and error toasts are useBoardDrops' own spec;
+// this one checks which drop each gesture asks for.
+vi.mock('@/hooks/useBoardDrops', () => ({
+  useMoveFeature: () => ({ mutate: hooks.moveFeature }),
+  useMoveGroup: () => ({ mutate: hooks.moveGroup }),
+  usePlaceStory: () => ({ mutate: hooks.placeStory }),
+  useReorderSwimlanes: () => ({ mutate: hooks.reorderSwimlanes }),
+  isOptimisticGroup: () => false,
 }))
 
 const fakePi = { system_id: 'pi-1', name: 'Q1', state: 'in_progress', project_id: 'proj-1' }
@@ -75,7 +87,6 @@ const swimlaneC = { system_id: 'sw-3', pi_id: 'pi-1', name: 'Team C', position: 
 vi.mock('@/hooks/usePIs', () => ({ usePIs: () => ({ data: [piState.current] }) }))
 vi.mock('@/hooks/useSwimlinesAndGroups', () => ({
   useSwimlinesForPI: () => ({ data: [swimlaneA, swimlaneB, swimlaneC] }),
-  useReorderSwimlines: () => ({ mutate: hooks.reorderSwimlines }),
   useCreateSwimline: () => ({ mutate: vi.fn() }),
   useUpdateSwimline: () => ({ mutate: vi.fn() }),
   useDeleteSwimline: () => ({ mutate: vi.fn() }),
@@ -88,7 +99,6 @@ vi.mock('@/hooks/useSprints', () => ({ useSprints: () => ({ data: [], isLoading:
 vi.mock('@/hooks/useHolidays', () => ({ usePIHolidays: () => ({ data: undefined }) }))
 vi.mock('@/hooks/useFeatures', () => ({
   useFeatures: () => ({ data: [{ system_id: 'f-1', id: 101, title: 'Auth', location: 'pi' }] }),
-  useUpdateFeature: () => ({ mutate: hooks.updateFeature }),
   useSplitFeature: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }))
 vi.mock('@/hooks/useProjects', () => ({
@@ -200,19 +210,19 @@ describe('PIBoardPage drag handling', () => {
   it('does nothing when the drag ends outside any drop zone', () => {
     renderBoard()
     captured.onDragEnd!(feature(undefined))
-    expect(hooks.updateFeature).not.toHaveBeenCalled()
+    expect(hooks.moveFeature).not.toHaveBeenCalled()
   })
 
   it('does nothing when the user does not hold the edit lock', () => {
     renderBoard({ editing: false })
     captured.onDragEnd!(feature(featurezone('sw-2')))
-    expect(hooks.updateFeature).not.toHaveBeenCalled()
+    expect(hooks.moveFeature).not.toHaveBeenCalled()
   })
 
   it('does nothing on a closed PI even while editing', () => {
     renderBoard({ piStateValue: 'closed' })
     captured.onDragEnd!(feature(featurezone('sw-2')))
-    expect(hooks.updateFeature).not.toHaveBeenCalled()
+    expect(hooks.moveFeature).not.toHaveBeenCalled()
   })
 
   // ── Feature drops ──────────────────────────────────────────────────────────
@@ -220,25 +230,25 @@ describe('PIBoardPage drag handling', () => {
   it('moves a feature to the swimlane it was dropped on', () => {
     renderBoard()
     captured.onDragEnd!(feature(featurezone('sw-2')))
-    expect(hooks.updateFeature).toHaveBeenCalledWith({ featureId: 'f-1', body: { swimlane_id: 'sw-2' } })
+    expect(hooks.moveFeature).toHaveBeenCalledWith({ featureId: 'f-1', to: 'swimlane', swimlaneId: 'sw-2', piId: 'pi-1' })
   })
 
   it('ignores a feature dropped back on its own swimlane', () => {
     renderBoard()
     captured.onDragEnd!(feature(featurezone('sw-1')))
-    expect(hooks.updateFeature).not.toHaveBeenCalled()
+    expect(hooks.moveFeature).not.toHaveBeenCalled()
   })
 
   it('returns a feature to the backlog', () => {
     renderBoard()
     captured.onDragEnd!(feature({ type: 'backlog' }))
-    expect(hooks.updateFeature).toHaveBeenCalledWith({ featureId: 'f-1', body: { location: 'backlog' } })
+    expect(hooks.moveFeature).toHaveBeenCalledWith({ featureId: 'f-1', to: 'backlog' })
   })
 
   it('ignores a backlog feature dropped on the backlog', () => {
     renderBoard()
     captured.onDragEnd!(feature({ type: 'backlog' }, { fromLocation: 'backlog', fromSwimlaneId: null }))
-    expect(hooks.updateFeature).not.toHaveBeenCalled()
+    expect(hooks.moveFeature).not.toHaveBeenCalled()
   })
 
   // ── PBI → sprint cell ──────────────────────────────────────────────────────
@@ -246,36 +256,22 @@ describe('PIBoardPage drag handling', () => {
   const pbiDrag = (over: Data, swimlaneId = 'sw-1') =>
     drag({ type: 'pbi', pbiId: 'pbi-1', pbiLabel: '[7] Login', featureId: 'f-1', swimlaneId }, over)
 
-  it('places a PBI in the sprint cell it was dropped on', async () => {
+  it('places a PBI in the sprint cell it was dropped on', () => {
     renderBoard()
     captured.onDragEnd!(pbiDrag(sprintcell('sw-1', 2)))
-
-    expect(pbisApi.place).toHaveBeenCalledWith('pbi-1', { sprint_index: 2 })
-    await vi.waitFor(() => {
-      expect(invalidate).toHaveBeenCalledWith({ queryKey: ['groups', 'sw-1'] })
-      expect(invalidate).toHaveBeenCalledWith({ queryKey: ['pbis', 'proj-1'] })
-    })
+    expect(hooks.placeStory).toHaveBeenCalledWith({ pbiId: 'pbi-1', swimlaneId: 'sw-1', featureId: 'f-1', sprintIndex: 2 })
   })
 
   it('refuses to place a PBI in another swimlane', () => {
     renderBoard()
     captured.onDragEnd!(pbiDrag(sprintcell('sw-2', 2)))
-    expect(pbisApi.place).not.toHaveBeenCalled()
+    expect(hooks.placeStory).not.toHaveBeenCalled()
   })
 
   it('treats a cell with no index as sprint 0', () => {
     renderBoard()
     captured.onDragEnd!(pbiDrag(sprintcell('sw-1')))
-    expect(pbisApi.place).toHaveBeenCalledWith('pbi-1', { sprint_index: 0 })
-  })
-
-  it('swallows a failed placement — the next refetch corrects the board', async () => {
-    renderBoard()
-    vi.mocked(pbisApi.place).mockRejectedValue(new Error('boom'))
-    captured.onDragEnd!(pbiDrag(sprintcell('sw-1', 1)))
-
-    await vi.waitFor(() => expect(pbisApi.place).toHaveBeenCalled())
-    expect(invalidate).not.toHaveBeenCalled()
+    expect(hooks.placeStory).toHaveBeenCalledWith(expect.objectContaining({ pbiId: 'pbi-1', sprintIndex: 0 }))
   })
 
   // ── Group → sprint cell ────────────────────────────────────────────────────
@@ -283,33 +279,22 @@ describe('PIBoardPage drag handling', () => {
   const groupDrag = (over: Data, fromSprintIndex: number | null = 0) =>
     drag({ type: 'group', groupId: 'g-1', swimlaneId: 'sw-1', fromSprintIndex }, over)
 
-  it('moves a group to the sprint it was dropped on', async () => {
+  it('moves a group to the sprint it was dropped on', () => {
     renderBoard()
     captured.onDragEnd!(groupDrag(sprintcell('sw-1', 2)))
-
-    expect(groupsApi.update).toHaveBeenCalledWith('g-1', { sprint_index: 2 })
-    await vi.waitFor(() => expect(invalidate).toHaveBeenCalledWith({ queryKey: ['groups', 'sw-1'] }))
+    expect(hooks.moveGroup).toHaveBeenCalledWith({ groupId: 'g-1', swimlaneId: 'sw-1', sprintIndex: 2 })
   })
 
   it('ignores a group dropped back on the sprint it came from', () => {
     renderBoard()
     captured.onDragEnd!(groupDrag(sprintcell('sw-1', 3), 3))
-    expect(groupsApi.update).not.toHaveBeenCalled()
+    expect(hooks.moveGroup).not.toHaveBeenCalled()
   })
 
   it('unassigns a group dropped on a cell with no index', () => {
     renderBoard()
     captured.onDragEnd!(groupDrag(sprintcell('sw-1'), 1))
-    expect(groupsApi.update).toHaveBeenCalledWith('g-1', { sprint_index: null })
-  })
-
-  it('swallows a failed group move', async () => {
-    renderBoard()
-    vi.mocked(groupsApi.update).mockRejectedValue(new Error('boom'))
-    captured.onDragEnd!(groupDrag(sprintcell('sw-1', 2)))
-
-    await vi.waitFor(() => expect(groupsApi.update).toHaveBeenCalled())
-    expect(invalidate).not.toHaveBeenCalled()
+    expect(hooks.moveGroup).toHaveBeenCalledWith({ groupId: 'g-1', swimlaneId: 'sw-1', sprintIndex: null })
   })
 
   // ── Story / group → its feature zone ──────────────────────────────────────
@@ -430,7 +415,7 @@ describe('PIBoardPage drag handling', () => {
     renderBoard()
     captured.onDragEnd!(swimlaneDrag('swimlane:sw-1', 'swimlane:sw-3'))
 
-    expect(hooks.reorderSwimlines).toHaveBeenCalledWith({
+    expect(hooks.reorderSwimlanes).toHaveBeenCalledWith({
       swimlineId: 'sw-1',
       order: ['sw-2', 'sw-3', 'sw-1'],
     })
@@ -439,12 +424,12 @@ describe('PIBoardPage drag handling', () => {
   it('ignores a swimlane dropped on itself', () => {
     renderBoard()
     captured.onDragEnd!(swimlaneDrag('swimlane:sw-1', 'swimlane:sw-1'))
-    expect(hooks.reorderSwimlines).not.toHaveBeenCalled()
+    expect(hooks.reorderSwimlanes).not.toHaveBeenCalled()
   })
 
   it('ignores a reorder referencing a swimlane that is gone', () => {
     renderBoard()
     captured.onDragEnd!(swimlaneDrag('swimlane:sw-1', 'swimlane:gone'))
-    expect(hooks.reorderSwimlines).not.toHaveBeenCalled()
+    expect(hooks.reorderSwimlanes).not.toHaveBeenCalled()
   })
 })

@@ -17,13 +17,13 @@ import {
   arrayMove,
 } from '@dnd-kit/sortable'
 import { useQueryClient } from '@tanstack/react-query'
-import { useSwimlinesForPI, useReorderSwimlines } from '@/hooks/useSwimlinesAndGroups'
+import { useSwimlinesForPI } from '@/hooks/useSwimlinesAndGroups'
+import { useMoveFeature, useMoveGroup, usePlaceStory, useReorderSwimlanes } from '@/hooks/useBoardDrops'
 import { groupsApi } from '@/services/groups'
-import { pbisApi } from '@/services/pbis'
 import { useSprints } from '@/hooks/useSprints'
 import { usePIHolidays } from '@/hooks/useHolidays'
 import { statusFor, useTeamCapacityStatus } from '@/hooks/useTeamPush'
-import { useFeatures, useUpdateFeature } from '@/hooks/useFeatures'
+import { useFeatures } from '@/hooks/useFeatures'
 import { useAuthStore } from '@/stores/authStore'
 import { useSettingsStore } from '@/stores/settingsStore'
 import { useSwimlaneCollapseStore } from '@/stores/swimlaneCollapseStore'
@@ -163,8 +163,10 @@ export function PIBoardPage({ projectId, piId }: Props) {
   // see it too: staleness is information, not an action.
   const { data: pushStatuses } = useTeamCapacityStatus(projectId)
 
-  const updateFeature = useUpdateFeature(projectId)
-  const reorderSwimlines = useReorderSwimlines(piId)
+  const moveFeature = useMoveFeature(projectId)
+  const moveGroup = useMoveGroup(projectId)
+  const placeStory = usePlaceStory(projectId)
+  const reorderSwimlanes = useReorderSwimlanes(projectId, piId)
   const qc = useQueryClient()
 
   const pushStatus = statusFor(pushStatuses, projectId)
@@ -272,8 +274,8 @@ export function PIBoardPage({ projectId, piId }: Props) {
       applyFeatureDrop(
         activeData as FeatureDragData,
         overData,
-        (swimlaneId) => updateFeature.mutate({ featureId: (activeData as FeatureDragData).featureId, body: { swimlane_id: swimlaneId } }),
-        () => updateFeature.mutate({ featureId: (activeData as FeatureDragData).featureId, body: { location: 'backlog' } }),
+        (swimlaneId) => moveFeature.mutate({ featureId: (activeData as FeatureDragData).featureId, to: 'swimlane', swimlaneId, piId }),
+        () => moveFeature.mutate({ featureId: (activeData as FeatureDragData).featureId, to: 'backlog' }),
       )
       return
     }
@@ -281,13 +283,12 @@ export function PIBoardPage({ projectId, piId }: Props) {
     if (activeData.type === 'pbi' && overData?.type === 'sprintcell') {
       const pd = activeData as PBIDragData
       if (overData.swimlaneId !== pd.swimlaneId) return
-      pbisApi
-        .place(pd.pbiId, { sprint_index: overData.sprintIndex ?? 0 })
-        .then(() => {
-          void qc.invalidateQueries({ queryKey: ['groups', pd.swimlaneId] })
-          void qc.invalidateQueries({ queryKey: ['pbis', projectId] })
-        })
-        .catch(() => {/* error reflected on next refetch */})
+      placeStory.mutate({
+        pbiId: pd.pbiId,
+        swimlaneId: pd.swimlaneId,
+        featureId: pd.featureId,
+        sprintIndex: overData.sprintIndex ?? 0,
+      })
       return
     }
 
@@ -310,10 +311,7 @@ export function PIBoardPage({ projectId, piId }: Props) {
     if (activeData.type === 'group' && overData?.type === 'sprintcell') {
       const gd = activeData as GroupDragData
       if (overData.sprintIndex !== gd.fromSprintIndex) {
-        groupsApi
-          .update(gd.groupId, { sprint_index: overData.sprintIndex ?? null })
-          .then(() => qc.invalidateQueries({ queryKey: ['groups', gd.swimlaneId] }))
-          .catch(() => {/* error handled by React Query on next refetch */})
+        moveGroup.mutate({ groupId: gd.groupId, swimlaneId: gd.swimlaneId, sprintIndex: overData.sprintIndex ?? null })
       }
       return
     }
@@ -323,7 +321,7 @@ export function PIBoardPage({ projectId, piId }: Props) {
         active.id.toString(),
         over.id.toString(),
         swimlines,
-        (swimlineId, order) => reorderSwimlines.mutate({ swimlineId, order }),
+        (swimlineId, order) => reorderSwimlanes.mutate({ swimlineId, order }),
       )
     }
   }

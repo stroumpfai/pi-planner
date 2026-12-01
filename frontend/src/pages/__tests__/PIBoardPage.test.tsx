@@ -45,7 +45,6 @@ vi.mock('@/hooks/useSwimlinesAndGroups', () => ({
   useCreateSwimline: () => ({ mutate: vi.fn() }),
   useUpdateSwimline: () => ({ mutate: vi.fn() }),
   useDeleteSwimline: () => ({ mutate: vi.fn() }),
-  useReorderSwimlines: () => ({ mutate: vi.fn() }),
   useGroupsForSwimline: () => ({ data: [] }),
   useCreateGroup: () => ({ mutate: vi.fn() }),
   useUpdateGroup: () => ({ mutate: vi.fn() }),
