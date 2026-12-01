@@ -28,8 +28,9 @@ beforeEach(() => {
   detect.mockReturnValue(ONE_MDY)
 })
 
-const HEADER = 'Work Item Type,Title 1,ID,State,Closed Date,Resolved Date,Changed Date'
-const csv = (...rows: string[]) => [HEADER, ...rows].join('\n')
+const HEADER = 'Work Item Type,Title 1,ID,State,Closed Date,Resolved Date,Changed Date,Parent'
+// Every row names feature 101 as its Parent: the import needs the column (ADR 0017).
+const csv = (...rows: string[]) => [HEADER, ...rows.map((r) => `${r},101`)].join('\n')
 
 describe('the completion column', () => {
   it('is taken from Closed Date', () => {
@@ -49,7 +50,7 @@ describe('the completion column', () => {
   })
 
   it('is blank in a file without either completion column', () => {
-    const result = parseImportCSV('Work Item Type,Title 1,ID,Changed Date\nFeature,Auth,101,9/22/2026')
+    const result = parseImportCSV('Work Item Type,Title 1,ID,Changed Date,Parent\nFeature,Auth,101,9/22/2026,900')
     expect(result.hasCompletionColumns).toBe(false)
     expect(result.rows[0].completion).toBe('')
   })
@@ -122,7 +123,7 @@ describe('date format detection', () => {
 
   it('leaves a file without date columns exactly as before', () => {
     detect.mockReturnValue({ kind: 'no_dates' })
-    const result = parseImportCSV('Work Item Type,Title 1,ID\nFeature,Auth,101')
+    const result = parseImportCSV('Work Item Type,Title 1,ID,Parent\nFeature,Auth,101,900')
     expect(detect).toHaveBeenCalledWith([])
     expect(result.errors).toEqual([])
     expect(result.rows[0]).toMatchObject({ userId: 101, title: 'Auth', completion: '' })

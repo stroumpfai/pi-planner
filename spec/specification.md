@@ -386,16 +386,25 @@ Both Azure DevOps tree-query exports are accepted: with or without `Epic` rows.
 - **Title resolution**: the deepest non-empty `Title N` column (a tree query writes each title at the item's depth)
 - **Azure DevOps fields**: a feature's Epic (`Parent` ID + the Epic row's title), Area Path, a story's Committed flag and State Change Date are stored and shown read-only. A missing column changes nothing; a blank cell clears
 - **Effort**: Blank or `0` → null; positive integer → stored as-is; non-numeric → validation error
+- **Parent column**: required — a story's `Parent` is its feature, a feature's is its Epic.
+  A file without it is refused
 - **Parent format**: the cell must start with the parent's ID, optionally `#`-prefixed and
   optionally followed by its title (`101`, `#101`, `101: Auth`, `101 - Auth` all read as 101).
-  A blank cell is a deliberate orphan. Anything else — a cell holding only a title, or an ID
-  out of the 1–999,999 range — is a validation error, because importing it would silently
-  pile the file's stories into "Unassigned"
+  A blank cell means no parent. Anything else — a cell holding only a title, or an ID out of
+  the 1–999,999 range — is a validation error
 - **Parent resolution**: a story's `Parent` is matched first against the Feature rows in the
   file, then against Features already in the project. A partial export — this sprint's new
-  stories, with no Feature rows at all — therefore links correctly instead of orphaning
-- **Orphan stories** (`Parent` matches no Feature in the file *or* the project): placed under
-  auto-created "Unassigned" Feature
+  stories, with no Feature rows at all — therefore links correctly
+- **Items without a parent** (ADR 0017): a story or bug whose `Parent` is blank, matches
+  nothing, or names an Epic or a story, and a feature with no Epic (or a feature or story as
+  its parent), is **not imported**: nothing is created, and an item already in the project
+  is not updated. The review and the summary list each one with its reason and a link to the
+  tracker, and the list can be copied as IDs or downloaded as CSV. The PO fixes them at the
+  source and imports again. A story under a set-aside new feature waits with it; a story
+  under an existing feature whose row waits still imports
+- **"Unassigned" placeholders** left by earlier versions are flagged (`is_placeholder`). A
+  story in one moves to the feature the file names automatically, and an emptied
+  placeholder is deleted
 - **Duplicate IDs** (user_id already exists in project): existing item is **updated** (title,
   effort and type overwritten)
 - **Changed type**: an ID the project holds as a story arriving as a `Feature` is a
@@ -443,16 +452,18 @@ It is a type change, reported in the preview and decided there — see 9.3.
 ### 9.5 Import Flow
 
 1. User selects `.csv` file
-2. Client-side parse + preview summary (total rows, removed, features, stories, orphans, errors)
+2. Client-side parse + preview summary (total rows, removed, features, stories, items that
+   need a parent, errors)
 3. If Removed rows match items in the project, the user decides which to delete
 4. **Review**: the backend runs the import and rolls it back, returning the plan it would
    carry out — created, updated with the fields that change, deleted (including the
-   continuations and stories a cascade reaches), moved, orphaned, left alone. This is the
+   continuations and stories a cascade reaches), moved, left alone — and, above it, the rows
+   set aside for want of a parent. This is the
    outcome of the import rather than an estimate of it, because it is the same code path
 5. If the user confirms, the identical request is sent again without `dry_run`, so what was
    reviewed is what runs
 6. Backend re-validates and executes in a single transaction
-7. Post-import report: created/updated counts, orphan count
+7. Post-import report: created/updated counts, and the items that need a parent
 
 ### 9.6 Limitations
 

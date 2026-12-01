@@ -6,7 +6,6 @@ import pytest
 from httpx import AsyncClient
 
 ALL_COLUMNS = {
-    "has_parent_column": True,
     "has_area_path_column": True,
     "has_committed_column": True,
     "has_state_change_date_column": True,
@@ -18,6 +17,9 @@ def _url(pid: str) -> str:
 
 
 def _row(n: int, item_type: str, title: str, **kw: Any) -> dict[str, Any]:
+    # Every feature needs an Epic to be imported (ADR 0017); 900 stands in for one.
+    if item_type == "feature":
+        kw.setdefault("parent_id", 900)
     return {"row_number": n, "item_type": item_type, "title": title, **kw}
 
 
@@ -119,8 +121,10 @@ async def test_blank_cells_clear(client, pid):
         _row(3, "story", "Login", user_id=201, parent_id=101),
     ])
 
+    # A blank Parent no longer clears a feature's Epic: it sets the row aside
+    # (ADR 0017). The row here keeps Epic 900, so its title stays.
     feature = await _feature(client, pid, 101)
-    assert (feature["epic_id"], feature["epic_title"], feature["area_path"]) == (None, None, None)
+    assert (feature["epic_id"], feature["epic_title"], feature["area_path"]) == (900, "Security", None)
     assert feature["state_changed_on"] is None
     story = await _pbi(client, pid, 201)
     assert (story["area_path"], story["committed"], story["state_changed_on"]) == (None, False, None)

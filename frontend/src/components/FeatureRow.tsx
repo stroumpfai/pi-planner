@@ -9,6 +9,7 @@ import { useUpdateFeature, useDeleteFeature } from '@/hooks/useFeatures'
 import { useAuthStore } from '@/stores/authStore'
 import { useEffortUnit } from '@/hooks/useProjects'
 import { useSettingsStore } from '@/stores/settingsStore'
+import { PlaceholderBadge } from './PlaceholderBadge'
 
 interface Props {
   readonly feature: Feature
@@ -47,6 +48,7 @@ export function FeatureRow({ feature, projectId }: Props) {
         <span className="flex-1 text-sm text-gray-900 dark:text-gray-100 truncate">
           {displayId && <span className="font-mono text-gray-500 dark:text-gray-400">{displayId}</span>}
           {feature.title}
+          <PlaceholderBadge feature={feature} />
         </span>
 
         {/* Trailing controls, mirroring the cards: delete, view/edit, effort.

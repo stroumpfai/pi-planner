@@ -184,6 +184,8 @@ export type CsvRow = components['schemas']['CsvRow']
 export type CsvImportRequest = components['schemas']['CsvImportRequest']
 export type CsvImportResult = components['schemas']['CsvImportResult']
 export type PlannedChange = components['schemas']['PlannedChange']
+export type NeedsParentRow = components['schemas']['NeedsParentRow']
+export type NeedsParentReason = NeedsParentRow['reason']
 
 export interface ApiError {
   error: string

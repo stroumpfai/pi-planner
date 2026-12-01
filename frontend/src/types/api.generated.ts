@@ -1742,10 +1742,15 @@ export interface components {
        */
       apply_iterations?: boolean;
       /**
-       * Has Parent Column
-       * @default false
+       * Epic Ids
+       * @default []
        */
-      has_parent_column?: boolean;
+      epic_ids?: number[];
+      /**
+       * Removed Feature Ids
+       * @default []
+       */
+      removed_feature_ids?: number[];
       /**
        * Has Area Path Column
        * @default false
@@ -1776,18 +1781,21 @@ export interface components {
       removed_features: number;
       /** Removed Stories */
       removed_stories: number;
-      /** Orphan Stories */
-      orphan_stories: number;
       /**
-       * Orphan Stories Placed
-       * @default 0
-       */
-      orphan_stories_placed?: number;
-      /**
-       * Orphan Stories Existing
+       * Needs Parent
        * @default []
        */
-      orphan_stories_existing?: components["schemas"]["OrphanLocation"][];
+      needs_parent?: components["schemas"]["NeedsParentRow"][];
+      /**
+       * Placeholder Moves
+       * @default 0
+       */
+      placeholder_moves?: number;
+      /**
+       * Placeholders Deleted
+       * @default 0
+       */
+      placeholders_deleted?: number;
       /**
        * Stories Parented From Project
        * @default 0
@@ -1982,6 +1990,11 @@ export interface components {
       area_path?: string | null;
       /** State Changed On */
       state_changed_on?: string | null;
+      /**
+       * Is Placeholder
+       * @default false
+       */
+      is_placeholder?: boolean;
       /** Project Id */
       project_id: string;
       /**
@@ -2720,16 +2733,30 @@ export interface components {
       counts_towards_capacity?: boolean | null;
     };
     /**
-     * OrphanLocation
-     * @description Where orphan rows that matched an existing story already live.
+     * NeedsParentRow
+     * @description A row the import set aside because its parent is missing or wrong.
+     *
+     * Nothing is created or updated for it: the fix belongs in Azure DevOps or Jira,
+     * and the next import picks it up.
      */
-    OrphanLocation: {
-      /** Feature Title */
-      feature_title: string;
-      /** Location */
-      location: string;
-      /** Count */
-      count: number;
+    NeedsParentRow: {
+      /** Row */
+      row: number;
+      /** User Id */
+      user_id: number | null;
+      /** Item Type */
+      item_type: string;
+      /** Title */
+      title: string;
+      /**
+       * Reason
+       * @enum {string}
+       */
+      reason: "no_parent" | "parent_not_found" | "parent_is_epic" | "parent_is_feature" | "parent_is_story" | "parent_removed" | "parent_not_imported";
+      /** Parent Id */
+      parent_id: number | null;
+      /** Current Feature */
+      current_feature?: string | null;
     };
     /** PBICreate */
     PBICreate: {

@@ -11,11 +11,32 @@ async def project(client):
     return (await client.post("/api/v1/projects/", json={"name": "Import Project"})).json()
 
 
+@pytest.fixture
+async def home(client, project):
+    """Feature 100, which story rows go under unless they name another parent.
+
+    A story is only imported under a feature (ADR 0017), so a test about stories
+    alone needs one in the project before its first import.
+    """
+    return (await client.post(
+        f"/api/v1/projects/{project['system_id']}/features", json={"title": "Home", "id": HOME},
+    )).json()
+
+
 def _url(pid: str) -> str:
     return f"/api/v1/projects/{pid}/import/csv"
 
 
+EPIC = 900
+HOME = 100
+
+
 def _row(row_number: int, item_type: str, title: str, **kwargs):
+    # Every feature needs an Epic to be imported (ADR 0017); 900 stands in for one.
+    if item_type == "feature":
+        kwargs.setdefault("parent_id", EPIC)
+    else:
+        kwargs.setdefault("parent_id", HOME)
     return {"row_number": row_number, "item_type": item_type, "title": title, **kwargs}
 
 
@@ -40,7 +61,7 @@ async def test_import_empty_rows(client, project):
     data = resp.json()
     assert data["created_features"] == 0
     assert data["created_stories"] == 0
-    assert data["orphan_stories"] == 0
+    assert data["needs_parent"] == []
 
 
 # ── Valid imports ─────────────────────────────────────────────────────────────
@@ -67,176 +88,6 @@ async def test_import_features_only(client, project):
 
 
 @pytest.mark.asyncio
-async def test_import_stories_only_creates_unassigned_feature(client, project):
-    pid = project["system_id"]
-    rows = [
-        _row(1, "story", "Login Story", user_id=201),
-        _row(2, "story", "Logout Story"),
-    ]
-    resp = await client.post(_url(pid), json={"rows": rows})
-    assert resp.status_code == 200
-    data = resp.json()
-    assert data["created_stories"] == 2
-    assert data["orphan_stories"] == 2
-
-    # An "Unassigned" feature should have been created
-    features = (await client.get(f"/api/v1/projects/{pid}/features")).json()
-    feature_titles = {f["title"] for f in features}
-    assert "Unassigned" in feature_titles
-
-
-@pytest.mark.asyncio
-async def test_reimport_orphans_reuses_single_unassigned_feature(client, project):
-    """Re-importing the same orphan stories must not pile up empty "Unassigned" features."""
-    pid = project["system_id"]
-    rows = [
-        _row(1, "story", "Login Story", user_id=201),
-        _row(2, "story", "Logout Story", user_id=202),
-    ]
-    await client.post(_url(pid), json={"rows": rows})
-    resp = await client.post(_url(pid), json={"rows": rows})
-    assert resp.status_code == 200
-    assert resp.json()["updated_stories"] == 2
-    assert resp.json()["created_stories"] == 0
-
-    features = (await client.get(f"/api/v1/projects/{pid}/features")).json()
-    unassigned = [f for f in features if f["title"] == "Unassigned"]
-    assert len(unassigned) == 1
-
-    # The one placeholder still holds both stories — none were orphaned elsewhere.
-    pbis = (await client.get(f"/api/v1/projects/{pid}/pbis?feature_id={unassigned[0]['system_id']}")).json()
-    assert len(pbis) == 2
-
-
-@pytest.mark.asyncio
-async def test_new_orphans_join_the_existing_unassigned_feature(client, project):
-    pid = project["system_id"]
-    await client.post(_url(pid), json={"rows": [_row(1, "story", "First", user_id=201)]})
-    resp = await client.post(_url(pid), json={"rows": [_row(1, "story", "Second", user_id=202)]})
-    assert resp.status_code == 200
-    assert resp.json()["created_stories"] == 1
-
-    features = (await client.get(f"/api/v1/projects/{pid}/features")).json()
-    unassigned = [f for f in features if f["title"] == "Unassigned"]
-    assert len(unassigned) == 1
-    pbis = (await client.get(f"/api/v1/projects/{pid}/pbis?feature_id={unassigned[0]['system_id']}")).json()
-    assert {p["title"] for p in pbis} == {"First", "Second"}
-
-
-@pytest.mark.asyncio
-async def test_result_reports_where_existing_orphans_live(client, project):
-    """A re-import that only updates orphans must name the feature holding them."""
-    pid = project["system_id"]
-    await client.post(_url(pid), json={"rows": [_row(1, "story", "First", user_id=201)]})
-    feats = (await client.get(f"/api/v1/projects/{pid}/features")).json()
-    placeholder = [f for f in feats if f["title"] == "Unassigned"][0]
-
-    pi = (await client.post(f"/api/v1/projects/{pid}/pis", json={
-        "name": "PI 1", "start_date": "2026-01-01",
-        "sprint_count": 2, "sprint_length_days": 14,
-    })).json()
-    swimline = (await client.post(
-        f"/api/v1/pis/{pi['system_id']}/swimlines", json={"name": "Team A"}
-    )).json()
-    await client.patch(f"/api/v1/features/{placeholder['system_id']}", json={
-        "location": "pi", "swimlane_id": swimline["system_id"], "pi_id": pi["system_id"],
-    })
-
-    resp = await client.post(_url(pid), json={"rows": [_row(1, "story", "First v2", user_id=201)]})
-    assert resp.status_code == 200
-    data = resp.json()
-    assert data["orphan_stories"] == 1
-    assert data["orphan_stories_placed"] == 0
-    assert data["orphan_stories_existing"] == [
-        {"feature_title": "Unassigned", "location": "pi", "count": 1}
-    ]
-
-
-@pytest.mark.asyncio
-async def test_result_reports_newly_placed_orphans(client, project):
-    pid = project["system_id"]
-    resp = await client.post(_url(pid), json={"rows": [
-        _row(1, "story", "A", user_id=201),
-        _row(2, "story", "B"),
-    ]})
-    data = resp.json()
-    assert data["orphan_stories"] == 2
-    assert data["orphan_stories_placed"] == 2
-    assert data["orphan_stories_existing"] == []
-
-
-@pytest.mark.asyncio
-async def test_result_splits_placed_and_existing_orphans(client, project):
-    """A file mixing a new orphan with one that already exists reports both sides."""
-    pid = project["system_id"]
-    await client.post(_url(pid), json={"rows": [
-        _row(1, "feature", "Auth Feature", user_id=101),
-        _row(2, "story", "Known", user_id=201, parent_id=101),
-    ]})
-
-    resp = await client.post(_url(pid), json={"rows": [
-        _row(1, "story", "Known v2", user_id=201),
-        _row(2, "story", "Brand new", user_id=202),
-    ]})
-    data = resp.json()
-    assert data["orphan_stories"] == 2
-    assert data["orphan_stories_placed"] == 1
-    assert data["orphan_stories_existing"] == [
-        {"feature_title": "Auth Feature", "location": "backlog", "count": 1}
-    ]
-
-
-@pytest.mark.asyncio
-async def test_unassigned_on_the_pi_board_is_not_reused(client, project):
-    """Imports land in the backlog, so a placeholder moved onto the board is not a target."""
-    pid = project["system_id"]
-    await client.post(_url(pid), json={"rows": [_row(1, "story", "First", user_id=201)]})
-    feats = (await client.get(f"/api/v1/projects/{pid}/features")).json()
-    placeholder = [f for f in feats if f["title"] == "Unassigned"][0]
-
-    pi = (await client.post(f"/api/v1/projects/{pid}/pis", json={
-        "name": "PI 1", "start_date": "2026-01-01",
-        "sprint_count": 2, "sprint_length_days": 14,
-    })).json()
-    swimline = (await client.post(
-        f"/api/v1/pis/{pi['system_id']}/swimlines", json={"name": "Team A"}
-    )).json()
-    moved = await client.patch(f"/api/v1/features/{placeholder['system_id']}", json={
-        "location": "pi", "swimlane_id": swimline["system_id"], "pi_id": pi["system_id"],
-    })
-    assert moved.status_code == 200
-
-    resp = await client.post(_url(pid), json={"rows": [_row(1, "story", "Second", user_id=202)]})
-    assert resp.status_code == 200
-    assert resp.json()["created_stories"] == 1
-
-    feats = (await client.get(f"/api/v1/projects/{pid}/features")).json()
-    backlog = [f for f in feats if f["location"] == "backlog" and f["title"] == "Unassigned"]
-    assert len(backlog) == 1
-    pbis = (await client.get(f"/api/v1/projects/{pid}/pbis?feature_id={backlog[0]['system_id']}")).json()
-    assert [p["title"] for p in pbis] == ["Second"]
-
-
-@pytest.mark.asyncio
-async def test_orphan_updates_alone_create_no_unassigned_feature(client, project):
-    """A re-import of stories that already live under a real feature adds no placeholder."""
-    pid = project["system_id"]
-    await client.post(_url(pid), json={"rows": [
-        _row(1, "feature", "Auth Feature", user_id=101),
-        _row(2, "story", "Login UI", user_id=201, parent_id=101),
-    ]})
-
-    # Same story, but the parent feature is absent from this file — an orphan row
-    # that nonetheless resolves to an existing story and is updated in place.
-    resp = await client.post(_url(pid), json={"rows": [_row(1, "story", "Login UI v2", user_id=201)]})
-    assert resp.status_code == 200
-    assert resp.json()["updated_stories"] == 1
-
-    features = (await client.get(f"/api/v1/projects/{pid}/features")).json()
-    assert [f["title"] for f in features] == ["Auth Feature"]
-
-
-@pytest.mark.asyncio
 async def test_import_mixed_with_parent_linking(client, project):
     pid = project["system_id"]
     rows = [
@@ -249,7 +100,7 @@ async def test_import_mixed_with_parent_linking(client, project):
     data = resp.json()
     assert data["created_features"] == 1
     assert data["created_stories"] == 2
-    assert data["orphan_stories"] == 0
+    assert data["needs_parent"] == []
 
     # Verify features
     features = (await client.get(f"/api/v1/projects/{pid}/features")).json()
@@ -261,25 +112,6 @@ async def test_import_mixed_with_parent_linking(client, project):
     assert len(pbis) == 2
     pbi_titles = {p["title"] for p in pbis}
     assert pbi_titles == {"Login UI", "Login Bug"}
-
-
-@pytest.mark.asyncio
-async def test_import_orphan_stories_partial_parents(client, project):
-    """Stories with unknown parent_id go to Unassigned; others link correctly."""
-    pid = project["system_id"]
-    rows = [
-        _row(1, "feature", "Auth Feature", user_id=101),
-        _row(2, "story", "Linked Story", user_id=201, parent_id=101),
-        _row(3, "story", "Orphan Story", user_id=202, parent_id=999),  # 999 not in import
-    ]
-    resp = await client.post(_url(pid), json={"rows": rows})
-    assert resp.status_code == 200
-    data = resp.json()
-    assert data["orphan_stories"] == 1
-
-    features = (await client.get(f"/api/v1/projects/{pid}/features")).json()
-    feature_titles = {f["title"] for f in features}
-    assert "Unassigned" in feature_titles
 
 
 # ── Upsert ────────────────────────────────────────────────────────────────────
@@ -571,7 +403,6 @@ async def test_removing_a_placed_story_takes_its_implicit_group(client, project)
     assert (await client.get(f"/api/v1/groups/{group_sid}")).status_code == 404
 
 
-
 @pytest.mark.asyncio
 async def test_removing_one_of_two_stories_leaves_the_group_alone(client, project):
     pid = project["system_id"]
@@ -627,7 +458,7 @@ async def test_switching_a_story_to_a_bug_without_a_state_column_clears_the_stat
 
 
 @pytest.mark.asyncio
-async def test_switching_type_with_a_state_column_takes_the_new_lists_state(client, project):
+async def test_switching_type_with_a_state_column_takes_the_new_lists_state(client, project, home):
     pid = project["system_id"]
     await client.post(_url(pid), json={
         "rows": [_row(1, "story", "Login", user_id=201, state="In Progress")],
@@ -652,7 +483,7 @@ async def test_switching_type_with_a_state_column_takes_the_new_lists_state(clie
 
 
 @pytest.mark.asyncio
-async def test_re_importing_the_same_type_keeps_the_state(client, project):
+async def test_re_importing_the_same_type_keeps_the_state(client, project, home):
     """The clear is scoped to a type switch — an ordinary update must not lose State."""
     pid = project["system_id"]
     await client.post(_url(pid), json={
@@ -686,7 +517,7 @@ def _today() -> str:
 
 
 @pytest.mark.asyncio
-async def test_import_moving_a_story_into_a_done_state_stamps_it(client, db, project):
+async def test_import_moving_a_story_into_a_done_state_stamps_it(client, db, project, home):
     pid = project["system_id"]
     await _done_story_state(db, pid)
     await client.post(_url(pid), json={
@@ -704,7 +535,7 @@ async def test_import_moving_a_story_into_a_done_state_stamps_it(client, db, pro
 
 
 @pytest.mark.asyncio
-async def test_import_creating_a_story_in_a_done_state_stamps_it(client, db, project):
+async def test_import_creating_a_story_in_a_done_state_stamps_it(client, db, project, home):
     pid = project["system_id"]
     await _done_story_state(db, pid)
     await client.post(_url(pid), json={
@@ -715,7 +546,7 @@ async def test_import_creating_a_story_in_a_done_state_stamps_it(client, db, pro
 
 
 @pytest.mark.asyncio
-async def test_import_moving_a_story_out_of_done_clears_it(client, db, project):
+async def test_import_moving_a_story_out_of_done_clears_it(client, db, project, home):
     pid = project["system_id"]
     await _done_story_state(db, pid)
     await client.post(_url(pid), json={
@@ -730,7 +561,7 @@ async def test_import_moving_a_story_out_of_done_clears_it(client, db, project):
 
 
 @pytest.mark.asyncio
-async def test_import_clearing_the_state_clears_the_date(client, db, project):
+async def test_import_clearing_the_state_clears_the_date(client, db, project, home):
     pid = project["system_id"]
     await _done_story_state(db, pid)
     await client.post(_url(pid), json={
@@ -745,7 +576,7 @@ async def test_import_clearing_the_state_clears_the_date(client, db, project):
 
 
 @pytest.mark.asyncio
-async def test_re_importing_an_unchanged_file_keeps_the_date(client, db, project):
+async def test_re_importing_an_unchanged_file_keeps_the_date(client, db, project, home):
     pid = project["system_id"]
     await _done_story_state(db, pid)
     rows = {"rows": [_row(1, "story", "Login", user_id=201, state="Done")], "has_state_column": True}
@@ -762,7 +593,7 @@ async def test_re_importing_an_unchanged_file_keeps_the_date(client, db, project
 
 
 @pytest.mark.asyncio
-async def test_import_retyping_a_done_story_clears_the_date(client, db, project):
+async def test_import_retyping_a_done_story_clears_the_date(client, db, project, home):
     """The type-change clear strands the State, and the date goes with it."""
     pid = project["system_id"]
     await _done_story_state(db, pid)
@@ -789,7 +620,7 @@ async def _done_bug_state(db, pid: str, value: str = "Resolved") -> None:
 
 
 @pytest.mark.asyncio
-async def test_a_done_row_takes_the_files_date(client, db, project):
+async def test_a_done_row_takes_the_files_date(client, db, project, home):
     pid = project["system_id"]
     await _done_story_state(db, pid)
     await client.post(_url(pid), json={
@@ -812,7 +643,7 @@ async def test_a_done_row_takes_the_files_date(client, db, project):
 
 
 @pytest.mark.asyncio
-async def test_the_files_date_beats_the_stamp_on_a_row_moving_into_done(client, db, project):
+async def test_the_files_date_beats_the_stamp_on_a_row_moving_into_done(client, db, project, home):
     pid = project["system_id"]
     await _done_story_state(db, pid)
     await client.post(_url(pid), json={
@@ -828,7 +659,7 @@ async def test_the_files_date_beats_the_stamp_on_a_row_moving_into_done(client, 
 
 
 @pytest.mark.asyncio
-async def test_a_date_on_a_row_that_is_not_done_is_ignored_and_reported(client, db, project):
+async def test_a_date_on_a_row_that_is_not_done_is_ignored_and_reported(client, db, project, home):
     pid = project["system_id"]
     await _done_story_state(db, pid)
 
@@ -846,7 +677,7 @@ async def test_a_date_on_a_row_that_is_not_done_is_ignored_and_reported(client, 
 
 
 @pytest.mark.asyncio
-async def test_a_contradiction_does_not_clear_a_date_the_state_keeps(client, db, project):
+async def test_a_contradiction_does_not_clear_a_date_the_state_keeps(client, db, project, home):
     """Without a State column the item's own State decides; a date on a row whose item
     is not done is reported, and a done item keeps what it had when its row is dated."""
     pid = project["system_id"]
@@ -874,7 +705,7 @@ async def test_a_contradiction_does_not_clear_a_date_the_state_keeps(client, db,
 
 
 @pytest.mark.asyncio
-async def test_blank_date_cells_keep_an_existing_date(client, db, project):
+async def test_blank_date_cells_keep_an_existing_date(client, db, project, home):
     """ADO leaves Closed Date blank for a State it doesn't treat as completed, so a
     blank cell is no evidence the item is undone. Only leaving done clears a date."""
     pid = project["system_id"]
@@ -897,7 +728,7 @@ async def test_blank_date_cells_keep_an_existing_date(client, db, project):
 
 
 @pytest.mark.asyncio
-async def test_blank_cells_on_a_row_entering_done_keep_the_stamp(client, db, project):
+async def test_blank_cells_on_a_row_entering_done_keep_the_stamp(client, db, project, home):
     """With nothing in the file to say when, the day the planner saw it finish stands."""
     pid = project["system_id"]
     await _done_story_state(db, pid)
@@ -914,7 +745,7 @@ async def test_blank_cells_on_a_row_entering_done_keep_the_stamp(client, db, pro
 
 
 @pytest.mark.asyncio
-async def test_a_file_without_date_columns_leaves_every_date_alone(client, db, project):
+async def test_a_file_without_date_columns_leaves_every_date_alone(client, db, project, home):
     pid = project["system_id"]
     await _done_story_state(db, pid)
     await client.post(_url(pid), json=_dated([
@@ -940,7 +771,7 @@ async def test_a_file_without_date_columns_leaves_every_date_alone(client, db, p
 
 
 @pytest.mark.asyncio
-async def test_re_importing_an_unchanged_dated_file_writes_nothing(client, db, project):
+async def test_re_importing_an_unchanged_dated_file_writes_nothing(client, db, project, home):
     pid = project["system_id"]
     await _done_story_state(db, pid)
     request = _dated([
@@ -964,7 +795,7 @@ async def test_re_importing_an_unchanged_dated_file_writes_nothing(client, db, p
 
 
 @pytest.mark.asyncio
-async def test_a_dry_run_reports_the_same_completion_counts(client, db, project):
+async def test_a_dry_run_reports_the_same_completion_counts(client, db, project, home):
     pid = project["system_id"]
     await _done_story_state(db, pid)
     await client.post(_url(pid), json=_dated([
@@ -995,7 +826,7 @@ async def test_a_dry_run_reports_the_same_completion_counts(client, db, project)
 
 
 @pytest.mark.asyncio
-async def test_a_new_item_created_done_takes_the_files_date(client, db, project):
+async def test_a_new_item_created_done_takes_the_files_date(client, db, project, home):
     pid = project["system_id"]
     await _done_story_state(db, pid)
     resp = await client.post(_url(pid), json=_dated(
@@ -1006,7 +837,7 @@ async def test_a_new_item_created_done_takes_the_files_date(client, db, project)
 
 
 @pytest.mark.asyncio
-async def test_bug_rows_take_dates_by_their_own_state_list(client, db, project):
+async def test_bug_rows_take_dates_by_their_own_state_list(client, db, project, home):
     """A bug's "Resolved" can be done while a story's same-named State is not."""
     pid = project["system_id"]
     await _done_bug_state(db, pid)
@@ -1171,7 +1002,6 @@ async def test_removing_a_feature_holding_a_placed_story_succeeds(client, split_
     assert titles == {"Survivor"}
 
 
-
 # ── Partial files: Parent resolved against the project ────────────────────────
 
 @pytest.mark.asyncio
@@ -1186,31 +1016,16 @@ async def test_a_story_finds_its_parent_already_in_the_project(client, project):
     })
     assert resp.status_code == 200
     data = resp.json()
-    assert data["orphan_stories"] == 0
+    assert data["needs_parent"] == []
     assert data["stories_parented_from_project"] == 1
 
     pbis = (await client.get(f"/api/v1/projects/{pid}/pbis")).json()
     assert pbis[0]["parent_feature_system_id"] == origin["system_id"]
-    titles = {f["title"] for f in (await client.get(f"/api/v1/projects/{pid}/features")).json()}
-    assert "Unassigned" not in titles
-
-
-@pytest.mark.asyncio
-async def test_a_parent_in_neither_file_nor_project_is_still_an_orphan(client, project):
-    pid = project["system_id"]
-    resp = await client.post(_url(pid), json={
-        "rows": [_row(2, "story", "Lost", user_id=301, parent_id=999)],
-    })
-    data = resp.json()
-    assert data["orphan_stories"] == 1
-    assert data["stories_parented_from_project"] == 0
-    titles = {f["title"] for f in (await client.get(f"/api/v1/projects/{pid}/features")).json()}
-    assert "Unassigned" in titles
 
 
 @pytest.mark.asyncio
 async def test_a_parent_naming_a_story_is_not_a_parent(client, project):
-    """Only features can be parents — an ID that names a story stays an orphan."""
+    """Only features can be parents: a story's ID as Parent sets the row aside."""
     pid = project["system_id"]
     await client.post(_url(pid), json={"rows": [
         _row(2, "feature", "Auth", user_id=101),
@@ -1219,7 +1034,8 @@ async def test_a_parent_naming_a_story_is_not_a_parent(client, project):
     resp = await client.post(_url(pid), json={
         "rows": [_row(2, "story", "Child of a story", user_id=301, parent_id=201)],
     })
-    assert resp.json()["orphan_stories"] == 1
+    assert [r["reason"] for r in resp.json()["needs_parent"]] == ["parent_is_story"]
+    assert resp.json()["created_stories"] == 0
     assert resp.json()["stories_parented_from_project"] == 0
 
 
@@ -1236,7 +1052,7 @@ async def test_an_existing_story_is_not_counted_as_newly_parented(client, projec
     })
     data = resp.json()
     assert data["updated_stories"] == 1
-    assert data["orphan_stories"] == 0
+    assert data["needs_parent"] == []
     assert data["stories_parented_from_project"] == 0
 
 
@@ -1273,18 +1089,19 @@ async def test_a_partial_file_reaches_the_newest_pi_of_a_split_feature(client, s
 
 @pytest.mark.asyncio
 async def test_a_parent_removed_in_this_import_does_not_resolve(client, project):
-    """Removals run first, so a Parent pointing at a deleted feature is an orphan."""
+    """Removals run first, so a story under the deleted feature has no parent left."""
     pid = project["system_id"]
     await client.post(_url(pid), json={"rows": [_row(2, "feature", "Auth", user_id=101)]})
     origin = (await client.get(f"/api/v1/projects/{pid}/features")).json()[0]
 
     resp = await client.post(_url(pid), json={
-        "rows": [_row(2, "story", "Orphaned by the removal", user_id=301, parent_id=101)],
+        "rows": [_row(2, "story", "Under the removed feature", user_id=301, parent_id=101)],
         "removals": [origin["system_id"]],
+        "removed_feature_ids": [101],
     })
-    assert resp.json()["orphan_stories"] == 1
-    titles = {f["title"] for f in (await client.get(f"/api/v1/projects/{pid}/features")).json()}
-    assert titles == {"Unassigned"}
+    assert [r["reason"] for r in resp.json()["needs_parent"]] == ["parent_removed"]
+    assert (await client.get(f"/api/v1/projects/{pid}/features")).json() == []
+    assert (await client.get(f"/api/v1/projects/{pid}/pbis")).json() == []
 
 
 # ── Re-parenting: opt-in, and never silent ────────────────────────────────────
@@ -1351,17 +1168,22 @@ async def test_an_unchanged_parent_is_not_a_move(client, two_features):
 
 @pytest.mark.asyncio
 async def test_a_story_row_with_no_parent_is_never_a_move(client, two_features):
-    """An unresolvable Parent leaves an existing story where it sits, as before."""
+    """A blank Parent leaves an existing story untouched where it sits (ADR 0017)."""
     pid = two_features["project_id"]
+    before = {p["id"]: p for p in (await client.get(f"/api/v1/projects/{pid}/pbis")).json()}
     resp = await client.post(_url(pid), json={
-        "rows": [_row(2, "story", "Login form", user_id=201)],
+        "rows": [_row(2, "story", "Login form, renamed", user_id=201, parent_id=None)],
         "apply_reparenting": True,
     })
     data = resp.json()
     assert data["stories_reparented"] == 0
-    assert data["orphan_stories"] == 1
+    assert data["updated_stories"] == 0
+    [entry] = data["needs_parent"]
+    assert entry["reason"] == "no_parent"
+    assert entry["current_feature"] == two_features["features"][101]["title"]
     pbis = {p["id"]: p for p in (await client.get(f"/api/v1/projects/{pid}/pbis")).json()}
     assert pbis[201]["parent_feature_system_id"] == two_features["features"][101]["system_id"]
+    assert pbis[201]["title"] == before[201]["title"]
 
 
 @pytest.mark.asyncio
@@ -1399,7 +1221,6 @@ async def test_reparenting_a_placed_story_takes_its_implicit_group(client, two_f
     pbis = {p["id"]: p for p in (await client.get(f"/api/v1/projects/{pid}/pbis")).json()}
     assert pbis[201]["group_id"] is None
     assert (await client.get(f"/api/v1/swimlines/{sw['system_id']}/groups")).json() == []
-
 
 
 @pytest.mark.asyncio
@@ -1506,7 +1327,6 @@ async def test_a_promotion_takes_the_sprint_placement_with_it(client, story_to_p
     assert (await client.get(f"/api/v1/swimlines/{sw}/groups")).json() == []
 
 
-
 @pytest.mark.asyncio
 async def test_a_promoted_feature_can_take_children_in_the_same_file(client, story_to_promote):
     """The promoted ID is a Feature by the time story rows resolve their Parent."""
@@ -1518,7 +1338,7 @@ async def test_a_promoted_feature_can_take_children_in_the_same_file(client, sto
         ],
         "apply_type_changes": True,
     })
-    assert resp.json()["orphan_stories"] == 0
+    assert resp.json()["needs_parent"] == []
 
     features = {f["id"]: f for f in (await client.get(f"/api/v1/projects/{pid}/features")).json()}
     pbis = {p["id"]: p for p in (await client.get(f"/api/v1/projects/{pid}/pbis")).json()}
@@ -1588,10 +1408,10 @@ async def test_import_out_of_range_parent_id_error(client, project):
 @pytest.mark.asyncio
 async def test_a_blank_parent_is_not_a_range_error(client, project):
     resp = await client.post(_url(project["system_id"]), json={
-        "rows": [_row(2, "story", "Login", user_id=201)],
+        "rows": [_row(2, "story", "Login", user_id=201, parent_id=None)],
     })
     assert resp.status_code == 200
-    assert resp.json()["orphan_stories"] == 1
+    assert [r["reason"] for r in resp.json()["needs_parent"]] == ["no_parent"]
 
 
 # ── What the rest of the room is told ─────────────────────────────────────────
@@ -1758,16 +1578,6 @@ async def test_the_plan_shows_a_declined_move_as_staying_put(client, two_feature
 
     skipped = [c for c in plan if c["action"] == "skipped"]
     assert skipped[0]["detail"] == "stays under Auth"
-
-
-@pytest.mark.asyncio
-async def test_the_plan_marks_an_orphan_as_one(client, project):
-    pid = project["system_id"]
-    plan = (await client.post(_dry(pid), json={
-        "rows": [_row(2, "story", "Nobody's child", user_id=201)],
-    })).json()["plan"]
-    assert plan[0]["action"] == "orphaned"
-    assert plan[0]["detail"] == 'under "Unassigned"'
 
 
 @pytest.mark.asyncio

@@ -99,7 +99,7 @@ async def test_a_csv_import_is_forwarded_once(client, captured_events):
     team_id, pid, _ = await _served_project(client)
     captured_events.clear()
     resp = await client.post(f"/api/v1/projects/{pid}/import/csv", json={"rows": [
-        {"row_number": 2, "item_type": "feature", "user_id": 101, "title": "Auth"},
+        {"row_number": 2, "item_type": "feature", "user_id": 101, "title": "Auth", "parent_id": 900},
         {"row_number": 3, "item_type": "story", "user_id": 201, "title": "Login", "parent_id": 101},
     ]})
     assert resp.status_code in (200, 201), resp.text

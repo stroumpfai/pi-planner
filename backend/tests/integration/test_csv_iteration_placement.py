@@ -13,6 +13,9 @@ def _url(pid: str) -> str:
 
 
 def _row(n: int, item_type: str, title: str, **kw: Any) -> dict[str, Any]:
+    # Every feature needs an Epic to be imported (ADR 0017); 900 stands in for one.
+    if item_type == "feature":
+        kw.setdefault("parent_id", 900)
     return {"row_number": n, "item_type": item_type, "title": title, **kw}
 
 

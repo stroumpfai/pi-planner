@@ -13,6 +13,7 @@
 
 - Both containers now run as a non-root user (uid 10001). An existing ./data directory on the host must be writable by that user: run chown -R 10001 data, or set APP_UID/APP_GID in .env to the directory's owner. With plain docker run, pass --user UID:GID
 - The API docs (/docs, /redoc, /openapi.json) are only served when DEBUG is set, and /health now returns only the status. Keep DEBUG unset in production
+- CSV files must have a Parent column, and every feature row needs its Epic as Parent. Items without a parent are no longer imported (see CSV import below)
 
 ### Links and tabs
 
@@ -22,6 +23,13 @@
 - Signing in from a link lands on that page; signing out returns to the home page
 - Edit mode follows your edit lock: a new tab or a reload on a project you hold the lock for opens in edit mode, Release in one tab ends it in all of them, and another project opens read-only
 - A lock that times out, or is released elsewhere, can no longer be revived by another tab's heartbeat
+
+### CSV import
+
+- Stories and bugs without a parent feature, and features without an Epic, are no longer imported: they are listed for you to fix in Azure DevOps or Jira, then import again
+- The list says what is wrong with each item (no parent, parent not found, parent is an Epic or a story, parent being removed), links each ID to your tracker, and can be copied as IDs or downloaded as CSV
+- An item already in the planner whose row has no parent is left as it is, not updated, until it is fixed at the source
+- Features called "Unassigned" from earlier imports are marked "Placeholder". Once a file names the right feature, their stories move there on their own, and an emptied placeholder is deleted
 
 ### Reports
 

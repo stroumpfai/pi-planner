@@ -59,7 +59,7 @@ describe('Real-time SSE updates', () => {
       cy.request('POST', `/api/v1/projects/${projectId}/edit-lock/acquire`)
       cy.request('POST', `/api/v1/projects/${projectId}/import/csv`, {
         rows: [
-          { row_number: 2, item_type: 'feature', title: 'Imported Feature', user_id: 101 },
+          { row_number: 2, item_type: 'feature', title: 'Imported Feature', user_id: 101, parent_id: 900 },
           { row_number: 3, item_type: 'story', title: 'Imported Story', user_id: 201, parent_id: 101 },
         ],
       })

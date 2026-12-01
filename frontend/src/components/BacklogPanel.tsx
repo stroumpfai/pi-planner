@@ -5,6 +5,7 @@ import { useEffortUnit } from '@/hooks/useProjects'
 import { useSettingsStore } from '@/stores/settingsStore'
 import { matchesFeatureQuery } from '@/utils/featureSearch'
 import type { Feature } from '@/types'
+import { PlaceholderBadge } from './PlaceholderBadge'
 
 export interface FeatureDragData {
   type: 'feature'
@@ -47,6 +48,7 @@ function DraggableBacklogItem({ feature, effortUnit, showEffortUnit }: ItemProps
         <span className="font-mono text-xs text-gray-400">{displayId}</span>
       )}
       <span className="text-gray-800 dark:text-gray-200">{feature.title}</span>
+      <PlaceholderBadge feature={feature} />
       {feature.effort != null && (
         <span className="ml-1 text-xs text-purple-600 font-medium">{feature.effort}{showEffortUnit ? effortUnit : ''}</span>
       )}

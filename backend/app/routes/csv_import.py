@@ -32,8 +32,9 @@ async def import_csv(
         has_completion_columns=body.has_completion_columns,
         has_iteration_column=body.has_iteration_column,
         apply_iterations=body.apply_iterations,
+        epic_ids=body.epic_ids,
+        removed_feature_ids=body.removed_feature_ids,
         ado_columns=AdoColumns(
-            parent=body.has_parent_column,
             area_path=body.has_area_path_column,
             committed=body.has_committed_column,
             state_change_date=body.has_state_change_date_column,

@@ -12424,10 +12424,21 @@
             "title": "Apply Iterations",
             "default": false
           },
-          "has_parent_column": {
-            "type": "boolean",
-            "title": "Has Parent Column",
-            "default": false
+          "epic_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Epic Ids",
+            "default": []
+          },
+          "removed_feature_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Removed Feature Ids",
+            "default": []
           },
           "has_area_path_column": {
             "type": "boolean",
@@ -12477,22 +12488,23 @@
             "type": "integer",
             "title": "Removed Stories"
           },
-          "orphan_stories": {
-            "type": "integer",
-            "title": "Orphan Stories"
-          },
-          "orphan_stories_placed": {
-            "type": "integer",
-            "title": "Orphan Stories Placed",
-            "default": 0
-          },
-          "orphan_stories_existing": {
+          "needs_parent": {
             "items": {
-              "$ref": "#/components/schemas/OrphanLocation"
+              "$ref": "#/components/schemas/NeedsParentRow"
             },
             "type": "array",
-            "title": "Orphan Stories Existing",
+            "title": "Needs Parent",
             "default": []
+          },
+          "placeholder_moves": {
+            "type": "integer",
+            "title": "Placeholder Moves",
+            "default": 0
+          },
+          "placeholders_deleted": {
+            "type": "integer",
+            "title": "Placeholders Deleted",
+            "default": 0
           },
           "stories_parented_from_project": {
             "type": "integer",
@@ -12581,8 +12593,7 @@
           "updated_features",
           "updated_stories",
           "removed_features",
-          "removed_stories",
-          "orphan_stories"
+          "removed_stories"
         ],
         "title": "CsvImportResult"
       },
@@ -13018,6 +13029,11 @@
               }
             ],
             "title": "State Changed On"
+          },
+          "is_placeholder": {
+            "type": "boolean",
+            "title": "Is Placeholder",
+            "default": false
           },
           "project_id": {
             "type": "string",
@@ -14955,29 +14971,78 @@
         "title": "MemberUpdate",
         "description": "Identity and validity only.\n\nHours and focus are absent on purpose: changing them means dating a new\nversion, not overwriting a field, so they are reachable only through the\nworking-days endpoints (\u00a73.3, \u00a77.2)."
       },
-      "OrphanLocation": {
+      "NeedsParentRow": {
         "properties": {
-          "feature_title": {
-            "type": "string",
-            "title": "Feature Title"
-          },
-          "location": {
-            "type": "string",
-            "title": "Location"
-          },
-          "count": {
+          "row": {
             "type": "integer",
-            "title": "Count"
+            "title": "Row"
+          },
+          "user_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Id"
+          },
+          "item_type": {
+            "type": "string",
+            "title": "Item Type"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "no_parent",
+              "parent_not_found",
+              "parent_is_epic",
+              "parent_is_feature",
+              "parent_is_story",
+              "parent_removed",
+              "parent_not_imported"
+            ],
+            "title": "Reason"
+          },
+          "parent_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Id"
+          },
+          "current_feature": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Feature"
           }
         },
         "type": "object",
         "required": [
-          "feature_title",
-          "location",
-          "count"
+          "row",
+          "user_id",
+          "item_type",
+          "title",
+          "reason",
+          "parent_id"
         ],
-        "title": "OrphanLocation",
-        "description": "Where orphan rows that matched an existing story already live."
+        "title": "NeedsParentRow",
+        "description": "A row the import set aside because its parent is missing or wrong.\n\nNothing is created or updated for it: the fix belongs in Azure DevOps or Jira,\nand the next import picks it up."
       },
       "PBICreate": {
         "properties": {

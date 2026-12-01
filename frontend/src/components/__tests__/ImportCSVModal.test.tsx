@@ -13,7 +13,7 @@ vi.mock('@/hooks/useCsvImport')
 vi.mock('@/services/sprints', () => ({
   sprintsApi: { list: vi.fn(), update: vi.fn(), create: vi.fn() },
 }))
-// Only the file-reading entry points are faked; selectImportRows stays real so the
+// Only the file-reading entry points are faked; goneFeatureIds stays real so the
 // tests exercise the actual remove-with-parent rules.
 vi.mock('@/utils/csvParser', async (importOriginal) => ({
   ...(await importOriginal<typeof csvParser>()),
@@ -22,8 +22,10 @@ vi.mock('@/utils/csvParser', async (importOriginal) => ({
   completedOnFor: vi.fn(),
 }))
 
-const makeWrapper = () => {
-  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+const makeWrapper = (seed?: (qc: QueryClient) => void) => {
+  // Seeded data stays fresh, or the query refetches it from the network on mount.
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: seed ? Infinity : 0 } } })
+  seed?.(qc)
   return ({ children }: { children: React.ReactNode }) => (
     <QueryClientProvider client={qc}>{children}</QueryClientProvider>
   )
@@ -38,15 +40,14 @@ const fakeParseResult: csvParser.ParseResult = {
   removedCount: 0,
   removedItems: [],
   removedFeatureIds: [],
-  childrenOfRemovedCount: 0,
   hasStateColumn: true,
   hasCompletionColumns: false,
   hasIterationColumn: false,
-  hasParentColumn: true,
   hasAreaPathColumn: false,
   hasCommittedColumn: false,
   hasStateChangeDateColumn: false,
   epicCount: 0,
+  epicIds: [],
   dateFormat: { kind: 'no_dates' },
   errors: [],
 }
@@ -54,10 +55,9 @@ const fakeParseResult: csvParser.ParseResult = {
 const fakePreview: csvParser.ImportPreview = {
   totalRows: 1,
   removedRows: 0,
-  childrenRemovedWithParent: 0,
   featureCount: 0,
   storyCount: 1,
-  orphanCount: 0,
+  needsParentCount: 0,
   hasStateColumn: true,
   stateValues: ['New'],
   hasCompletionColumns: false,
@@ -88,9 +88,7 @@ const okResult = {
   updated_stories: 0,
   removed_features: 0,
   removed_stories: 0,
-  orphan_stories: 0,
-  orphan_stories_placed: 0,
-  orphan_stories_existing: [],
+  needs_parent: [],
 }
 
 function makeFeature(id: number, systemId: string, title: string): Feature {
@@ -183,7 +181,7 @@ describe('ImportCSVModal', () => {
     render(<ImportCSVModal {...defaultProps} open file={makeFile()} />, { wrapper: makeWrapper() })
     await waitFor(() => screen.getByRole('button', { name: /review changes/i }))
     await reviewAndConfirm()
-    expect(mutateAsync).toHaveBeenCalledWith({ rows: expect.any(Array), removals: [], has_state_column: true, has_completion_columns: false, apply_reparenting: false, apply_type_changes: false, has_iteration_column: false, apply_iterations: false, has_parent_column: true, has_area_path_column: false, has_committed_column: false, has_state_change_date_column: false })
+    expect(mutateAsync).toHaveBeenCalledWith({ rows: expect.any(Array), removals: [], has_state_column: true, has_completion_columns: false, apply_reparenting: false, apply_type_changes: false, has_iteration_column: false, apply_iterations: false, epic_ids: [], removed_feature_ids: [], has_area_path_column: false, has_committed_column: false, has_state_change_date_column: false })
   })
 
   it('shows "Import complete" after successful import', async () => {
@@ -212,38 +210,34 @@ describe('ImportCSVModal', () => {
     expect(screen.queryByText('Import CSV')).not.toBeInTheDocument()
   })
 
-  it('names the feature holding orphans that already exist, and where it lives', async () => {
-    mutateAsync.mockResolvedValue({
-      ...okResult,
-      created_stories: 0,
-      updated_stories: 3,
-      orphan_stories: 3,
-      orphan_stories_placed: 0,
-      orphan_stories_existing: [{ feature_title: 'Unassigned', location: 'pi', count: 3 }],
-    })
-    render(<ImportCSVModal {...defaultProps} open file={makeFile()} />, { wrapper: makeWrapper() })
-    await waitFor(() => screen.getByRole('button', { name: /review changes/i }))
-    await reviewAndConfirm()
-    await waitFor(() => expect(screen.getByText(/import complete/i)).toBeInTheDocument())
-    expect(screen.getByText(/already exist under "Unassigned"/i)).toBeInTheDocument()
-    expect(screen.getByText(/on the PI board, not the backlog/i)).toBeInTheDocument()
-    // Nothing was placed, so the placement line must not appear.
-    expect(screen.queryByText(/placed in "Unassigned"/i)).not.toBeInTheDocument()
-  })
+  it('lists the rows set aside for want of a parent, with what to fix', async () => {
+    const needsParent = [
+      { row: 3, user_id: 201, item_type: 'story', title: 'Login', reason: 'no_parent', parent_id: null, current_feature: 'Unassigned' },
+      { row: 4, user_id: 202, item_type: 'bug', title: 'Crash', reason: 'parent_is_epic', parent_id: 900 },
+    ]
+    dryRun.mockResolvedValue({ ...okResult, plan: [], plan_truncated: false, needs_parent: needsParent })
+    mutateAsync.mockResolvedValue({ ...okResult, needs_parent: needsParent, placeholder_moves: 2, placeholders_deleted: 1 })
+    // The report links each ID to the tracker, from the project's settings.
+    const wrapper = makeWrapper((qc) => qc.setQueryData(['projects', 'p-1'], {
+      system_id: 'p-1', name: 'Demo', azure_devops_url: 'https://dev.azure.com/acme/demo', work_item_path_template: '_workitems/edit/{id}',
+    }))
+    render(<ImportCSVModal {...defaultProps} open file={makeFile()} />, { wrapper })
 
-  it('reports newly placed orphans separately from existing ones', async () => {
-    mutateAsync.mockResolvedValue({
-      ...okResult,
-      orphan_stories: 2,
-      orphan_stories_placed: 1,
-      orphan_stories_existing: [{ feature_title: 'Auth Feature', location: 'backlog', count: 1 }],
-    })
-    render(<ImportCSVModal {...defaultProps} open file={makeFile()} />, { wrapper: makeWrapper() })
     await waitFor(() => screen.getByRole('button', { name: /review changes/i }))
-    await reviewAndConfirm()
+    await userEvent.click(screen.getByRole('button', { name: /review changes/i }))
+    const review = await screen.findByRole('region', { name: /won.t be imported — 2 items need a parent/i })
+    expect(within(review).getByText('No parent feature')).toBeInTheDocument()
+    expect(within(review).getByText(/still under “Unassigned” here/)).toBeInTheDocument()
+    expect(within(review).getByText('Parent 900 is an Epic, not a feature')).toBeInTheDocument()
+    expect(within(review).getByRole('link', { name: /\[201\]/ })).toHaveAttribute(
+      'href', 'https://dev.azure.com/acme/demo/_workitems/edit/201',
+    )
+
+    await userEvent.click(screen.getByRole('button', { name: /confirm import/i }))
     await waitFor(() => expect(screen.getByText(/import complete/i)).toBeInTheDocument())
-    expect(screen.getByText(/1 orphan story placed in "Unassigned" feature/i)).toBeInTheDocument()
-    expect(screen.getByText(/already exists under "Auth Feature" — left in the backlog/i)).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: /not imported — 2 items need a parent/i })).toBeInTheDocument()
+    expect(screen.getByText(/2 stories moved out of "Unassigned"/i)).toBeInTheDocument()
+    expect(screen.getByText(/1 empty "Unassigned" placeholder deleted/i)).toBeInTheDocument()
   })
 
   it('shows "Import failed" after server error', async () => {
@@ -286,7 +280,7 @@ describe('ImportCSVModal', () => {
     await waitFor(() => screen.getByRole('button', { name: /next/i }))
     await userEvent.click(screen.getByRole('button', { name: /next/i }))
     await reviewAndConfirm()
-    expect(mutateAsync).toHaveBeenCalledWith({ rows: expect.any(Array), removals: [], has_state_column: true, has_completion_columns: false, apply_reparenting: false, apply_type_changes: false, has_iteration_column: false, apply_iterations: false, has_parent_column: true, has_area_path_column: false, has_committed_column: false, has_state_change_date_column: false })
+    expect(mutateAsync).toHaveBeenCalledWith({ rows: expect.any(Array), removals: [], has_state_column: true, has_completion_columns: false, apply_reparenting: false, apply_type_changes: false, has_iteration_column: false, apply_iterations: false, epic_ids: [], removed_feature_ids: [], has_area_path_column: false, has_committed_column: false, has_state_change_date_column: false })
   })
 
   it('includes the system_id in removals when an item is toggled to Remove', async () => {
@@ -303,7 +297,7 @@ describe('ImportCSVModal', () => {
     await userEvent.click(screen.getByRole('button', { name: /next/i }))
     await userEvent.click(screen.getByRole('checkbox'))
     await reviewAndConfirm()
-    expect(mutateAsync).toHaveBeenCalledWith({ rows: expect.any(Array), removals: ['feat-1'], has_state_column: true, has_completion_columns: false, apply_reparenting: false, apply_type_changes: false, has_iteration_column: false, apply_iterations: false, has_parent_column: true, has_area_path_column: false, has_committed_column: false, has_state_change_date_column: false })
+    expect(mutateAsync).toHaveBeenCalledWith({ rows: expect.any(Array), removals: ['feat-1'], has_state_column: true, has_completion_columns: false, apply_reparenting: false, apply_type_changes: false, has_iteration_column: false, apply_iterations: false, epic_ids: [], removed_feature_ids: [], has_area_path_column: false, has_committed_column: false, has_state_change_date_column: false })
   })
 
   it('holds the plan on screen while the import runs', async () => {
@@ -406,7 +400,7 @@ describe('ImportCSVModal', () => {
     childrenOfRemovedCount: 1,
   }
 
-  it('drops the child rows of a Removed feature that is being removed', async () => {
+  it('sends the child rows of a Removed feature that is going, for the import to set aside', async () => {
     mutateAsync.mockResolvedValue(okResult)
     vi.mocked(csvParser.parseImportCSV).mockReturnValue(removedFeatureWithChild)
     render(
@@ -417,9 +411,11 @@ describe('ImportCSVModal', () => {
     await userEvent.click(screen.getByRole('button', { name: /next/i }))
     await userEvent.click(screen.getByRole('checkbox'))
     await reviewAndConfirm()
-    expect(mutateAsync).toHaveBeenCalledWith(
-      expect.objectContaining({ rows: [], removals: ['feat-1'] }),
-    )
+    expect(mutateAsync).toHaveBeenCalledWith(expect.objectContaining({
+      rows: [expect.objectContaining({ user_id: 201 })],
+      removals: ['feat-1'],
+      removed_feature_ids: [101],
+    }))
   })
 
   it('imports the child rows of a Removed feature the user keeps', async () => {
@@ -921,7 +917,7 @@ describe('ImportCSVModal', () => {
       expect(await screen.findByText(/titles are stored on their features/i)).toBeInTheDocument()
       await reviewAndConfirm()
       expect(mutateAsync).toHaveBeenCalledWith(expect.objectContaining({
-        has_parent_column: true,
+        epic_ids: [],
         has_area_path_column: true,
         has_committed_column: true,
         has_state_change_date_column: true,

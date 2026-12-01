@@ -22,7 +22,13 @@ def _states_url(pid: str) -> str:
     return f"/api/v1/projects/{pid}/states/"
 
 
+EPIC = 900
+
+
 def _row(row_number: int, item_type: str, title: str, **kwargs):
+    # Every feature needs an Epic to be imported (ADR 0017); 900 stands in for one.
+    if item_type == "feature":
+        kwargs.setdefault("parent_id", EPIC)
     return {"row_number": row_number, "item_type": item_type, "title": title, **kwargs}
 
 

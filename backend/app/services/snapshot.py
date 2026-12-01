@@ -103,6 +103,7 @@ def restore_features(db: AsyncSession, proj_data: dict[str, Any], project_id: st
             swimlane_id=f.get("swimlane_id"),
             state_id=f.get("state_id"),
             **ado_feature_fields(f),
+            is_placeholder=is_placeholder(f),
         ))
 
 
@@ -118,6 +119,17 @@ def ado_feature_fields(f: dict[str, Any]) -> dict[str, Any]:
         "area_path": f.get("area_path"),
         "state_changed_on": _opt_date(f.get("state_changed_on")),
     }
+
+
+def is_placeholder(f: dict[str, Any]) -> bool:
+    """Whether a serialized feature is an "Unassigned" placeholder (ADR 0017).
+
+    Files from before the flag existed carry none; they are judged the way the
+    migration that introduced it judged the database: no ID, titled "Unassigned".
+    """
+    if "is_placeholder" in f:
+        return bool(f["is_placeholder"])
+    return f.get("id") is None and f.get("title") == "Unassigned"
 
 
 def ado_pbi_fields(p: dict[str, Any]) -> dict[str, Any]:
@@ -337,6 +349,7 @@ async def serialize_project(db: AsyncSession, project: Project) -> dict[str, Any
                     "epic_title": f.epic_title,
                     "area_path": f.area_path,
                     "state_changed_on": f.state_changed_on.isoformat() if f.state_changed_on else None,
+                    "is_placeholder": f.is_placeholder,
                     "created_at": f.created_at.isoformat(),
                     "modified_at": f.modified_at.isoformat(),
                 }
