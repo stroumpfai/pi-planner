@@ -7,11 +7,14 @@ import {
   useAcquireEditLock,
   useReleaseEditLock,
   useKeepaliveEditLock,
+  useLockHeartbeat,
 } from '@/hooks/useEditLock'
 import { useAuthStore } from '@/stores/authStore'
 import type { User } from '@/types'
 
 vi.mock('@/hooks/useEditLock')
+// Its countdown is LockExpiryWarning's own spec.
+vi.mock('../LockExpiryWarning', () => ({ LockExpiryWarning: () => null }))
 
 const acquireMutate = vi.fn()
 const releaseMutate = vi.fn()
@@ -99,56 +102,15 @@ describe('EditLockButton', () => {
 })
 
 describe('EditLockButton heartbeat', () => {
-  beforeEach(() => {
-    vi.useFakeTimers()
-  })
-  afterEach(() => {
-    vi.useRealTimers()
-  })
-
-  it('does not send a keepalive when not editing', () => {
+  // When it beats is useLockHeartbeat's spec (useEditLock.test.tsx); the button's
+  // part is to run it for this project, armed exactly while editing.
+  it('runs the heartbeat for the project, armed only while editing', () => {
     useAuthStore.setState({ user: admin, isEditing: false })
-    render(<EditLockButton projectId="p-1" />)
-    vi.advanceTimersByTime(5 * 60_000)
-    expect(keepaliveMutate).not.toHaveBeenCalled()
-  })
-
-  it('sends a keepalive every minute while editing', () => {
-    useAuthStore.setState({ user: admin, isEditing: true })
-    render(<EditLockButton projectId="p-1" />)
-
-    vi.advanceTimersByTime(59_000)
-    expect(keepaliveMutate).not.toHaveBeenCalled()
-    vi.advanceTimersByTime(1_000)
-    expect(keepaliveMutate).toHaveBeenCalledOnce()
-    vi.advanceTimersByTime(60_000)
-    expect(keepaliveMutate).toHaveBeenCalledTimes(2)
-  })
-
-  it('keeps beating across the re-renders useEditLock\'s 30s refetch causes', () => {
-    // Regression: the effect used to depend on the whole mutation result, which React
-    // Query rebuilds every render. A re-render more often than once a minute restarted
-    // the interval forever, so the lock expired under an actively editing user.
-    useAuthStore.setState({ user: admin, isEditing: true })
     const { rerender } = render(<EditLockButton projectId="p-1" />)
+    expect(useLockHeartbeat).toHaveBeenLastCalledWith('p-1', false)
 
-    for (let i = 0; i < 10; i++) {
-      vi.advanceTimersByTime(30_000)
-      rerender(<EditLockButton projectId="p-1" />)
-    }
-
-    expect(keepaliveMutate).toHaveBeenCalledTimes(5)
-  })
-
-  it('stops beating once editing ends', () => {
-    useAuthStore.setState({ user: admin, isEditing: true })
-    const { rerender } = render(<EditLockButton projectId="p-1" />)
-    vi.advanceTimersByTime(60_000)
-    expect(keepaliveMutate).toHaveBeenCalledOnce()
-
-    act(() => useAuthStore.setState({ isEditing: false }))
+    act(() => useAuthStore.setState({ isEditing: true }))
     rerender(<EditLockButton projectId="p-1" />)
-    vi.advanceTimersByTime(5 * 60_000)
-    expect(keepaliveMutate).toHaveBeenCalledOnce()
+    expect(useLockHeartbeat).toHaveBeenLastCalledWith('p-1', true)
   })
 })

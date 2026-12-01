@@ -33,7 +33,7 @@ A single-tenant web-based application supporting a team's PI (Program Increment)
   - Lock released; other users see "Edit mode available"
 - **Lock release**: User clicks "Release Edit Mode", logs out, or browser inactive 30 min
 - **Browser crash/close**: Lock auto-released after 5 minutes of no heartbeat
-- **Heartbeat**: Client sends ping every 1 minute to reset timeout
+- **Heartbeat**: Client sends ping every 1 minute to reset timeout, but only while the editor is active (input in the tab since the last ping). In the last 2 minutes an idle editor sees a countdown with "Keep editing" and "Release now" (see `docs/adr/0018-the-heartbeat-beats-only-for-an-active-editor.md`)
 - **Read-only indicator**: Amber banner: `[Username] is editing · Read-only for you`
 
 ### 1.3 Access Control

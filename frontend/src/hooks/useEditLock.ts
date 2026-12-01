@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { editLockApi } from '@/services/editLock'
 import { useAuthStore } from '@/stores/authStore'
@@ -57,6 +57,9 @@ export const useKeepaliveEditLock = (projectId: string) => {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: () => editLockApi.keepalive(projectId),
+    // The beat pushes expires_at out; show that at once, so an expiry warning the
+    // beat answered goes away without waiting for the next poll.
+    onSuccess: (lock) => qc.setQueryData(key(projectId), lock),
     // A refused beat means the lock ended — released in another tab, or timed
     // out. Re-read it, and useEditMode takes this tab out of edit mode.
     onError: () => qc.invalidateQueries({ queryKey: key(projectId) }),
@@ -90,4 +93,68 @@ export function useEditMode(projectId: string) {
     if (wasEditing) toast.info('Edit mode ended — your edit lock was released or expired')
     setIsEditing(holdsLock)
   }, [holdsLock, projectId, setIsEditing])
+}
+
+/** How often an active editor's tab tells the server it is still there. */
+export const HEARTBEAT_MS = 60_000
+/** How long before the lock lapses the editor is warned, and can keep it. */
+export const EXPIRY_WARNING_MS = 2 * 60_000
+/** What counts as someone at the tab: any pointer, key, wheel or touch input. */
+const ACTIVITY_EVENTS = ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart'] as const
+
+/** Milliseconds until the lock lapses, or null when there is no live lock to lapse. */
+export function msUntilExpiry(lock: EditLock | undefined, now: number): number | null {
+  if (!lock?.is_locked || !lock.expires_at) return null
+  return Date.parse(lock.expires_at) - now
+}
+
+/**
+ * Keeps the lock alive while — and only while — the editor is at work.
+ *
+ * The lock lapses after 30 minutes of inactivity (spec §2, ADR 0018). A tab beats
+ * once a minute, but only if it saw input since its last beat, so an editing tab
+ * left open overnight no longer holds the project for everyone else. Input in the
+ * last minutes before expiry beats at once, rather than up to a minute later —
+ * which could be after the lock has gone.
+ *
+ * Each tab beats on its own input; any active tab keeps the lock for all of them.
+ */
+export function useLockHeartbeat(projectId: string, isEditing: boolean): void {
+  const { data: lock } = useEditLock(projectId)
+  const keepalive = useKeepaliveEditLock(projectId)
+  // Depend on `mutate` (stable), not the mutation object React Query rebuilds on
+  // every render: depending on the object restarted the interval before it could
+  // fire, and the lock silently expired mid-edit.
+  const beat = keepalive.mutate
+  const lastActivity = useRef(0)
+  const lastBeat = useRef(0)
+  const latestLock = useRef<EditLock | undefined>(undefined)
+  latestLock.current = lock
+
+  useEffect(() => {
+    if (!isEditing) return
+    // Entering edit mode is itself activity: the acquire just set a fresh expiry.
+    lastActivity.current = Date.now()
+    lastBeat.current = Date.now()
+
+    function beatNow() {
+      lastBeat.current = Date.now()
+      beat()
+    }
+    function onActivity() {
+      const now = Date.now()
+      lastActivity.current = now
+      const left = msUntilExpiry(latestLock.current, now)
+      // Close to expiry, a minute's wait for the next tick may be too long.
+      if (left !== null && left <= EXPIRY_WARNING_MS && now - lastBeat.current > 5_000) beatNow()
+    }
+    const tick = setInterval(() => {
+      if (lastActivity.current > lastBeat.current) beatNow()
+    }, HEARTBEAT_MS)
+    for (const ev of ACTIVITY_EVENTS) window.addEventListener(ev, onActivity, { capture: true, passive: true })
+    return () => {
+      clearInterval(tick)
+      for (const ev of ACTIVITY_EVENTS) window.removeEventListener(ev, onActivity, { capture: true })
+    }
+  }, [isEditing, beat])
 }

@@ -14,7 +14,7 @@ confirm dialogs already say "permanent".
 | # | Priority | Item | Status |
 |---|----------|------|--------|
 | 1 | P1 | Drag-and-drop shows no progress while saving and fails silently | ☑ |
-| 2 | P1 | The edit lock never times out while the editor's tab is open | ☐ |
+| 2 | P1 | The edit lock never times out while the editor's tab is open | ☑ |
 | 3 | P1 | Errors are easy to miss | ☐ |
 | 4 | P2 | Readers can't tell when the lock will be free | ☐ |
 | 5 | P2 | Disabled write buttons only explain themselves in a tooltip | ☐ |
@@ -56,7 +56,7 @@ and shows a message. A Cypress spec for a successful drop still passes.
 
 ### 2. The edit lock never times out while the editor's tab is open
 
-- [ ] Done
+- [x] Done — branch `feat/optimistic-board-drops`: `useLockHeartbeat`, `LockExpiryWarning`, ADR 0018
 
 **Problem.** `src/components/EditLockButton.tsx` sends a keepalive every 60 s
 whenever `isEditing` is true, whether or not the person is doing anything. Every

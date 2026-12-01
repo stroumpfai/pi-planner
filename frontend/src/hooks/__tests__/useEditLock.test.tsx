@@ -7,7 +7,11 @@ import {
   useEditLock,
   useEditMode,
   useKeepaliveEditLock,
+  useLockHeartbeat,
   useReleaseEditLock,
+  EXPIRY_WARNING_MS,
+  HEARTBEAT_MS,
+  msUntilExpiry,
 } from '../useEditLock'
 import * as editLockService from '@/services/editLock'
 import { useAuthStore } from '@/stores/authStore'
@@ -221,5 +225,109 @@ describe('useEditMode — edit mode follows the lock', () => {
     })
     expect(useAuthStore.getState().isEditing).toBe(false)
     expect(toast.info).not.toHaveBeenCalled()
+  })
+})
+
+describe('useLockHeartbeat — the lock lasts while the editor is active (ADR 0018)', () => {
+  /** A live lock of ours, expiring `inMs` from the (fake) now. */
+  const ourLock = (inMs: number): EditLock => ({
+    project_id: 'p-1',
+    is_locked: true,
+    locked_by_username: 'alice',
+    locked_at: new Date(Date.now() - 60_000).toISOString(),
+    expires_at: new Date(Date.now() + inMs).toISOString(),
+  })
+  // A beat counts input *after* the last one, so let a moment pass before each touch.
+  /** Let fake time pass, and the mutations it starts reach their mutationFn. */
+  const wait = (ms: number) => act(async () => { await vi.advanceTimersByTimeAsync(ms) })
+  const touch = async () => {
+    await wait(10_000)
+    await act(async () => { window.dispatchEvent(new Event('pointerdown')) })
+    await wait(0)
+  }
+
+  function mount(isEditing: boolean, lock: EditLock = ourLock(30 * 60_000)) {
+    mockLock.get = vi.fn().mockResolvedValue(lock)
+    mockLock.keepalive = vi.fn().mockResolvedValue(lock)
+    const { qc, wrapper } = makeWrapper()
+    qc.setQueryData(['editLock', 'p-1'], lock)
+    return renderHook(({ editing }) => useLockHeartbeat('p-1', editing), {
+      wrapper,
+      initialProps: { editing: isEditing },
+    })
+  }
+
+  beforeEach(() => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('beats once a minute while the editor keeps working', async () => {
+    mount(true)
+    for (let minute = 1; minute <= 3; minute++) {
+      await touch()
+      await wait(HEARTBEAT_MS - 10_000)
+      expect(mockLock.keepalive).toHaveBeenCalledTimes(minute)
+    }
+  })
+
+  it('stops beating while nobody touches the tab, so the lock can lapse', async () => {
+    // The fault this fixes: a tab left open beat forever, holding the project overnight.
+    mount(true)
+    await wait(10 * HEARTBEAT_MS)
+    expect(mockLock.keepalive).not.toHaveBeenCalled()
+  })
+
+  it('beats again on the next tick after the editor comes back', async () => {
+    mount(true)
+    await wait(5 * HEARTBEAT_MS)
+    await touch()
+    await wait(HEARTBEAT_MS - 10_000)
+    expect(mockLock.keepalive).toHaveBeenCalledOnce()
+  })
+
+  it('beats at once on input in the last minutes before expiry', async () => {
+    // Waiting for the next tick could take a minute — longer than the lock has left.
+    mount(true, ourLock(EXPIRY_WARNING_MS - 30_000))
+    await touch()
+    expect(mockLock.keepalive).toHaveBeenCalledOnce()
+  })
+
+  it('never beats outside edit mode, however busy the tab', async () => {
+    mount(false)
+    await touch()
+    await wait(5 * HEARTBEAT_MS)
+    expect(mockLock.keepalive).not.toHaveBeenCalled()
+  })
+
+  it('stops beating once editing ends', async () => {
+    const { rerender } = mount(true)
+    rerender({ editing: false })
+    await touch()
+    await wait(5 * HEARTBEAT_MS)
+    expect(mockLock.keepalive).not.toHaveBeenCalled()
+  })
+
+  it("keeps its minute across the re-renders useEditLock's 30s poll causes", async () => {
+    // Regression: depending on the mutation object restarted the interval on every
+    // render, so a poll more often than once a minute meant it never fired.
+    const { rerender } = mount(true)
+    for (let i = 0; i < 4; i++) {
+      await touch()
+      await wait(HEARTBEAT_MS / 2 - 10_000)
+      rerender({ editing: true })
+    }
+    expect(mockLock.keepalive).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe('msUntilExpiry', () => {
+  it('measures to the expiry of a live lock, and is null without one', async () => {
+    const now = Date.parse('2026-12-01T10:00:00Z')
+    expect(msUntilExpiry({ ...heldByBob, expires_at: '2026-12-01T10:02:00+00:00' }, now)).toBe(120_000)
+    expect(msUntilExpiry(unlocked, now)).toBeNull()
+    expect(msUntilExpiry(undefined, now)).toBeNull()
   })
 })

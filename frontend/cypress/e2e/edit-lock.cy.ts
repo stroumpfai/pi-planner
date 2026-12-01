@@ -25,7 +25,8 @@ describe('Edit lock lifecycle', () => {
     cy.contains('button', /\+ feature/i).should('be.disabled')
   })
 
-  it('heartbeat fires keepalive after 1 minute', () => {
+  // The heartbeat beats only for a tab that saw input since its last beat (ADR 0018).
+  function editWithFrozenClock() {
     cy.openProject('Lock Test')
     // Freeze time only after the page has loaded: a frozen clock stalls the
     // timers React Query needs to fetch the project list. The heartbeat interval
@@ -34,8 +35,20 @@ describe('Edit lock lifecycle', () => {
     cy.contains('button', /request edit mode/i).click()
     cy.contains(/you.*editor/i).should('be.visible')
     cy.intercept('POST', `/api/v1/projects/${projectId}/edit-lock/keepalive`).as('keepalive')
-    cy.tick(61_000)
+  }
+
+  it('heartbeat fires keepalive after 1 minute of an editor at work', () => {
+    editWithFrozenClock()
+    cy.tick(10_000)
+    cy.get('body').trigger('pointerdown')
+    cy.tick(51_000)
     cy.wait('@keepalive')
+  })
+
+  it('heartbeat stays quiet while the editor is idle, so the lock can lapse', () => {
+    editWithFrozenClock()
+    cy.tick(5 * 61_000)
+    cy.get('@keepalive.all').should('have.length', 0)
   })
 
   it('lock held by another user → Edit button shows Locked by and is not clickable', () => {

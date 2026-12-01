@@ -1,34 +1,22 @@
-import { useEffect } from 'react'
-import { useAcquireEditLock, useEditLock, useEditMode, useKeepaliveEditLock, useReleaseEditLock } from '@/hooks/useEditLock'
+import { useAcquireEditLock, useEditLock, useEditMode, useLockHeartbeat, useReleaseEditLock } from '@/hooks/useEditLock'
 import { useAuthStore } from '@/stores/authStore'
+import { LockExpiryWarning } from './LockExpiryWarning'
 
 interface Props {
   readonly projectId: string
 }
 
-const HEARTBEAT_MS = 60_000 // 1 minute
-
 export function EditLockButton({ projectId }: Props) {
   const { data: lock } = useEditLock(projectId)
   const acquire = useAcquireEditLock(projectId)
   const release = useReleaseEditLock(projectId)
-  const keepalive = useKeepaliveEditLock(projectId)
   const { user, isEditing } = useAuthStore()
   // Edit mode follows the lock across tabs and reloads (useEditMode). This button
   // is mounted exactly while a project is open, which is when that applies.
   useEditMode(projectId)
 
-  // Heartbeat: send keepalive every minute while editing.
-  // Depend on `keepalive.mutate` (stable) rather than the mutation result object,
-  // which React Query rebuilds on every render — including the one `useEditLock`'s
-  // 30s refetch triggers. Depending on the object restarted the 60s interval
-  // before it could ever fire, so the lock silently expired mid-edit.
-  const keepaliveMutate = keepalive.mutate
-  useEffect(() => {
-    if (!isEditing) return
-    const id = setInterval(() => keepaliveMutate(), HEARTBEAT_MS)
-    return () => clearInterval(id)
-  }, [isEditing, keepaliveMutate])
+  // Keeps the lock only while this tab sees input (ADR 0018).
+  useLockHeartbeat(projectId, isEditing)
 
   if (!user) return null
 
@@ -59,6 +47,7 @@ export function EditLockButton({ projectId }: Props) {
         >
           Release
         </button>
+        <LockExpiryWarning projectId={projectId} />
       </div>
     )
   }

@@ -25,7 +25,9 @@ Before making changes, read:
 ### Single-Writer Pattern
 ⚠️ **Critical**: Only **ONE user can edit at a time**. All others are read-only.
 - Edit lock acquired via "Request Edit Mode" button
-- Lock held for 30 minutes (auto-timeout with heartbeat every 60s)
+- Lock held for 30 minutes after the editor's last input: the 60s heartbeat beats only while
+  the tab sees input, and the last 2 minutes show a "Keep editing" countdown
+  (`docs/adr/0018-the-heartbeat-beats-only-for-an-active-editor.md`)
 - Lock released by **Release** or by timeout — not by logout or closing the tab
 - Edit mode follows the lock: every tab of the holder on that project edits, Release in
   one ends it in all, and another project opens read-only (`docs/adr/0015-edit-mode-follows-the-lock.md`)
