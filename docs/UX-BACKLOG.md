@@ -20,10 +20,12 @@ confirm dialogs already say "permanent".
 | 5 | P2 | Disabled write buttons only explain themselves in a tooltip | ☐ |
 | 6 | P2 | Forms lose what you typed on Esc or an outside click | ☐ |
 | 7 | P2 | A dropped live connection goes unnoticed | ☐ |
-| 8 | P2 | There's no way to find a feature on the board | ☐ |
+| 8 | P2 | There's no way to find a feature on the board | ☑ |
 | 9 | P3 | Show the capacity impact while dragging | ☐ |
 | 10 | P3 | Tab titles and header breadcrumb | ☐ |
 | 11 | P3 | Board controls are hard to find | ☐ |
+| 12 | P3 | The "lock is free" notice can't take the lock | ☐ |
+| 13 | P3 | Card delete and Return to feature zone still wait for the server | ☐ |
 
 ---
 
@@ -174,7 +176,9 @@ any events sent in the gap are lost.
 
 ### 8. There's no way to find a feature on the board
 
-- [ ] Done
+- [x] Done — branch `feat/optimistic-board-drops`: `BoardFindBox`, `useBoardFind`, `cypress/e2e/board-find.cy.ts`.
+  Only the current match's lane is opened (and stays open, like a manual expand); other collapsed
+  lanes keep their state and show "n found" in their header, so typing one letter doesn't fold the board open.
 
 **Problem.** The backlog panel has a search (`BacklogPanel.tsx`,
 `utils/featureSearch.ts`), but the board and `BoardToolbar.tsx` don't.
@@ -232,3 +236,31 @@ level a link built from `paths.*`.
 - Add a "View" popover to `BoardToolbar` holding the board display toggles.
 - Add a ⋯ menu on each group card with the same three tray actions.
 - Show the pencil at low opacity instead of hiding it completely.
+
+### 12. The "lock is free" notice can't take the lock
+
+- [ ] Done
+
+**Problem.** Since #4, a waiting editor gets "X stopped editing — you can request
+edit mode now" (`useLockFreedNotice` in `src/hooks/useEditLock.ts`). It is an info
+toast, so it vanishes after 4 s, and the user still has to find Request Edit Mode
+in the header.
+
+**Proposed fix.** Let a toast carry one action (`toast.info(message, { action })`
+in `src/stores/toastStore.ts`), and give this one "Request edit mode". Keep a
+toast that has an action on screen until it is used or dismissed, as error
+toasts already are (#3).
+
+### 13. Card delete and Return to feature zone still wait for the server
+
+- [ ] Done
+
+**Problem.** #1 made placing, moving and reordering optimistic
+(`src/hooks/useBoardDrops.ts`). Deleting a card and returning it to the feature
+zone from the action tray (`PIBoardPage.tsx` `deleteCard`,
+`useReturnToFeatureZone`) still refetch before the card moves. Both report a
+failure, so this is about feel, not lost errors.
+
+**Proposed fix.** Turn both into mutations in `useBoardDrops.ts` using the
+same snapshot, patch and roll-back pattern.
+

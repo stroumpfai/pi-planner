@@ -1,7 +1,9 @@
 import { vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { act } from '@testing-library/react'
 import { FeatureSubRow } from '../FeatureSubRow'
+import { useBoardFindStore } from '@/stores/boardFindStore'
 import type { Feature, Group, Sprint } from '@/types'
 
 // The children are covered by their own specs; this one tests only the wiring.
@@ -145,5 +147,28 @@ describe('FeatureSubRow', () => {
     await userEvent.click(screen.getByText('card:Authentication'))
     await userEvent.click(screen.getByRole('button', { name: 'close modal' }))
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+})
+
+describe('FeatureSubRow — the board find', () => {
+  afterEach(() => {
+    act(() => useBoardFindStore.getState().clear())
+  })
+  const row = () => screen.getByRole('button', { name: 'card:Authentication' }).closest('[class*="min-h-16"]')!
+
+  it('steps back when the feature is not a match', () => {
+    act(() => useBoardFindStore.setState({ query: 'billing', activeId: null }))
+    render(<FeatureSubRow {...defaultProps} />)
+    expect(row()).toHaveClass('opacity-30')
+  })
+
+  it('rings a match, and scrolls to it when it is the current one', () => {
+    const scrollIntoView = vi.fn()
+    Element.prototype.scrollIntoView = scrollIntoView
+    act(() => useBoardFindStore.setState({ query: '101', activeId: 'f-1' }))
+    render(<FeatureSubRow {...defaultProps} />)
+    expect(row()).not.toHaveClass('opacity-30')
+    expect(row()).toHaveAttribute('data-find-current', 'true')
+    expect(scrollIntoView).toHaveBeenCalledOnce()
   })
 })

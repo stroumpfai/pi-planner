@@ -1,4 +1,4 @@
-import { featureSearchLabel, matchesFeatureQuery } from '../featureSearch'
+import { boardFindMatches, featureSearchLabel, matchesFeatureQuery } from '../featureSearch'
 
 describe('featureSearchLabel', () => {
   it('prefixes the user id in brackets', () => {
@@ -55,5 +55,26 @@ describe('matchesFeatureQuery', () => {
 
   it('returns false when nothing matches', () => {
     expect(matchesFeatureQuery(feature, 'billing')).toBe(false)
+  })
+})
+
+describe('boardFindMatches', () => {
+  const f = (system_id: string, title: string, swimlane_id: string | null, over: object = {}) => ({
+    system_id, id: null, title, swimlane_id, location: 'pi' as const, pi_id: 'pi-1', ...over,
+  })
+  const features = [
+    f('a', 'Auth login', 'lane-2'),
+    f('b', 'Billing', 'lane-1'),
+    f('c', 'Auth tokens', 'lane-1'),
+    f('d', 'Auth in backlog', null, { location: 'backlog', pi_id: null }),
+    f('e', 'Auth next PI', 'lane-1', { pi_id: 'pi-2' }),
+  ]
+
+  it('lists matches in board order: lane by lane, then as the lane shows them', () => {
+    expect(boardFindMatches(['lane-1', 'lane-2'], features, 'pi-1', 'auth').map((m) => m.system_id)).toEqual(['c', 'a'])
+  })
+
+  it('finds nothing for an empty query, rather than everything', () => {
+    expect(boardFindMatches(['lane-1', 'lane-2'], features, 'pi-1', '  ')).toEqual([])
   })
 })

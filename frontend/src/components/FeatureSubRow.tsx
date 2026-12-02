@@ -1,7 +1,9 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useDroppable } from '@dnd-kit/core'
 import { sprintColumnProps } from '@/utils/boardLayout'
 import { useDragStore } from '@/stores/dragStore'
+import { useBoardFindStore } from '@/stores/boardFindStore'
+import { matchesFeatureQuery } from '@/utils/featureSearch'
 import { FeatureCard } from './FeatureCard'
 import { SprintCell } from './SprintCell'
 import { CreateGroupModal } from './CreateGroupModal'
@@ -28,9 +30,28 @@ export function FeatureSubRow({ feature, sprints, groups, projectId, swimlaneId,
   const returning = useDragStore((s) => s.featureId === feature.system_id)
   const highlight = returning && isOver
 
+  // The board's find (UX backlog #8): a match is ringed, the current one more
+  // strongly and scrolled to, and everything else steps back.
+  const finding = useBoardFindStore((s) => s.query.trim() !== '')
+  const isMatch = useBoardFindStore((s) => matchesFeatureQuery(feature, s.query))
+  const isCurrent = useBoardFindStore((s) => s.activeId === feature.system_id)
+  const rowRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (isCurrent) rowRef.current?.scrollIntoView?.({ block: 'center', inline: 'nearest' })
+  }, [isCurrent])
+  let findRing = ''
+  if (finding && isCurrent) findRing = 'rounded-xl2 ring-2 ring-amber-500 ring-offset-1'
+  else if (finding && isMatch) findRing = 'rounded-xl2 ring-2 ring-amber-300/70'
+
   return (
     <>
-      <div className="flex border-b border-white/50 dark:border-white/5 min-h-16">
+      <div
+        ref={rowRef}
+        data-find-current={isCurrent || undefined}
+        className={`flex border-b border-white/50 dark:border-white/5 min-h-16 transition-opacity ${
+          finding && !isMatch ? 'opacity-30' : ''
+        }`}
+      >
         <div
           ref={setNodeRef}
           className={`relative flex-shrink-0 border-r border-white/50 dark:border-white/5 p-2 transition-colors ${
@@ -43,11 +64,13 @@ export function FeatureSubRow({ feature, sprints, groups, projectId, swimlaneId,
               Return to feature zone
             </p>
           )}
-          <FeatureCard
-            feature={feature}
-            projectId={projectId}
-            onCreateGroup={(featureId, pbiIds) => setPendingGroup({ featureId, pbiIds })}
-          />
+          <div className={findRing}>
+            <FeatureCard
+              feature={feature}
+              projectId={projectId}
+              onCreateGroup={(featureId, pbiIds) => setPendingGroup({ featureId, pbiIds })}
+            />
+          </div>
         </div>
 
         {sprints.map((sprint, column) => (

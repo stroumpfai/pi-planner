@@ -6,6 +6,8 @@ import { CSS } from '@dnd-kit/utilities'
 import { useAuthStore } from '@/stores/authStore'
 import { useSwimlaneCollapseStore } from '@/stores/swimlaneCollapseStore'
 import { useDragStore } from '@/stores/dragStore'
+import { useBoardFindStore } from '@/stores/boardFindStore'
+import { matchesFeatureQuery } from '@/utils/featureSearch'
 import { useDeleteSwimline, useUpdateSwimline, useGroupsForSwimline } from '@/hooks/useSwimlinesAndGroups'
 import { useEffortUnit } from '@/hooks/useProjects'
 import { CapacityBar } from './CapacityBar'
@@ -116,6 +118,11 @@ export function SwimlaneRow({ swimline, sprints, features, projectId, piId, curr
     [features, swimline.system_id, piId]
   )
   const featureCount = swimlaneFeatures.length
+  // A collapsed lane says what the board's find has found in it (UX backlog #8).
+  const findQuery = useBoardFindStore((s) => s.query)
+  const findCount = findQuery.trim()
+    ? swimlaneFeatures.filter((f) => matchesFeatureQuery(f, findQuery)).length
+    : 0
 
   return (
     <div
@@ -177,6 +184,11 @@ export function SwimlaneRow({ swimline, sprints, features, projectId, piId, curr
         <span className="text-xs text-gray-400 dark:text-gray-500 bg-canvas shadow-soft-sm rounded-full px-2 py-0.5">
           {featureCount}
         </span>
+        {collapsed && findCount > 0 && (
+          <span className="text-xs font-medium text-amber-800 bg-amber-100 dark:bg-amber-900/40 dark:text-amber-300 rounded-full px-2 py-0.5">
+            {findCount} found
+          </span>
+        )}
         <div className="flex-1 max-w-28">
           <CapacityBar used={swimline.effort} available={swimline.available} unit={effortUnit} />
         </div>

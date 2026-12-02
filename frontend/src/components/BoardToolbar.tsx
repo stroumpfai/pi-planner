@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
 import { CapacityBar } from './CapacityBar'
 import { StalenessBadge } from './StalenessBadge'
@@ -22,6 +23,8 @@ interface Props {
   readonly canEdit: boolean
   readonly onAddEvent: () => void
   readonly onAddSwimlane: () => void
+  /** Find a feature on the board (BoardFindBox), shown with the other ways to look at it. */
+  readonly findBox?: ReactNode
 }
 
 function PIStateBadge({ state }: { readonly state: string }) {
@@ -64,7 +67,7 @@ export function BoardToolbar({
   focusMode, onFocusModeChange,
   hasSwimlanes, allCollapsed, onCollapseAll,
   exportingCsv, onExportCsv, onExportPng, onReports,
-  canEdit, onAddEvent, onAddSwimlane,
+  canEdit, onAddEvent, onAddSwimlane, findBox,
 }: Props) {
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-[9px] border-b border-white/50 dark:border-white/5 bg-canvas flex-shrink-0">
@@ -94,6 +97,7 @@ export function BoardToolbar({
       <div className="flex-1" />
 
       <div className="flex items-center gap-2">
+        {hasSwimlanes && findBox}
         <div role="group" aria-label="Board view" className="inline-flex rounded-md border border-gray-200 dark:border-gray-700 overflow-hidden bg-white dark:bg-gray-800 divide-x divide-gray-200 dark:divide-gray-700">
           <button
             type="button"

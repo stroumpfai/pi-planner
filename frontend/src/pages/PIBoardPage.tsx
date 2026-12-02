@@ -29,6 +29,7 @@ import { useSettingsStore } from '@/stores/settingsStore'
 import { useSwimlaneCollapseStore } from '@/stores/swimlaneCollapseStore'
 import { useDragStore } from '@/stores/dragStore'
 import { useReturnToFeatureZone } from '@/hooks/useReturnToFeatureZone'
+import { useBoardFind } from '@/hooks/useBoardFind'
 import { usePIs } from '@/hooks/usePIs'
 import { useEffortUnit, useProject } from '@/hooks/useProjects'
 import { fetchPICSV } from '@/services/pis'
@@ -42,6 +43,7 @@ import { SprintCapacityModal } from '@/components/SprintCapacityModal'
 import { SprintColumnHeader } from '@/components/SprintColumnHeader'
 import { SPRINT_COLUMN, SPRINT_COLUMN_MIN, boardMinWidth } from '@/utils/boardLayout'
 import { BoardToolbar } from '@/components/BoardToolbar'
+import { BoardFindBox } from '@/components/BoardFindBox'
 import { BoardTimeOverlay } from '@/components/BoardTimeOverlay'
 import { BacklogPanel } from '@/components/BacklogPanel'
 import { PITimelineRow } from '@/components/PITimelineRow'
@@ -179,6 +181,7 @@ export function PIBoardPage({ projectId, piId }: Props) {
   const setAllSwimlanesCollapsed = useSwimlaneCollapseStore((s) => s.setAll)
   const allCollapsed = swimlaneSystemIds.length > 0
     && swimlaneSystemIds.every((id) => collapsedLanes[`${piId}:${id}`])
+  const find = useBoardFind(piId, swimlaneSystemIds, features)
   // "Today" on the board is the viewer's own date: the sprint they think of as current.
   const today = todayIso()
   const currentColumn = sprints ? currentSprintColumn(today, sprints) : null
@@ -402,6 +405,15 @@ export function PIBoardPage({ projectId, piId }: Props) {
             canEdit={canEdit}
             onAddEvent={() => setEventModal({ open: true })}
             onAddSwimlane={() => setShowCreateSwimline(true)}
+            findBox={
+              <BoardFindBox
+                query={find.query}
+                onQueryChange={find.setQuery}
+                matchCount={find.matchCount}
+                activeIndex={find.activeIndex}
+                onStep={find.step}
+              />
+            }
           />
 
           <div className="relative flex-1 flex flex-col overflow-hidden">
