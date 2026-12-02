@@ -1012,31 +1012,19 @@ async def execute_import(
     # Now it is a decision: promote the story, or leave the item alone and drop the
     # row. Either way the import runs.
     type_changes = _detect_type_changes(rows, feature_map, pbi_map)
-    promotions = [c for c in type_changes if c.promotion and apply_type_changes]
-    retype_skipped = sum(1 for c in type_changes if c.promotion) - len(promotions)
+    wanted = [c for c in type_changes if c.promotion and apply_type_changes]
+    retype_skipped = sum(1 for c in type_changes if c.promotion) - len(wanted)
     retype_blocked = sum(1 for c in type_changes if not c.promotion)
-
-    promoted = await _apply_promotions(db, promotions, pbi_map, plan)
-    deleted_pbis += promoted.deleted_pbis
-    deleted_group_ids += promoted.freed_group_ids
 
     # A row whose type change was not applied must not be imported: creating the
     # other kind of item would put the same business ID on two things at once.
-    applied_indexes = {c.row_index for c in promotions}
-    rows = [
-        r for i, r in enumerate(rows)
-        if i in applied_indexes or i not in {c.row_index for c in type_changes}
-    ]
+    wanted_indexes = {c.row_index for c in wanted}
+    changed_indexes = {c.row_index for c in type_changes}
+    row_of = {c.row_index: rows[c.row_index].row_number for c in wanted}
+    rows = [r for i, r in enumerate(rows) if i in wanted_indexes or i not in changed_indexes]
 
-    cross_errors = _cross_entity_errors(rows, feature_map, pbi_map)
-    if cross_errors:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
-            detail={"errors": [e.model_dump() for e in cross_errors]},
-        )
-
-    # Rows whose parent is missing or wrong are set aside whole: nothing is created
-    # or updated for them until the source is fixed (ADR 0017).
+    # Rows whose parent is missing or wrong, or that have no ID, are set aside whole:
+    # nothing is created or updated for them until the source is fixed (ADR 0017).
     set_aside = parentless_rows(
         rows,
         project_feature_ids=feature_map.keys(),
@@ -1047,6 +1035,20 @@ async def execute_import(
     )
     needs_parent = await _needs_parent_rows(db, rows, set_aside, pbi_map)
     rows = [r for r in rows if r.row_number not in set_aside]
+
+    # Judged before any promotion runs: promoting deletes the story, and a feature
+    # row set aside would then create nothing in its place.
+    promotions = [c for c in wanted if row_of[c.row_index] not in set_aside]
+    promoted = await _apply_promotions(db, promotions, pbi_map, plan)
+    deleted_pbis += promoted.deleted_pbis
+    deleted_group_ids += promoted.freed_group_ids
+
+    cross_errors = _cross_entity_errors(rows, feature_map, pbi_map)
+    if cross_errors:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail={"errors": [e.model_dump() for e in cross_errors]},
+        )
 
     feature_rows = [r for r in rows if r.item_type == "feature"]
     story_rows = [r for r in rows if r.item_type in ("story", "bug")]

@@ -255,7 +255,7 @@ describe('buildPreview', () => {
 
   it('returns hasErrors false and correct counts when no errors', () => {
     const result = parseImportCSV(
-      csv('Feature,Auth,101,,900,', 'Product Backlog Item,Login,,3,101,'),
+      csv('Feature,Auth,101,,900,', 'Product Backlog Item,Login,201,3,101,'),
     )
     const preview = buildPreview(result)
     expect(preview.hasErrors).toBe(false)
@@ -279,7 +279,7 @@ describe('buildPreview', () => {
   // The backend resolves a Parent against the project as well as the file, so a
   // preview that only looked at the file would set aside rows that import.
   it('does not set aside a story whose parent is a feature the project already holds', () => {
-    const result = parseImportCSV(csv('Product Backlog Item,Login,,3,101,'))
+    const result = parseImportCSV(csv('Product Backlog Item,Login,201,3,101,'))
     expect(buildPreview(result, project([101])).needsParentCount).toBe(0)
   })
 
@@ -288,6 +288,17 @@ describe('buildPreview', () => {
     const preview = buildPreview(result, project([101]))
     expect(preview.needsParentCount).toBe(2)
     expect([preview.featureCount, preview.storyCount]).toEqual([0, 0])
+  })
+
+  // Nothing could match a row without an ID next time, so importing it would
+  // create another copy on every import.
+  it('sets aside a row without an ID once its parent is sound', () => {
+    const result = parseImportCSV(csv(
+      'Feature,Auth,101,,900,', 'Feature,Payments,,,900,', 'Product Backlog Item,Login,,3,101,',
+    ))
+    const preview = buildPreview(result)
+    expect(preview.needsParentCount).toBe(2)
+    expect([preview.featureCount, preview.storyCount]).toEqual([1, 0])
   })
 
   it('sets aside a story filed under an Epic the project knows', () => {

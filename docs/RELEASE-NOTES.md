@@ -30,6 +30,8 @@
 - The list says what is wrong with each item (no parent, parent not found, parent is an Epic or a story, parent being removed), links each ID to your tracker, and can be copied as IDs or downloaded as CSV
 - An item already in the planner whose row has no parent is left as it is, not updated, until it is fixed at the source
 - Features called "Unassigned" from earlier imports are marked "Placeholder". Once a file names the right feature, their stories move there on their own, and an emptied placeholder is deleted
+- Rows without an ID are listed as "No ID" with the items to fix, instead of being created again on every import
+- A story your tracker turned into a feature is no longer lost when the feature's row can't be imported yet (no Epic, say): the story stays until the row imports
 - For a feature split across PIs, a story's Iteration Path now picks the part it belongs to, so a story carried over to the next PI in Azure DevOps follows on the board instead of being skipped
 
 ### Reports

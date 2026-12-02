@@ -2752,7 +2752,7 @@ export interface components {
        * Reason
        * @enum {string}
        */
-      reason: "no_parent" | "parent_not_found" | "parent_is_epic" | "parent_is_feature" | "parent_is_story" | "parent_removed" | "parent_not_imported";
+      reason: "no_parent" | "parent_not_found" | "parent_is_epic" | "parent_is_feature" | "parent_is_story" | "parent_removed" | "parent_not_imported" | "no_id";
       /** Parent Id */
       parent_id: number | null;
       /** Current Feature */

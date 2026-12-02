@@ -40,6 +40,28 @@ def test_a_blank_parent_sets_any_row_aside():
     }
 
 
+def test_a_row_without_an_id_is_set_aside_once_its_parent_is_sound():
+    assert _judge([
+        _row(2, "feature", None, 900),
+        _row(3, "story", None, 101),
+        _row(4, "bug", None, 101),
+    ], features={101}) == {
+        2: NeedsParent("no_id", 900),
+        3: NeedsParent("no_id", 101),
+        4: NeedsParent("no_id", 101),
+    }
+
+
+def test_a_wrong_parent_is_reported_before_a_missing_id():
+    assert _judge([
+        _row(2, "feature", None, None),
+        _row(3, "story", None, 4711),
+    ]) == {
+        2: NeedsParent("no_parent", None),
+        3: NeedsParent("parent_not_found", 4711),
+    }
+
+
 def test_a_story_parent_found_nowhere_is_not_found():
     assert _judge([_row(3, "story", 201, 4711)]) == {3: NeedsParent("parent_not_found", 4711)}
 

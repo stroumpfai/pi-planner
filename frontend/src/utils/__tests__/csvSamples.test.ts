@@ -8,7 +8,7 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { parseImportCSV } from '../csvParser'
+import { buildPreview, parseImportCSV } from '../csvParser'
 
 const DIR = resolve(__dirname, '../../../../docs/csv-samples')
 const parse = (name: string) => parseImportCSV(readFileSync(resolve(DIR, name), 'utf8'))
@@ -45,7 +45,12 @@ describe('docs/csv-samples', () => {
     expect(result.rows.map((r) => [r.userId, r.itemType])).toEqual([[202, 'bug'], [301, 'story']])
   })
 
-  it('17-blank-ids.csv rows carry no ID, so every import creates them anew', () => {
-    expect(parse('17-blank-ids.csv').rows.map((r) => r.userId)).toEqual([null, null])
+  it('17-blank-ids.csv rows carry no ID, so the import sets both aside', () => {
+    const result = parse('17-blank-ids.csv')
+    expect(result.rows.map((r) => r.userId)).toEqual([null, null])
+    const authentication = { featureIds: new Set([101]), storyIds: new Set<number>(), epicIds: new Set<number>() }
+    const preview = buildPreview(result, authentication)
+    expect(preview.needsParentCount).toBe(2)
+    expect(preview.storyCount).toBe(0)
   })
 })

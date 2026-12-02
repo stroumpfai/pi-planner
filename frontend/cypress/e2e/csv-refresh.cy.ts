@@ -255,7 +255,7 @@ describe('CSV refresh of a project that already has data', () => {
     openBacklogAsEditor()
 
     upload('Product Backlog Item,Login form,201,3,,')
-    cy.contains(/1 item needs a parent and won.t be imported/i).should('be.visible')
+    cy.contains(/1 item needs a parent or an ID and won.t be imported/i).should('be.visible')
     cy.contains('button', /^Review changes$/).click()
     cy.contains('section', /needs a parent/).within(() => {
       cy.contains('No parent feature').should('be.visible')

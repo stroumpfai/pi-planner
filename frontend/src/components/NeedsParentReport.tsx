@@ -49,7 +49,7 @@ function Report({ projectId, rows, done = false }: Props) {
     <section aria-labelledby="needs-parent-heading" className="mb-4 rounded-md border border-amber-200 bg-amber-50 dark:border-amber-800 dark:bg-amber-950/30">
       <header className="flex flex-wrap items-center gap-2 px-3 py-2 border-b border-amber-200 dark:border-amber-800">
         <h3 id="needs-parent-heading" className="text-sm font-medium text-amber-900 dark:text-amber-200 flex-1 min-w-0">
-          {done ? 'Not imported' : 'Won’t be imported'} — {count} {count === 1 ? 'item needs' : 'items need'} a parent
+          {done ? 'Not imported' : 'Won’t be imported'} — {count} {count === 1 ? 'item needs' : 'items need'} a parent or an ID
         </h3>
         <button
           type="button"

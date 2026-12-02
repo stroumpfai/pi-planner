@@ -17,6 +17,7 @@ describe('needsParentReason', () => {
     [row({ item_type: 'feature', reason: 'parent_is_story', parent_id: 202 }), 'Parent 202 is a story, not an Epic'],
     [row({ reason: 'parent_removed', parent_id: 101 }), 'Its feature 101 is being removed'],
     [row({ reason: 'parent_not_imported', parent_id: 101 }), 'Its feature 101 is not imported either'],
+    [row({ reason: 'no_id', user_id: null, parent_id: 101 }), 'No ID'],
   ])('says what to fix: %#', (r, text) => {
     expect(needsParentReason(r)).toBe(text)
   })

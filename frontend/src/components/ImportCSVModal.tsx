@@ -361,7 +361,7 @@ function PreviewTable({ preview }: { readonly preview: ImportPreview }) {
           <tr>
             <td className="py-1.5 text-amber-700 text-xs">
               {preview.needsParentCount} {preview.needsParentCount === 1 ? 'item needs' : 'items need'} a
-              parent and won&apos;t be imported — the review lists them, to fix in your tracker
+              parent or an ID and won&apos;t be imported — the review lists them, to fix in your tracker
             </td>
             <td />
           </tr>

@@ -11,12 +11,12 @@ describe('CSV import', () => {
 
   const validCsv = `Work Item Type,Title 1,ID,Effort,Parent
 Feature,Auth Feature,101,,900
-Product Backlog Item,Login form,,3,101
+Product Backlog Item,Login form,201,3,101
 `
 
   const invalidCsv = `Work Item Type,Title 1,ID,Effort,Parent
 Feature,,101,,
-Product Backlog Item,Login form,,3,101
+Product Backlog Item,Login form,201,3,101
 `
 
   const emptyCsv = `Work Item Type,Title 1,ID,Effort,Parent

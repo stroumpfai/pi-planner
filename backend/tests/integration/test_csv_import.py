@@ -1395,6 +1395,52 @@ async def test_a_demotion_never_takes_a_feature_with_children(client, story_to_p
 
 
 @pytest.mark.asyncio
+async def test_a_promotion_waits_while_the_feature_row_is_set_aside(client, story_to_promote):
+    # ADO made 201 a feature, but the export has no Epic for it yet. Promoting first
+    # and setting the row aside second deleted the story and created nothing.
+    pid = story_to_promote["project_id"]
+    resp = await client.post(_url(pid), json={
+        "rows": [_row(2, "feature", "Login", user_id=201, parent_id=None)],
+        "apply_type_changes": True,
+    })
+    data = resp.json()
+    assert data["items_retyped"] == 0
+    assert data["created_features"] == 0
+    assert [(r["user_id"], r["reason"]) for r in data["needs_parent"]] == [(201, "no_parent")]
+
+    pbis = (await client.get(f"/api/v1/projects/{pid}/pbis")).json()
+    assert [(p["id"], p["title"], p["description"]) for p in pbis] == [(201, "Login form", "Carried over")]
+    assert pbis[0]["group_id"] is not None
+    features = (await client.get(f"/api/v1/projects/{pid}/features")).json()
+    assert [f["id"] for f in features] == [101]
+
+
+# ── Rows without an ID ────────────────────────────────────────────────────────
+
+@pytest.mark.asyncio
+async def test_rows_without_an_id_are_set_aside_not_duplicated(client, project):
+    # Nothing could match such a row next time, so each import created another copy.
+    pid = project["system_id"]
+    rows = [
+        _row(2, "feature", "Auth", user_id=101),
+        _row(3, "story", "Login", parent_id=101),
+        _row(4, "feature", "Payments"),
+    ]
+    for _ in range(2):
+        resp = await client.post(_url(pid), json={"rows": rows})
+        assert resp.status_code == 200, resp.text
+        data = resp.json()
+        assert [(r["row"], r["user_id"], r["reason"]) for r in data["needs_parent"]] == [
+            (3, None, "no_id"), (4, None, "no_id"),
+        ]
+        assert data["created_stories"] == 0
+
+    features = (await client.get(f"/api/v1/projects/{pid}/features")).json()
+    assert [f["title"] for f in features] == ["Auth"]
+    assert (await client.get(f"/api/v1/projects/{pid}/pbis")).json() == []
+
+
+@pytest.mark.asyncio
 async def test_import_out_of_range_parent_id_error(client, project):
     """The client parses Parent out of a free-text cell; the range is checked here too."""
     resp = await client.post(_url(project["system_id"]), json={

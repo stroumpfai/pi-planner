@@ -36,16 +36,9 @@ export function parentlessRows(
   const storyIds = new Set([...project.storyIds, ...ids(storyRows)])
 
   const result = new Map<number, Verdict>()
-  // A feature's Parent is its Epic; anything that is not a known feature or story
-  // is taken as one, since the older export lists no Epic rows to confirm it.
   for (const row of featureRows) {
-    const parent = row.parentId
-    const reason: NeedsParentReason | null =
-      parent === null ? 'no_parent'
-        : featureIds.has(parent) ? 'parent_is_feature'
-          : storyIds.has(parent) ? 'parent_is_story'
-            : null
-    if (reason !== null) result.set(row.rowNumber, { reason, parentId: parent })
+    const reason = featureVerdict(row, featureIds, storyIds)
+    if (reason !== null) result.set(row.rowNumber, { reason, parentId: row.parentId })
   }
 
   const notImported = new Set(
@@ -53,27 +46,54 @@ export function parentlessRows(
       .filter((r) => result.has(r.rowNumber) && r.userId !== null && !project.featureIds.has(r.userId))
       .map((r) => r.userId as number),
   )
+  // A feature row set aside only for its missing ID still names a real Epic.
   const epicIds = new Set([
     ...fileEpicIds,
     ...project.epicIds,
     ...featureRows
-      .filter((r) => !result.has(r.rowNumber) && r.parentId !== null)
+      .filter((r) => (result.get(r.rowNumber)?.reason ?? 'no_id') === 'no_id' && r.parentId !== null)
       .map((r) => r.parentId as number),
   ])
 
+  const known: KnownIds = { removedFeatureIds, notImported, featureIds, epicIds, storyIds }
   for (const row of storyRows) {
-    const parent = row.parentId
-    let reason: NeedsParentReason
-    if (parent === null) reason = 'no_parent'
-    else if (removedFeatureIds.has(parent)) reason = 'parent_removed'
-    else if (notImported.has(parent)) reason = 'parent_not_imported'
-    else if (featureIds.has(parent)) continue
-    else if (epicIds.has(parent)) reason = 'parent_is_epic'
-    else if (storyIds.has(parent)) reason = 'parent_is_story'
-    else reason = 'parent_not_found'
-    result.set(row.rowNumber, { reason, parentId: parent })
+    const reason = storyVerdict(row, known)
+    if (reason !== null) result.set(row.rowNumber, { reason, parentId: row.parentId })
   }
   return result
+}
+
+/** A feature's Parent is its Epic; anything that is not a known feature or story
+ *  is taken as one, since the older export lists no Epic rows to confirm it. */
+function featureVerdict(
+  row: ParsedRow,
+  featureIds: ReadonlySet<number>,
+  storyIds: ReadonlySet<number>,
+): NeedsParentReason | null {
+  const parent = row.parentId
+  if (parent === null) return 'no_parent'
+  if (featureIds.has(parent)) return 'parent_is_feature'
+  if (storyIds.has(parent)) return 'parent_is_story'
+  return row.userId === null ? 'no_id' : null
+}
+
+interface KnownIds {
+  readonly removedFeatureIds: ReadonlySet<number>
+  readonly notImported: ReadonlySet<number>
+  readonly featureIds: ReadonlySet<number>
+  readonly epicIds: ReadonlySet<number>
+  readonly storyIds: ReadonlySet<number>
+}
+
+function storyVerdict(row: ParsedRow, known: KnownIds): NeedsParentReason | null {
+  const parent = row.parentId
+  if (parent === null) return 'no_parent'
+  if (known.removedFeatureIds.has(parent)) return 'parent_removed'
+  if (known.notImported.has(parent)) return 'parent_not_imported'
+  if (known.featureIds.has(parent)) return row.userId === null ? 'no_id' : null
+  if (known.epicIds.has(parent)) return 'parent_is_epic'
+  if (known.storyIds.has(parent)) return 'parent_is_story'
+  return 'parent_not_found'
 }
 
 /** What the PO has to fix at the source, in a few words. */
@@ -89,6 +109,7 @@ export function needsParentReason(row: Pick<NeedsParentRow, 'reason' | 'parent_i
     case 'parent_is_story': return `Parent ${id} is a story, not ${wanted}`
     case 'parent_removed': return `Its feature ${id} is being removed`
     case 'parent_not_imported': return `Its feature ${id} is not imported either`
+    case 'no_id': return 'No ID'
   }
 }
 

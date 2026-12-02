@@ -117,7 +117,7 @@ class CsvImportError(BaseModel):
 
 NeedsParentReason = Literal[
     "no_parent", "parent_not_found", "parent_is_epic", "parent_is_feature",
-    "parent_is_story", "parent_removed", "parent_not_imported",
+    "parent_is_story", "parent_removed", "parent_not_imported", "no_id",
 ]
 """Why a row was set aside (ADR 0017):
 
@@ -128,6 +128,9 @@ NeedsParentReason = Literal[
   for a feature.
 - ``parent_removed``: the parent feature is Removed in the file and being deleted.
 - ``parent_not_imported``: the parent is a new feature that was itself set aside.
+- ``no_id``: the parent is sound but the row has no ID. Nothing could match it on
+  the next import, so importing it would create another copy every time. Judged
+  last, so a row with a wrong parent too is reported for the parent.
 """
 
 

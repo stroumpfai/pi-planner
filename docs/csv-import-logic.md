@@ -21,7 +21,9 @@ the table at the end.
    [Placing items on the PI board](#placing-items-on-the-pi-board). Everything else is updated where it sits, and
    new items land in the backlog.
 2. **The `ID` column is the identity.** An ID the project already knows is
-   updated; an unknown or blank ID creates a new item. Titles are never matched.
+   updated; an unknown ID creates a new item. A row with a **blank** ID is set
+   aside, like a row without a parent: nothing could match it next time, so each
+   import would create another copy. Titles are never matched.
 3. **The file is not a mirror.** Items missing from the file are left alone.
    Deleting only ever happens through `State=Removed`, and only after you tick
    the item on the confirmation screen.
@@ -214,7 +216,8 @@ Places features and stories on the PI board. It has a chapter of its own:
 
 Every story and bug belongs to a feature, and every feature to an Epic. A row that
 breaks this is **set aside**: nothing is created or updated for it, and the review
-lists it under **Won't be imported — N items need a parent**, with what to fix:
+lists it under **Won't be imported — N items need a parent**, with what to fix. A
+row with a sound parent but **no ID** is listed there too:
 
 | Reason | When |
 |---|---|
@@ -225,6 +228,7 @@ lists it under **Won't be imported — N items need a parent**, with what to fix
 | Parent 201 is a story, not a feature (or an Epic) | `Parent` is a story |
 | Its feature 102 is being removed | The feature is `Removed` in the file and you ticked it for deletion |
 | Its feature 103 is not imported either | The story's feature is new, and set aside itself |
+| No ID | The `ID` cell is blank. Only reported when the parent is sound, so a row with both problems shows its parent |
 
 A feature's `Parent` that the import does not know as a feature or a story is taken
 as its Epic: the export without Epic rows can't confirm it.
@@ -416,7 +420,7 @@ When an ID exists in the project under the other kind of item:
 
 | Direction | Behaviour |
 |---|---|
-| Story/Bug in the project → `Feature` in the file | Offered as a tick-box. Accepting deletes the story and creates the feature with the same ID, carrying the description across. Its **sprint placement is lost** — features aren't placed in sprints. Declining skips the row; the story is untouched. |
+| Story/Bug in the project → `Feature` in the file | Offered as a tick-box. Accepting deletes the story and creates the feature with the same ID, carrying the description across. Its **sprint placement is lost** — features aren't placed in sprints. Declining skips the row; the story is untouched. So does a feature row that is set aside (no Epic, say): the story stays as it is until the row can import. |
 | Feature in the project → `Product Backlog Item`/`Bug` in the file | **Never applied**, only reported. A feature can hold stories, groups and later-PI parts with nowhere to go. Change it in the app first. |
 
 ---
