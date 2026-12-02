@@ -22,7 +22,7 @@ confirm dialogs already say "permanent".
 | 7 | P2 | A dropped live connection goes unnoticed | ☐ |
 | 8 | P2 | There's no way to find a feature on the board | ☑ |
 | 9 | P3 | Show the capacity impact while dragging | ☐ |
-| 10 | P3 | Tab titles and header breadcrumb | ☐ |
+| 10 | P3 | Tab titles and header breadcrumb | ☑ |
 | 11 | P3 | Board controls are hard to find | ☐ |
 | 12 | P3 | The "lock is free" notice can't take the lock | ☐ |
 | 13 | P3 | Card delete and Return to feature zone still wait for the server | ☐ |
@@ -209,7 +209,10 @@ would end up in.
 
 ### 10. Tab titles and header breadcrumb
 
-- [ ] Done
+- [x] Done — branch `feat/optimistic-board-drops`: `usePageLabels`, `Breadcrumb`.
+  Titles run most specific first ("PI 26.1 · Payments · PI Planner"); team pages include the
+  view ("Absences · Team Blue · Teams · PI Planner"). Decided against an edit-mode marker or
+  lock countdown in the title. Not done: a PI switcher on the PI level of the breadcrumb.
 
 **Problem.** `document.title` is never set, so every tab looks the same. That
 matters because edit mode follows the lock into every tab (ADR 0015). In

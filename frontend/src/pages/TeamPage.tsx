@@ -8,7 +8,7 @@ import { TeamMembersView } from '@/components/TeamMembersView'
 import { TeamProjectsView } from '@/components/TeamProjectsView'
 import { WorkingDaysView } from '@/components/WorkingDaysView'
 import { useTeamRead } from '@/hooks/useTeams'
-import { paths, type TeamViewId } from '@/routes/paths'
+import { paths, TEAM_VIEW_LABELS, type TeamViewId } from '@/routes/paths'
 
 interface Props {
   readonly teamId: string
@@ -28,13 +28,13 @@ interface TeamView {
  * sits beside Capacity: the same columns, the other half of the question.
  */
 const VIEWS: readonly TeamView[] = [
-  { id: 'members', label: 'Members' },
-  { id: 'working-days', label: 'Working days' },
-  { id: 'absences', label: 'Absences' },
-  { id: 'meetings', label: 'Meetings' },
-  { id: 'capacity', label: 'Capacity' },
-  { id: 'achievement', label: 'Achievement' },
-  { id: 'projects', label: 'Projects' },
+  { id: 'members', label: TEAM_VIEW_LABELS['members'] },
+  { id: 'working-days', label: TEAM_VIEW_LABELS['working-days'] },
+  { id: 'absences', label: TEAM_VIEW_LABELS['absences'] },
+  { id: 'meetings', label: TEAM_VIEW_LABELS['meetings'] },
+  { id: 'capacity', label: TEAM_VIEW_LABELS['capacity'] },
+  { id: 'achievement', label: TEAM_VIEW_LABELS['achievement'] },
+  { id: 'projects', label: TEAM_VIEW_LABELS['projects'] },
 ]
 
 /**

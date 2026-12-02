@@ -25,8 +25,8 @@ export function invalidateHolidays(qc: ReturnType<typeof useQueryClient>) {
   qc.invalidateQueries({ queryKey: ['teamCapacityStatus'] })
 }
 
-export const useHolidayCalendars = () =>
-  useQuery({ queryKey: ['holidayCalendars'], queryFn: holidayCalendarsApi.list })
+export const useHolidayCalendars = (enabled = true) =>
+  useQuery({ queryKey: ['holidayCalendars'], queryFn: holidayCalendarsApi.list, enabled })
 
 export const useHolidayCalendar = (id: string, year?: number) =>
   useQuery({

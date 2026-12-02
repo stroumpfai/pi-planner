@@ -23,6 +23,17 @@ export const TEAM_VIEW_IDS = [
 
 export type TeamViewId = (typeof TEAM_VIEW_IDS)[number]
 
+/** Each team view's name, as the rail, the breadcrumb and the tab title show it. */
+export const TEAM_VIEW_LABELS: Record<TeamViewId, string> = {
+  members: 'Members',
+  'working-days': 'Working days',
+  absences: 'Absences',
+  meetings: 'Meetings',
+  capacity: 'Capacity',
+  achievement: 'Achievement',
+  projects: 'Projects',
+}
+
 export const isTeamViewId = (value: string | undefined): value is TeamViewId =>
   (TEAM_VIEW_IDS as readonly string[]).includes(value ?? '')
 

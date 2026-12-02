@@ -2,12 +2,12 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { useTheme } from '@/hooks/useTheme'
 import { useCurrentUser, useLogout } from '@/hooks/useAuth'
-import { useProject } from '@/hooks/useProjects'
-import { useTeamRead } from '@/hooks/useTeams'
+import { APP_NAME, useDocumentTitle, usePageLabels } from '@/hooks/usePageLabels'
 import { useRoute } from '@/hooks/useRoute'
 import { useSSE, useTeamSSE } from '@/hooks/useSSE'
 import { useAuthStore } from '@/stores/authStore'
 import { AppLogo } from '@/components/AppLogo'
+import { Breadcrumb } from '@/components/Breadcrumb'
 import { EditLockButton } from '@/components/EditLockButton'
 import { ToastContainer } from '@/components/ToastContainer'
 import { UserManagementModal } from '@/components/UserManagementModal'
@@ -21,11 +21,12 @@ export default function App() {
   const { data: user, isLoading, isError } = useCurrentUser()
   const logout = useLogout()
   const navigate = useNavigate()
-  const { projectId: activeProjectId, teamId: activeTeamId, calendarsOpen } = useRoute()
-  const { data: activeProject } = useProject(activeProjectId ?? '')
-  const { data: activeTeam } = useTeamRead(activeTeamId ?? '')
+  const { projectId: activeProjectId, teamId: activeTeamId } = useRoute()
+  const { crumbs, title } = usePageLabels()
   const isAdmin = useAuthStore((s) => s.isAdmin())
   const [userMgmtOpen, setUserMgmtOpen] = useState(false)
+
+  useDocumentTitle(user ? title : `Sign in · ${APP_NAME}`)
 
   useSSE(activeProjectId)
   useTeamSSE(activeTeamId)
@@ -45,33 +46,16 @@ export default function App() {
   return (
     <div className="min-h-screen bg-canvas">
       <header className="bg-canvas border-b border-white/60 dark:border-white/10 shadow-sm px-6 py-3 flex items-center justify-between">
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 min-w-0">
           <Link
             to={paths.home()}
             title="Back to projects"
-            className="flex items-center gap-2 text-lg font-semibold text-gray-900 dark:text-gray-100 hover:text-blue-600"
+            className="flex flex-shrink-0 items-center gap-2 text-lg font-semibold text-gray-900 dark:text-gray-100 hover:text-blue-600"
           >
             <AppLogo />
             PI Planner
           </Link>
-          {activeProject && (
-            <>
-              <span className="text-gray-300 dark:text-gray-600">/</span>
-              <span className="text-sm font-medium text-gray-600 dark:text-gray-300">{activeProject.name}</span>
-            </>
-          )}
-          {activeTeam && (
-            <>
-              <span className="text-gray-300 dark:text-gray-600">/</span>
-              <span className="text-sm font-medium text-gray-600 dark:text-gray-300">{activeTeam.team.name}</span>
-            </>
-          )}
-          {calendarsOpen && (
-            <>
-              <span className="text-gray-300 dark:text-gray-600">/</span>
-              <span className="text-sm font-medium text-gray-600 dark:text-gray-300">Holiday calendars</span>
-            </>
-          )}
+          <Breadcrumb crumbs={crumbs} />
         </div>
         <div className="flex items-center gap-4">
           {activeProjectId && <EditLockButton projectId={activeProjectId} />}

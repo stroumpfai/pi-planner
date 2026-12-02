@@ -121,4 +121,34 @@ describe('URL routing', () => {
       .contains('a', /^Capacity$/)
       .should('have.attr', 'href', `/teams/${teamId}/capacity`)
   })
+
+  // Tabs and history entries tell pages apart, and the header leads back out
+  // (UX backlog #10).
+  it('titles the tab after the page, most specific first', () => {
+    cy.title().should('eq', 'Projects · PI Planner')
+    cy.openProject('Routing Test')
+    cy.title().should('eq', 'Backlog · Routing Test · PI Planner')
+    cy.openPI('Routing PI')
+    cy.title().should('eq', 'Routing PI · Routing Test · PI Planner')
+    cy.visit(`/teams/${teamId}/absences`)
+    cy.title().should('eq', 'Absences · Routing Team · Teams · PI Planner')
+  })
+
+  it('leads from a board in focus mode back to the backlog through the breadcrumb', () => {
+    cy.openProject('Routing Test')
+    cy.openPI('Routing PI')
+    cy.contains('button', /^Focus$/).click()
+    cy.get('nav[aria-label="Breadcrumb"]').within(() => {
+      cy.get('[aria-current="page"]').should('have.text', 'Routing PI')
+      cy.contains('a', 'Routing Test').click()
+    })
+    cy.location('pathname').should('eq', `/projects/${projectId}`)
+    onBacklog()
+  })
+
+  it('leads from a team view back to the teams home view', () => {
+    cy.visit(`/teams/${teamId}/capacity`)
+    cy.get('nav[aria-label="Breadcrumb"]').contains('a', /^Teams$/).click()
+    cy.location('search').should('eq', '?view=teams')
+  })
 })

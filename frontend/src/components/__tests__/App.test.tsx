@@ -26,6 +26,11 @@ vi.mock('@/hooks/usePIs', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/hooks/usePIs')>()),
   usePIs: (id: string) => usePIsMock(id),
 }))
+// The breadcrumb names the open calendar; its labels are usePageLabels' own spec.
+vi.mock('@/hooks/useHolidays', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/hooks/useHolidays')>()),
+  useHolidayCalendars: () => ({ data: undefined }),
+}))
 vi.mock('@/hooks/useAuth', () => ({
   useCurrentUser: vi.fn(),
   useLogout: vi.fn(),
