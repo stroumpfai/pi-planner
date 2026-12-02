@@ -16,7 +16,7 @@ confirm dialogs already say "permanent".
 | 1 | P1 | Drag-and-drop shows no progress while saving and fails silently | ☑ |
 | 2 | P1 | The edit lock never times out while the editor's tab is open | ☑ |
 | 3 | P1 | Errors are easy to miss | ☐ |
-| 4 | P2 | Readers can't tell when the lock will be free | ☐ |
+| 4 | P2 | Readers can't tell when the lock will be free | ☑ |
 | 5 | P2 | Disabled write buttons only explain themselves in a tooltip | ☐ |
 | 6 | P2 | Forms lose what you typed on Esc or an outside click | ☐ |
 | 7 | P2 | A dropped live connection goes unnoticed | ☐ |
@@ -112,7 +112,7 @@ the user dismisses it, and no message appears twice.
 
 ### 4. Readers can't tell when the lock will be free
 
-- [ ] Done
+- [x] Done — branch `feat/optimistic-board-drops`: `LockedBy` in `EditLockButton.tsx`, `useLockFreedNotice`
 
 **Problem.** `EditLockButton.tsx` shows "Locked by X" and nothing else, even
 though the lock response already carries `locked_at` and `expires_at`.

@@ -7,6 +7,7 @@ import {
   useEditLock,
   useEditMode,
   useKeepaliveEditLock,
+  useLockFreedNotice,
   useLockHeartbeat,
   useReleaseEditLock,
   EXPIRY_WARNING_MS,
@@ -329,5 +330,61 @@ describe('msUntilExpiry', () => {
     expect(msUntilExpiry({ ...heldByBob, expires_at: '2026-12-01T10:02:00+00:00' }, now)).toBe(120_000)
     expect(msUntilExpiry(unlocked, now)).toBeNull()
     expect(msUntilExpiry(undefined, now)).toBeNull()
+  })
+})
+
+describe('useLockFreedNotice — a waiting editor hears when the lock comes free', () => {
+  const alice: User = { username: 'alice', display_name: null, role: 'editor', created_at: '', last_login_at: null, password_changed_at: null }
+  const carol: User = { ...alice, username: 'carol', role: 'reader' }
+
+  /** Mount on a project, then let the lock status change to `next`. */
+  async function watch(user: User, first: EditLock, next: EditLock, projectId = 'p-1') {
+    useAuthStore.setState({ user })
+    const { qc, wrapper } = makeWrapper()
+    // The server's answer is the new status: the mount's own refetch must not undo the change.
+    mockLock.get = vi.fn().mockResolvedValue(next)
+    qc.setQueryData(['editLock', projectId], first)
+    const view = renderHook(({ id }) => useLockFreedNotice(id), { wrapper, initialProps: { id: projectId } })
+    await act(async () => { qc.setQueryData(['editLock', projectId], next) })
+    // React Query tells observers on a setTimeout(0): let it land before anyone asserts.
+    await act(() => new Promise((resolve) => setTimeout(resolve, 10)))
+    return { qc, view }
+  }
+
+  beforeEach(() => {
+    vi.spyOn(toast, 'info').mockImplementation(() => {})
+  })
+
+  it('tells an editor when the holder releases or lets the lock lapse', async () => {
+    await watch(alice, heldByBob, unlocked)
+    expect(toast.info).toHaveBeenCalledWith('bob stopped editing — you can request edit mode now')
+  })
+
+  it('says nothing to a reader, who cannot take the lock', async () => {
+    await watch(carol, heldByBob, unlocked)
+    expect(toast.info).not.toHaveBeenCalled()
+  })
+
+  it('says nothing about a lock that was free all along, or that we released ourselves', async () => {
+    await watch(alice, unlocked, unlocked)
+    await watch(alice, { ...heldByBob, locked_by_username: 'alice' }, unlocked)
+    expect(toast.info).not.toHaveBeenCalled()
+  })
+
+  it('says nothing when the lock passes straight to someone else', async () => {
+    await watch(alice, heldByBob, { ...heldByBob, locked_by_username: 'dave' })
+    expect(toast.info).not.toHaveBeenCalled()
+  })
+
+  it('takes a project it moves to as it finds it, free or not', async () => {
+    useAuthStore.setState({ user: alice })
+    const { qc, wrapper } = makeWrapper()
+    mockLock.get = vi.fn().mockResolvedValue(unlocked)
+    qc.setQueryData(['editLock', 'p-1'], heldByBob)
+    qc.setQueryData(['editLock', 'p-2'], unlocked)
+    const { rerender } = renderHook(({ id }) => useLockFreedNotice(id), { wrapper, initialProps: { id: 'p-1' } })
+    rerender({ id: 'p-2' })
+    await act(() => new Promise((resolve) => setTimeout(resolve, 10)))
+    expect(toast.info).not.toHaveBeenCalled()
   })
 })

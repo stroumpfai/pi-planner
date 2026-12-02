@@ -7,10 +7,11 @@ import {
   useAcquireEditLock,
   useReleaseEditLock,
   useKeepaliveEditLock,
+  useLockFreedNotice,
   useLockHeartbeat,
 } from '@/hooks/useEditLock'
 import { useAuthStore } from '@/stores/authStore'
-import type { User } from '@/types'
+import type { EditLock, User } from '@/types'
 
 vi.mock('@/hooks/useEditLock')
 // Its countdown is LockExpiryWarning's own spec.
@@ -20,7 +21,7 @@ const acquireMutate = vi.fn()
 const releaseMutate = vi.fn()
 const keepaliveMutate = vi.fn()
 
-function setupHooks(lockData?: { is_locked: boolean; locked_by_username: string }) {
+function setupHooks(lockData?: Partial<EditLock> & { is_locked: boolean; locked_by_username: string }) {
   vi.mocked(useEditLock).mockReturnValue({ data: lockData } as ReturnType<typeof useEditLock>)
   vi.mocked(useAcquireEditLock).mockReturnValue({
     mutate: acquireMutate,
@@ -98,6 +99,34 @@ describe('EditLockButton', () => {
     render(<EditLockButton projectId="p-1" />)
     await userEvent.click(screen.getByRole('button', { name: /release/i }))
     expect(releaseMutate).toHaveBeenCalledOnce()
+  })
+})
+
+describe('EditLockButton — how long the lock has been held', () => {
+  it('says since when someone else has held the lock, and when it lapses if they stop', () => {
+    const lockedAt = new Date()
+    lockedAt.setHours(Math.max(0, lockedAt.getHours() - 1), 5, 0, 0)
+    const expires = new Date(Date.now() + 25 * 60_000)
+    setupHooks({
+      is_locked: true,
+      locked_by_username: 'alice',
+      locked_at: lockedAt.toISOString(),
+      expires_at: expires.toISOString(),
+    })
+    useAuthStore.setState({ user: reader, isEditing: false })
+    render(<EditLockButton projectId="p-1" />)
+
+    const hh = String(lockedAt.getHours()).padStart(2, '0')
+    const badge = screen.getByText(/locked by alice/i)
+    expect(badge).toHaveTextContent(`Locked by alice· since ${hh}:05`)
+    const lapse = `${String(expires.getHours()).padStart(2, '0')}:${String(expires.getMinutes()).padStart(2, '0')}`
+    expect(badge).toHaveAttribute('title', expect.stringContaining(`The lock lapses at ${lapse} if they stop working`))
+  })
+
+  it('wires the freed-lock notice to this project', () => {
+    useAuthStore.setState({ user: admin, isEditing: false })
+    render(<EditLockButton projectId="p-1" />)
+    expect(useLockFreedNotice).toHaveBeenCalledWith('p-1')
   })
 })
 

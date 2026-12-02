@@ -79,3 +79,14 @@ export function fmtLocalDate(iso: string | null | undefined, fallback = '—'): 
   if (!iso) return fallback
   return fmtDate(localDateToIso(new Date(iso)))
 }
+
+/** An ISO datetime's local time of day, "16:05". */
+export function fmtTime(iso: string): string {
+  const d = new Date(iso)
+  return `${pad2(d.getHours())}:${pad2(d.getMinutes())}`
+}
+
+/** "16:05" for a moment earlier today, "05.03.2026 16:05" for any other day. */
+export function fmtSince(iso: string, now: Date = new Date()): string {
+  return new Date(iso).toDateString() === now.toDateString() ? fmtTime(iso) : fmtDateTime(iso)
+}

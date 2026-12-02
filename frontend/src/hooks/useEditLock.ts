@@ -158,3 +158,30 @@ export function useLockHeartbeat(projectId: string, isEditing: boolean): void {
     }
   }, [isEditing, beat])
 }
+
+/**
+ * Tells an editor who was waiting that the lock is free: "X stopped editing".
+ *
+ * There is no queue (single-writer pattern), so without this a waiting editor had
+ * to keep glancing at the header. Fires when the lock this tab saw held by someone
+ * else ends — released (the SSE release event refetches it) or lapsed (the 30s
+ * poll sees it). Readers aren't told: they can't take the lock.
+ */
+export function useLockFreedNotice(projectId: string): void {
+  const user = useAuthStore((s) => s.user)
+  const { data: lock } = useEditLock(projectId)
+  const seen = useRef<{ projectId: string; holder: string | null } | null>(null)
+
+  useEffect(() => {
+    if (lock === undefined) return
+    const holder = lock.is_locked ? lock.locked_by_username : null
+    const prev = seen.current
+    seen.current = { projectId, holder }
+    // The first status seen for a project is where we start, not a change.
+    if (prev?.projectId !== projectId) return
+    const freed = prev.holder !== null && prev.holder !== user?.username && holder === null
+    if (freed && user && user.role !== 'reader') {
+      toast.info(`${prev.holder} stopped editing — you can request edit mode now`)
+    }
+  }, [lock, projectId, user])
+}

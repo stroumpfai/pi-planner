@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { fmtDate, fmtDateTime, fmtDayRange, fmtLocalDate, fromInputDate, isoToLocalDate, localDateToIso, parseInputDate } from '../dates'
+import { fmtDate, fmtDateTime, fmtDayRange, fmtLocalDate, fmtSince, fmtTime, fromInputDate, isoToLocalDate, localDateToIso, parseInputDate } from '../dates'
 
 describe('fmtDateTime', () => {
   it('returns the default fallback for missing values', () => {
@@ -94,5 +94,20 @@ describe('fmtDayRange', () => {
     expect(fmtDayRange('2026-04-06', '2026-04-17')).toBe('06.04.–17.04.')
     expect(fmtDayRange('2026-12-28', '2027-01-08')).toBe('28.12.–08.01.')
     expect(fmtDayRange('2026-04-06', null)).toBe('—')
+  })
+})
+
+describe('fmtTime / fmtSince', () => {
+  // Built from local parts, so the test reads the same in any timezone.
+  const at = (y: number, mo: number, d: number, h: number, mi: number) => new Date(y, mo - 1, d, h, mi).toISOString()
+
+  it('gives the local time of day', () => {
+    expect(fmtTime(at(2026, 12, 2, 9, 5))).toBe('09:05')
+  })
+
+  it('gives just the time for earlier today, and the date too for any other day', () => {
+    const now = new Date(2026, 11, 2, 15, 0)
+    expect(fmtSince(at(2026, 12, 2, 14, 5), now)).toBe('14:05')
+    expect(fmtSince(at(2026, 12, 1, 14, 5), now)).toBe('01.12.2026 14:05')
   })
 })
