@@ -2,7 +2,7 @@ import * as Dialog from '@radix-ui/react-dialog'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
-import { useMutation } from '@tanstack/react-query'
+import { useMutation } from '@/hooks/useMutation'
 import type { AxiosError } from 'axios'
 import { usersApi } from '@/services/users'
 import { toast } from '@/stores/toastStore'
@@ -41,6 +41,7 @@ export function ChangePasswordModal({ open, onClose }: Props) {
   const newPwd = watch('new_password')
 
   const mutation = useMutation({
+    meta: { silentError: true }, // its onError says what failed
     mutationFn: (values: FormValues) =>
       usersApi.changePassword({
         old_password: values.old_password,

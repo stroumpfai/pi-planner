@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation } from '@/hooks/useMutation'
 import { authApi } from '@/services/auth'
 import { useAuthStore } from '@/stores/authStore'
 import type { LoginRequest } from '@/types'
@@ -22,6 +23,7 @@ export const useLogin = () => {
   const qc = useQueryClient()
   const setUser = useAuthStore((s) => s.setUser)
   return useMutation({
+    meta: { silentError: true }, // LoginPage shows login.error under the form
     mutationFn: (body: LoginRequest) => authApi.login(body),
     onSuccess: (data) => {
       setUser(data.user)

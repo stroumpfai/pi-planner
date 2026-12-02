@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import * as Dialog from '@radix-ui/react-dialog'
 import { Controller, useForm } from 'react-hook-form'
 import type { AxiosError } from 'axios'
+import { failureMessage, isAnnounced } from '@/services/api'
 import type { PBI } from '@/types'
 import { EFFORT_VALUES } from '@/constants/effort'
 import { useFeature } from '@/hooks/useFeatures'
@@ -163,6 +164,8 @@ export function PBIFormModal({ open, projectId, pbi, defaultType = 'story', read
         setError('id', { message: `ID ${values.id} is already used in this project` })
       } else if (status === 422 && code === 'NOT_COMPLETED') {
         setError('completed_on', { message: 'Only a done item has a completion date' })
+      } else if (!isAnnounced(err)) {
+        setError('root', { message: failureMessage(err, 'Could not save the item — please try again.') })
       }
     }
   }
@@ -331,6 +334,10 @@ export function PBIFormModal({ open, projectId, pbi, defaultType = 'story', read
 
             {pbi && (
               <WorkItemLink projectId={pbi.project_id} id={pbi.id} variant="inline" label="Work item" />
+            )}
+
+            {errors.root && (
+              <p role="alert" className="text-xs text-red-600">{errors.root.message}</p>
             )}
 
             <div className="flex justify-end gap-3 pt-2">

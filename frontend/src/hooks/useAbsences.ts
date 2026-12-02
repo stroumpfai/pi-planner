@@ -1,4 +1,5 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation } from '@/hooks/useMutation'
 import { absenceErrorCode, absencesApi, type AbsenceIcsImportOptions } from '@/services/absences'
 import type { AbsenceCreate, AbsenceUpdate } from '@/types'
 

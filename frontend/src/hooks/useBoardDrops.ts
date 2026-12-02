@@ -1,6 +1,6 @@
-import { useMutation, useQueryClient, type QueryClient, type QueryKey } from '@tanstack/react-query'
-import type { AxiosError } from 'axios'
-import { errorDetail } from '@/services/api'
+import { useQueryClient, type QueryClient, type QueryKey } from '@tanstack/react-query'
+import { useMutation } from '@/hooks/useMutation'
+import { failureMessage, isAnnounced } from '@/services/api'
 import { featuresApi } from '@/services/features'
 import { groupsApi } from '@/services/groups'
 import { pbisApi } from '@/services/pbis'
@@ -35,19 +35,6 @@ function restore(qc: QueryClient, snapshot: Snapshot | undefined): void {
   for (const [key, data] of snapshot ?? []) qc.setQueryData(key, data)
 }
 
-/**
- * What to tell the user about a refused drop, or null when someone already has: the
- * API interceptor toasts a lock conflict ("X is editing…") and every 5xx, and a 401
- * sends the user to the login page.
- */
-export function dropFailureMessage(err: unknown, fallback: string): string | null {
-  const status = (err as AxiosError | undefined)?.response?.status
-  if (status === 401 || (status !== undefined && status >= 500)) return null
-  const detail = (err as AxiosError<{ detail?: { locked_by?: string } }> | undefined)?.response?.data?.detail
-  if (status === 409 && detail?.locked_by) return null
-  return errorDetail(err)?.message ?? fallback
-}
-
 function settle(qc: QueryClient, projectId: string): void {
   // The same set a PBI or group change invalidates elsewhere: placement moves the
   // effort rollups in sprint headers, swimlane bars and the PI total.
@@ -61,8 +48,7 @@ function settle(qc: QueryClient, projectId: string): void {
 
 function onDropError(qc: QueryClient, snapshot: Snapshot | undefined, err: unknown, fallback: string): void {
   restore(qc, snapshot)
-  const message = dropFailureMessage(err, fallback)
-  if (message) toast.error(message)
+  if (!isAnnounced(err)) toast.error(failureMessage(err, fallback))
 }
 
 const groupsKey = (swimlaneId: string): QueryKey => ['groups', swimlaneId]
@@ -96,6 +82,7 @@ function setPbiGroup(qc: QueryClient, projectId: string, pbiId: string, groupId:
 export function usePlaceStory(projectId: string) {
   const qc = useQueryClient()
   return useMutation({
+    meta: { silentError: true }, // onDropError reports it, beside the rollback
     mutationFn: ({ pbiId, sprintIndex }: PlaceStoryVars) => pbisApi.place(pbiId, { sprint_index: sprintIndex }),
     onMutate: async ({ pbiId, swimlaneId, featureId, sprintIndex }: PlaceStoryVars) => {
       const snapshot = await takeSnapshot(qc, [groupsKey(swimlaneId), pbisKey(projectId)])
@@ -146,6 +133,7 @@ export interface MoveGroupVars {
 export function useMoveGroup(projectId: string) {
   const qc = useQueryClient()
   return useMutation({
+    meta: { silentError: true }, // onDropError reports it, beside the rollback
     mutationFn: ({ groupId, sprintIndex }: MoveGroupVars) => groupsApi.update(groupId, { sprint_index: sprintIndex }),
     onMutate: async ({ groupId, swimlaneId, sprintIndex }: MoveGroupVars) => {
       const snapshot = await takeSnapshot(qc, [groupsKey(swimlaneId)])
@@ -168,6 +156,7 @@ export type MoveFeatureVars =
 export function useMoveFeature(projectId: string) {
   const qc = useQueryClient()
   return useMutation({
+    meta: { silentError: true }, // onDropError reports it, beside the rollback
     mutationFn: (vars: MoveFeatureVars) =>
       featuresApi.update(
         vars.featureId,
@@ -225,6 +214,7 @@ export function useReorderSwimlanes(projectId: string, piId: string) {
   const qc = useQueryClient()
   const key: QueryKey = ['swimlines', piId]
   return useMutation({
+    meta: { silentError: true }, // onDropError reports it, beside the rollback
     mutationFn: ({ swimlineId, order }: ReorderSwimlanesVars) => swimlinesApi.reorder(swimlineId, order),
     onMutate: async ({ order }: ReorderSwimlanesVars) => {
       const snapshot = await takeSnapshot(qc, [key])

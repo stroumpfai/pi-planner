@@ -1,4 +1,5 @@
-import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation } from '@/hooks/useMutation'
 import { teamPushApi } from '@/services/teamPush'
 import type { ProjectPushStatus, PushPreview } from '@/types'
 

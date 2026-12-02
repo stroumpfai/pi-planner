@@ -3,7 +3,6 @@ import { act, renderHook, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { createElement } from 'react'
 import {
-  dropFailureMessage,
   isOptimisticGroup,
   useMoveFeature,
   useMoveGroup,
@@ -260,17 +259,5 @@ describe('useReorderSwimlanes', () => {
     act(() => req.reject(new Error('Network Error')))
     await waitFor(() => expect(ids()).toEqual(['a', 'b', 'c']))
     expect(toast.error).toHaveBeenCalledWith('Could not reorder the swimlanes')
-  })
-})
-
-describe('dropFailureMessage', () => {
-  it('leaves server errors and expired sessions to the API client', () => {
-    expect(dropFailureMessage(httpError(500), 'x')).toBeNull()
-    expect(dropFailureMessage(httpError(401), 'x')).toBeNull()
-  })
-
-  it('prefers the server’s own words for a business error, else the fallback', () => {
-    expect(dropFailureMessage(httpError(409, { error: 'CLOSED_PI', message: 'This PI is closed' }), 'x')).toBe('This PI is closed')
-    expect(dropFailureMessage(new Error('Network Error'), 'fallback')).toBe('fallback')
   })
 })

@@ -1,4 +1,5 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation } from '@/hooks/useMutation'
 import { meetingErrorCode, meetingsApi } from '@/services/meetings'
 import type { MeetingCreate, MeetingUpdate } from '@/types'
 

@@ -1,4 +1,5 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation } from '@/hooks/useMutation'
 import { snapshotsApi } from '@/services/snapshots'
 
 const key = (projectId: string) => ['snapshots', projectId] as const

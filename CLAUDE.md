@@ -316,6 +316,10 @@ async def get_features(session: AsyncSession, project_id: str) -> list[Feature]:
   with `useRoute()`; never assemble a path by hand (see `docs/adr/0014-every-page-has-a-url.md`)
 - **UI state** → Zustand (`uiStore`, `dragStore`, `authStore`, `toastStore`)
 - **Never** duplicate server state in Zustand
+- **Mutations** → `useMutation` from `@/hooks/useMutation`, never React Query's (ESLint refuses it).
+  A failed plain `mutate()` gets an app-wide error toast; a `mutateAsync` caller, a `mutate(v, { onError })`
+  caller, or a mutation with `meta: { silentError: true }` reports the failure itself
+  (`src/services/queryClient.ts`). Error toasts stay until dismissed
 
 ---
 

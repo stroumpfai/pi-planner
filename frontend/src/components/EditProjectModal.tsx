@@ -7,6 +7,7 @@ import { useUpdateProject } from '@/hooks/useProjects'
 import { ProjectStatesModal } from './ProjectStatesModal'
 import { AZURE_DEVOPS_TEMPLATE, JIRA_TEMPLATE } from '@/utils/workItemUrl'
 import type { AxiosError } from 'axios'
+import { failureMessage, isAnnounced } from '@/services/api'
 import type { Project } from '@/types'
 
 const schema = z.object({
@@ -88,6 +89,8 @@ export function EditProjectModal({ open, project, onClose }: Props) {
       const status = (err as AxiosError)?.response?.status
       if (status === 409) {
         setError('name', { message: 'A project with this name already exists' })
+      } else if (!isAnnounced(err)) {
+        setError('root', { message: failureMessage(err, 'Could not save the project — please try again.') })
       }
     }
   }
@@ -193,6 +196,10 @@ export function EditProjectModal({ open, project, onClose }: Props) {
                 Manage States…
               </button>
             </div>
+
+            {errors.root && (
+              <p role="alert" className="text-xs text-red-600">{errors.root.message}</p>
+            )}
 
             <div className="flex justify-end gap-3 pt-2">
               <button

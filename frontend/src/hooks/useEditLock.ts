@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation } from '@/hooks/useMutation'
 import { editLockApi } from '@/services/editLock'
 import { useAuthStore } from '@/stores/authStore'
 import { toast } from '@/stores/toastStore'
@@ -56,6 +57,7 @@ export const useReleaseEditLock = (projectId: string) => {
 export const useKeepaliveEditLock = (projectId: string) => {
   const qc = useQueryClient()
   return useMutation({
+    meta: { silentError: true }, // a refused beat ends edit mode, and useEditMode says so
     mutationFn: () => editLockApi.keepalive(projectId),
     // The beat pushes expires_at out; show that at once, so an expiry warning the
     // beat answered goes away without waiting for the next poll.

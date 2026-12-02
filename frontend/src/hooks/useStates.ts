@@ -1,4 +1,5 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation } from '@/hooks/useMutation'
 import { statesApi, type StateCategory } from '@/services/states'
 import type { ProjectState, StateItemType } from '@/types'
 

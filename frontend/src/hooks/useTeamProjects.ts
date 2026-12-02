@@ -1,4 +1,5 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation } from '@/hooks/useMutation'
 import { assignmentErrorCode, teamProjectsApi } from '@/services/teamProjects'
 import type { TeamAssignmentCreate, TeamAssignmentUpdate } from '@/types'
 

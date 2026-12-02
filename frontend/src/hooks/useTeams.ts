@@ -1,4 +1,5 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation } from '@/hooks/useMutation'
 import { teamsApi, teamErrorCode } from '@/services/teams'
 import type { TeamCreate, TeamUpdate } from '@/types'
 

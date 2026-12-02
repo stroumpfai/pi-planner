@@ -8,18 +8,25 @@ export interface Toast {
   variant: ToastVariant
 }
 
+/** How long a success or info toast stays. An error stays until dismissed. */
+export const TOAST_MS = 4000
+
 interface ToastState {
   toasts: Toast[]
   push: (message: string, variant?: ToastVariant) => void
   dismiss: (id: string) => void
 }
 
-export const useToastStore = create<ToastState>((set) => ({
+export const useToastStore = create<ToastState>((set, get) => ({
   toasts: [],
   push: (message, variant = 'info') => {
+    // The same words already on screen say nothing new — several drops refused
+    // for one reason are one message, not a stack of them.
+    if (get().toasts.some((t) => t.message === message && t.variant === variant)) return
     const id = `${Date.now()}-${Math.random()}`
     set((s) => ({ toasts: [...s.toasts, { id, message, variant }] }))
-    setTimeout(() => useToastStore.getState().dismiss(id), 4000)
+    // A failed write must not vanish before it is read (UX backlog #3).
+    if (variant !== 'error') setTimeout(() => get().dismiss(id), TOAST_MS)
   },
   dismiss: (id) => set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })),
 }))

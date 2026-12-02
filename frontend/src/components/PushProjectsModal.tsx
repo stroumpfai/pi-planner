@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react'
 import * as Dialog from '@radix-ui/react-dialog'
+import { failureMessage, isAnnounced } from '@/services/api'
+import { toast } from '@/stores/toastStore'
 import { useApplyPush, usePushPreviews, usePushTeam } from '@/hooks/useTeamPush'
 import { pushErrorCode, pushErrorMessage, pushLockHolder } from '@/services/teamPush'
 import { fmtDate, fmtDateTime } from '@/utils/dates'
@@ -82,8 +84,13 @@ export function PushProjectsModal({ open, teamId, teamName, assignments, onClose
    */
   const apply = async () => {
     if (selected.length === pushable.length && pushable.length > 0) {
-      const response = await pushTeam.mutateAsync()
-      setResults(response.results.filter((row) => row.status !== 'manual'))
+      try {
+        const response = await pushTeam.mutateAsync()
+        setResults(response.results.filter((row) => row.status !== 'manual'))
+      } catch (err) {
+        // The team call failed as a whole, so there are no rows to render it in.
+        if (!isAnnounced(err)) toast.error(failureMessage(err, 'Could not push the capacity — please try again.'))
+      }
       return
     }
     const collected: ProjectPushResult[] = []

@@ -15,7 +15,7 @@ confirm dialogs already say "permanent".
 |---|----------|------|--------|
 | 1 | P1 | Drag-and-drop shows no progress while saving and fails silently | ☑ |
 | 2 | P1 | The edit lock never times out while the editor's tab is open | ☑ |
-| 3 | P1 | Errors are easy to miss | ☐ |
+| 3 | P1 | Errors are easy to miss | ☑ |
 | 4 | P2 | Readers can't tell when the lock will be free | ☑ |
 | 5 | P2 | Disabled write buttons only explain themselves in a tooltip | ☐ |
 | 6 | P2 | Forms lose what you typed on Esc or an outside click | ☐ |
@@ -82,7 +82,9 @@ first, and an active editor never loses it.
 
 ### 3. Errors are easy to miss
 
-- [ ] Done
+- [x] Done — branch `feat/optimistic-board-drops`: `src/services/queryClient.ts`, `src/hooks/useMutation.ts`, sticky error toasts.
+  The opt-out is per run, not only per mutation: a `mutateAsync` or a `mutate` with its own `onError` reports
+  for itself, since the same hook is fire-and-forget in one place and an inline form error in another.
 
 **Problem.**
 - `src/stores/toastStore.ts` closes every toast after 4 s, errors included.

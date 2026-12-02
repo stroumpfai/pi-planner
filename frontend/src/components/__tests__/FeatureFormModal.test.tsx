@@ -142,6 +142,18 @@ describe('FeatureFormModal', () => {
 
     await waitFor(() => expect(onSubmit).toHaveBeenCalled())
     expect(screen.queryByText(/already used in this project/i)).not.toBeInTheDocument()
+    // A 5xx is the interceptor's to report; saying it here too would say it twice.
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(onClose).not.toHaveBeenCalled()
+  })
+
+  it('says why any other refusal failed, and stays open', async () => {
+    onSubmit.mockRejectedValue({ response: { status: 422, data: { detail: { error: 'CLOSED_PI', message: 'This PI is closed' } } } })
+    render(<FeatureFormModal {...defaultProps} feature={baseFeature} />, { wrapper: makeWrapper() })
+
+    await userEvent.click(screen.getByRole('button', { name: /save changes/i }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('This PI is closed')
     expect(onClose).not.toHaveBeenCalled()
   })
 

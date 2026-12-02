@@ -1,6 +1,7 @@
 import * as Dialog from '@radix-ui/react-dialog'
 import { Controller, useForm } from 'react-hook-form'
 import type { AxiosError } from 'axios'
+import { failureMessage, isAnnounced } from '@/services/api'
 import type { Feature } from '@/types'
 import { AdoDetails, formatEpic } from './AdoDetails'
 import { StateSelect } from './StateSelect'
@@ -54,6 +55,8 @@ export function FeatureFormModal({ open, projectId, feature, readOnly = false, o
       const detail = (err as AxiosError<{ detail?: { error?: string } }>)?.response?.data?.detail
       if (status === 409 && detail?.error === 'ID_ALREADY_EXISTS') {
         setError('id', { message: `ID ${values.id} is already used in this project` })
+      } else if (!isAnnounced(err)) {
+        setError('root', { message: failureMessage(err, 'Could not save the feature — please try again.') })
       }
     }
   }
@@ -148,6 +151,10 @@ export function FeatureFormModal({ open, projectId, feature, readOnly = false, o
 
             {feature && (
               <WorkItemLink projectId={feature.project_id} id={feature.id} variant="inline" label="Work item" />
+            )}
+
+            {errors.root && (
+              <p role="alert" className="text-xs text-red-600">{errors.root.message}</p>
             )}
 
             <div className="flex justify-end gap-3 pt-2">

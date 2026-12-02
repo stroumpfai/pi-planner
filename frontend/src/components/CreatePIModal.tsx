@@ -1,6 +1,7 @@
 import * as Dialog from '@radix-ui/react-dialog'
 import { Controller, useForm } from 'react-hook-form'
 import type { AxiosError } from 'axios'
+import { failureMessage, isAnnounced } from '@/services/api'
 import { useCreatePI } from '@/hooks/usePIs'
 import { DateInput } from './DateInput'
 
@@ -38,6 +39,8 @@ export function CreatePIModal({ open, projectId, onClose }: Props) {
       const detail = (err as AxiosError<{ detail?: { error?: string } }>)?.response?.data?.detail
       if (detail?.error === 'ACTIVE_PI_EXISTS') {
         setError('root', { message: 'Close the current In Progress PI before starting another.' })
+      } else if (!isAnnounced(err)) {
+        setError('root', { message: failureMessage(err, 'Could not create the PI — please try again.') })
       }
     }
   }

@@ -4,6 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { useCreateProject } from '@/hooks/useProjects'
 import type { AxiosError } from 'axios'
+import { failureMessage, isAnnounced } from '@/services/api'
 
 const schema = z.object({
   name: z.string().min(1, 'Name is required').max(255),
@@ -42,6 +43,8 @@ export function CreateProjectModal({ open, onClose }: Props) {
       const status = (err as AxiosError)?.response?.status
       if (status === 409) {
         setError('name', { message: 'A project with this name already exists' })
+      } else if (!isAnnounced(err)) {
+        setError('root', { message: failureMessage(err, 'Could not create the project — please try again.') })
       }
     }
   }
@@ -94,6 +97,10 @@ export function CreateProjectModal({ open, onClose }: Props) {
               {errors.azure_devops_url && <p className="mt-1 text-xs text-red-600">{errors.azure_devops_url.message}</p>}
               <p className="mt-1 text-xs text-gray-400 dark:text-gray-500">Link to the project in Azure DevOps, shown on the project card</p>
             </div>
+
+            {errors.root && (
+              <p role="alert" className="text-xs text-red-600">{errors.root.message}</p>
+            )}
 
             <div className="flex justify-end gap-3 pt-2">
               <button

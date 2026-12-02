@@ -15,9 +15,23 @@ const makeToast = (overrides: Partial<Toast> = {}): Toast => ({
 })
 
 describe('ToastContainer', () => {
-  it('renders nothing when there are no toasts', () => {
-    const { container } = render(<ToastContainer />)
-    expect(container).toBeEmptyDOMElement()
+  it('keeps an empty live region in the page, so the first toast is announced', () => {
+    render(<ToastContainer />)
+    const region = screen.getByRole('status')
+    expect(region).toHaveAttribute('aria-live', 'polite')
+    expect(region).toBeEmptyDOMElement()
+  })
+
+  it('announces an error at once, and success or info politely', () => {
+    useToastStore.setState({
+      toasts: [
+        makeToast({ id: 't-1', message: 'Not saved', variant: 'error' }),
+        makeToast({ id: 't-2', message: 'Saved', variant: 'success' }),
+      ],
+    })
+    render(<ToastContainer />)
+    expect(screen.getByRole('alert')).toHaveTextContent('Not saved')
+    expect(screen.getAllByRole('alert')).toHaveLength(1)
   })
 
   it('renders the toast message when one toast is present', () => {

@@ -1,4 +1,5 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation } from '@/hooks/useMutation'
 import { piEventsApi } from '@/services/piEvents'
 import type { PIEventCreate, PIEventUpdate } from '@/types'
 

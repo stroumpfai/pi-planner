@@ -37,6 +37,15 @@ module.exports = {
     // Not needed with the new JSX transform / TypeScript
     'react/prop-types': 'off',
     'react/react-in-jsx-scope': 'off',
+    // Failed writes are reported once, app-wide (src/services/queryClient.ts); the
+    // wrapper is what tells that report who else is reporting (UX backlog #3).
+    'no-restricted-imports': ['error', {
+      paths: [{
+        name: '@tanstack/react-query',
+        importNames: ['useMutation'],
+        message: "Import useMutation from '@/hooks/useMutation' — it routes failures to the app-wide error toast.",
+      }],
+    }],
   },
   overrides: [
     {
@@ -45,6 +54,10 @@ module.exports = {
       rules: {
         'react/display-name': 'off',
       },
+    },
+    {
+      files: ['src/hooks/useMutation.ts'],
+      rules: { 'no-restricted-imports': 'off' },
     },
   ],
 }

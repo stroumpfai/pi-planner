@@ -60,6 +60,42 @@ export function errorDetail<T extends ApiErrorDetail = ApiErrorDetail>(err: unkn
 }
 
 /**
+ * Whether the user has already been told about this failure: the interceptor above
+ * toasts every 5xx and a lock conflict ("X is editing…"), and a 401 sends the user
+ * to the login page. Anyone else reporting the same error would say it twice.
+ */
+export function isAnnounced(err: unknown): boolean {
+  const response = (err as AxiosError<{ detail?: { locked_by?: string } }> | undefined)?.response
+  const status = response?.status
+  if (status === undefined) return false
+  if (status === 401 || status >= 500) return true
+  return status === 409 && Boolean(response?.data?.detail?.locked_by)
+}
+
+/**
+ * The sentence for a failed write: the server's own reason when it gives one,
+ * otherwise what the status means for the user, otherwise `fallback`.
+ */
+export function failureMessage(err: unknown, fallback: string): string {
+  const reason = errorDetail(err)?.message
+  if (reason) return reason
+  const axiosError = err as AxiosError | undefined
+  if (axiosError?.isAxiosError && axiosError.response === undefined) {
+    return 'Could not reach the server — check your connection. Your change was not saved.'
+  }
+  switch (axiosError?.response?.status) {
+    case 403:
+      return 'You are not allowed to do that.'
+    case 404:
+      return 'That item no longer exists — someone may have deleted it.'
+    case 412:
+      return 'Someone changed this in the meantime. Reload and try again.'
+    default:
+      return fallback
+  }
+}
+
+/**
  * The strong `ETag` a team read carries, which the matching write must quote back
  * in `If-Match` (teams.md §4.2).
  *

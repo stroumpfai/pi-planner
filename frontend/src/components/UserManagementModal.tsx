@@ -4,7 +4,8 @@ import * as Tabs from '@radix-ui/react-tabs'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation } from '@/hooks/useMutation'
 import type { AxiosError } from 'axios'
 import { usersApi } from '@/services/users'
 import { apiKeysApi } from '@/services/apiKeys'
@@ -149,6 +150,7 @@ function IssueKeyForm({ username, onCancel, onIssued }: IssueKeyFormProps) {
   })
 
   const mutation = useMutation({
+    meta: { silentError: true }, // its onError says what failed
     mutationFn: (values: IssueKeyValues) => {
       const body: ApiKeyCreate = {
         username,
@@ -248,6 +250,7 @@ function ApiKeyCard({ apiKey, onNewToken }: ApiKeyCardProps) {
   const queryClient = useQueryClient()
 
   const cycleMutation = useMutation({
+    meta: { silentError: true }, // its onError says what failed
     mutationFn: () => apiKeysApi.cycle(apiKey.id),
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ['api-keys'] })
@@ -257,6 +260,7 @@ function ApiKeyCard({ apiKey, onNewToken }: ApiKeyCardProps) {
   })
 
   const revokeMutation = useMutation({
+    meta: { silentError: true }, // its onError says what failed
     mutationFn: () => apiKeysApi.revoke(apiKey.id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['api-keys'] })
@@ -487,6 +491,7 @@ function UserCard({ user, currentUsername, onDeleted }: UserCardProps) {
   }
 
   const updateMutation = useMutation({
+    meta: { silentError: true }, // its onError says what failed
     mutationFn: () =>
       usersApi.update(user.username, {
         display_name: displayName || null,
@@ -501,6 +506,7 @@ function UserCard({ user, currentUsername, onDeleted }: UserCardProps) {
   })
 
   const resetMutation = useMutation({
+    meta: { silentError: true }, // its onError says what failed
     mutationFn: () => usersApi.resetPassword(user.username, { new_password: resetPassword }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['users'] })
@@ -511,6 +517,7 @@ function UserCard({ user, currentUsername, onDeleted }: UserCardProps) {
   })
 
   const deleteMutation = useMutation({
+    meta: { silentError: true }, // its onError says what failed
     mutationFn: () => usersApi.delete(user.username),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['users'] })
@@ -666,6 +673,7 @@ function AddUserForm({ onCreated }: { readonly onCreated: () => void }) {
   const pwdValue = watch('password')
 
   const mutation = useMutation({
+    meta: { silentError: true }, // its onError says what failed
     mutationFn: (values: CreateValues) =>
       usersApi.create({
         username: values.username,

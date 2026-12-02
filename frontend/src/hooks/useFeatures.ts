@@ -1,4 +1,5 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation } from '@/hooks/useMutation'
 import { featuresApi } from '@/services/features'
 import type { FeatureCreate, FeatureSplitRequest, FeatureUpdate } from '@/types'
 

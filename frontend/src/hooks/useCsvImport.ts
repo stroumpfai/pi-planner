@@ -1,4 +1,5 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useQueryClient } from '@tanstack/react-query'
+import { useMutation } from '@/hooks/useMutation'
 import { csvImportApi } from '@/services/csvImport'
 import type { CsvImportRequest } from '@/types'
 
