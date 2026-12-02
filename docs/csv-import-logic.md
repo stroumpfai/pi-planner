@@ -316,12 +316,16 @@ don't go into sprints.
 ### 5. Stories and bugs
 
 A story always stays in its feature's PI. Its path decides the **sprint** within that
-PI, and never moves the feature.
+PI, and never moves the feature. A feature split across PIs is in every PI it has a
+part in, so its story's path picks the part as well as the sprint.
 
 | Situation | Result |
 |---|---|
 | Its feature is in the backlog | Left alone — *"its feature is in the backlog"* |
 | Its feature is in a different PI than the path names | Left alone — *"its feature is in PI 07"* |
+| Its feature is **split**, and one part is in the PI the path names | Moved to that part and placed by the path, the way splitting on the board moves it — *"PI 08 → PI 09 · Sprint 1"*. This is how a story carried over to the next PI in ADO follows on the board. Not counted as re-parenting, so the re-parenting tick-box doesn't hold it back |
+| Its feature is split, but has no part in that PI | Left alone — *"its feature is split across PI 08, PI 09"*. Split it on the board first |
+| Its feature is split, with two parts in that PI | Left alone — *"its feature has more than one part there"* |
 | Path names a sprint; the story is in no sprint | Placed directly in that sprint |
 | Path names a sprint; the story is placed directly in another sprint | Moved to that sprint |
 | Path names the sprint it is already in | Nothing changes |
@@ -337,8 +341,9 @@ you named.
 - move anything into or out of a **closed** PI — closed PIs stay read-only;
 - move an item to the backlog;
 - choose a real swimlane — ADO has nothing that maps to one;
-- change a named group, or a feature split across PIs — except that a feature moved to
-  another PI loses its groups, named ones included (§4).
+- change a named group, or move a feature split across PIs — except that a feature moved
+  to another PI loses its groups, named ones included (§4). A story moves between the
+  parts of a split feature (§5); the parts themselves stay where the board put them.
 
 ### 7. The Needs Swimlane lane
 
@@ -402,7 +407,8 @@ and swimlane — so a story sitting in a sprint **loses that placement**. The
 preview says how many are affected.
 
 A story sitting under another part of the *same* split feature does not count as
-a move: that split is a board decision the CSV can't express.
+a move: that split is a board decision the CSV can't express. Which part holds it
+is the `Iteration Path`'s to say, when placement is on (*Placing items on the PI board*, §5).
 
 ### 3. Type changes
 

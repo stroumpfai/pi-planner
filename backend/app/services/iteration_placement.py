@@ -10,6 +10,7 @@ caller, so the import's dry run rolls all of it back with everything else.
 """
 
 import re
+from datetime import datetime, timezone
 from typing import NamedTuple
 from uuid import uuid4
 
@@ -288,9 +289,7 @@ async def place_story(db: AsyncSession, pbi: PBI, target: IterationTarget) -> Ou
     if feature is None or feature.location != "pi" or feature.pi_id is None:
         return _skipped(f"not placed in {pi.name} — its feature is in the backlog")
     if feature.pi_id != pi.system_id:
-        feature_pi = await db.get(PI, feature.pi_id)
-        name = feature_pi.name if feature_pi else "another PI"
-        return _skipped(f"not placed in {pi.name} — its feature is in {name}")
+        return await _carry_to_part(db, pbi, feature, target)
     if feature.swimlane_id is None:
         return _skipped("its feature has no swimlane")
 
@@ -316,12 +315,18 @@ async def place_story(db: AsyncSession, pbi: PBI, target: IterationTarget) -> Ou
         group.sprint_index = target.sprint_index
         return _placed(f"{sprint_label(current)} → {sprint_label(target.sprint_index)}")
 
+    await _place_directly(db, pbi, feature, target.sprint_index)
+    return _placed(f"→ {sprint_label(target.sprint_index)}")
+
+
+async def _place_directly(db: AsyncSession, pbi: PBI, feature: Feature, sprint_index: int) -> None:
+    """Put an ungrouped ``pbi`` in ``sprint_index`` of ``feature``'s lane, in a group of its own."""
     new_group = Group(
         system_id=str(uuid4()),
         swimline_id=feature.swimlane_id,
         feature_system_id=feature.system_id,
         name=pbi.title,
-        sprint_index=target.sprint_index,
+        sprint_index=sprint_index,
         is_implicit=True,
         story_system_id=pbi.system_id,
     )
@@ -329,4 +334,77 @@ async def place_story(db: AsyncSession, pbi: PBI, target: IterationTarget) -> Ou
     await db.flush()
     pbi.group_id = new_group.system_id
     pbi.swimlane_id = feature.swimlane_id
-    return _placed(f"→ {sprint_label(target.sprint_index)}")
+
+
+async def _part_in(db: AsyncSession, feature: Feature, pi: PI) -> Feature | Outcome:
+    """The one part of ``feature``'s lineage on the board in ``pi``, or why there is none."""
+    members = await lineage_members(db, feature)
+    if len(members) == 1:
+        feature_pi = await db.get(PI, feature.pi_id) if feature.pi_id else None
+        name = feature_pi.name if feature_pi else "another PI"
+        return _skipped(f"not placed in {pi.name} — its feature is in {name}")
+
+    parts = [m for m in members if m.location == "pi" and m.pi_id == pi.system_id]
+    if len(parts) > 1:
+        return _skipped(f"not placed in {pi.name} — its feature has more than one part there")
+    if parts:
+        return parts[0]
+    names: list[str] = []
+    for member in members:
+        member_pi = await db.get(PI, member.pi_id) if member.pi_id else None
+        if member_pi is not None and member_pi.name not in names:
+            names.append(member_pi.name)
+    return _skipped(f"not placed in {pi.name} — its feature is split across {', '.join(names)}")
+
+
+async def _carry_blocker(
+    db: AsyncSession, pbi: PBI, current_pi: PI | None, part: Feature, pi: PI
+) -> Outcome | None:
+    """Why ``pbi`` cannot move to ``part`` in ``pi``, or None when it can."""
+    if part.swimlane_id is None:
+        return _skipped("its feature has no swimlane")
+    if current_pi is not None and current_pi.state == "closed":
+        return _skipped(f"stays in {current_pi.name}, which is closed")
+    if pi.state == "closed":
+        return _skipped(f"{pi.name} is closed")
+    group = await db.get(Group, pbi.group_id) if pbi.group_id else None
+    if group is not None and not group.is_implicit:
+        return _skipped(
+            f'stays in group "{group.name}" ({sprint_label(group.sprint_index)})'
+            " — named groups are left alone"
+        )
+    return None
+
+
+async def _carry_to_part(
+    db: AsyncSession, pbi: PBI, feature: Feature, target: IterationTarget
+) -> Outcome:
+    """Move ``pbi`` to the part of its split feature that is in the PI its path names.
+
+    A split feature is one work item with one part per PI (ADR 0004), so a story
+    carried over to the next PI in the source system is carried over here too —
+    the way ``split_feature`` moves it. Only between parts a planner already made:
+    no part in that PI, or more than one, places nothing.
+    """
+    pi = target.pi
+    part = await _part_in(db, feature, pi)
+    if isinstance(part, Outcome):
+        return part
+    current_pi = await db.get(PI, feature.pi_id) if feature.pi_id else None
+    blocker = await _carry_blocker(db, pbi, current_pi, part, pi)
+    if blocker is not None:
+        return blocker
+
+    await detach_pbi_from_group(db, pbi)
+    # The emptied group's delete must reach the database before the story's new
+    # group is inserted: both carry its story_system_id, which is unique.
+    await db.flush()
+    pbi.parent_feature_system_id = part.system_id
+    pbi.pi_id = pi.system_id
+    pbi.swimlane_id = part.swimlane_id
+    pbi.modified_at = datetime.now(timezone.utc)
+    if target.sprint_index is not None:
+        await _place_directly(db, pbi, part, target.sprint_index)
+
+    origin = current_pi.name if current_pi else "another PI"
+    return _placed(f"{origin} → {pi.name} · {sprint_label(target.sprint_index)}")

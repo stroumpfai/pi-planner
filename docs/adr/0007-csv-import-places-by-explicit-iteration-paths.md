@@ -30,6 +30,12 @@ are unique across all PIs and sprints of a project, so a cell can never match tw
   in a sprint (implicit groups) are moved; a story in a group a planner named is reported, not
   pulled out. A *feature* moving to another PI is the one exception (see below).
 - **Split features are not moved.** A continuation is a board decision the CSV cannot express.
+  Their *stories* are: a split feature is one work item with a part in each PI it reached
+  (ADR 0004), so a story whose path names one of those PIs moves to that part, as a split
+  on the board would move it. That is what makes a story ADO carried into the next PI
+  follow on the board; before, it was skipped on every refresh as "its feature is in" the
+  PI it left. Only parts a planner made count — no part in that PI, or two, places
+  nothing — and closed PIs and named groups hold the story as they do anywhere else.
 - **Closed PIs stay read-only**, as they are in the API.
 - **No PI is created.**
 

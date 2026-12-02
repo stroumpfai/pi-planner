@@ -423,6 +423,166 @@ async def test_cross_pi_move_removes_named_groups_and_says_so(client, pid):
     assert (await client.get(f"/api/v1/groups/{group['system_id']}")).status_code == 404
 
 
+# ── Stories of a split feature ────────────────────────────────────────────────
+#
+# A split feature is one work item drawn as one part per PI (ADR 0004). A story's
+# path picks the part in the PI it names, so carrying a story over in ADO carries it
+# over on the board — but only between parts a planner already made.
+
+async def _split_auth(client: AsyncClient, pid: str) -> dict[str, Any]:
+    """Auth (101) in PI 08 with Login (201) in Sprint 1 and Reset (202) in Sprint 2,
+    then split so Login continues in PI 09."""
+    pi8 = await _make_pi(client, pid, "PI 08", PI8)
+    pi9 = await _make_pi(client, pid, "PI 09", PI9)
+    await _import(client, pid, [
+        _row(2, "feature", "Auth", user_id=101, iteration=PI8),
+        _row(3, "story", "Login", user_id=201, parent_id=101, iteration=PI8 + "\\Sprint 1"),
+        _row(4, "story", "Reset", user_id=202, parent_id=101, iteration=PI8 + "\\Sprint 2"),
+    ])
+    root = await _feature(client, pid, 101)
+    lane9 = (await client.post(
+        f"/api/v1/pis/{pi9['system_id']}/swimlines", json={"name": "Team A"}
+    )).json()
+    resp = await client.post(f"/api/v1/features/{root['system_id']}/split", json={
+        "target_pi_id": pi9["system_id"], "target_swimline_id": lane9["system_id"],
+        "pbi_ids": [(await _pbi(client, pid, 201))["system_id"]],
+    })
+    assert resp.status_code == 200, resp.text
+    return {"pi8": pi8, "pi9": pi9, "root": root, "part9": resp.json(), "lane9": lane9}
+
+
+def _details(data: dict[str, Any], action: str) -> dict[int, str]:
+    return {c["user_id"]: c["detail"] for c in data["plan"] if c["action"] == action}
+
+
+@pytest.mark.asyncio
+async def test_story_carried_over_in_ado_joins_the_part_in_that_pi(client, pid):
+    split = await _split_auth(client, pid)
+    reset_group = (await _pbi(client, pid, 202))["group_id"]
+
+    data = await _import(client, pid, [
+        _row(2, "feature", "Auth", user_id=101, iteration=PI8),
+        _row(4, "story", "Reset", user_id=202, parent_id=101, iteration=PI9 + "\\Sprint 1"),
+    ])
+    assert _details(data, "placed") == {202: "PI 08 → PI 09 · Sprint 1"}
+    assert data["stories_reparented"] == 0
+
+    reset = await _pbi(client, pid, 202)
+    assert reset["parent_feature_system_id"] == split["part9"]["system_id"]
+    assert reset["swimlane_id"] == split["lane9"]["system_id"]
+    assert await _sprint_of(client, reset) == 0
+    assert (await client.get(f"/api/v1/groups/{reset_group}")).status_code == 404
+
+    again = await _import(client, pid, [
+        _row(4, "story", "Reset", user_id=202, parent_id=101, iteration=PI9 + "\\Sprint 1"),
+    ])
+    assert again["items_placed"] == again["placements_skipped"] == 0
+
+
+@pytest.mark.asyncio
+async def test_continued_story_goes_back_to_an_earlier_part(client, pid):
+    split = await _split_auth(client, pid)
+    data = await _import(client, pid, [
+        _row(3, "story", "Login", user_id=201, parent_id=101, iteration=PI8 + "\\Sprint 3"),
+    ])
+    assert _details(data, "placed") == {201: "PI 09 → PI 08 · Sprint 3"}
+    login = await _pbi(client, pid, 201)
+    assert login["parent_feature_system_id"] == split["root"]["system_id"]
+    assert await _sprint_of(client, login) == 2
+
+
+@pytest.mark.asyncio
+async def test_pi_level_path_moves_a_story_between_parts_without_a_sprint(client, pid):
+    split = await _split_auth(client, pid)
+    data = await _import(client, pid, [
+        _row(4, "story", "Reset", user_id=202, parent_id=101, iteration=PI9),
+    ])
+    assert _details(data, "placed") == {202: "PI 08 → PI 09 · no sprint"}
+    reset = await _pbi(client, pid, 202)
+    assert reset["parent_feature_system_id"] == split["part9"]["system_id"]
+    assert reset["group_id"] is None
+
+
+@pytest.mark.asyncio
+async def test_new_story_lands_in_the_part_its_path_names(client, pid):
+    # A new story joins the newest part, PI 09; its path then puts it in PI 08.
+    split = await _split_auth(client, pid)
+    await _import(client, pid, [
+        _row(5, "story", "Audit", user_id=203, parent_id=101, iteration=PI8 + "\\Sprint 4"),
+    ])
+    audit = await _pbi(client, pid, 203)
+    assert audit["parent_feature_system_id"] == split["root"]["system_id"]
+    assert await _sprint_of(client, audit) == 3
+
+
+@pytest.mark.asyncio
+async def test_story_is_not_placed_in_a_pi_the_feature_has_no_part_in(client, pid):
+    await _split_auth(client, pid)
+    await _make_pi(client, pid, "PI 10", "Planner\\PI 10")
+    data = await _import(client, pid, [
+        _row(4, "story", "Reset", user_id=202, parent_id=101, iteration="Planner\\PI 10\\Sprint 1"),
+    ])
+    assert _details(data, "skipped") == {
+        202: "not placed in PI 10 — its feature is split across PI 08, PI 09",
+    }
+    assert await _sprint_of(client, await _pbi(client, pid, 202)) == 1
+
+
+@pytest.mark.asyncio
+async def test_story_in_a_named_group_stays_in_its_part(client, pid):
+    split = await _split_auth(client, pid)
+    reset = await _pbi(client, pid, 202)
+    lane8 = (await _lanes(client, split["pi8"]))["Needs Swimlane"]
+    await client.delete(f"/api/v1/groups/{reset['group_id']}")
+    resp = await client.post(f"/api/v1/swimlines/{lane8}/groups", json={
+        "name": "Release 1", "feature_system_id": split["root"]["system_id"],
+        "pbi_ids": [reset["system_id"]], "sprint_index": 0,
+    })
+    assert resp.status_code == 201, resp.text
+
+    data = await _import(client, pid, [
+        _row(4, "story", "Reset", user_id=202, parent_id=101, iteration=PI9 + "\\Sprint 1"),
+    ])
+    assert _details(data, "skipped") == {
+        202: 'stays in group "Release 1" (Sprint 1) — named groups are left alone',
+    }
+    assert (await _pbi(client, pid, 202))["parent_feature_system_id"] == split["root"]["system_id"]
+
+
+@pytest.mark.asyncio
+async def test_story_does_not_leave_a_closed_pi_for_another_part(client, pid):
+    split = await _split_auth(client, pid)
+    await client.patch(f"/api/v1/pis/{split['pi8']['system_id']}", json={"state": "closed"})
+    data = await _import(client, pid, [
+        _row(4, "story", "Reset", user_id=202, parent_id=101, iteration=PI9 + "\\Sprint 1"),
+    ])
+    assert _details(data, "skipped") == {202: "stays in PI 08, which is closed"}
+    assert (await _pbi(client, pid, 202))["parent_feature_system_id"] == split["root"]["system_id"]
+
+
+@pytest.mark.asyncio
+async def test_story_is_not_placed_when_two_parts_share_the_pi(client, pid):
+    split = await _split_auth(client, pid)
+    await _import(client, pid, [
+        _row(5, "story", "Audit", user_id=203, parent_id=101, iteration=PI8 + "\\Sprint 4"),
+    ])
+    lane_b = (await client.post(
+        f"/api/v1/pis/{split['pi9']['system_id']}/swimlines", json={"name": "Team B"}
+    )).json()
+    resp = await client.post(f"/api/v1/features/{split['root']['system_id']}/split", json={
+        "target_pi_id": split["pi9"]["system_id"], "target_swimline_id": lane_b["system_id"],
+        "pbi_ids": [(await _pbi(client, pid, 203))["system_id"]],
+    })
+    assert resp.status_code == 200, resp.text
+
+    data = await _import(client, pid, [
+        _row(4, "story", "Reset", user_id=202, parent_id=101, iteration=PI9 + "\\Sprint 1"),
+    ])
+    assert _details(data, "skipped") == {
+        202: "not placed in PI 09 — its feature has more than one part there",
+    }
+
+
 # ── Mapping ───────────────────────────────────────────────────────────────────
 
 @pytest.mark.asyncio
