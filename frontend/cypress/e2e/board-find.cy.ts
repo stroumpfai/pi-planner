@@ -43,7 +43,9 @@ describe('Find a feature on the board', () => {
     cy.contains('[role="status"]', '1 of 8').should('be.visible')
     cy.get('input[aria-label^="Find a feature"]').type('{enter}{enter}')
     cy.contains('[role="status"]', '3 of 8').should('be.visible')
-    cy.get('[data-find-current]').should('contain.text', 'Filler 3')
+    // The third match in board order. Not "Filler 3": the fillers are created in
+    // the same instant, so the board's newest-first order ties among them.
+    cy.get('.min-h-16').filter(':contains("Filler")').eq(2).should('have.attr', 'data-find-current')
 
     cy.get('input[aria-label^="Find a feature"]').type('{esc}')
     cy.get('[data-find-current]').should('not.exist')
