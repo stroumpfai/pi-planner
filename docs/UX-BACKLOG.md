@@ -19,7 +19,7 @@ confirm dialogs already say "permanent".
 | 4 | P2 | Readers can't tell when the lock will be free | ☑ |
 | 5 | P2 | Disabled write buttons only explain themselves in a tooltip | ☐ |
 | 6 | P2 | Forms lose what you typed on Esc or an outside click | ☐ |
-| 7 | P2 | A dropped live connection goes unnoticed | ☐ |
+| 7 | P2 | A dropped live connection goes unnoticed | ☑ |
 | 8 | P2 | There's no way to find a feature on the board | ☑ |
 | 9 | P3 | Show the capacity impact while dragging | ☐ |
 | 10 | P3 | Tab titles and header breadcrumb | ☑ |
@@ -162,7 +162,10 @@ the form is dirty.
 
 ### 7. A dropped live connection goes unnoticed
 
-- [ ] Done
+- [x] Done — branch `feat/optimistic-board-drops`: `useEventStream` in `useSSE.ts`, `LiveConnectionIndicator`.
+  Beyond the proposal: the server keepalive became a visible `ping` event so a silently dead
+  stream (laptop sleep) is caught by a 45 s watchdog, and a stream the browser gave up on is
+  retried with backoff. Streams no longer run while signed out.
 
 **Problem.** `src/hooks/useSSE.ts` relies on the browser reconnecting the
 `EventSource` and shows nothing in `onerror`.

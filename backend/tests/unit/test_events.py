@@ -132,7 +132,8 @@ async def test_stream_sends_keepalive_on_timeout(broadcaster):
     with patch("app.services.events.asyncio.wait_for", timeout_immediately):
         keepalive = await gen.__anext__()
 
-    assert keepalive == ": keepalive\n\n"
+    # A named event the browser can observe, unlike a ": comment".
+    assert keepalive == "event: ping\ndata: {}\n\n"
     await gen.aclose()
 
 

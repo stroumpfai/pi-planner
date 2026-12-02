@@ -4,39 +4,127 @@ import { invalidateHolidays } from './useHolidays'
 import { invalidateAllProjectData } from './useSnapshots'
 import { toast } from '@/stores/toastStore'
 import { useAuthStore } from '@/stores/authStore'
+import { useLiveConnectionStore } from '@/stores/liveConnectionStore'
 
 type SSEEvent = {
   type: string
   data?: Record<string, unknown>
 }
 
-/** Subscribe to one SSE channel, dispatching each event to *onEvent*. */
-function useEventStream(url: string | null, onEvent: (event: SSEEvent) => void) {
-  const esRef = useRef<EventSource | null>(null)
+/** Three missed server pings (one every 15 s) and the stream is taken for dead. */
+export const WATCHDOG_MS = 45_000
+/** A blip shorter than this is not worth an indicator — a server restart is about this long. */
+export const GRACE_MS = 3_000
+/** Waits between reconnects once the browser itself has given up. */
+export const RETRY_MS = [1_000, 2_000, 5_000, 10_000, 30_000] as const
+
+/**
+ * Subscribe to one SSE channel, dispatching each event to *onEvent*, and keep the
+ * subscription alive (UX backlog #7):
+ *
+ * - **A dead stream is noticed.** The server pings every 15 s. With nothing
+ *   heard for {@link WATCHDOG_MS} — a laptop that slept, a proxy that dropped the
+ *   connection without closing it — the stream is closed and reopened.
+ * - **It always comes back.** The browser retries a dropped connection by itself,
+ *   but gives up for good on an error response (a 502 while the server restarts).
+ *   Then this retries, backing off to every 30 s, and at once when the browser
+ *   says it is online again.
+ * - **The user knows.** Down for longer than {@link GRACE_MS}, the stream is
+ *   marked in `liveConnectionStore` and the header says "Reconnecting…".
+ * - **Nothing missed stays missed.** Events sent while the stream was down are
+ *   lost, so every reconnect calls *onResync* to refetch what the stream covers.
+ */
+function useEventStream(url: string | null, onEvent: (event: SSEEvent) => void, onResync: () => void) {
   const handlerRef = useRef(onEvent)
   handlerRef.current = onEvent
+  const resyncRef = useRef(onResync)
+  resyncRef.current = onResync
 
   useEffect(() => {
     if (!url) return
+    const { setDown } = useLiveConnectionStore.getState()
 
-    const es = new EventSource(url, { withCredentials: true })
-    esRef.current = es
+    let es: EventSource | null = null
+    let attempts = 0
+    let opened = false
+    let down = false
+    let shown = false
+    let watchdog: ReturnType<typeof setTimeout> | undefined
+    let retry: ReturnType<typeof setTimeout> | undefined
+    let grace: ReturnType<typeof setTimeout> | undefined
 
-    es.onmessage = (e) => {
-      try {
-        handlerRef.current(JSON.parse(e.data as string) as SSEEvent)
-      } catch {
-        // ignore malformed events
+    const markDown = () => {
+      if (down) return
+      down = true
+      grace = setTimeout(() => {
+        shown = true
+        setDown(url, true)
+      }, GRACE_MS)
+    }
+    const markUp = () => {
+      clearTimeout(grace)
+      if (shown) toast.info('Live updates are back — the page is up to date')
+      down = false
+      shown = false
+      setDown(url, false)
+    }
+    const reconnectLater = () => {
+      clearTimeout(watchdog)
+      clearTimeout(retry)
+      es?.close()
+      retry = setTimeout(connect, RETRY_MS[Math.min(attempts++, RETRY_MS.length - 1)])
+    }
+    const armWatchdog = () => {
+      clearTimeout(watchdog)
+      watchdog = setTimeout(() => {
+        markDown()
+        reconnectLater()
+      }, WATCHDOG_MS)
+    }
+
+    function connect() {
+      const source = new EventSource(url as string, { withCredentials: true })
+      es = source
+      source.onopen = () => {
+        attempts = 0
+        armWatchdog()
+        markUp()
+        if (opened) resyncRef.current()
+        opened = true
+      }
+      source.onmessage = (e) => {
+        armWatchdog()
+        try {
+          handlerRef.current(JSON.parse(e.data as string) as SSEEvent)
+        } catch {
+          // ignore malformed events
+        }
+      }
+      source.addEventListener('ping', armWatchdog)
+      source.onerror = () => {
+        markDown()
+        // CONNECTING: the browser is retrying by itself. CLOSED: it has given up.
+        if (source.readyState === EventSource.CLOSED) reconnectLater()
       }
     }
 
-    es.onerror = () => {
-      // Browser EventSource auto-reconnects; no manual retry needed
+    const onOnline = () => {
+      if (!down) return
+      attempts = 0
+      clearTimeout(retry)
+      es?.close()
+      connect()
     }
 
+    connect()
+    window.addEventListener('online', onOnline)
     return () => {
-      es.close()
-      esRef.current = null
+      window.removeEventListener('online', onOnline)
+      clearTimeout(watchdog)
+      clearTimeout(retry)
+      clearTimeout(grace)
+      es?.close()
+      setDown(url, false)
     }
   }, [url])
 }
@@ -46,6 +134,12 @@ export function useSSE(projectId: string | null) {
   useEventStream(
     projectId ? `/api/v1/projects/${projectId}/events` : null,
     (event) => handleSSEEvent(event, projectId as string, qc),
+    () => {
+      invalidateAllProjectData(qc, projectId as string)
+      qc.invalidateQueries({ queryKey: ['editLock', projectId] })
+      qc.invalidateQueries({ queryKey: ['piHolidays'] })
+      qc.invalidateQueries({ queryKey: ['teamCapacityStatus'] })
+    },
   )
 }
 
@@ -60,6 +154,11 @@ export function useTeamSSE(teamId: string | null) {
   useEventStream(
     teamId ? `/api/v1/teams/${teamId}/events` : null,
     (event) => handleTeamSSEEvent(event, teamId as string, qc),
+    () => {
+      // Any team event refetches all of the team, so one stands in for the gap.
+      handleTeamSSEEvent({ type: 'team:resync' }, teamId as string, qc)
+      invalidateHolidays(qc)
+    },
   )
 }
 
@@ -71,9 +170,13 @@ export function useTeamSSE(teamId: string | null) {
  */
 export function useHolidayCalendarsSSE(active: boolean) {
   const qc = useQueryClient()
-  useEventStream(active ? '/api/v1/holiday-calendar-events' : null, (event) => {
-    if (event.type === 'holidays:changed') invalidateHolidays(qc)
-  })
+  useEventStream(
+    active ? '/api/v1/holiday-calendar-events' : null,
+    (event) => {
+      if (event.type === 'holidays:changed') invalidateHolidays(qc)
+    },
+    () => invalidateHolidays(qc),
+  )
 }
 
 function handleTeamSSEEvent(

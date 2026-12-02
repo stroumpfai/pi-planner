@@ -53,7 +53,10 @@ class EventBroadcaster:
                     event = await asyncio.wait_for(q.get(), timeout=15.0)
                     yield f"data: {json.dumps(event)}\n\n"
                 except asyncio.TimeoutError:
-                    yield ": keepalive\n\n"
+                    # A named event, not an SSE comment: comments are invisible to
+                    # the browser's EventSource, and the client's watchdog needs to
+                    # see the stream is alive to notice one that has silently died.
+                    yield "event: ping\ndata: {}\n\n"
         finally:
             self._unsubscribe(channel, q)
 

@@ -9,6 +9,7 @@ import { useAuthStore } from '@/stores/authStore'
 import { AppLogo } from '@/components/AppLogo'
 import { Breadcrumb } from '@/components/Breadcrumb'
 import { EditLockButton } from '@/components/EditLockButton'
+import { LiveConnectionIndicator } from '@/components/LiveConnectionIndicator'
 import { ToastContainer } from '@/components/ToastContainer'
 import { UserManagementModal } from '@/components/UserManagementModal'
 import { UserMenu } from '@/components/UserMenu'
@@ -28,8 +29,9 @@ export default function App() {
 
   useDocumentTitle(user ? title : `Sign in · ${APP_NAME}`)
 
-  useSSE(activeProjectId)
-  useTeamSSE(activeTeamId)
+  // Signed out, there is nothing to stream: a stream would only retry 401s.
+  useSSE(user ? activeProjectId : null)
+  useTeamSSE(user ? activeTeamId : null)
 
   if (isLoading) {
     return (
@@ -58,6 +60,7 @@ export default function App() {
           <Breadcrumb crumbs={crumbs} />
         </div>
         <div className="flex items-center gap-4">
+          <LiveConnectionIndicator />
           {activeProjectId && <EditLockButton projectId={activeProjectId} />}
           {isAdmin && (
             <button

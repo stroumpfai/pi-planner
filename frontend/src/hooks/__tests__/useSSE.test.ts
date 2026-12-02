@@ -1,26 +1,56 @@
 import { vi, describe, it, expect, beforeEach, afterEach } from 'vitest'
-import { renderHook } from '@testing-library/react'
+import { act, renderHook } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { createElement } from 'react'
-import { useSSE, useTeamSSE } from '../useSSE'
+import { GRACE_MS, RETRY_MS, WATCHDOG_MS, useSSE, useTeamSSE } from '../useSSE'
 import { useToastStore } from '@/stores/toastStore'
 import { useAuthStore } from '@/stores/authStore'
+import { useLiveConnectionStore } from '@/stores/liveConnectionStore'
 
 // ── Mock EventSource ───────────────────────────────────────────────────────────
 
 class MockEventSource {
+  static readonly CONNECTING = 0
+  static readonly OPEN = 1
+  static readonly CLOSED = 2
   static instance: MockEventSource | null = null // NOSONAR
+  static created = 0 // NOSONAR
+  onopen: (() => void) | null = null
   onmessage: ((e: { data: string }) => void) | null = null
   onerror: (() => void) | null = null
+  readyState = MockEventSource.CONNECTING
   readonly url: string
+  private readonly listeners: Record<string, Array<() => void>> = {}
 
   constructor(url: string) {
     this.url = url
     MockEventSource.instance = this
+    MockEventSource.created++
+  }
+
+  addEventListener(type: string, listener: () => void) {
+    this.listeners[type] ??= []
+    this.listeners[type].push(listener)
   }
 
   close() {
-    MockEventSource.instance = null
+    this.readyState = MockEventSource.CLOSED
+    if (MockEventSource.instance === this) MockEventSource.instance = null
+  }
+
+  open() {
+    this.readyState = MockEventSource.OPEN
+    this.onopen?.()
+  }
+
+  /** The connection dropped; `gaveUp` is the browser no longer retrying by itself. */
+  fail(gaveUp = false) {
+    this.readyState = gaveUp ? MockEventSource.CLOSED : MockEventSource.CONNECTING
+    this.onerror?.()
+  }
+
+  ping() {
+    for (const listener of this.listeners.ping ?? []) listener()
   }
 
   emit(type: string, data?: Record<string, unknown>) {
@@ -41,6 +71,8 @@ function makeWrapper() {
 
 beforeEach(() => {
   MockEventSource.instance = null
+  MockEventSource.created = 0
+  useLiveConnectionStore.setState({ down: {} })
   vi.stubGlobal('EventSource', MockEventSource)
 })
 
@@ -260,3 +292,117 @@ describe('useTeamSSE', () => {
     expect(spy).not.toHaveBeenCalled()
   })
 })
+
+describe('keeping the live connection (UX backlog #7)', () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+    useToastStore.setState({ toasts: [] })
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  const down = () => Object.keys(useLiveConnectionStore.getState().down).length > 0
+  const tick = (ms: number) => act(() => { vi.advanceTimersByTime(ms) })
+
+  function connected() {
+    const { qc, wrapper } = makeWrapper()
+    const invalidate = vi.spyOn(qc, 'invalidateQueries')
+    const hook = renderHook(() => useSSE('p-1'), { wrapper })
+    act(() => MockEventSource.instance!.open())
+    invalidate.mockClear()
+    return { invalidate, hook }
+  }
+
+  it('lets a short blip pass without a word', () => {
+    connected()
+    act(() => MockEventSource.instance!.fail())
+    tick(GRACE_MS - 1)
+    act(() => MockEventSource.instance!.open())
+    tick(GRACE_MS)
+    expect(down()).toBe(false)
+    expect(useToastStore.getState().toasts).toEqual([])
+  })
+
+  it('says so when the stream stays down, and says when it is back', () => {
+    connected()
+    act(() => MockEventSource.instance!.fail())
+    tick(GRACE_MS)
+    expect(down()).toBe(true)
+
+    act(() => MockEventSource.instance!.open())
+    expect(down()).toBe(false)
+    expect(useToastStore.getState().toasts.map((t) => t.message)).toEqual([
+      'Live updates are back — the page is up to date',
+    ])
+  })
+
+  it('refetches the project on every reconnect, since events in the gap are lost', () => {
+    const { invalidate } = connected()
+    act(() => MockEventSource.instance!.fail())
+    act(() => MockEventSource.instance!.open())
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['features', 'p-1'] })
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['editLock', 'p-1'] })
+  })
+
+  it('does not refetch on the first connect — the page has just loaded it', () => {
+    const { qc, wrapper } = makeWrapper()
+    const invalidate = vi.spyOn(qc, 'invalidateQueries')
+    renderHook(() => useSSE('p-1'), { wrapper })
+    act(() => MockEventSource.instance!.open())
+    expect(invalidate).not.toHaveBeenCalled()
+  })
+
+  it('reopens a stream the browser gave up on, backing off', () => {
+    connected()
+    act(() => MockEventSource.instance!.fail(true))
+    expect(MockEventSource.created).toBe(1)
+    tick(RETRY_MS[0])
+    expect(MockEventSource.created).toBe(2)
+    act(() => MockEventSource.instance!.fail(true))
+    tick(RETRY_MS[0])
+    expect(MockEventSource.created).toBe(2)
+    tick(RETRY_MS[1] - RETRY_MS[0])
+    expect(MockEventSource.created).toBe(3)
+  })
+
+  it('takes a silent stream for dead, and reopens it', () => {
+    connected()
+    tick(WATCHDOG_MS - 1_000)
+    act(() => MockEventSource.instance!.ping())
+    tick(WATCHDOG_MS - 1_000)
+    expect(MockEventSource.created).toBe(1)
+
+    tick(1_000)
+    expect(MockEventSource.instance).toBeNull()
+    tick(RETRY_MS[0])
+    expect(MockEventSource.created).toBe(2)
+  })
+
+  it('retries at once when the browser is back online', () => {
+    connected()
+    act(() => MockEventSource.instance!.fail(true))
+    act(() => { window.dispatchEvent(new Event('online')) })
+    expect(MockEventSource.created).toBe(2)
+  })
+
+  it('refetches the whole team on a team stream reconnect', () => {
+    const { qc, wrapper } = makeWrapper()
+    const invalidate = vi.spyOn(qc, 'invalidateQueries')
+    renderHook(() => useTeamSSE('t-1'), { wrapper })
+    act(() => MockEventSource.instance!.open())
+    act(() => MockEventSource.instance!.fail())
+    act(() => MockEventSource.instance!.open())
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['teamMembers', 't-1'] })
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['teamCapacity', 't-1'] })
+  })
+
+  it('clears its mark when the page stops watching', () => {
+    const { hook } = connected()
+    act(() => MockEventSource.instance!.fail())
+    tick(GRACE_MS)
+    hook.unmount()
+    expect(down()).toBe(false)
+  })
+})
+

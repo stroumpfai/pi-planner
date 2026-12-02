@@ -259,7 +259,12 @@
 - **Implementation**:
   - `GET /api/projects/{project_id}/events` → SSE stream
   - Client receives updates in real-time
-  - Auto-reconnect with exponential backoff (browser native)
+  - Keeping the stream (`useEventStream` in `frontend/src/hooks/useSSE.ts`): the server sends
+    an `event: ping` every 15 s, and a stream silent for 45 s is reopened. The browser's own
+    retry covers a dropped connection, and the client retries with backoff (1 s → 30 s) once the
+    browser gives up on an error response. Down for more than 3 s, the header shows
+    "Reconnecting…". Every reconnect refetches what the stream covers, because events sent
+    during the gap are lost
 - **Messages**:
   - Feature created/updated/deleted
   - Edit lock acquired/released
