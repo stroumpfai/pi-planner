@@ -8,6 +8,8 @@ import {
   useMoveGroup,
   usePlaceStory,
   useReorderSwimlanes,
+  useReturnCard,
+  useDeleteCard,
 } from '../useBoardDrops'
 import { featuresApi } from '@/services/features'
 import { groupsApi } from '@/services/groups'
@@ -17,8 +19,8 @@ import { toast } from '@/stores/toastStore'
 import type { Feature, Group, PBI, Swimline } from '@/types'
 
 vi.mock('@/services/features', () => ({ featuresApi: { update: vi.fn() } }))
-vi.mock('@/services/groups', () => ({ groupsApi: { update: vi.fn() } }))
-vi.mock('@/services/pbis', () => ({ pbisApi: { place: vi.fn() } }))
+vi.mock('@/services/groups', () => ({ groupsApi: { update: vi.fn(), delete: vi.fn(), deleteWithStories: vi.fn() } }))
+vi.mock('@/services/pbis', () => ({ pbisApi: { place: vi.fn(), unplace: vi.fn() } }))
 vi.mock('@/services/swimlines', () => ({ swimlinesApi: { reorder: vi.fn() } }))
 vi.mock('@/stores/toastStore', () => ({ toast: { error: vi.fn(), info: vi.fn(), success: vi.fn() } }))
 
@@ -259,5 +261,79 @@ describe('useReorderSwimlanes', () => {
     act(() => req.reject(new Error('Network Error')))
     await waitFor(() => expect(ids()).toEqual(['a', 'b', 'c']))
     expect(toast.error).toHaveBeenCalledWith('Could not reorder the swimlanes')
+  })
+})
+
+describe('useReturnCard', () => {
+  it('takes the card off the sprint and frees its stories before the server answers', async () => {
+    const { qc, wrapper } = setup()
+    qc.setQueryData(['groups', 'sw-1'], [group({ system_id: 'g-1' }), group({ system_id: 'g-2' })])
+    qc.setQueryData(['pbis', 'p-1', 'f-1'], [pbi({ group_id: 'g-1' })])
+    const req = deferred<unknown>()
+    vi.mocked(pbisApi.unplace).mockReturnValue(req.promise as never)
+
+    const { result } = renderHook(() => useReturnCard('p-1'), { wrapper })
+    act(() => result.current.mutate({ groupId: 'g-1', swimlaneId: 'sw-1', unplacePbiId: 'pbi-1' }))
+
+    await waitFor(() => expect(qc.getQueryData<Group[]>(['groups', 'sw-1'])!.map((g) => g.system_id)).toEqual(['g-2']))
+    expect(qc.getQueryData<PBI[]>(['pbis', 'p-1', 'f-1'])![0].group_id).toBeNull()
+    expect(pbisApi.unplace).toHaveBeenCalledWith('pbi-1')
+    expect(groupsApi.delete).not.toHaveBeenCalled()
+  })
+
+  it('ungroups a card that is not a lone implicit story', async () => {
+    const { qc, wrapper } = setup()
+    vi.mocked(groupsApi.delete).mockResolvedValue(undefined as never)
+    vi.spyOn(qc, 'invalidateQueries').mockResolvedValue()
+    const { result } = renderHook(() => useReturnCard('p-1'), { wrapper })
+    await act(() => result.current.mutateAsync({ groupId: 'g-1', swimlaneId: 'sw-1', unplacePbiId: null }))
+    expect(groupsApi.delete).toHaveBeenCalledWith('g-1')
+  })
+
+  it('puts the card back and says why when the server refuses', async () => {
+    const { qc, wrapper } = setup()
+    qc.setQueryData(['groups', 'sw-1'], [group({ system_id: 'g-1' })])
+    qc.setQueryData(['pbis', 'p-1', 'f-1'], [pbi({ group_id: 'g-1' })])
+    vi.mocked(groupsApi.delete).mockRejectedValue(httpError(409, { error: 'CLOSED_PI', message: 'This PI is closed' }))
+    vi.spyOn(qc, 'invalidateQueries').mockResolvedValue()
+
+    const { result } = renderHook(() => useReturnCard('p-1'), { wrapper })
+    act(() => result.current.mutate({ groupId: 'g-1', swimlaneId: 'sw-1', unplacePbiId: null }))
+
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('This PI is closed'))
+    expect(qc.getQueryData<Group[]>(['groups', 'sw-1'])!.map((g) => g.system_id)).toEqual(['g-1'])
+    expect(qc.getQueryData<PBI[]>(['pbis', 'p-1', 'f-1'])![0].group_id).toBe('g-1')
+  })
+})
+
+describe('useDeleteCard', () => {
+  it('takes the card and its stories off the board before the server answers', async () => {
+    const { qc, wrapper } = setup()
+    qc.setQueryData(['groups', 'sw-1'], [group({ system_id: 'g-1' })])
+    qc.setQueryData(['pbis', 'p-1', 'f-1'], [pbi({ group_id: 'g-1' }), pbi({ system_id: 'pbi-2', group_id: null })])
+    const req = deferred<unknown>()
+    vi.mocked(groupsApi.deleteWithStories).mockReturnValue(req.promise as never)
+
+    const { result } = renderHook(() => useDeleteCard('p-1'), { wrapper })
+    act(() => result.current.mutate({ groupId: 'g-1', swimlaneId: 'sw-1' }))
+
+    await waitFor(() => expect(qc.getQueryData<Group[]>(['groups', 'sw-1'])).toEqual([]))
+    expect(qc.getQueryData<PBI[]>(['pbis', 'p-1', 'f-1'])!.map((p) => p.system_id)).toEqual(['pbi-2'])
+    expect(groupsApi.deleteWithStories).toHaveBeenCalledWith('g-1')
+  })
+
+  it('brings the card and its stories back when the server refuses', async () => {
+    const { qc, wrapper } = setup()
+    qc.setQueryData(['groups', 'sw-1'], [group({ system_id: 'g-1' })])
+    qc.setQueryData(['pbis', 'p-1', 'f-1'], [pbi({ group_id: 'g-1' })])
+    vi.mocked(groupsApi.deleteWithStories).mockRejectedValue(new Error('Network Error'))
+    vi.spyOn(qc, 'invalidateQueries').mockResolvedValue()
+
+    const { result } = renderHook(() => useDeleteCard('p-1'), { wrapper })
+    act(() => result.current.mutate({ groupId: 'g-1', swimlaneId: 'sw-1' }))
+
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('Could not delete the card'))
+    expect(qc.getQueryData<Group[]>(['groups', 'sw-1'])).toHaveLength(1)
+    expect(qc.getQueryData<PBI[]>(['pbis', 'p-1', 'f-1'])).toHaveLength(1)
   })
 })

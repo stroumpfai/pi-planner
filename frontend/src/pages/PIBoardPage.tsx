@@ -16,10 +16,8 @@ import {
   verticalListSortingStrategy,
   arrayMove,
 } from '@dnd-kit/sortable'
-import { useQueryClient } from '@tanstack/react-query'
 import { useSwimlinesForPI } from '@/hooks/useSwimlinesAndGroups'
-import { useMoveFeature, useMoveGroup, usePlaceStory, useReorderSwimlanes } from '@/hooks/useBoardDrops'
-import { groupsApi } from '@/services/groups'
+import { useDeleteCard, useMoveFeature, useMoveGroup, usePlaceStory, useReorderSwimlanes } from '@/hooks/useBoardDrops'
 import { useSprints } from '@/hooks/useSprints'
 import { usePIHolidays } from '@/hooks/useHolidays'
 import { statusFor, useTeamCapacityStatus } from '@/hooks/useTeamPush'
@@ -169,7 +167,6 @@ export function PIBoardPage({ projectId, piId }: Props) {
   const moveGroup = useMoveGroup(projectId)
   const placeStory = usePlaceStory(projectId)
   const reorderSwimlanes = useReorderSwimlanes(projectId, piId)
-  const qc = useQueryClient()
 
   const pushStatus = statusFor(pushStatuses, projectId)
   const pi = pis?.find((p) => p.system_id === piId)
@@ -222,15 +219,10 @@ export function PIBoardPage({ projectId, piId }: Props) {
   const [moveToPi, setMoveToPi] = useState<GroupDragData | null>(null)
   const [pendingDelete, setPendingDelete] = useState<GroupDragData | null>(null)
 
+  const deleteCardMutation = useDeleteCard(projectId)
   function deleteCard(gd: GroupDragData) {
     setPendingDelete(null)
-    groupsApi
-      .deleteWithStories(gd.groupId)
-      .then(() => {
-        void qc.invalidateQueries({ queryKey: ['groups', gd.swimlaneId] })
-        void qc.invalidateQueries({ queryKey: ['pbis', projectId] })
-      })
-      .catch(() => toast.error('Could not delete'))
+    deleteCardMutation.mutate({ groupId: gd.groupId, swimlaneId: gd.swimlaneId })
   }
 
   const sensors = useSensors(

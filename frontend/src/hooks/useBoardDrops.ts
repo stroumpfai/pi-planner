@@ -231,3 +231,65 @@ export function useReorderSwimlanes(projectId: string, piId: string) {
     },
   })
 }
+
+// --- Card → feature zone / deleted (from the action tray) ---------------------
+
+/**
+ * Takes a card off its swimlane's sprints at once. Its stories either stay in
+ * the project, free of any group (`'free'`), or are deleted with the card
+ * (`'delete'`). The rest is the same snapshot, patch and roll-back as a drop.
+ */
+async function takeCardOff(
+  qc: QueryClient,
+  projectId: string,
+  groupId: string,
+  swimlaneId: string,
+  stories: 'free' | 'delete',
+): Promise<{ snapshot: Snapshot }> {
+  const snapshot = await takeSnapshot(qc, [groupsKey(swimlaneId), pbisKey(projectId)])
+  qc.setQueryData<Group[]>(groupsKey(swimlaneId), (groups) => groups?.filter((g) => g.system_id !== groupId))
+  qc.setQueriesData<PBI[]>({ queryKey: pbisKey(projectId) }, (list) =>
+    stories === 'delete'
+      ? list?.filter((p) => p.group_id !== groupId)
+      : list?.map((p) => (p.group_id === groupId ? { ...p, group_id: null } : p)),
+  )
+  return { snapshot }
+}
+
+export interface ReturnCardVars {
+  groupId: string
+  swimlaneId: string
+  /** A lone story in an implicit group goes back through its PBI; anything else is ungrouped. */
+  unplacePbiId: string | null
+}
+
+/** A card sent back to its feature zone: the group goes, its stories stay. */
+export function useReturnCard(projectId: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    meta: { silentError: true }, // onDropError reports it, beside the rollback
+    mutationFn: ({ groupId, unplacePbiId }: ReturnCardVars) =>
+      unplacePbiId ? pbisApi.unplace(unplacePbiId) : groupsApi.delete(groupId),
+    onMutate: ({ groupId, swimlaneId }: ReturnCardVars) => takeCardOff(qc, projectId, groupId, swimlaneId, 'free'),
+    onError: (err, _vars, context) =>
+      onDropError(qc, context?.snapshot, err, 'Could not return the story to the feature zone'),
+    onSettled: () => settle(qc, projectId),
+  })
+}
+
+export interface DeleteCardVars {
+  groupId: string
+  swimlaneId: string
+}
+
+/** A card deleted from the action tray, stories and all. */
+export function useDeleteCard(projectId: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    meta: { silentError: true }, // onDropError reports it, beside the rollback
+    mutationFn: ({ groupId }: DeleteCardVars) => groupsApi.deleteWithStories(groupId),
+    onMutate: ({ groupId, swimlaneId }: DeleteCardVars) => takeCardOff(qc, projectId, groupId, swimlaneId, 'delete'),
+    onError: (err, _vars, context) => onDropError(qc, context?.snapshot, err, 'Could not delete the card'),
+    onSettled: () => settle(qc, projectId),
+  })
+}

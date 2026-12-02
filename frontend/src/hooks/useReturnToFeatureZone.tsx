@@ -1,8 +1,5 @@
 import { useState } from 'react'
-import { useQueryClient } from '@tanstack/react-query'
-import { groupsApi } from '@/services/groups'
-import { pbisApi } from '@/services/pbis'
-import { toast } from '@/stores/toastStore'
+import { useReturnCard } from '@/hooks/useBoardDrops'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import type { GroupDragData } from '@/components/GroupCard'
 
@@ -37,25 +34,20 @@ type Pending = Extract<ReturnAction, { kind: 'confirm-ungroup' }> & { readonly s
  * a named group. Render `dialog` once; call `request` from a drop handler.
  */
 export function useReturnToFeatureZone(projectId: string) {
-  const qc = useQueryClient()
+  const returnCard = useReturnCard(projectId)
   const [pending, setPending] = useState<Pending | null>(null)
-
-  function refresh(swimlaneId: string) {
-    void qc.invalidateQueries({ queryKey: ['groups', swimlaneId] })
-    void qc.invalidateQueries({ queryKey: ['pbis', projectId] })
-  }
-
-  function run(call: Promise<unknown>, swimlaneId: string) {
-    call
-      .then(() => refresh(swimlaneId))
-      .catch(() => toast.error('Could not return the story to the feature zone'))
-  }
 
   function request(source: ReturnSource & { readonly swimlaneId: string }) {
     const action = returnActionFor(source)
-    if (action.kind === 'unplace') run(pbisApi.unplace(action.pbiId), source.swimlaneId)
-    else if (action.kind === 'ungroup') run(groupsApi.delete(action.groupId), source.swimlaneId)
-    else setPending({ ...action, swimlaneId: source.swimlaneId })
+    if (action.kind === 'confirm-ungroup') {
+      setPending({ ...action, swimlaneId: source.swimlaneId })
+      return
+    }
+    returnCard.mutate({
+      groupId: source.groupId,
+      swimlaneId: source.swimlaneId,
+      unplacePbiId: action.kind === 'unplace' ? action.pbiId : null,
+    })
   }
 
   const stories = pending?.storyCount === 1 ? '1 story returns' : `${pending?.storyCount ?? 0} stories return`
@@ -66,7 +58,7 @@ export function useReturnToFeatureZone(projectId: string) {
       description={`Its ${stories} to the feature zone. The group name is lost.`}
       confirmLabel="Ungroup"
       onConfirm={() => {
-        if (pending) run(groupsApi.delete(pending.groupId), pending.swimlaneId)
+        if (pending) returnCard.mutate({ groupId: pending.groupId, swimlaneId: pending.swimlaneId, unplacePbiId: null })
         setPending(null)
       }}
       onCancel={() => setPending(null)}

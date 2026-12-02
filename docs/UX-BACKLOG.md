@@ -25,7 +25,7 @@ confirm dialogs already say "permanent".
 | 10 | P3 | Tab titles and header breadcrumb | ☑ |
 | 11 | P3 | Board controls are hard to find | ☐ |
 | 12 | P3 | The "lock is free" notice can't take the lock | ☐ |
-| 13 | P3 | Card delete and Return to feature zone still wait for the server | ☐ |
+| 13 | P3 | Card delete and Return to feature zone still wait for the server | ☑ |
 
 ---
 
@@ -259,7 +259,8 @@ toasts already are (#3).
 
 ### 13. Card delete and Return to feature zone still wait for the server
 
-- [ ] Done
+- [x] Done — branch `feat/optimistic-board-drops`: `useReturnCard`, `useDeleteCard` in `useBoardDrops.ts`.
+  Both apply to the feature-zone drop as well as the tray. The confirm dialogs (named group, delete) stay.
 
 **Problem.** #1 made placing, moving and reordering optimistic
 (`src/hooks/useBoardDrops.ts`). Deleting a card and returning it to the feature
