@@ -240,8 +240,81 @@ class PatternVersionResponse(BaseModel):
     # the body because a version is only ever read as part of a collection, and a
     # header can only describe one row (§4.2).
     etag: str = ""
+    # True when this version repeats the one before it — same half-days, hours and
+    # focus — and so changes nothing. A hint for the Versions drawer, never acted
+    # on: deleting such a version is the user's call (ADR 0019). Only the version
+    # list sets it; a single version read elsewhere has no neighbour to compare.
+    same_as_previous: bool = False
 
     model_config = {"from_attributes": True}
+
+
+class PatternChangeAdd(PatternFields):
+    """Preview a new version — or, on a date already taken, the replacement of it."""
+
+    action: Literal["add"]
+    effective_from: date
+
+
+class PatternChangeRedate(BaseModel):
+    """Preview moving a version to another start date."""
+
+    action: Literal["redate"]
+    version_id: str
+    effective_from: date
+
+
+class PatternChangeDelete(BaseModel):
+    """Preview deleting a version, whose days go back to the one before it."""
+
+    action: Literal["delete"]
+    version_id: str
+
+
+PatternChange = Annotated[
+    PatternChangeAdd | PatternChangeRedate | PatternChangeDelete,
+    Field(discriminator="action"),
+]
+
+
+class PatternPreviewSprint(BaseModel):
+    """One sprint whose capacity for this member the change would move."""
+
+    sprint_id: str
+    pi_id: str
+    pi_name: str
+    pi_state: str
+    label: str
+    start_date: date
+    end_date: date
+    # The member's own person-days in this sprint, before and after the change.
+    before_pd: float
+    after_pd: float
+
+
+class PatternChangePreview(BaseModel):
+    """What a working-pattern change would do, written nowhere (ADR 0019).
+
+    ``changes_anything`` is False when every day keeps its values — deleting a
+    version that repeats the one before it, say. Otherwise ``affected_from`` and
+    ``affected_to`` bound the days it touches, inclusive: ``affected_from`` is
+    null when the change reaches back without limit (the earliest version
+    changed), ``affected_to`` when it runs on indefinitely.
+
+    ``sprints`` lists only sprints whose figure moves, from the team's anchor
+    calendar (§6.8); ``has_calendar`` is False for a team with no project, which
+    has no sprints to show. Sprints of closed PIs are included and named by
+    ``pi_state``: they are not recomputed, and the drawer says so.
+    """
+
+    changes_anything: bool
+    affected_from: date | None = None
+    affected_to: date | None = None
+    # The version an add would overwrite, when its date is taken.
+    replaces_version_id: str | None = None
+    counts_towards_capacity: bool
+    has_calendar: bool
+    sprints: list[PatternPreviewSprint] = []
 
 
 class MemberCreate(BaseModel):

@@ -458,6 +458,19 @@ export interface paths {
      */
     post: operations["create_pattern_version_api_v1_teams__team_id__members__member_id__working_days_post"];
   };
+  "/api/v1/teams/{team_id}/members/{member_id}/working-days/preview": {
+    /**
+     * Preview Pattern Change
+     * @description What adding, re-dating or deleting a version would do — nothing is written.
+     *
+     * The days the change touches, and each sprint whose capacity for this member
+     * moves, before and after, from the team's anchor calendar (ADR 0019). Refuses
+     * with the same 409s as the write itself, so a change that previews cleanly is
+     * one the write accepts — barring someone else's edit in between, which the
+     * write's If-Match catches. Any signed-in user may preview: it changes nothing.
+     */
+    post: operations["preview_pattern_change_api_v1_teams__team_id__members__member_id__working_days_preview_post"];
+  };
   "/api/v1/teams/{team_id}/members/{member_id}/working-days/{version_id}": {
     /**
      * Delete Pattern Version
@@ -3022,6 +3035,199 @@ export interface components {
       new_password: string;
     };
     /**
+     * PatternChangeAdd
+     * @description Preview a new version — or, on a date already taken, the replacement of it.
+     */
+    PatternChangeAdd: {
+      /**
+       * Mon Am
+       * @default true
+       */
+      mon_am?: boolean;
+      /**
+       * Mon Pm
+       * @default true
+       */
+      mon_pm?: boolean;
+      /**
+       * Tue Am
+       * @default true
+       */
+      tue_am?: boolean;
+      /**
+       * Tue Pm
+       * @default true
+       */
+      tue_pm?: boolean;
+      /**
+       * Wed Am
+       * @default true
+       */
+      wed_am?: boolean;
+      /**
+       * Wed Pm
+       * @default true
+       */
+      wed_pm?: boolean;
+      /**
+       * Thu Am
+       * @default true
+       */
+      thu_am?: boolean;
+      /**
+       * Thu Pm
+       * @default true
+       */
+      thu_pm?: boolean;
+      /**
+       * Fri Am
+       * @default true
+       */
+      fri_am?: boolean;
+      /**
+       * Fri Pm
+       * @default true
+       */
+      fri_pm?: boolean;
+      /**
+       * Sat Am
+       * @default false
+       */
+      sat_am?: boolean;
+      /**
+       * Sat Pm
+       * @default false
+       */
+      sat_pm?: boolean;
+      /**
+       * Sun Am
+       * @default false
+       */
+      sun_am?: boolean;
+      /**
+       * Sun Pm
+       * @default false
+       */
+      sun_pm?: boolean;
+      /**
+       * Hours Per Day
+       * @default 8
+       */
+      hours_per_day?: number;
+      /**
+       * Focus
+       * @default 1
+       */
+      focus?: number;
+      /** Note */
+      note?: string | null;
+      /**
+       * Action
+       * @constant
+       */
+      action: "add";
+      /**
+       * Effective From
+       * Format: date
+       */
+      effective_from: string;
+    };
+    /**
+     * PatternChangeDelete
+     * @description Preview deleting a version, whose days go back to the one before it.
+     */
+    PatternChangeDelete: {
+      /**
+       * Action
+       * @constant
+       */
+      action: "delete";
+      /** Version Id */
+      version_id: string;
+    };
+    /**
+     * PatternChangePreview
+     * @description What a working-pattern change would do, written nowhere (ADR 0019).
+     *
+     * ``changes_anything`` is False when every day keeps its values — deleting a
+     * version that repeats the one before it, say. Otherwise ``affected_from`` and
+     * ``affected_to`` bound the days it touches, inclusive: ``affected_from`` is
+     * null when the change reaches back without limit (the earliest version
+     * changed), ``affected_to`` when it runs on indefinitely.
+     *
+     * ``sprints`` lists only sprints whose figure moves, from the team's anchor
+     * calendar (§6.8); ``has_calendar`` is False for a team with no project, which
+     * has no sprints to show. Sprints of closed PIs are included and named by
+     * ``pi_state``: they are not recomputed, and the drawer says so.
+     */
+    PatternChangePreview: {
+      /** Changes Anything */
+      changes_anything: boolean;
+      /** Affected From */
+      affected_from?: string | null;
+      /** Affected To */
+      affected_to?: string | null;
+      /** Replaces Version Id */
+      replaces_version_id?: string | null;
+      /** Counts Towards Capacity */
+      counts_towards_capacity: boolean;
+      /** Has Calendar */
+      has_calendar: boolean;
+      /**
+       * Sprints
+       * @default []
+       */
+      sprints?: components["schemas"]["PatternPreviewSprint"][];
+    };
+    /**
+     * PatternChangeRedate
+     * @description Preview moving a version to another start date.
+     */
+    PatternChangeRedate: {
+      /**
+       * Action
+       * @constant
+       */
+      action: "redate";
+      /** Version Id */
+      version_id: string;
+      /**
+       * Effective From
+       * Format: date
+       */
+      effective_from: string;
+    };
+    /**
+     * PatternPreviewSprint
+     * @description One sprint whose capacity for this member the change would move.
+     */
+    PatternPreviewSprint: {
+      /** Sprint Id */
+      sprint_id: string;
+      /** Pi Id */
+      pi_id: string;
+      /** Pi Name */
+      pi_name: string;
+      /** Pi State */
+      pi_state: string;
+      /** Label */
+      label: string;
+      /**
+       * Start Date
+       * Format: date
+       */
+      start_date: string;
+      /**
+       * End Date
+       * Format: date
+       */
+      end_date: string;
+      /** Before Pd */
+      before_pd: number;
+      /** After Pd */
+      after_pd: number;
+    };
+    /**
      * PatternVersionCreate
      * @description A new version, or an edit of the one already on that date.
      *
@@ -3187,6 +3393,11 @@ export interface components {
        * @default
        */
       etag?: string;
+      /**
+       * Same As Previous
+       * @default false
+       */
+      same_as_previous?: boolean;
     };
     /** PatternVersionUpdate */
     PatternVersionUpdate: {
@@ -7196,6 +7407,46 @@ export interface operations {
       201: {
         content: {
           "application/json": components["schemas"]["PatternVersionResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /**
+   * Preview Pattern Change
+   * @description What adding, re-dating or deleting a version would do — nothing is written.
+   *
+   * The days the change touches, and each sprint whose capacity for this member
+   * moves, before and after, from the team's anchor calendar (ADR 0019). Refuses
+   * with the same 409s as the write itself, so a change that previews cleanly is
+   * one the write accepts — barring someone else's edit in between, which the
+   * write's If-Match catches. Any signed-in user may preview: it changes nothing.
+   */
+  preview_pattern_change_api_v1_teams__team_id__members__member_id__working_days_preview_post: {
+    parameters: {
+      path: {
+        team_id: string;
+        member_id: string;
+      };
+      cookie?: {
+        pi_session?: string | null;
+      };
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PatternChangeAdd"] | components["schemas"]["PatternChangeRedate"] | components["schemas"]["PatternChangeDelete"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["PatternChangePreview"];
         };
       };
       /** @description Validation Error */

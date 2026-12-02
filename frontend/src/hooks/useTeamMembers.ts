@@ -1,7 +1,8 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useMutation } from '@/hooks/useMutation'
 import { memberErrorCode, teamMembersApi } from '@/services/teamMembers'
 import type {
+  PatternChange,
   PatternVersionCreate,
   PatternVersionUpdate,
   TeamMemberCreate,
@@ -24,6 +25,7 @@ const versionsKey = (teamId: string, memberId: string) =>
 function invalidateTeam(qc: ReturnType<typeof useQueryClient>, teamId: string) {
   qc.invalidateQueries({ queryKey: ['teamMembers', teamId] })
   qc.invalidateQueries({ queryKey: ['patternVersions', teamId] })
+  qc.invalidateQueries({ queryKey: ['patternPreview', teamId] })
   // The home page's member count comes off the team row.
   qc.invalidateQueries({ queryKey: ['teams'] })
 }
@@ -57,6 +59,27 @@ export const useMemberVersions = (teamId: string, memberId: string | null) =>
     queryKey: versionsKey(teamId, memberId ?? ''),
     queryFn: () => teamMembersApi.versions(teamId, memberId as string),
     enabled: teamId !== '' && memberId !== null,
+  })
+
+/**
+ * The effect of a pattern change the Versions drawer is about to make (ADR 0019).
+ *
+ * A query, not a mutation: it writes nothing, and keying it by the change means
+ * toggling a half-day back returns the cached answer. The previous answer stays
+ * on screen while the next loads, so the table does not blink on every click.
+ * `null` asks nothing — the drawer has no change open.
+ */
+export const usePatternChangePreview = (
+  teamId: string,
+  memberId: string,
+  change: PatternChange | null,
+) =>
+  useQuery({
+    queryKey: ['patternPreview', teamId, memberId, change] as const,
+    queryFn: () => teamMembersApi.previewChange(teamId, memberId, change as PatternChange),
+    enabled: change !== null,
+    placeholderData: keepPreviousData,
+    retry: false,
   })
 
 export const useCreateMember = (teamId: string) => {

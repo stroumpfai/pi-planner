@@ -24,11 +24,14 @@ from mcp_server.tools.teams import (
     assign_project,
     create_member,
     create_team,
+    delete_pattern_version,
     export_team,
+    preview_pattern_change,
     push_team_capacity,
     teams_mcp,
     update_assignment,
     update_member,
+    update_pattern_version,
     update_team,
 )
 
@@ -651,6 +654,95 @@ async def test_add_pattern_version_takes_the_tag_from_a_read_taken_now(
     )
     post = [c for c in mock_backend.calls if c.request.method == "POST"][-1]
     assert post.request.headers["If-Match"] == moved["etag"]
+
+
+# --- correcting and deleting versions (ADR 0019) -----------------------------
+
+_VERSION_URL = f"/api/v1/teams/{TEAM_ID}/members/{MEMBER_ID}/working-days/{VERSION['system_id']}"
+
+
+async def test_update_pattern_version_finds_the_version_by_its_date(
+    mock_backend, mock_ctx, patch_get_http_request
+):
+    _versions_mock(mock_backend)
+    _list_members_mock(mock_backend)
+    patch = mock_backend.patch(_VERSION_URL).mock(return_value=httpx.Response(200, json=VERSION))
+
+    await update_pattern_version(
+        team_id=TEAM_ID, member_name="Aïcha Ben Salah", effective_from="2026-01-01",
+        new_effective_from="2026-02-01", ctx=mock_ctx,
+    )
+
+    assert patch.called
+    assert _last_call_body(mock_backend, "PATCH") == {"effective_from": "2026-02-01"}
+    assert patch.calls[-1].request.headers["If-Match"] == VERSION["etag"]
+    _assert_no_lock_calls(mock_backend)
+
+
+async def test_update_pattern_version_names_the_dates_that_exist(
+    mock_backend, mock_ctx, patch_get_http_request
+):
+    _versions_mock(mock_backend)
+    _list_members_mock(mock_backend)
+    with pytest.raises(ValueError, match="2026-01-01"):
+        await update_pattern_version(
+            team_id=TEAM_ID, member_name="Aïcha Ben Salah", effective_from="2026-09-01",
+            hours_per_day=6.0, ctx=mock_ctx,
+        )
+
+
+async def test_delete_pattern_version_quotes_the_versions_etag(
+    mock_backend, mock_ctx, patch_get_http_request
+):
+    _versions_mock(mock_backend)
+    _list_members_mock(mock_backend)
+    delete = mock_backend.delete(_VERSION_URL).mock(return_value=httpx.Response(204))
+
+    result = await delete_pattern_version(
+        team_id=TEAM_ID, member_name="Aïcha Ben Salah", effective_from="2026-01-01", ctx=mock_ctx
+    )
+
+    assert result == {"deleted": "2026-01-01"}
+    assert delete.calls[-1].request.headers["If-Match"] == VERSION["etag"]
+    _assert_no_lock_calls(mock_backend)
+
+
+async def test_preview_pattern_change_sends_a_delete_by_version_id(
+    mock_backend, mock_ctx, patch_get_http_request
+):
+    _versions_mock(mock_backend)
+    preview = mock_backend.post(
+        f"/api/v1/teams/{TEAM_ID}/members/{MEMBER_ID}/working-days/preview"
+    ).mock(return_value=httpx.Response(200, json={"changes_anything": False, "sprints": []}))
+    _list_members_mock(mock_backend)
+
+    await preview_pattern_change(
+        team_id=TEAM_ID, member_name="Aïcha Ben Salah", action="delete",
+        effective_from="2026-01-01", ctx=mock_ctx,
+    )
+
+    assert preview.called
+    assert _last_call_body(mock_backend, "POST") == {
+        "action": "delete", "version_id": VERSION["system_id"]
+    }
+
+
+async def test_preview_pattern_change_carries_an_add_over_like_add_pattern_version(
+    mock_backend, mock_ctx, patch_get_http_request
+):
+    mock_backend.post(
+        f"/api/v1/teams/{TEAM_ID}/members/{MEMBER_ID}/working-days/preview"
+    ).mock(return_value=httpx.Response(200, json={"changes_anything": True, "sprints": []}))
+    _list_members_mock(mock_backend)
+
+    await preview_pattern_change(
+        team_id=TEAM_ID, member_name="Aïcha Ben Salah", action="add",
+        effective_from="2026-09-01", hours_per_day=6.0, ctx=mock_ctx,
+    )
+
+    body = _last_call_body(mock_backend, "POST")
+    assert (body["action"], body["effective_from"], body["hours_per_day"]) == ("add", "2026-09-01", 6.0)
+    assert body["focus"] == 0.7 and body["fri_pm"] is False
 
 
 # --- capacity and assignment ------------------------------------------------

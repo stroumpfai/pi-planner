@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import { CapacityMembersSummary } from '@/components/CapacityMembersSummary'
-import { ChangePatternModal } from '@/components/ChangePatternModal'
 import { DateInput } from '@/components/DateInput'
 import { HalfDayToggles } from '@/components/HalfDayToggles'
 import { NOT_COUNTED_RULE, NotCountedChip } from '@/components/NotCountedChip'
+import { PatternVersionsDrawer } from '@/components/PatternVersionsDrawer'
 import { useTeamMembers, useUpdatePatternVersion } from '@/hooks/useTeamMembers'
 import { MEMBER_CHANGED_MESSAGE, memberErrorCode } from '@/services/teamMembers'
 import { useAuthStore } from '@/stores/authStore'
@@ -48,13 +48,16 @@ export function WorkingDaysView({ teamId, focusMemberId = null }: Props) {
   const { data: members, isLoading } = useTeamMembers(teamId, asOf)
   const canEdit = useAuthStore((s) => s.canEdit())
   const updateVersion = useUpdatePatternVersion(teamId)
-  const [changing, setChanging] = useState<TeamMember | null>(null)
+  // The member whose Versions drawer is open. Held by id, so the drawer follows
+  // the row as the view's date moves and the member is read afresh.
+  const [versionsOf, setVersionsOf] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
 
   // Members who count, then those who do not, as in every team view. A focused
   // member leads their own group rather than jumping the rule.
   const { counted, notCounted } = splitByCapacity(members ?? [])
   const rows = [...order(counted, focusMemberId), ...order(notCounted, focusMemberId)]
+  const drawerMember = rows.find((m) => m.system_id === versionsOf) ?? null
   // The weekday heads write to every row, below the rule too: a non-counted
   // member's pattern still decides which of their days an absence falls on.
   const everyone = notCounted.length > 0 ? 'everyone, including members not counted' : 'everyone'
@@ -129,7 +132,8 @@ export function WorkingDaysView({ teamId, focusMemberId = null }: Props) {
         </button>
         <p className="text-xs text-gray-400 dark:text-gray-500 flex-1 min-w-[16rem]">
           Everything below is the contract in force on this date. Editing it changes that
-          version; use <span className="font-medium">Change from…</span> to start a new one.
+          version; open <span className="font-medium">Versions</span> to start a new one, move
+          one to another date, or delete one entered by mistake.
         </p>
       </div>
 
@@ -203,6 +207,11 @@ export function WorkingDaysView({ teamId, focusMemberId = null }: Props) {
                     <p className="text-xs text-gray-500 dark:text-gray-400">
                       {version ? `version from ${fmtDate(version.effective_from)}` : 'no version'}
                     </p>
+                    {version?.note && (
+                      <p className="text-xs text-gray-400 dark:text-gray-500 truncate" title={version.note}>
+                        “{version.note}”
+                      </p>
+                    )}
                   </div>
 
                   {version && (
@@ -257,15 +266,14 @@ export function WorkingDaysView({ teamId, focusMemberId = null }: Props) {
                       current={version?.effective_from ?? null}
                       onPick={setAsOf}
                     />
-                    {canEdit && (
-                      <button
-                        type="button"
-                        onClick={() => setChanging(member)}
-                        className="px-2 py-1 text-xs rounded-lg bg-canvas shadow-soft-sm text-blue-600 hover:shadow-soft-hover whitespace-nowrap"
-                      >
-                        Change from…
-                      </button>
-                    )}
+                    <button
+                      type="button"
+                      onClick={() => setVersionsOf(member.system_id)}
+                      aria-label={`Versions of ${member.name}`}
+                      className="px-2 py-1 text-xs rounded-lg bg-canvas shadow-soft-sm text-blue-600 hover:shadow-soft-hover whitespace-nowrap"
+                    >
+                      Versions ({member.version_dates?.length ?? 1})
+                    </button>
                   </div>
                 </div>
 
@@ -281,19 +289,14 @@ export function WorkingDaysView({ teamId, focusMemberId = null }: Props) {
         </ul>
       )}
 
-      {changing && (
-        <ChangePatternModal
+      {drawerMember && (
+        <PatternVersionsDrawer
           open
           teamId={teamId}
-          member={changing}
-          defaultDate={asOf}
-          onClose={() => setChanging(null)}
-          onSaved={(effectiveFrom) => {
-            setChanging(null)
-            // Move the view to the date just written, so the change is visible
-            // rather than merely saved.
-            setAsOf(effectiveFrom)
-          }}
+          member={drawerMember}
+          asOf={asOf}
+          onShow={setAsOf}
+          onClose={() => setVersionsOf(null)}
         />
       )}
     </div>

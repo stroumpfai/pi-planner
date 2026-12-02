@@ -54,6 +54,46 @@ export function countHalfDays(halves: HalfDayMap): number {
 }
 
 /**
+ * A pattern in a few words: "Mon–Fri", "Mon–Thu, Fri am", "Tue, Thu".
+ *
+ * Runs of whole days collapse into a range, because the range is how people say
+ * it; a day worked only in part is named with its half. For the Versions drawer,
+ * where each row has one line to say what changed.
+ */
+export function describeHalves(halves: HalfDayMap): string {
+  const parts: string[] = []
+  let run: Weekday[] = []
+  const flush = () => {
+    if (run.length === 0) return
+    const first = WEEKDAY_LABELS[run[0]]
+    const last = WEEKDAY_LABELS[run[run.length - 1]]
+    if (run.length === 1) parts.push(first)
+    else if (run.length === 2) parts.push(`${first}, ${last}`)
+    else parts.push(`${first}–${last}`)
+    run = []
+  }
+  for (const day of WEEKDAYS) {
+    const am = halves[`${day}_am`]
+    const pm = halves[`${day}_pm`]
+    if (am && pm) {
+      run.push(day)
+      continue
+    }
+    flush()
+    if (am || pm) parts.push(`${WEEKDAY_LABELS[day]} ${am ? 'am' : 'pm'}`)
+  }
+  flush()
+  return parts.length > 0 ? parts.join(', ') : 'No working days'
+}
+
+/** The day before an ISO date, as an ISO date — where one version's interval ends. */
+export function dayBefore(iso: string): string {
+  const [year, month, day] = iso.split('-').map(Number)
+  const date = new Date(Date.UTC(year, month - 1, day - 1))
+  return date.toISOString().slice(0, 10)
+}
+
+/**
  * One-click contracts for the create form (§3.3).
  *
  * "Copy from…" is the third and is not here: it copies a real member's version

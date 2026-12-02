@@ -111,6 +111,9 @@ EXPECTED_TEAMS_TOOLS = {
     "create_member",
     "update_member",
     "add_pattern_version",
+    "update_pattern_version",
+    "delete_pattern_version",
+    "preview_pattern_change",
     "assign_project",
     "update_assignment",
     "create_absence",
@@ -234,13 +237,15 @@ async def test_teams_tools_all_registered():
 async def test_teams_module_exposes_no_delete():
     """No delete_team, and no delete flag hiding inside update_team (§8.2.6).
 
-    `delete_absence` and `delete_meeting` are the two exceptions the spec names,
-    and they prove the rule rather than breaking it: leaf records are deletable by
-    an agent, containers — team, member, pattern version, project assignment — are
-    not.
+    `delete_absence`, `delete_meeting` and `delete_pattern_version` are the
+    exceptions the spec names, and they prove the rule rather than breaking it:
+    leaf records are deletable by an agent, containers — team, member, project
+    assignment — are not. The pattern version joined them with ADR 0019.
     """
     names = await _tool_names(teams_mcp)
-    assert {n for n in names if n.startswith("delete")} == {"delete_absence", "delete_meeting"}
+    assert {n for n in names if n.startswith("delete")} == {
+        "delete_absence", "delete_meeting", "delete_pattern_version"
+    }
     schema = await _get_tool_schema(teams_mcp, "update_team")
     assert "delete" not in schema.get("properties", {})
 

@@ -269,6 +269,46 @@ def _half_days_from(working_days: list[str]) -> dict[str, bool]:
     return slots
 
 
+def _new_version_body(
+    current: dict,
+    working_days: list[str] | None,
+    hours_per_day: float | None,
+    focus: float | None,
+    note: str | None,
+) -> dict:
+    """A whole pattern: what the agent named, the rest carried over from *current*."""
+    body: dict = {}
+    if working_days is not None:
+        body.update(_half_days_from(working_days))
+    else:
+        body.update({slot: bool(current.get(slot, False)) for slot in _HALF_DAYS})
+    body["hours_per_day"] = hours_per_day if hours_per_day is not None else current.get("hours_per_day", 8.0)
+    body["focus"] = focus if focus is not None else current.get("focus", 1.0)
+    if note is not None:
+        body["note"] = note
+    return body
+
+
+async def _version_on(team_id: str, member: dict, effective_from: str) -> dict:
+    """The member's version starting on *effective_from*, read now for its ETag.
+
+    Agents name a version by its date, never by id: a date is what a human says
+    ("the September change") and is unique per member. An unknown date raises
+    with the dates that do exist.
+    """
+    versions = (
+        await call_backend("GET", f"/api/v1/teams/{team_id}/members/{member['system_id']}/working-days")
+    ).get("items", [])
+    found = next((v for v in versions if v["effective_from"] == effective_from), None)
+    if found is None:
+        dates = ", ".join(v["effective_from"] for v in versions)
+        raise ValueError(
+            f"{member['name']} has no working-pattern version starting on {effective_from}. "
+            f"Their versions start on: {dates}."
+        )
+    return dict(found)
+
+
 async def _members_of(team_id: str, as_of: str | None = None) -> list[dict]:
     params = {"as_of": as_of} if as_of else None
     response = await call_backend("GET", f"/api/v1/teams/{team_id}/members", params=params)
@@ -585,17 +625,10 @@ async def add_pattern_version(
     Returns the new (or edited) pattern version.
     """
     member = await _find_member(team_id, member_name, as_of=effective_from)
-    current = member.get("effective_version") or {}
-
-    body: dict = {"effective_from": effective_from}
-    if working_days is not None:
-        body.update(_half_days_from(working_days))
-    else:
-        body.update({slot: bool(current.get(slot, False)) for slot in _HALF_DAYS})
-    body["hours_per_day"] = hours_per_day if hours_per_day is not None else current.get("hours_per_day", 8.0)
-    body["focus"] = focus if focus is not None else current.get("focus", 1.0)
-    if note is not None:
-        body["note"] = note
+    body = _new_version_body(
+        member.get("effective_version") or {}, working_days, hours_per_day, focus, note
+    )
+    body["effective_from"] = effective_from
 
     versions_url = f"/api/v1/teams/{team_id}/members/{member['system_id']}/working-days"
 
@@ -610,6 +643,159 @@ async def add_pattern_version(
     extra = {"headers": {"If-Match": replaced["etag"]}} if replaced else {}
 
     return await call_backend("POST", versions_url, json=body, **extra)
+
+
+_VERSION_DATE = "Start date (YYYY-MM-DD) of the version concerned — from list_members' version_dates"
+
+
+@teams_mcp.tool()
+async def update_pattern_version(
+    team_id: Annotated[str, Field(pattern=_UUID_RE, description="Team system_id (UUID) — from list_teams")],
+    member_name: Annotated[str, Field(description="The member's name — from list_members")],
+    effective_from: Annotated[str, Field(description=_VERSION_DATE)],
+    ctx: Context,
+    new_effective_from: Annotated[
+        str | None, Field(default=None, description="Move the version to start on this date instead")
+    ] = None,
+    working_days: Annotated[
+        list[str] | None,
+        Field(
+            default=None,
+            description="Replace the half-days: whole days ('mon') or halves ('fri_am'); anything unnamed is off.",
+        ),
+    ] = None,
+    hours_per_day: Annotated[float | None, Field(default=None, ge=1.0, le=12.0)] = None,
+    focus: Annotated[float | None, Field(default=None, ge=0.1, le=1.0, description="Steps of 0.05")] = None,
+    note: Annotated[str | None, Field(default=None, max_length=100)] = None,
+) -> dict:
+    """
+    Correct an existing working-pattern version: its date, days, hours, focus or note.
+
+    This edits the version in place — use it to fix wrong input, not to record a
+    contract change (that is add_pattern_version, from the date it starts).
+    Fields you omit stay as they are. Moving a version onto a date another
+    version already starts on is refused (409 PATTERN_VERSION_DATE_TAKEN).
+
+    Changing a version restates every day it covers, sprints in closed PIs
+    included, and those are **not** recomputed. Call preview_pattern_change first
+    and show the human what moves. Takes no edit lock. Returns the updated version.
+    """
+    body: dict = {}
+    if working_days is not None:
+        body.update(_half_days_from(working_days))
+    for field, value in (
+        ("hours_per_day", hours_per_day),
+        ("focus", focus),
+        ("note", note),
+        ("effective_from", new_effective_from),
+    ):
+        if value is not None:
+            body[field] = value
+    if not body:
+        raise ValueError("Nothing to change: name at least one field.")
+    member = await _find_member(team_id, member_name)
+    version = await _version_on(team_id, member, effective_from)
+    return await call_backend(
+        "PATCH",
+        f"/api/v1/teams/{team_id}/members/{member['system_id']}/working-days/{version['system_id']}",
+        json=body,
+        headers={"If-Match": version["etag"]},
+    )
+
+
+@teams_mcp.tool()
+async def delete_pattern_version(
+    team_id: Annotated[str, Field(pattern=_UUID_RE, description="Team system_id (UUID) — from list_teams")],
+    member_name: Annotated[str, Field(description="The member's name — from list_members")],
+    effective_from: Annotated[str, Field(description=_VERSION_DATE)],
+    ctx: Context,
+) -> dict:
+    """
+    Delete a working-pattern version entered by mistake. Permanent — there is no undo.
+
+    Its days go back to the version before it, which then holds until the next
+    one. The member's **earliest** version cannot be deleted (409
+    EARLIEST_VERSION_NOT_DELETABLE): it defines where their history begins —
+    correct it with update_pattern_version instead.
+
+    Call preview_pattern_change with action "delete" first and show the human
+    which sprints move; sprints in closed PIs are not recomputed. Takes no edit
+    lock. Returns {"deleted": "<effective_from>"}.
+    """
+    member = await _find_member(team_id, member_name)
+    version = await _version_on(team_id, member, effective_from)
+    await call_backend(
+        "DELETE",
+        f"/api/v1/teams/{team_id}/members/{member['system_id']}/working-days/{version['system_id']}",
+        headers={"If-Match": version["etag"]},
+    )
+    return {"deleted": effective_from}
+
+
+@teams_mcp.tool()
+async def preview_pattern_change(
+    team_id: Annotated[str, Field(pattern=_UUID_RE, description="Team system_id (UUID) — from list_teams")],
+    member_name: Annotated[str, Field(description="The member's name — from list_members")],
+    action: Annotated[
+        Literal["add", "redate", "delete"],
+        Field(
+            description=(
+                "add: a new version from effective_from. redate: move the version starting "
+                "on effective_from to new_effective_from. delete: remove the version "
+                "starting on effective_from."
+            )
+        ),
+    ],
+    effective_from: Annotated[
+        str,
+        Field(description="add: the new version's start date. Otherwise: " + _VERSION_DATE),
+    ],
+    ctx: Context,
+    new_effective_from: Annotated[
+        str | None, Field(default=None, description="redate only: the new start date")
+    ] = None,
+    working_days: Annotated[
+        list[str] | None, Field(default=None, description="add only, as in add_pattern_version")
+    ] = None,
+    hours_per_day: Annotated[
+        float | None, Field(default=None, ge=1.0, le=12.0, description="add only")
+    ] = None,
+    focus: Annotated[float | None, Field(default=None, ge=0.1, le=1.0, description="add only")] = None,
+) -> dict:
+    """
+    Show what a working-pattern change would do, without writing anything.
+
+    Returns the days it touches (affected_from / affected_to, inclusive; a null
+    affected_from reaches back without limit, a null affected_to runs on
+    indefinitely), and every sprint of the team's calendar whose capacity for
+    this member moves, with before_pd and after_pd. Sprints whose pi_state is
+    "closed" are listed but will **not** be recomputed — tell the human.
+    changes_anything is false when no day changes, e.g. deleting a version that
+    repeats the one before it (same_as_previous in the version list).
+
+    Refuses what the write would refuse, with the same error codes. For add,
+    omitted fields carry over from the version in force on effective_from,
+    exactly as add_pattern_version does.
+    """
+    if action == "add":
+        member = await _find_member(team_id, member_name, as_of=effective_from)
+        body = _new_version_body(
+            member.get("effective_version") or {}, working_days, hours_per_day, focus, None
+        )
+        body.update({"action": "add", "effective_from": effective_from})
+    else:
+        member = await _find_member(team_id, member_name)
+        version = await _version_on(team_id, member, effective_from)
+        body = {"action": action, "version_id": version["system_id"]}
+        if action == "redate":
+            if new_effective_from is None:
+                raise ValueError("A redate needs new_effective_from.")
+            body["effective_from"] = new_effective_from
+    return await call_backend(
+        "POST",
+        f"/api/v1/teams/{team_id}/members/{member['system_id']}/working-days/preview",
+        json=body,
+    )
 
 
 # ── Project assignment ────────────────────────────────────────────────────────

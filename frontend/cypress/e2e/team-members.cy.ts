@@ -110,20 +110,53 @@ describe('Team members', () => {
     cy.openTeam('Platform')
     memberTab('Working days').click()
 
-    cy.contains('button', 'Change from…').click()
-    memberDialog().find('#change-from').clear().type('01.09.2026').blur()
-    memberDialog().find('[aria-label="Katrin Hofstetter Fri am"]').click()
-    memberDialog().find('[aria-label="Katrin Hofstetter Fri pm"]').click()
-    memberDialog().contains('button', /^Save change$/).click()
+    cy.get('button[aria-label="Versions of Katrin Hofstetter"]').click()
+    memberDialog().contains('button', /^\+ New version from…$/).click()
+    memberDialog().find('#version-from').clear().type('01.09.2026').blur()
+    halfDay('New version for Katrin Hofstetter', 'Fri am').click()
+    halfDay('New version for Katrin Hofstetter', 'Fri pm').click()
+    memberDialog().contains('button', /^Save version$/).click()
 
-    // The view moves to the date just written, where Friday is now off…
+    // The view moves to the date just written, where Friday is now off — and the
+    // drawer stays open beside it, listing both versions…
     cy.get('#as-of').should('have.value', '01.09.2026')
     halfDay('Katrin Hofstetter', 'Fri am').should('have.attr', 'aria-checked', 'false')
+    memberDialog().find('ol[aria-label="Versions"] > li').should('have.length', 2)
+    memberDialog().find('button[aria-label="Close"]').click()
 
     // …and August still reads the contract it was planned with.
     cy.get('#as-of').clear().type('31.08.2026').blur()
     halfDay('Katrin Hofstetter', 'Fri am').should('have.attr', 'aria-checked', 'true')
     cy.contains('version from 01.01.2026').should('be.visible')
+  })
+
+  it('takes back a version entered by mistake, after showing it changes nothing', () => {
+    // ADR 0019: a version that repeats the one before it is flagged, and deleting
+    // it hands its days back to that one — previewed before it is done.
+    openPlatform()
+    seedMember('Lea Brunner')
+    cy.reload()
+    cy.openTeam('Platform')
+    memberTab('Working days').click()
+
+    cy.get('button[aria-label="Versions of Lea Brunner"]').click()
+    memberDialog().contains('button', /^\+ New version from…$/).click()
+    memberDialog().find('#version-from').clear().type('01.09.2026').blur()
+    memberDialog().contains('No day changes').should('be.visible')
+    memberDialog().contains('button', /^Save version$/).click()
+
+    memberDialog().contains('same as the previous version').should('be.visible')
+    cy.get('button[aria-label="Versions of Lea Brunner"]').should('contain', 'Versions (2)')
+
+    memberDialog().find('button[aria-label="Delete — version from 01.09.2026"]').click()
+    memberDialog().contains('Its days go back to the version from 01.01.2026').should('be.visible')
+    memberDialog().contains('No day changes').should('be.visible')
+    memberDialog().find('form[aria-label="Delete version"]').contains('button', /^Delete version$/).click()
+
+    memberDialog().find('ol[aria-label="Versions"] > li').should('have.length', 1)
+    cy.get('button[aria-label="Versions of Lea Brunner"]').should('contain', 'Versions (1)')
+    // The first version is the beginning of the history: it has no Delete.
+    memberDialog().find('button[aria-label="Delete — version from 01.01.2026"]').should('not.exist')
   })
 
   it('edits the version in force, warning that closed PIs will not move', () => {

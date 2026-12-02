@@ -560,6 +560,7 @@ your environment; `scripts/e2e.sh` already unsets it.
 - Copy public holidays into per-member absences — they live in shared holiday calendars that teams enable, so one copy serves every team and new members get them (see `docs/adr/0008-public-holidays-live-in-shared-calendars.md`). Holidays and absences union in the capacity engine; a holiday wins where they overlap
 - Read an empty `team_project_members` list as "the whole team" — `team_projects.all_members` says that. Scoped-to-nobody is a real state worth 0 PD, and deleting a member or project must clear their scope rows by hand (no `PRAGMA foreign_keys`; see `docs/adr/0009-an-assignment-can-count-only-some-members.md`)
 - Let an *item* write create a State List entry — feature/PBI writes take `state_id` only, and MCP rejects unknown names there. Vocabulary is created deliberately: by CSV import, in the States editor, or via the MCP `create_state` tool (see `docs/adr/0003-states-are-managed-explicitly.md`)
+- Version something by date without the dated-version rules: start date only, one version per date, a delete hands its days to the previous version, the earliest is undeletable, and every change is previewed. Reuse `services/dated_versions.py`, `VersionsDrawer` and `ChangeEffect` (see `docs/adr/0019-dated-versions-are-managed-as-a-history.md`)
 - Allow multiple PIs in `in_progress` state
 - Allow undelete/trash (deletions are permanent)
 - Commit `.env` or `config/users.json` (contains secrets/hashes)

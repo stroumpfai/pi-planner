@@ -6441,6 +6441,103 @@
         }
       }
     },
+    "/api/v1/teams/{team_id}/members/{member_id}/working-days/preview": {
+      "post": {
+        "tags": [
+          "team-members"
+        ],
+        "summary": "Preview Pattern Change",
+        "description": "What adding, re-dating or deleting a version would do \u2014 nothing is written.\n\nThe days the change touches, and each sprint whose capacity for this member\nmoves, before and after, from the team's anchor calendar (ADR 0019). Refuses\nwith the same 409s as the write itself, so a change that previews cleanly is\none the write accepts \u2014 barring someone else's edit in between, which the\nwrite's If-Match catches. Any signed-in user may preview: it changes nothing.",
+        "operationId": "preview_pattern_change_api_v1_teams__team_id__members__member_id__working_days_preview_post",
+        "parameters": [
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Team Id"
+            }
+          },
+          {
+            "name": "member_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Member Id"
+            }
+          },
+          {
+            "name": "pi_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Pi Session"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/PatternChangeAdd"
+                  },
+                  {
+                    "$ref": "#/components/schemas/PatternChangeRedate"
+                  },
+                  {
+                    "$ref": "#/components/schemas/PatternChangeDelete"
+                  }
+                ],
+                "discriminator": {
+                  "propertyName": "action",
+                  "mapping": {
+                    "add": "#/components/schemas/PatternChangeAdd",
+                    "redate": "#/components/schemas/PatternChangeRedate",
+                    "delete": "#/components/schemas/PatternChangeDelete"
+                  }
+                },
+                "title": "Body"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PatternChangePreview"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/teams/{team_id}/members/{member_id}/working-days/{version_id}": {
       "patch": {
         "tags": [
@@ -15941,6 +16038,292 @@
         ],
         "title": "PasswordReset"
       },
+      "PatternChangeAdd": {
+        "properties": {
+          "mon_am": {
+            "type": "boolean",
+            "title": "Mon Am",
+            "default": true
+          },
+          "mon_pm": {
+            "type": "boolean",
+            "title": "Mon Pm",
+            "default": true
+          },
+          "tue_am": {
+            "type": "boolean",
+            "title": "Tue Am",
+            "default": true
+          },
+          "tue_pm": {
+            "type": "boolean",
+            "title": "Tue Pm",
+            "default": true
+          },
+          "wed_am": {
+            "type": "boolean",
+            "title": "Wed Am",
+            "default": true
+          },
+          "wed_pm": {
+            "type": "boolean",
+            "title": "Wed Pm",
+            "default": true
+          },
+          "thu_am": {
+            "type": "boolean",
+            "title": "Thu Am",
+            "default": true
+          },
+          "thu_pm": {
+            "type": "boolean",
+            "title": "Thu Pm",
+            "default": true
+          },
+          "fri_am": {
+            "type": "boolean",
+            "title": "Fri Am",
+            "default": true
+          },
+          "fri_pm": {
+            "type": "boolean",
+            "title": "Fri Pm",
+            "default": true
+          },
+          "sat_am": {
+            "type": "boolean",
+            "title": "Sat Am",
+            "default": false
+          },
+          "sat_pm": {
+            "type": "boolean",
+            "title": "Sat Pm",
+            "default": false
+          },
+          "sun_am": {
+            "type": "boolean",
+            "title": "Sun Am",
+            "default": false
+          },
+          "sun_pm": {
+            "type": "boolean",
+            "title": "Sun Pm",
+            "default": false
+          },
+          "hours_per_day": {
+            "type": "number",
+            "maximum": 12.0,
+            "minimum": 1.0,
+            "title": "Hours Per Day",
+            "default": 8.0
+          },
+          "focus": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.1,
+            "title": "Focus",
+            "default": 1.0
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "action": {
+            "type": "string",
+            "const": "add",
+            "title": "Action"
+          },
+          "effective_from": {
+            "type": "string",
+            "format": "date",
+            "title": "Effective From"
+          }
+        },
+        "type": "object",
+        "required": [
+          "action",
+          "effective_from"
+        ],
+        "title": "PatternChangeAdd",
+        "description": "Preview a new version \u2014 or, on a date already taken, the replacement of it."
+      },
+      "PatternChangeDelete": {
+        "properties": {
+          "action": {
+            "type": "string",
+            "const": "delete",
+            "title": "Action"
+          },
+          "version_id": {
+            "type": "string",
+            "title": "Version Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "action",
+          "version_id"
+        ],
+        "title": "PatternChangeDelete",
+        "description": "Preview deleting a version, whose days go back to the one before it."
+      },
+      "PatternChangePreview": {
+        "properties": {
+          "changes_anything": {
+            "type": "boolean",
+            "title": "Changes Anything"
+          },
+          "affected_from": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Affected From"
+          },
+          "affected_to": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Affected To"
+          },
+          "replaces_version_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Replaces Version Id"
+          },
+          "counts_towards_capacity": {
+            "type": "boolean",
+            "title": "Counts Towards Capacity"
+          },
+          "has_calendar": {
+            "type": "boolean",
+            "title": "Has Calendar"
+          },
+          "sprints": {
+            "items": {
+              "$ref": "#/components/schemas/PatternPreviewSprint"
+            },
+            "type": "array",
+            "title": "Sprints",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "changes_anything",
+          "counts_towards_capacity",
+          "has_calendar"
+        ],
+        "title": "PatternChangePreview",
+        "description": "What a working-pattern change would do, written nowhere (ADR 0019).\n\n``changes_anything`` is False when every day keeps its values \u2014 deleting a\nversion that repeats the one before it, say. Otherwise ``affected_from`` and\n``affected_to`` bound the days it touches, inclusive: ``affected_from`` is\nnull when the change reaches back without limit (the earliest version\nchanged), ``affected_to`` when it runs on indefinitely.\n\n``sprints`` lists only sprints whose figure moves, from the team's anchor\ncalendar (\u00a76.8); ``has_calendar`` is False for a team with no project, which\nhas no sprints to show. Sprints of closed PIs are included and named by\n``pi_state``: they are not recomputed, and the drawer says so."
+      },
+      "PatternChangeRedate": {
+        "properties": {
+          "action": {
+            "type": "string",
+            "const": "redate",
+            "title": "Action"
+          },
+          "version_id": {
+            "type": "string",
+            "title": "Version Id"
+          },
+          "effective_from": {
+            "type": "string",
+            "format": "date",
+            "title": "Effective From"
+          }
+        },
+        "type": "object",
+        "required": [
+          "action",
+          "version_id",
+          "effective_from"
+        ],
+        "title": "PatternChangeRedate",
+        "description": "Preview moving a version to another start date."
+      },
+      "PatternPreviewSprint": {
+        "properties": {
+          "sprint_id": {
+            "type": "string",
+            "title": "Sprint Id"
+          },
+          "pi_id": {
+            "type": "string",
+            "title": "Pi Id"
+          },
+          "pi_name": {
+            "type": "string",
+            "title": "Pi Name"
+          },
+          "pi_state": {
+            "type": "string",
+            "title": "Pi State"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "start_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Start Date"
+          },
+          "end_date": {
+            "type": "string",
+            "format": "date",
+            "title": "End Date"
+          },
+          "before_pd": {
+            "type": "number",
+            "title": "Before Pd"
+          },
+          "after_pd": {
+            "type": "number",
+            "title": "After Pd"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sprint_id",
+          "pi_id",
+          "pi_name",
+          "pi_state",
+          "label",
+          "start_date",
+          "end_date",
+          "before_pd",
+          "after_pd"
+        ],
+        "title": "PatternPreviewSprint",
+        "description": "One sprint whose capacity for this member the change would move."
+      },
       "PatternVersionCreate": {
         "properties": {
           "mon_am": {
@@ -16156,6 +16539,11 @@
             "type": "string",
             "title": "Etag",
             "default": ""
+          },
+          "same_as_previous": {
+            "type": "boolean",
+            "title": "Same As Previous",
+            "default": false
           }
         },
         "type": "object",

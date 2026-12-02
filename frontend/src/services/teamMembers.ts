@@ -1,5 +1,7 @@
 import { api, errorDetail, type ApiErrorDetail } from './api'
 import type {
+  PatternChange,
+  PatternChangePreview,
   PatternVersion,
   PatternVersionCreate,
   PatternVersionUpdate,
@@ -137,4 +139,15 @@ export const teamMembersApi = {
 
   deleteVersion: (teamId: string, memberId: string, versionId: string, etag: string) =>
     api.delete(`${versionsUrl(teamId, memberId)}/${versionId}`, ifMatch(etag)),
+
+  /**
+   * What adding, re-dating or deleting a version would do, written nowhere (ADR 0019).
+   *
+   * A POST because the change is a body, but a read in every other respect: no
+   * If-Match, and it refuses what the write would refuse with the same codes.
+   */
+  previewChange: (teamId: string, memberId: string, change: PatternChange) =>
+    api
+      .post<PatternChangePreview>(`${versionsUrl(teamId, memberId)}/preview`, change)
+      .then((r) => r.data),
 }

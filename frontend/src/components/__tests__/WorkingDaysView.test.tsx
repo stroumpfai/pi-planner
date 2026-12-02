@@ -124,36 +124,32 @@ describe('WorkingDaysView', () => {
     expect(screen.queryByText(/closed PIs are not recomputed/i)).not.toBeInTheDocument()
   })
 
-  it('dates a new version from the Change from… dialog, carrying the current pattern', async () => {
+  it('opens a member\'s Versions drawer from their row, with a new version starting on the view\'s date', async () => {
+    mockApi.get.mockImplementation((url: string) =>
+      Promise.resolve({
+        data: url.endsWith('/working-days')
+          ? [version({ system_id: 'v-1', effective_from: '2026-01-01' }), version()]
+          : [member()],
+        headers: {},
+      }),
+    )
     render(<WorkingDaysView teamId="t-1" />, { wrapper: wrapper() })
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Change from…' }))
-    const dialog = screen.getByRole('dialog')
-    await userEvent.clear(within(dialog).getByLabelText(/^Change from/))
-    await userEvent.type(within(dialog).getByLabelText(/^Change from/), '01.11.2026')
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Save change' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Versions of Katrin Hofstetter' }))
+    const drawer = screen.getByRole('dialog', { name: /Katrin Hofstetter — working-pattern versions/ })
+    await userEvent.click(await within(drawer).findByRole('button', { name: '+ New version from…' }))
 
-    await waitFor(() => expect(mockApi.post).toHaveBeenCalled())
-    const [url, body] = mockApi.post.mock.calls[0] as [string, Record<string, unknown>]
-    expect(url).toBe('/teams/t-1/members/m-1/working-days')
-    expect(body.effective_from).toBe('2026-11-01')
-    // Pre-filled from the version in force, so a change is an edit rather than a
-    // form filled in again (§3.3).
-    expect(body.fri_am).toBe(true)
-    expect(body.fri_pm).toBe(false)
-    expect(body.focus).toBe(0.9)
+    expect(within(drawer).getByLabelText(/^From/)).toBeInTheDocument()
   })
 
-  it('says when a saved change would replace an existing version', async () => {
+  it('shows the note of the version in force', async () => {
+    mockApi.get.mockResolvedValue({
+      data: [member({ effective_version: version({ note: '80% from Sept' }) })],
+      headers: {},
+    })
     render(<WorkingDaysView teamId="t-1" />, { wrapper: wrapper() })
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Change from…' }))
-    const dialog = screen.getByRole('dialog')
-    await userEvent.clear(within(dialog).getByLabelText(/^Change from/))
-    await userEvent.type(within(dialog).getByLabelText(/^Change from/), '01.09.2026')
-    await userEvent.tab()
-
-    expect(await within(dialog).findByText(/saving replaces it/)).toBeInTheDocument()
+    expect(await screen.findByText('“80% from Sept”')).toBeInTheDocument()
   })
 
   it('lets a version marker move the whole view to that date', async () => {
@@ -211,6 +207,7 @@ describe('WorkingDaysView', () => {
     render(<WorkingDaysView teamId="t-1" />, { wrapper: wrapper() })
 
     expect(await screen.findByRole('switch', { name: 'Katrin Hofstetter Mon am' })).toBeDisabled()
-    expect(screen.queryByRole('button', { name: 'Change from…' })).not.toBeInTheDocument()
+    // A reader may look through the versions, but has nothing to change them with.
+    expect(screen.getByRole('button', { name: 'Versions of Katrin Hofstetter' })).toHaveTextContent('Versions (2)')
   })
 })

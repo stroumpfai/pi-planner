@@ -199,6 +199,8 @@ function handleTeamSSEEvent(
   // views are holding rather than only today's.
   qc.invalidateQueries({ queryKey: ['teamMembers', teamId] })
   qc.invalidateQueries({ queryKey: ['patternVersions', teamId] })
+  // An open preview was computed against the versions and absences just changed.
+  qc.invalidateQueries({ queryKey: ['patternPreview', teamId] })
   qc.invalidateQueries({ queryKey: ['teamProjects', teamId] })
   // Absences are cached per window, so the prefix reaches every span on screen.
   qc.invalidateQueries({ queryKey: ['absences', teamId] })

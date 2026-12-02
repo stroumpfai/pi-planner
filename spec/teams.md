@@ -172,6 +172,11 @@ dated version; the member row holds only identity and validity.**
 - Back-dating a version into a `closed` PI is allowed but **does not recompute those
   sprints** (§11), and the UI says so before saving. Forward-dating is the normal case and
   touches nothing that has already happened.
+- A version's date can be changed; moving it onto a date another version holds is refused.
+- Every add, date change and delete is **previewed** first — the days it touches and each
+  sprint's figure before and after — and the preview refuses what the write would refuse.
+  A version repeating the one before it is flagged (`same_as_previous`), never merged away.
+  These rules are written for any dated version, not just this one (ADR 0019).
 
 **Worked case: "100% until 31.08., 80% from 01.09."** — one member, one allocation change on a
 date. Two versions: the existing one, and a second with `effective_from = 1 Sep` carrying the
@@ -1018,9 +1023,25 @@ member.
 The grid always shows the pattern **in effect on a chosen date**, defaulting to today, with a
 date picker above it — so the view answers "who works when" for any point in time, including
 a future sprint. Each member's row carries a small version timeline (a marker per
-`effective_from`) and a **"Change from…"** action that opens a new version pre-filled with the
-current one; the header states which version is being edited and the range it covers. Editing
-a date already in the past is marked as such, and warns that closed PIs will not move (§11).
+`effective_from`), the note of the version in force, and a **Versions (n)** button; the header
+states which version is being edited and the range it covers. Editing a date already in the
+past is marked as such, and warns that closed PIs will not move (§11).
+
+**The Versions drawer** (ADR 0019) is where a member's history is read and changed. It opens
+from the right and is non-modal: it stays open while **Show** moves the grid behind it to a
+version's date. It lists every version with its range (derived, §3.3), a one-line summary
+(days, h/day, focus), its note, and a hint on any version that repeats the one before it. From
+it, an editor can:
+
+- **add a version** ("New version from…", formerly the "Change from…" dialog) — starting on the
+  view's date, pre-filled with the version in force there; a taken date replaces that version;
+- **change a version's date**;
+- **delete a version**, whose days go back to the one before it — never the earliest (🔒).
+
+Each of the three shows its **effect on capacity** before it is confirmed: the days it touches
+and every sprint of the anchor calendar whose figure for that member moves, before → after.
+Sprints of closed PIs are listed with a warning, never blocked. Readers see the list and Show,
+and nothing that changes it.
 
 ### 7.4 Absences view
 Day-scope grid, **4 months visible**, one row per member, scrolling by month. Default
@@ -1443,14 +1464,20 @@ withholding `delete_member`, and it argues for the preview above rather than aga
 | Module | Tools |
 |--------|-------|
 | `read.py` | `list_teams`, `get_team`, `list_members`, `list_absences`, `list_meetings`, `get_team_capacity`, `preview_team_capacity` |
-| `teams.py` | `create_team`, `update_team`, `create_member`, `update_member`, `add_pattern_version`, `create_absence`, `update_absence`, `delete_absence`, `create_meeting`, `update_meeting`, `delete_meeting`, `assign_project`, `update_assignment`, `push_team_capacity` |
+| `teams.py` | `create_team`, `update_team`, `create_member`, `update_member`, `add_pattern_version`, `update_pattern_version`, `delete_pattern_version`, `preview_pattern_change`, `create_absence`, `update_absence`, `delete_absence`, `create_meeting`, `update_meeting`, `delete_meeting`, `assign_project`, `update_assignment`, `push_team_capacity` |
 | `teams.py` (bulk) | `bulk_create_absences`, `bulk_create_meetings`, `preview_bulk_absences`, `import_absence_ics` |
 
-`delete_absence` and `delete_meeting` are the **only** destructive tools, besides the bulk
-paths' own replacements: `bulk_create_absences` replaces a window, and `import_absence_ics`
-removes imported absences whose event has left the file unless told `keep_removed`. Removing a team, a
-member, a pattern version or a project assignment is a human act, through the UI or the REST
-API — which keep every operation in §8.1.
+`delete_absence`, `delete_meeting` and `delete_pattern_version` are the **only** destructive
+tools, besides the bulk paths' own replacements: `bulk_create_absences` replaces a window, and
+`import_absence_ics` removes imported absences whose event has left the file unless told
+`keep_removed`. Removing a team, a member or a project assignment is a human act, through the
+UI or the REST API — which keep every operation in §8.1.
+
+A pattern version became deletable by an agent with ADR 0019. It is a leaf like an absence —
+nothing hangs off it — and an agent that can add a wrong version must be able to take it back.
+The earliest version stays undeletable, so a member is never left without a pattern, and
+`preview_pattern_change` shows what a delete would move before it is made. Versions are named
+by their `effective_from`, never by id.
 
 `preview_team_capacity` is a read tool on purpose: an agent should be able to answer "what
 would this do" without holding a write capability, and it makes the review step (§6.7)

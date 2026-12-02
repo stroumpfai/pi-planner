@@ -12,6 +12,8 @@ assigned, which already defines the calendar every other project must align to
 empty column list rather than inventing months (§7.0.1).
 """
 
+from collections.abc import Mapping
+from dataclasses import replace
 from datetime import date
 
 from sqlalchemy import select
@@ -45,6 +47,7 @@ from app.services.team_capacity import (
     MeetingLookup,
     Member,
     MemberCapacity,
+    PatternVersion,
     compute_member_capacity,
     no_absences,
     no_meetings,
@@ -200,8 +203,15 @@ async def build_report(
     team: Team,
     window_from: date | None = None,
     window_to: date | None = None,
+    version_overrides: Mapping[str, tuple[PatternVersion, ...]] | None = None,
 ) -> TeamCapacityResponse:
-    """Capacity per member, per sprint, plus team and per-project rows (§7.6)."""
+    """Capacity per member, per sprint, plus team and per-project rows (§7.6).
+
+    ``version_overrides`` replaces the stored pattern versions of the members it
+    names, for this computation only. It is how a pattern change is previewed:
+    the same report, computed once as stored and once as it would be, so the
+    preview cannot drift from the numbers the view will show (ADR 0019).
+    """
     assignments = await load_assignments(db, team.system_id)
     anchor = assignments[0] if assignments else None
 
@@ -212,6 +222,13 @@ async def build_report(
         )
 
     members = await load_members(db, team.system_id)
+    if version_overrides:
+        members = [
+            (row, replace(member, versions=version_overrides[member.member_id]))
+            if member.member_id in version_overrides
+            else (row, member)
+            for row, member in members
+        ]
 
     # Absences are expanded **once**, over the span every column together covers,
     # rather than per sprint per member. The lookup is a set membership test, so

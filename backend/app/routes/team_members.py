@@ -40,6 +40,8 @@ from app.schemas import (
     MemberReorder,
     MemberResponse,
     MemberUpdate,
+    PatternChange,
+    PatternChangePreview,
     PatternVersionCreate,
     PatternVersionResponse,
     PatternVersionUpdate,
@@ -54,8 +56,10 @@ from app.services.concurrency import (
     require_if_match_present,
     set_etag,
 )
+from app.services.dated_versions import VersionRuleError, check_delete, check_redate
 from app.services.events import broadcaster, team_channel
 from app.services.holidays import forget_members
+from app.services.pattern_versions import preview_change, same_pattern
 from app.services.team_capacity import resolve_version
 
 router = APIRouter(prefix="/api/v1/teams/{team_id}/members", tags=["team-members"])
@@ -415,7 +419,47 @@ async def list_pattern_versions(
     """
     member = await _member_or_404(db, team_id, member_id)
     versions = sorted(member.pattern_versions, key=lambda v: v.effective_from)
-    return [_version_response(v) for v in versions]
+    return [
+        _version_response(v).model_copy(
+            update={"same_as_previous": index > 0 and same_pattern(versions[index - 1], v)}
+        )
+        for index, v in enumerate(versions)
+    ]
+
+
+@router.post("/{member_id}/working-days/preview")
+async def preview_pattern_change(
+    team_id: str,
+    member_id: str,
+    body: PatternChange,
+    db: Annotated[AsyncSession, Depends(get_session)],
+    _: Annotated[User, Depends(get_current_user)],
+) -> PatternChangePreview:
+    """What adding, re-dating or deleting a version would do — nothing is written.
+
+    The days the change touches, and each sprint whose capacity for this member
+    moves, before and after, from the team's anchor calendar (ADR 0019). Refuses
+    with the same 409s as the write itself, so a change that previews cleanly is
+    one the write accepts — barring someone else's edit in between, which the
+    write's If-Match catches. Any signed-in user may preview: it changes nothing.
+    """
+    team = await _team_or_404(db, team_id)
+    member = await _member_or_404(db, team_id, member_id)
+    try:
+        return await preview_change(db, team, member, body)
+    except VersionRuleError as exc:
+        raise _rule_conflict(exc) from exc
+    except LookupError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Pattern version not found"
+        ) from exc
+
+
+def _rule_conflict(exc: VersionRuleError) -> HTTPException:
+    return HTTPException(
+        status_code=status.HTTP_409_CONFLICT,
+        detail={"error": exc.code, "message": exc.message},
+    )
 
 
 @router.post("/{member_id}/working-days", status_code=status.HTTP_201_CREATED)
@@ -507,6 +551,11 @@ async def update_pattern_version(
     version = await _version_or_404(db, member, version_id)
     check_if_match(if_match, version.modified_at, _version_response(version))
 
+    if body.effective_from is not None:
+        try:
+            check_redate(member.pattern_versions, version, body.effective_from)
+        except VersionRuleError as exc:
+            raise _rule_conflict(exc) from exc
     _apply_pattern(version, body.model_dump(exclude_unset=True, exclude={"effective_from"}))
     if body.effective_from is not None:
         version.effective_from = body.effective_from
@@ -554,19 +603,10 @@ async def delete_pattern_version(
     version = await _version_or_404(db, member, version_id)
     check_if_match(if_match, version.modified_at, _version_response(version))
 
-    earliest = min(member.pattern_versions, key=lambda v: v.effective_from)
-    if earliest.system_id == version_id:
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail={
-                "error": "EARLIEST_VERSION_NOT_DELETABLE",
-                "message": (
-                    "The earliest working-pattern version defines where this member's "
-                    "history begins and cannot be deleted. Change its date or its values "
-                    "instead."
-                ),
-            },
-        )
+    try:
+        check_delete(member.pattern_versions, version, what="working-pattern version")
+    except VersionRuleError as exc:
+        raise _rule_conflict(exc) from exc
 
     # Removed from the collection rather than deleted through the session: the
     # delete-orphan cascade does the delete, and the member is left holding the

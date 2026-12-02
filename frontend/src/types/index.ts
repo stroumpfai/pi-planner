@@ -24,6 +24,12 @@ export type TeamMemberUpdate = components['schemas']['MemberUpdate']
 export type PatternVersion = components['schemas']['PatternVersionResponse']
 export type PatternVersionCreate = components['schemas']['PatternVersionCreate']
 export type PatternVersionUpdate = components['schemas']['PatternVersionUpdate']
+export type PatternChange =
+  | components['schemas']['PatternChangeAdd']
+  | components['schemas']['PatternChangeRedate']
+  | components['schemas']['PatternChangeDelete']
+export type PatternChangePreview = components['schemas']['PatternChangePreview']
+export type PatternPreviewSprint = components['schemas']['PatternPreviewSprint']
 /** The first version, written with the member in one transaction (§3.3). */
 export type FirstPatternVersion = components['schemas']['FirstPatternVersion']
 
