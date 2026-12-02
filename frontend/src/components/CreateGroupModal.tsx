@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useDiscardGuard } from '@/hooks/useDiscardGuard'
 import * as Dialog from '@radix-ui/react-dialog'
 import { useCreateGroup } from '@/hooks/useSwimlinesAndGroups'
 
@@ -43,11 +44,14 @@ export function CreateGroupModal({ open, swimlaneId, featureId, pbiIds, onClose 
     }
   }
 
+  // Esc, an outside click and Cancel ask first when something was entered (UX backlog #6).
+  const guard = useDiscardGuard({ open, onClose: handleClose, values: { name, sprintIndex } })
+
   return (
-    <Dialog.Root open={open} onOpenChange={(o) => { if (!o) handleClose() }}>
+    <Dialog.Root open={open} onOpenChange={(o) => { if (!o) guard.requestClose() }}>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 bg-black/30 z-40" />
-        <Dialog.Content
+        <Dialog.Content {...guard.contentProps}
           aria-describedby={undefined}
           className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-50 bg-white rounded-lg shadow-xl p-6 w-80"
         >
@@ -94,7 +98,7 @@ export function CreateGroupModal({ open, swimlaneId, featureId, pbiIds, onClose 
             )}
 
             <div className="flex justify-end gap-2 pt-1">
-              <button type="button" onClick={handleClose} className="px-3 py-1.5 text-sm text-gray-600 hover:text-gray-800">
+              <button type="button" onClick={guard.requestClose} className="px-3 py-1.5 text-sm text-gray-600 hover:text-gray-800">
                 Cancel
               </button>
               <button
@@ -108,6 +112,7 @@ export function CreateGroupModal({ open, swimlaneId, featureId, pbiIds, onClose 
           </form>
         </Dialog.Content>
       </Dialog.Portal>
+      {guard.confirm}
     </Dialog.Root>
   )
 }

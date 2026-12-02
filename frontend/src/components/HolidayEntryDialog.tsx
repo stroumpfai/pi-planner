@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useDiscardGuard } from '@/hooks/useDiscardGuard'
 import * as Dialog from '@radix-ui/react-dialog'
 import { DateInput } from '@/components/DateInput'
 import { useCreateHolidayEntry, useUpdateHolidayEntry } from '@/hooks/useHolidays'
@@ -70,11 +71,14 @@ export function HolidayEntryDialog({ open, calendarId, editing, teams, onClose }
 
   const input = 'mt-1 block w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 shadow-sm sm:text-sm'
 
+  // Esc, an outside click and Cancel ask first when something was entered (UX backlog #6).
+  const guard = useDiscardGuard({ open, onClose: onClose, values: { label, start, startHalf, end, endHalf } })
+
   return (
-    <Dialog.Root open={open} onOpenChange={(o) => !o && onClose()}>
+    <Dialog.Root open={open} onOpenChange={(o) => { if (!o) guard.requestClose() }}>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 bg-black/40 z-40" />
-        <Dialog.Content className="fixed z-50 left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 bg-white dark:bg-gray-800 rounded-lg shadow-xl p-6 w-full max-w-md">
+        <Dialog.Content {...guard.contentProps} className="fixed z-50 left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 bg-white dark:bg-gray-800 rounded-lg shadow-xl p-6 w-full max-w-md">
           <Dialog.Title className="text-base font-semibold text-gray-900 dark:text-gray-100">
             {editing ? 'Edit holiday' : 'Add holiday'}
           </Dialog.Title>
@@ -151,7 +155,7 @@ export function HolidayEntryDialog({ open, calendarId, editing, teams, onClose }
             {error && <p role="alert" className="text-xs text-red-600">{error}</p>}
 
             <div className="flex justify-end gap-3 pt-2">
-              <button type="button" onClick={onClose} className="px-4 py-2 text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-md">
+              <button type="button" onClick={guard.requestClose} className="px-4 py-2 text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-md">
                 Cancel
               </button>
               <button
@@ -165,6 +169,7 @@ export function HolidayEntryDialog({ open, calendarId, editing, teams, onClose }
           </form>
         </Dialog.Content>
       </Dialog.Portal>
+      {guard.confirm}
     </Dialog.Root>
   )
 }

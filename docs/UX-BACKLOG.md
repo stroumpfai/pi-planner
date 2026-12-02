@@ -18,7 +18,7 @@ confirm dialogs already say "permanent".
 | 3 | P1 | Errors are easy to miss | ☑ |
 | 4 | P2 | Readers can't tell when the lock will be free | ☑ |
 | 5 | P2 | Disabled write buttons only explain themselves in a tooltip | ☐ |
-| 6 | P2 | Forms lose what you typed on Esc or an outside click | ☐ |
+| 6 | P2 | Forms lose what you typed on Esc or an outside click | ☑ |
 | 7 | P2 | A dropped live connection goes unnoticed | ☑ |
 | 8 | P2 | There's no way to find a feature on the board | ☑ |
 | 9 | P3 | Show the capacity impact while dragging | ☐ |
@@ -147,7 +147,14 @@ disabled state with a visible reason.
 
 ### 6. Forms lose what you typed on Esc or an outside click
 
-- [ ] Done
+- [x] Done — branch `feat/optimistic-board-drops`: `src/hooks/useDiscardGuard.tsx`.
+  Guarded (21): Feature, PBI, Create/Edit PI, Create/Edit Project, Create/Edit Team,
+  Change password, PI event, Meeting, Absence, Holiday entry, Add/Edit member, Change
+  pattern, Assign project, Edit assignment, Create group, Create swimlane, Sprint capacity.
+  Left out on purpose: confirm dialogs, read-only views (reports, release notes, export,
+  snapshots), the import wizards (CSV, .ics), which re-read their file in a second,
+  States (each change saves at once), and User management, whose tabbed forms would need
+  a guard per tab — add it there if it is missed.
 
 **Problem.** `src/components/FeatureFormModal.tsx` resets and closes from
 `onOpenChange` without checking `isDirty`. Many other create/edit dialogs do the

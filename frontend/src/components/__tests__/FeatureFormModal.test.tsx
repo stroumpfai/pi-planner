@@ -268,3 +268,20 @@ describe('FeatureFormModal State field', () => {
     expect(screen.getByTestId('state-select')).toBeDisabled()
   })
 })
+
+describe('FeatureFormModal — unsaved changes', () => {
+  it('asks before Esc throws away a typed description', async () => {
+    render(<FeatureFormModal {...defaultProps} />, { wrapper: makeWrapper() })
+    await userEvent.type(screen.getByLabelText(/description/i), 'Half an hour of notes')
+    await userEvent.keyboard('{Escape}')
+    expect(screen.getByRole('dialog', { name: 'Discard your changes?' })).toBeInTheDocument()
+    expect(onClose).not.toHaveBeenCalled()
+  })
+
+  it('closes on Esc straight away when nothing was typed', async () => {
+    render(<FeatureFormModal {...defaultProps} feature={baseFeature} />, { wrapper: makeWrapper() })
+    await userEvent.keyboard('{Escape}')
+    expect(onClose).toHaveBeenCalled()
+  })
+})
+

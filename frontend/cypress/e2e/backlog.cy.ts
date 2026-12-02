@@ -33,6 +33,26 @@ describe('Core backlog journey', () => {
     cy.contains('Auth Feature').should('be.visible')
   })
 
+  // UX backlog #6: one stray Esc or outside click no longer loses what was typed.
+  it('asks before a stray Esc or outside click throws a typed feature away', () => {
+    openBacklogAsEditor()
+    cy.contains('button', /\+ feature/i).click()
+    cy.get('input[name="title"]').type('Half-written feature')
+
+    cy.get('body').type('{esc}')
+    cy.contains('[role="alertdialog"], [role="dialog"]', 'Discard your changes?').should('be.visible')
+    cy.contains('button', /^Keep editing$/).click()
+    cy.get('input[name="title"]').should('have.value', 'Half-written feature')
+
+    // A click on the overlay beside the dialog asks the same question.
+    // Forced: Cypress counts the overlay as covered, since the dialog sits over its middle.
+    cy.get('div.fixed.inset-0[data-state="open"]').first().click('topLeft', { force: true })
+    cy.contains('Discard your changes?').should('be.visible')
+    cy.contains('button', /^Discard$/).click()
+    cy.get('input[name="title"]').should('not.exist')
+    cy.contains('Half-written feature').should('not.exist')
+  })
+
   it('adds a PBI to a feature and it appears listed under it', () => {
     cy.request('POST', `/api/v1/projects/${projectId}/features`, { title: 'Auth Feature' })
     openBacklogAsEditor()

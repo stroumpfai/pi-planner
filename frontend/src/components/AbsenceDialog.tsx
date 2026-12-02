@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { useDiscardGuard } from '@/hooks/useDiscardGuard'
 import * as Dialog from '@radix-ui/react-dialog'
 import { DateInput } from '@/components/DateInput'
 import { useCreateAbsences, useUpdateAbsence } from '@/hooks/useAbsences'
@@ -235,11 +236,14 @@ export function AbsenceDialog({
     }
   }
 
+  // Esc, an outside click and Cancel ask first when something was entered (UX backlog #6).
+  const guard = useDiscardGuard({ open, onClose: onClose, values: { memberIds, label, kind, startDate, endDate, startHalf, endHalf, weekday, halves, intervalWeeks } })
+
   return (
-    <Dialog.Root open={open} onOpenChange={(next) => { if (!next) onClose() }}>
+    <Dialog.Root open={open} onOpenChange={(o) => { if (!o) guard.requestClose() }}>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 bg-black/40 z-40" />
-        <Dialog.Content
+        <Dialog.Content {...guard.contentProps}
           aria-describedby={undefined}
           className="fixed z-50 left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 bg-white dark:bg-gray-800 rounded-lg shadow-xl p-6 w-full max-w-md sm:max-w-2xl max-h-[85vh] overflow-y-auto"
         >
@@ -445,6 +449,7 @@ export function AbsenceDialog({
           </form>
         </Dialog.Content>
       </Dialog.Portal>
+      {guard.confirm}
     </Dialog.Root>
   )
 }

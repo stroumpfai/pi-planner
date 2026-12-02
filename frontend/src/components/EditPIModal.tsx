@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useDiscardGuard } from '@/hooks/useDiscardGuard'
 import * as Dialog from '@radix-ui/react-dialog'
 import { Controller, useForm } from 'react-hook-form'
 import { useQueryClient } from '@tanstack/react-query'
@@ -71,7 +72,7 @@ export function EditPIModal({ open, pi, projectId, onClose }: Props) {
     if (sprints) setSprintRows(sprints.map(toSprintRow))
   }, [sprints])
 
-  const { register, handleSubmit, reset, control, formState: { errors, isSubmitting } } =
+  const { register, handleSubmit, reset, control, formState: { errors, isSubmitting, isDirty } } =
     useForm<PIFormValues>({
       defaultValues: {
         name: pi.name,
@@ -140,11 +141,14 @@ export function EditPIModal({ open, pi, projectId, onClose }: Props) {
 
   const inputClass = 'block w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm'
 
+  // Esc, an outside click and Cancel ask first when something was entered (UX backlog #6).
+  const guard = useDiscardGuard({ open, onClose: handleClose, isDirty, values: sprintRows })
+
   return (
-    <Dialog.Root open={open} onOpenChange={(o) => !o && handleClose()}>
+    <Dialog.Root open={open} onOpenChange={(o) => { if (!o) guard.requestClose() }}>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 bg-black/40 z-40" />
-        <Dialog.Content
+        <Dialog.Content {...guard.contentProps}
           aria-describedby={undefined}
           className="fixed z-50 left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 bg-white dark:bg-gray-800 rounded-lg shadow-xl p-6 w-full max-w-3xl max-h-[90vh] overflow-y-auto"
         >
@@ -302,7 +306,7 @@ export function EditPIModal({ open, pi, projectId, onClose }: Props) {
             <div className="flex justify-end gap-3 pt-2">
               <button
                 type="button"
-                onClick={handleClose}
+                onClick={guard.requestClose}
                 className="px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md hover:bg-gray-50 dark:hover:bg-gray-600"
               >
                 Cancel
@@ -318,6 +322,7 @@ export function EditPIModal({ open, pi, projectId, onClose }: Props) {
           </form>
         </Dialog.Content>
       </Dialog.Portal>
+      {guard.confirm}
     </Dialog.Root>
   )
 }

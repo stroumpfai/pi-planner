@@ -107,6 +107,7 @@ describe('CreatePIModal', () => {
     render(<CreatePIModal {...defaultProps} />, { wrapper: makeWrapper() })
     await userEvent.type(screen.getByLabelText(/name/i), 'Q2-2026')
     await userEvent.click(screen.getByRole('button', { name: /cancel/i }))
+    await userEvent.click(screen.getByRole('button', { name: 'Discard' }))
     expect(onClose).toHaveBeenCalled()
     expect(mutateAsync).not.toHaveBeenCalled()
   })
@@ -115,6 +116,7 @@ describe('CreatePIModal', () => {
     const { rerender } = render(<CreatePIModal {...defaultProps} />, { wrapper: makeWrapper() })
     await userEvent.type(screen.getByLabelText(/name/i), 'Scratch')
     await userEvent.click(screen.getByRole('button', { name: /cancel/i }))
+    await userEvent.click(screen.getByRole('button', { name: 'Discard' }))
 
     rerender(<CreatePIModal {...defaultProps} open={false} />)
     rerender(<CreatePIModal {...defaultProps} open />)

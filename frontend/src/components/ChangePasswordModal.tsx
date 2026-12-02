@@ -1,4 +1,5 @@
 import * as Dialog from '@radix-ui/react-dialog'
+import { useDiscardGuard } from '@/hooks/useDiscardGuard'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
@@ -36,7 +37,7 @@ export function ChangePasswordModal({ open, onClose }: Props) {
     reset,
     watch,
     setError,
-    formState: { errors, isSubmitting },
+    formState: { errors, isSubmitting, isDirty },
   } = useForm<FormValues>({ resolver: zodResolver(schema) })
   const newPwd = watch('new_password')
 
@@ -82,11 +83,14 @@ export function ChangePasswordModal({ open, onClose }: Props) {
     mutation.mutate(values)
   }
 
+  // Esc, an outside click and Cancel ask first when something was entered (UX backlog #6).
+  const guard = useDiscardGuard({ open, onClose: handleClose, isDirty })
+
   return (
-    <Dialog.Root open={open} onOpenChange={(o) => { if (!o) handleClose() }}>
+    <Dialog.Root open={open} onOpenChange={(o) => { if (!o) guard.requestClose() }}>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 bg-black/40 z-40" />
-        <Dialog.Content
+        <Dialog.Content {...guard.contentProps}
           aria-describedby={undefined}
           className="fixed z-50 left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 bg-white dark:bg-gray-800 rounded-lg shadow-xl p-6 w-full max-w-sm"
         >
@@ -137,7 +141,7 @@ export function ChangePasswordModal({ open, onClose }: Props) {
             <div className="flex justify-end gap-3 pt-2">
               <button
                 type="button"
-                onClick={handleClose}
+                onClick={guard.requestClose}
                 className="px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md hover:bg-gray-50 dark:hover:bg-gray-600"
               >
                 Cancel
@@ -153,6 +157,7 @@ export function ChangePasswordModal({ open, onClose }: Props) {
           </form>
         </Dialog.Content>
       </Dialog.Portal>
+      {guard.confirm}
     </Dialog.Root>
   )
 }

@@ -5,6 +5,7 @@ interface Props {
   readonly title: string
   readonly description: string
   readonly confirmLabel?: string
+  readonly cancelLabel?: string
   readonly destructive?: boolean
   /** Why the action just failed, when that is worth naming in place rather than in a toast. */
   readonly error?: React.ReactNode
@@ -18,6 +19,7 @@ export function ConfirmDialog({
   title,
   description,
   confirmLabel = 'Confirm',
+  cancelLabel = 'Cancel',
   destructive = false,
   error,
   confirmDisabled = false,
@@ -41,7 +43,7 @@ export function ConfirmDialog({
               onClick={onCancel}
               className="px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md hover:bg-gray-50 dark:hover:bg-gray-600"
             >
-              Cancel
+              {cancelLabel}
             </button>
             <button
               onClick={onConfirm}

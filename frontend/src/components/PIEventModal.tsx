@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useDiscardGuard } from '@/hooks/useDiscardGuard'
 import * as Dialog from '@radix-ui/react-dialog'
 import { useCreatePIEvent, useDeletePIEvent, useUpdatePIEvent } from '@/hooks/usePIEvents'
 import { DateInput, type DateRangeHighlight } from './DateInput'
@@ -89,11 +90,14 @@ export function PIEventModal({ open, piId, event, piRange, onClose }: Props) {
   const outsidePI = !!piRange && !!date && (date < piRange.from || date > piRange.to)
   const inputClass = 'w-full border border-gray-300 dark:border-gray-600 rounded px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white dark:bg-gray-800 dark:text-gray-100'
 
+  // Esc, an outside click and Cancel ask first when something was entered (UX backlog #6).
+  const guard = useDiscardGuard({ open, onClose: handleClose, values: { name, date, color, notes } })
+
   return (
-    <Dialog.Root open={open} onOpenChange={(o) => { if (!o) handleClose() }}>
+    <Dialog.Root open={open} onOpenChange={(o) => { if (!o) guard.requestClose() }}>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 bg-black/30 z-40" />
-        <Dialog.Content
+        <Dialog.Content {...guard.contentProps}
           aria-describedby={undefined}
           className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-50 bg-white dark:bg-gray-900 rounded-lg shadow-xl p-6 w-96 max-w-[calc(100vw-2rem)]"
         >
@@ -214,7 +218,7 @@ export function PIEventModal({ open, piId, event, piRange, onClose }: Props) {
               <div className="flex gap-2">
                 <button
                   type="button"
-                  onClick={handleClose}
+                  onClick={guard.requestClose}
                   className="px-3 py-1.5 text-sm text-gray-600 dark:text-gray-400 hover:text-gray-800"
                 >
                   Cancel
@@ -231,6 +235,7 @@ export function PIEventModal({ open, piId, event, piRange, onClose }: Props) {
           </form>
         </Dialog.Content>
       </Dialog.Portal>
+      {guard.confirm}
     </Dialog.Root>
   )
 }
