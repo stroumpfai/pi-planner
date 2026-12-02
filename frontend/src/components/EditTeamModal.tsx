@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useDiscardGuard } from '@/hooks/useDiscardGuard'
 import * as Dialog from '@radix-ui/react-dialog'
 import { Controller, useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -35,7 +36,7 @@ export function EditTeamModal({ open, team, onClose }: Props) {
   const { data: baseline, refetch } = useTeamRead(team.system_id)
   const [formError, setFormError] = useState<string | null>(null)
   const populated = useRef(false)
-  const { register, control, handleSubmit, reset, setError, formState: { errors, isSubmitting } } = useForm<FormValues>({
+  const { register, control, handleSubmit, reset, setError, formState: { errors, isSubmitting, isDirty } } = useForm<FormValues>({
     resolver: zodResolver(schema),
   })
 
@@ -91,11 +92,14 @@ export function EditTeamModal({ open, team, onClose }: Props) {
     }
   }
 
+  // Esc, an outside click and Cancel ask first when something was entered (UX backlog #6).
+  const guard = useDiscardGuard({ open, onClose: onClose, isDirty })
+
   return (
-    <Dialog.Root open={open} onOpenChange={(o) => { if (!o) onClose() }}>
+    <Dialog.Root open={open} onOpenChange={(o) => { if (!o) guard.requestClose() }}>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 bg-black/40 z-40" />
-        <Dialog.Content
+        <Dialog.Content {...guard.contentProps}
           aria-describedby={undefined}
           className="fixed z-50 left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 bg-white dark:bg-gray-800 rounded-lg shadow-xl p-6 w-full max-w-md max-h-[85vh] overflow-y-auto"
         >
@@ -164,7 +168,7 @@ export function EditTeamModal({ open, team, onClose }: Props) {
             <div className="flex justify-end gap-3 pt-2">
               <button
                 type="button"
-                onClick={onClose}
+                onClick={guard.requestClose}
                 className="px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md hover:bg-gray-50 dark:hover:bg-gray-600"
               >
                 Cancel
@@ -181,6 +185,7 @@ export function EditTeamModal({ open, team, onClose }: Props) {
           )}
         </Dialog.Content>
       </Dialog.Portal>
+      {guard.confirm}
     </Dialog.Root>
   )
 }

@@ -18,14 +18,14 @@ confirm dialogs already say "permanent".
 | 3 | P1 | Errors are easy to miss | ☑ |
 | 4 | P2 | Readers can't tell when the lock will be free | ☑ |
 | 5 | P2 | Disabled write buttons only explain themselves in a tooltip | ☐ |
-| 6 | P2 | Forms lose what you typed on Esc or an outside click | ☐ |
+| 6 | P2 | Forms lose what you typed on Esc or an outside click | ☑ |
 | 7 | P2 | A dropped live connection goes unnoticed | ☑ |
 | 8 | P2 | There's no way to find a feature on the board | ☑ |
 | 9 | P3 | Show the capacity impact while dragging | ☐ |
 | 10 | P3 | Tab titles and header breadcrumb | ☑ |
 | 11 | P3 | Board controls are hard to find | ☐ |
 | 12 | P3 | The "lock is free" notice can't take the lock | ☐ |
-| 13 | P3 | Card delete and Return to feature zone still wait for the server | ☐ |
+| 13 | P3 | Card delete and Return to feature zone still wait for the server | ☑ |
 
 ---
 
@@ -147,7 +147,14 @@ disabled state with a visible reason.
 
 ### 6. Forms lose what you typed on Esc or an outside click
 
-- [ ] Done
+- [x] Done — branch `feat/optimistic-board-drops`: `src/hooks/useDiscardGuard.tsx`.
+  Guarded (21): Feature, PBI, Create/Edit PI, Create/Edit Project, Create/Edit Team,
+  Change password, PI event, Meeting, Absence, Holiday entry, Add/Edit member, Change
+  pattern, Assign project, Edit assignment, Create group, Create swimlane, Sprint capacity.
+  Left out on purpose: confirm dialogs, read-only views (reports, release notes, export,
+  snapshots), the import wizards (CSV, .ics), which re-read their file in a second,
+  States (each change saves at once), and User management, whose tabbed forms would need
+  a guard per tab — add it there if it is missed.
 
 **Problem.** `src/components/FeatureFormModal.tsx` resets and closes from
 `onOpenChange` without checking `isDirty`. Many other create/edit dialogs do the
@@ -182,6 +189,10 @@ any events sent in the gap are lost.
 - [x] Done — branch `feat/optimistic-board-drops`: `BoardFindBox`, `useBoardFind`, `cypress/e2e/board-find.cy.ts`.
   Only the current match's lane is opened (and stays open, like a manual expand); other collapsed
   lanes keep their state and show "n found" in their header, so typing one letter doesn't fold the board open.
+  Revised: the find started as a box in the toolbar; it is now a magnifying glass at the right of the
+  Swimlane / Features header, opening a box beneath it, as the backlog column's search does. Escape or the
+  glass closes and empties it. Unlike the backlog it dims rather than hides non-matches, so the lanes stay
+  lined up with the sprints.
 
 **Problem.** The backlog panel has a search (`BacklogPanel.tsx`,
 `utils/featureSearch.ts`), but the board and `BoardToolbar.tsx` don't.
@@ -259,7 +270,8 @@ toasts already are (#3).
 
 ### 13. Card delete and Return to feature zone still wait for the server
 
-- [ ] Done
+- [x] Done — branch `feat/optimistic-board-drops`: `useReturnCard`, `useDeleteCard` in `useBoardDrops.ts`.
+  Both apply to the feature-zone drop as well as the tray. The confirm dialogs (named group, delete) stay.
 
 **Problem.** #1 made placing, moving and reordering optimistic
 (`src/hooks/useBoardDrops.ts`). Deleting a card and returning it to the feature

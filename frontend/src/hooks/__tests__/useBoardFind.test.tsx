@@ -37,6 +37,14 @@ describe('useBoardFind', () => {
     expect(useBoardFindStore.getState().activeId).toBe('c')
   })
 
+  it('moves one match per step even when steps come faster than renders', () => {
+    const { result } = renderHook(() => useBoardFind('pi-1', lanes, features))
+    act(() => result.current.setQuery('auth'))
+    const { step } = result.current
+    act(() => { step(1); step(1) })
+    expect(useBoardFindStore.getState().activeId).toBe('a')
+  })
+
   it('opens the collapsed lane the current match is in, and only that one', () => {
     useSwimlaneCollapseStore.setState({ collapsed: { 'pi-1:lane-1': true, 'pi-1:lane-2': true } })
     const { result } = renderHook(() => useBoardFind('pi-1', lanes, features))
@@ -46,10 +54,19 @@ describe('useBoardFind', () => {
     expect(isCollapsed('pi-1', 'lane-1')).toBe(true)
   })
 
-  it('starts empty on another PI', () => {
+  it('starts empty and closed on another PI', () => {
     const { result, rerender } = renderHook(({ piId }) => useBoardFind(piId, lanes, features), { initialProps: { piId: 'pi-1' } })
-    act(() => result.current.setQuery('auth'))
+    act(() => { result.current.setOpen(true); result.current.setQuery('auth') })
     rerender({ piId: 'pi-2' })
-    expect(useBoardFindStore.getState().query).toBe('')
+    expect(useBoardFindStore.getState()).toMatchObject({ open: false, query: '' })
+  })
+
+  it('empties the find when the box is closed, so nothing stays dimmed', () => {
+    const { result } = renderHook(() => useBoardFind('pi-1', lanes, features))
+    act(() => { result.current.setOpen(true); result.current.setQuery('auth') })
+    expect(result.current.matchCount).toBe(2)
+    act(() => result.current.close())
+    expect(result.current).toMatchObject({ open: false, query: '', matchCount: 0 })
+    expect(useBoardFindStore.getState().activeId).toBeNull()
   })
 })

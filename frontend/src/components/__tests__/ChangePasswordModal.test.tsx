@@ -162,6 +162,9 @@ describe('ChangePasswordModal', () => {
     render(<ChangePasswordModal {...defaultProps} />, { wrapper: makeWrapper() })
     await fillForm('OldPassw0rd!x', 'Str4ngeQuark!x')
     await userEvent.click(screen.getByRole('button', { name: /cancel/i }))
+    // Something was typed, so Cancel asks first (UX backlog #6).
+    expect(onClose).not.toHaveBeenCalled()
+    await userEvent.click(screen.getByRole('button', { name: 'Discard' }))
     expect(onClose).toHaveBeenCalled()
     expect(mockApi.changePassword).not.toHaveBeenCalled()
   })

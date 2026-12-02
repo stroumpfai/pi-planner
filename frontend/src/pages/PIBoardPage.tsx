@@ -16,10 +16,8 @@ import {
   verticalListSortingStrategy,
   arrayMove,
 } from '@dnd-kit/sortable'
-import { useQueryClient } from '@tanstack/react-query'
 import { useSwimlinesForPI } from '@/hooks/useSwimlinesAndGroups'
-import { useMoveFeature, useMoveGroup, usePlaceStory, useReorderSwimlanes } from '@/hooks/useBoardDrops'
-import { groupsApi } from '@/services/groups'
+import { useDeleteCard, useMoveFeature, useMoveGroup, usePlaceStory, useReorderSwimlanes } from '@/hooks/useBoardDrops'
 import { useSprints } from '@/hooks/useSprints'
 import { usePIHolidays } from '@/hooks/useHolidays'
 import { statusFor, useTeamCapacityStatus } from '@/hooks/useTeamPush'
@@ -43,7 +41,7 @@ import { SprintCapacityModal } from '@/components/SprintCapacityModal'
 import { SprintColumnHeader } from '@/components/SprintColumnHeader'
 import { SPRINT_COLUMN, SPRINT_COLUMN_MIN, boardMinWidth } from '@/utils/boardLayout'
 import { BoardToolbar } from '@/components/BoardToolbar'
-import { BoardFindBox } from '@/components/BoardFindBox'
+import { BoardFindBox, BoardFindButton } from '@/components/BoardFindBox'
 import { BoardTimeOverlay } from '@/components/BoardTimeOverlay'
 import { BacklogPanel } from '@/components/BacklogPanel'
 import { PITimelineRow } from '@/components/PITimelineRow'
@@ -169,7 +167,6 @@ export function PIBoardPage({ projectId, piId }: Props) {
   const moveGroup = useMoveGroup(projectId)
   const placeStory = usePlaceStory(projectId)
   const reorderSwimlanes = useReorderSwimlanes(projectId, piId)
-  const qc = useQueryClient()
 
   const pushStatus = statusFor(pushStatuses, projectId)
   const pi = pis?.find((p) => p.system_id === piId)
@@ -222,15 +219,10 @@ export function PIBoardPage({ projectId, piId }: Props) {
   const [moveToPi, setMoveToPi] = useState<GroupDragData | null>(null)
   const [pendingDelete, setPendingDelete] = useState<GroupDragData | null>(null)
 
+  const deleteCardMutation = useDeleteCard(projectId)
   function deleteCard(gd: GroupDragData) {
     setPendingDelete(null)
-    groupsApi
-      .deleteWithStories(gd.groupId)
-      .then(() => {
-        void qc.invalidateQueries({ queryKey: ['groups', gd.swimlaneId] })
-        void qc.invalidateQueries({ queryKey: ['pbis', projectId] })
-      })
-      .catch(() => toast.error('Could not delete'))
+    deleteCardMutation.mutate({ groupId: gd.groupId, swimlaneId: gd.swimlaneId })
   }
 
   const sensors = useSensors(
@@ -405,15 +397,6 @@ export function PIBoardPage({ projectId, piId }: Props) {
             canEdit={canEdit}
             onAddEvent={() => setEventModal({ open: true })}
             onAddSwimlane={() => setShowCreateSwimline(true)}
-            findBox={
-              <BoardFindBox
-                query={find.query}
-                onQueryChange={find.setQuery}
-                matchCount={find.matchCount}
-                activeIndex={find.activeIndex}
-                onStep={find.step}
-              />
-            }
           />
 
           <div className="relative flex-1 flex flex-col overflow-hidden">
@@ -431,7 +414,25 @@ export function PIBoardPage({ projectId, piId }: Props) {
                   className="flex-shrink-0 border-r border-white/50 dark:border-white/5 px-3 py-1.5 relative"
                   style={{ width: 'var(--feature-col-width, 192px)' }}
                 >
-                  <span className="text-xs font-semibold text-gray-500 dark:text-gray-400">Swimlane / Features</span>
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs font-semibold text-gray-500 dark:text-gray-400">Swimlane / Features</span>
+                    {swimlaneSystemIds.length > 0 && (
+                      <BoardFindButton
+                        open={find.open}
+                        onToggle={() => (find.open ? find.close() : find.setOpen(true))}
+                      />
+                    )}
+                  </div>
+                  {find.open && (
+                    <BoardFindBox
+                      query={find.query}
+                      onQueryChange={find.setQuery}
+                      matchCount={find.matchCount}
+                      activeIndex={find.activeIndex}
+                      onStep={find.step}
+                      onClose={find.close}
+                    />
+                  )}
                   <ResizeHandle onResize={setFeatureColumnWidth} currentWidth={featureColumnWidth} />
                 </div>
                 {sprints?.map((sprint, column) => (

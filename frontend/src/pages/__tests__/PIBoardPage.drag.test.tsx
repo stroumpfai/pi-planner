@@ -1,5 +1,4 @@
 import { vi } from 'vitest'
-import type { MockInstance } from 'vitest'
 import { act, render, screen, within } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { DragEndEvent, DragStartEvent } from '@dnd-kit/core'
@@ -57,14 +56,16 @@ vi.mock('@/components/BoardTimeOverlay', () => ({ BoardTimeOverlay: () => null }
 // Listens to dnd-kit's monitor, which the stubbed DndContext doesn't provide; its own spec covers it.
 vi.mock('@/components/ActionTray', () => ({ ActionTray: () => <div>action tray</div> }))
 
-vi.mock('@/services/groups', () => ({ groupsApi: { update: vi.fn(), delete: vi.fn(), deleteWithStories: vi.fn() } }))
-vi.mock('@/services/pbis', () => ({ pbisApi: { place: vi.fn(), unplace: vi.fn() } }))
+vi.mock('@/services/groups', () => ({ groupsApi: { update: vi.fn() } }))
+vi.mock('@/services/pbis', () => ({ pbisApi: { place: vi.fn() } }))
 
 const hooks = vi.hoisted(() => ({
   moveFeature: vi.fn(),
   moveGroup: vi.fn(),
   placeStory: vi.fn(),
   reorderSwimlanes: vi.fn(),
+  returnCard: vi.fn(),
+  deleteCard: vi.fn(),
 }))
 
 // The drops' cache patching, rollback and error toasts are useBoardDrops' own spec;
@@ -74,6 +75,8 @@ vi.mock('@/hooks/useBoardDrops', () => ({
   useMoveGroup: () => ({ mutate: hooks.moveGroup }),
   usePlaceStory: () => ({ mutate: hooks.placeStory }),
   useReorderSwimlanes: () => ({ mutate: hooks.reorderSwimlanes }),
+  useReturnCard: () => ({ mutate: hooks.returnCard }),
+  useDeleteCard: () => ({ mutate: hooks.deleteCard }),
   isOptimisticGroup: () => false,
 }))
 
@@ -130,12 +133,6 @@ const featurezone = (swimlaneId: string) => ({ type: 'featurezone', swimlaneId, 
 const sprintcell = (swimlaneId: string, sprintIndex?: number) => ({ type: 'sprintcell', swimlaneId, sprintIndex })
 
 let queryClient: QueryClient
-// Bare ReturnType<typeof vi.spyOn> resolves to MockInstance<unknown[], unknown>, which no
-// real spy is assignable to; derive the shape from the method being spied on instead.
-let invalidate: MockInstance<
-  Parameters<QueryClient['invalidateQueries']>,
-  ReturnType<QueryClient['invalidateQueries']>
->
 
 function renderBoard({ editing = true, piStateValue = 'in_progress' } = {}) {
   piState.current = { ...fakePi, state: piStateValue }
@@ -144,7 +141,6 @@ function renderBoard({ editing = true, piStateValue = 'in_progress' } = {}) {
     isEditing: editing,
   })
   queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  invalidate = vi.spyOn(queryClient, 'invalidateQueries')
   const wrapper = ({ children }: { children: React.ReactNode }) => (
     <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
   )
@@ -156,9 +152,6 @@ describe('PIBoardPage drag handling', () => {
     vi.clearAllMocks()
     vi.mocked(groupsApi.update).mockResolvedValue(undefined as never)
     vi.mocked(pbisApi.place).mockResolvedValue(undefined as never)
-    vi.mocked(pbisApi.unplace).mockResolvedValue(undefined as never)
-    vi.mocked(groupsApi.delete).mockResolvedValue(undefined as never)
-    vi.mocked(groupsApi.deleteWithStories).mockResolvedValue(undefined as never)
   })
 
   // ── handleDragStart: the overlay label ─────────────────────────────────────
@@ -306,14 +299,13 @@ describe('PIBoardPage drag handling', () => {
   it('unplaces a lone implicit story dropped on its feature zone', async () => {
     renderBoard()
     await act(async () => captured.onDragEnd!(drag(card({ storyId: 'pbi-1', isImplicit: true, label: 'Login', storyCount: 1 }), home())))
-    expect(pbisApi.unplace).toHaveBeenCalledWith('pbi-1')
-    await vi.waitFor(() => expect(invalidate).toHaveBeenCalledWith({ queryKey: ['groups', 'sw-1'] }))
+    expect(hooks.returnCard).toHaveBeenCalledWith({ groupId: 'g-1', swimlaneId: 'sw-1', unplacePbiId: 'pbi-1' })
   })
 
   it('ungroups straight away a group renamed to its only story', async () => {
     renderBoard()
     await act(async () => captured.onDragEnd!(drag(card({ storyId: 'pbi-1', isImplicit: false, label: 'Login', storyCount: 1 }), home())))
-    expect(groupsApi.delete).toHaveBeenCalledWith('g-1')
+    expect(hooks.returnCard).toHaveBeenCalledWith({ groupId: 'g-1', swimlaneId: 'sw-1', unplacePbiId: null })
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 
@@ -324,10 +316,10 @@ describe('PIBoardPage drag handling', () => {
     const dialog = await screen.findByRole('dialog')
     expect(within(dialog).getByText('Ungroup "Reporting v2"?')).toBeInTheDocument()
     expect(within(dialog).getByText(/Its 2 stories return to the feature zone/)).toBeInTheDocument()
-    expect(groupsApi.delete).not.toHaveBeenCalled()
+    expect(hooks.returnCard).not.toHaveBeenCalled()
 
     act(() => within(dialog).getByRole('button', { name: 'Ungroup' }).click())
-    expect(groupsApi.delete).toHaveBeenCalledWith('g-1')
+    expect(hooks.returnCard).toHaveBeenCalledWith({ groupId: 'g-1', swimlaneId: 'sw-1', unplacePbiId: null })
   })
 
   it('cancelling the confirmation keeps the group', async () => {
@@ -335,14 +327,13 @@ describe('PIBoardPage drag handling', () => {
     act(() => captured.onDragEnd!(drag(card({ storyId: null, isImplicit: false, label: 'Reporting v2', storyCount: 2 }), home())))
     const dialog = await screen.findByRole('dialog')
     act(() => within(dialog).getByRole('button', { name: 'Cancel' }).click())
-    expect(groupsApi.delete).not.toHaveBeenCalled()
+    expect(hooks.returnCard).not.toHaveBeenCalled()
   })
 
   it("ignores a card dropped on another feature's zone", () => {
     renderBoard()
     captured.onDragEnd!(drag(card({ storyId: 'pbi-1', isImplicit: true, label: 'Login', storyCount: 1 }), home('f-2')))
-    expect(pbisApi.unplace).not.toHaveBeenCalled()
-    expect(groupsApi.delete).not.toHaveBeenCalled()
+        expect(hooks.returnCard).not.toHaveBeenCalled()
   })
 
   // ── Story / group → the action tray ────────────────────────────────────────
@@ -356,7 +347,7 @@ describe('PIBoardPage drag handling', () => {
   it('Return on the tray sends a lone story back, like the feature zone does', async () => {
     renderBoard()
     await act(async () => captured.onDragEnd!(drag(card({ storyId: 'pbi-1', isImplicit: true, label: 'Login', storyCount: 1 }), tray('return'))))
-    expect(pbisApi.unplace).toHaveBeenCalledWith('pbi-1')
+    expect(hooks.returnCard).toHaveBeenCalledWith({ groupId: 'g-1', swimlaneId: 'sw-1', unplacePbiId: 'pbi-1' })
   })
 
   it('Next PI opens the Move to PI modal for every story on the card', async () => {
@@ -372,11 +363,10 @@ describe('PIBoardPage drag handling', () => {
     act(() => captured.onDragEnd!(drag(twoStories, tray('delete'))))
     const dialog = await screen.findByRole('dialog')
     expect(within(dialog).getByText('Delete "Reporting v2" and its 2 stories?')).toBeInTheDocument()
-    expect(groupsApi.deleteWithStories).not.toHaveBeenCalled()
+    expect(hooks.deleteCard).not.toHaveBeenCalled()
 
     await act(async () => within(dialog).getByRole('button', { name: 'Delete 2 stories' }).click())
-    expect(groupsApi.deleteWithStories).toHaveBeenCalledWith('g-1')
-    await vi.waitFor(() => expect(invalidate).toHaveBeenCalledWith({ queryKey: ['groups', 'sw-1'] }))
+    expect(hooks.deleteCard).toHaveBeenCalledWith({ groupId: 'g-1', swimlaneId: 'sw-1' })
   })
 
   it('Delete on a lone story names the story', async () => {
