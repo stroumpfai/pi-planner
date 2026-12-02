@@ -41,7 +41,7 @@ import { SprintCapacityModal } from '@/components/SprintCapacityModal'
 import { SprintColumnHeader } from '@/components/SprintColumnHeader'
 import { SPRINT_COLUMN, SPRINT_COLUMN_MIN, boardMinWidth } from '@/utils/boardLayout'
 import { BoardToolbar } from '@/components/BoardToolbar'
-import { BoardFindBox } from '@/components/BoardFindBox'
+import { BoardFindBox, BoardFindButton } from '@/components/BoardFindBox'
 import { BoardTimeOverlay } from '@/components/BoardTimeOverlay'
 import { BacklogPanel } from '@/components/BacklogPanel'
 import { PITimelineRow } from '@/components/PITimelineRow'
@@ -397,15 +397,6 @@ export function PIBoardPage({ projectId, piId }: Props) {
             canEdit={canEdit}
             onAddEvent={() => setEventModal({ open: true })}
             onAddSwimlane={() => setShowCreateSwimline(true)}
-            findBox={
-              <BoardFindBox
-                query={find.query}
-                onQueryChange={find.setQuery}
-                matchCount={find.matchCount}
-                activeIndex={find.activeIndex}
-                onStep={find.step}
-              />
-            }
           />
 
           <div className="relative flex-1 flex flex-col overflow-hidden">
@@ -423,7 +414,25 @@ export function PIBoardPage({ projectId, piId }: Props) {
                   className="flex-shrink-0 border-r border-white/50 dark:border-white/5 px-3 py-1.5 relative"
                   style={{ width: 'var(--feature-col-width, 192px)' }}
                 >
-                  <span className="text-xs font-semibold text-gray-500 dark:text-gray-400">Swimlane / Features</span>
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs font-semibold text-gray-500 dark:text-gray-400">Swimlane / Features</span>
+                    {swimlaneSystemIds.length > 0 && (
+                      <BoardFindButton
+                        open={find.open}
+                        onToggle={() => (find.open ? find.close() : find.setOpen(true))}
+                      />
+                    )}
+                  </div>
+                  {find.open && (
+                    <BoardFindBox
+                      query={find.query}
+                      onQueryChange={find.setQuery}
+                      matchCount={find.matchCount}
+                      activeIndex={find.activeIndex}
+                      onStep={find.step}
+                      onClose={find.close}
+                    />
+                  )}
                   <ResizeHandle onResize={setFeatureColumnWidth} currentWidth={featureColumnWidth} />
                 </div>
                 {sprints?.map((sprint, column) => (

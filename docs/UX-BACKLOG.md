@@ -189,6 +189,10 @@ any events sent in the gap are lost.
 - [x] Done — branch `feat/optimistic-board-drops`: `BoardFindBox`, `useBoardFind`, `cypress/e2e/board-find.cy.ts`.
   Only the current match's lane is opened (and stays open, like a manual expand); other collapsed
   lanes keep their state and show "n found" in their header, so typing one letter doesn't fold the board open.
+  Revised: the find started as a box in the toolbar; it is now a magnifying glass at the right of the
+  Swimlane / Features header, opening a box beneath it, as the backlog column's search does. Escape or the
+  glass closes and empties it. Unlike the backlog it dims rather than hides non-matches, so the lanes stay
+  lined up with the sprints.
 
 **Problem.** The backlog panel has a search (`BacklogPanel.tsx`,
 `utils/featureSearch.ts`), but the board and `BoardToolbar.tsx` don't.
