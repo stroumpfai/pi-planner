@@ -69,8 +69,8 @@ describe('Team capacity', () => {
     capacityDialog().find('select[name="project_id"]').select('ISK Portal')
     capacityDialog().contains('button', /^Assign project$/).click()
 
-    // The first assignment is the anchor: its dates are the columns below.
-    cy.contains('li', 'ISK Portal').should('contain', 'anchor')
+    // No period given: served since ever, open-ended (ADR 0020).
+    cy.contains('li', 'ISK Portal').should('contain', 'since ever – open')
 
     capacityTab('Capacity').click()
     cy.contains('Q2-2026.1').should('be.visible')
@@ -98,7 +98,7 @@ describe('Team capacity', () => {
     capacityDialog().contains('label', 'Marta Lindqvist').click()
     capacityDialog().contains('button', /^Assign project$/).click()
 
-    cy.contains('li', 'ISK Portal').should('contain', 'counts Marta Lindqvist')
+    cy.contains('li', 'ISK Portal').should('contain', 'Marta Lindqvist · 100%')
 
     capacityTab('Capacity').click()
     // The team is 20 PD; the Portal gets Marta's 10.
@@ -128,9 +128,7 @@ describe('Team capacity', () => {
     capacityDialog().find('input[id^="member-share-"]').first().type('100')
     capacityDialog().contains('button', /^Assign project$/).click()
 
-    cy.contains('li', 'ISK Portal')
-      .should('contain', '2 d/wk')
-      .and('contain', 'whole team · Marta Lindqvist 100%')
+    cy.contains('li', 'ISK Portal').should('contain', 'Whole team 2 d/wk · Marta Lindqvist 100%')
 
     capacityTab('Capacity').click()
     // Marta whole = 10 PD; Bruno 2 of his 5 days = 4 PD.
@@ -168,9 +166,7 @@ describe('Team capacity', () => {
     capacityDialog().should('contain', 'Bruno 5 of 5').and('contain', 'Marta is fully booked')
     capacityDialog().contains('button', /^Assign project$/).click()
 
-    cy.contains('li', 'Search')
-      .should('contain', 'remaining')
-      .and('contain', 'what the other projects leave · ≈ 5 d/wk today')
+    cy.contains('li', 'Search').should('contain', 'Remaining capacity · ≈ 5 d/wk on this date')
 
     // A second one is offered, but not available, and says why.
     cy.contains('button', /^\+ Assign project$/).click()
@@ -252,11 +248,11 @@ describe('Team capacity', () => {
 
     // Warn, never block: both assignments are still there (§6.3).
     // Both projects count the whole team, so Marta carries both shares.
-    cy.contains('Over-allocated: Marta Lindqvist 140%').should('be.visible')
+    cy.contains(/Over-allocated on .*: Marta Lindqvist 140%/).should('be.visible')
     cy.get('li').filter(':contains("ISK Portal"), :contains("Data Exchange")').should('have.length', 2)
   })
 
-  it('unassigns a project and leaves the sprint budget where it was', () => {
+  it('removes an assignment with its history and leaves the sprint budget where it was', () => {
     cy.request('GET', '/api/v1/teams').then((teams) => {
       cy.request('GET', '/api/v1/projects/').then((projects) => {
         cy.request('POST', `/api/v1/teams/${teams.body[0].system_id}/projects`, {
@@ -268,9 +264,11 @@ describe('Team capacity', () => {
     cy.openTeam('Platform')
     capacityTab('Projects').click()
 
-    cy.contains('li', 'ISK Portal').contains('button', /^Unassign$/).click()
+    cy.get('button[aria-label="Actions for ISK Portal"]').click()
+    cy.contains('[role="menuitem"]', /^Remove…$/).click()
     capacityDialog().contains('keeps the Available it holds now').should('be.visible')
-    capacityDialog().contains('button', /^Unassign$/).click()
+    capacityDialog().contains('can’t be undone').should('be.visible')
+    capacityDialog().contains('button', /^Remove$/).click()
 
     cy.contains('This team serves no project yet').should('be.visible')
   })
@@ -306,7 +304,7 @@ function clickThroughFrame(bar: string) {
   })
 }
 
-/** The anchor assignment, plus a second PI so the table has more than one page. */
+/** One assignment, plus a second PI so the table has more than one page. */
 function seedTwoDatedPIs() {
   cy.request('GET', '/api/v1/teams').then((teams) => {
     cy.request('GET', '/api/v1/projects/').then((projects) => {
