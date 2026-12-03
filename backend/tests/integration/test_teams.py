@@ -7,12 +7,22 @@ channel. Everything else — CRUD, RBAC, uniqueness, the 50-team cap — is here
 because the routes promise it.
 """
 from contextlib import contextmanager
+from datetime import date
 
 import pytest
 
-from app.models.team import Team, TeamMember, TeamProject
+from app.models.team import Team, TeamMember, TeamProject, TeamProjectAllocation
 from app.schemas import MAX_TEAMS
 from app.services.events import broadcaster, team_channel
+
+
+def _assignment(team_id: str, project_id: str) -> TeamProject:
+    """An assignment as stored: always with its first allocation version (ADR 0020)."""
+    return TeamProject(
+        team_id=team_id,
+        project_id=project_id,
+        allocations=[TeamProjectAllocation(effective_from=date(2026, 1, 1))],
+    )
 
 _URL = "/api/v1/teams"
 
@@ -367,8 +377,8 @@ async def test_deleting_a_team_that_serves_projects_is_blocked_and_names_them(cl
     tid = team["system_id"]
     zulu = await _project(client, "Zulu")
     alpha = await _project(client, "Alpha")
-    db.add(TeamProject(team_id=tid, project_id=zulu["system_id"]))
-    db.add(TeamProject(team_id=tid, project_id=alpha["system_id"]))
+    db.add(_assignment(tid, zulu["system_id"]))
+    db.add(_assignment(tid, alpha["system_id"]))
     await db.commit()
 
     resp = await client.delete(f"{_URL}/{tid}", headers=_if_match(await _etag(client, tid)))
@@ -397,7 +407,7 @@ async def test_member_count_and_project_ids_report_what_is_stored(client, db, te
     db.add_all([
         TeamMember(team_id=tid, name="Ada"),
         TeamMember(team_id=tid, name="Grace"),
-        TeamProject(team_id=tid, project_id=project["system_id"]),
+        _assignment(tid, project["system_id"]),
     ])
     await db.commit()
 
@@ -416,7 +426,7 @@ async def test_counts_do_not_bleed_between_teams(client, db, team):
     project = await _project(client, "Roadmap")
     db.add_all([
         TeamMember(team_id=staffed, name="Ada"),
-        TeamProject(team_id=staffed, project_id=project["system_id"]),
+        _assignment(staffed, project["system_id"]),
     ])
     await db.commit()
 
@@ -461,7 +471,7 @@ async def test_deleting_a_team_broadcasts_on_the_teams_own_channel(client, team)
 async def test_a_blocked_delete_broadcasts_nothing(client, db, team):
     tid = team["system_id"]
     project = await _project(client, "Roadmap")
-    db.add(TeamProject(team_id=tid, project_id=project["system_id"]))
+    db.add(_assignment(tid, project["system_id"]))
     await db.commit()
 
     with _listening(team_channel(tid)) as team_q:

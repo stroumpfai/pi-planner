@@ -16,6 +16,7 @@ editing the third would reintroduce exactly the coupling this design removes.
 """
 
 from datetime import date
+from typing import Literal
 
 from pydantic import BaseModel
 
@@ -51,6 +52,9 @@ class PushSprintRow(BaseModel):
     share_adjusted_person_days: float | None
     in_project_units: float | None
     available_pushed_at: UtcDatetime | None
+    # "part" when the team serves the project for only some of the sprint's days:
+    # its figure counts those days alone (ADR 0020).
+    coverage: Literal["full", "part"] = "full"
 
 
 class PushPreview(BaseModel):

@@ -14,7 +14,16 @@ from sqlalchemy.orm import selectinload
 from app.database import get_session
 from app.middleware.deps import get_current_user, require_editor_or_above
 from app.models.project import Project
-from app.models.team import Absence, Meeting, MeetingAttendee, MemberPatternVersion, Team, TeamMember, TeamProject
+from app.models.team import (
+    Absence,
+    Meeting,
+    MeetingAttendee,
+    MemberPatternVersion,
+    Team,
+    TeamMember,
+    TeamProject,
+    TeamProjectAllocation,
+)
 from app.models.user import User
 from app.schemas import (
     MAX_ABSENCES_PER_MEMBER,
@@ -27,8 +36,10 @@ from app.schemas import (
     TeamImportResponse,
     TeamResponse,
     TeamUpdate,
+    UpcomingOverload,
 )
-from app.services.assignment_scope import load_scopes, member_loads
+from app.services.allocation_timeline import Assignment, clamp, in_force_on
+from app.services.assignment_scope import assignment_from_row, member_loads, upcoming_overloads
 from app.services.clock import utc_today
 from app.services.concurrency import IfMatch, check_if_match, set_etag
 from app.services.events import broadcaster, team_channel
@@ -58,9 +69,10 @@ class _Summary:
     """What a team row carries beyond the team itself."""
 
     member_count: int = 0
-    # (project_id, share_pct, share_days), anchor first.
+    # (project_id, share_pct, share_days), in period order.
     assignments: list[tuple[str, int, float | None]] = field(default_factory=list)
     member_loads: list[MemberLoad] = field(default_factory=list)
+    upcoming_overloads: list[UpcomingOverload] = field(default_factory=list)
     remaining_project_id: str | None = None
 
 
@@ -92,27 +104,38 @@ async def _summaries(db: AsyncSession, team_ids: list[str]) -> dict[str, _Summar
             await db.execute(
                 select(TeamProject)
                 .where(TeamProject.team_id.in_(team_ids))
-                .order_by(TeamProject.created_at.asc())
+                .options(
+                    selectinload(TeamProject.allocations).selectinload(
+                        TeamProjectAllocation.members
+                    )
+                )
             )
         ).scalars().all()
     )
-    assignments: dict[str, list[TeamProject]] = {}
-    for assignment in assignment_rows:
-        assignments.setdefault(assignment.team_id, []).append(assignment)
-    scopes = await load_scopes(db, assignment_rows)
+    assignment_rows.sort(key=lambda a: (a.active_from or date.min, a.created_at))
+    assignments: dict[str, list[Assignment]] = {}
+    for row in assignment_rows:
+        assignments.setdefault(row.team_id, []).append(assignment_from_row(row))
 
     today = utc_today()
     for team_id, summary in summaries.items():
         team_members = members.get(team_id, [])
         team_assignments = assignments.get(team_id, [])
         summary.member_count = len(team_members)
+        # The allocation in force today, or the nearest one for a project whose
+        # period has not started or has ended: what the home page names.
+        current = [(a, a.allocation_on(clamp(a, today))) for a in team_assignments]
         summary.assignments = [
-            (a.project_id, a.share_pct, a.share_days) for a in team_assignments
+            (a.project_id, alloc.share_pct, alloc.share_days) for a, alloc in current
         ]
+        in_force = in_force_on(team_assignments, today)
         summary.remaining_project_id = next(
-            (a.project_id for a in team_assignments if a.share_remaining), None
+            (a.project_id for a in team_assignments
+             if a.system_id in in_force and in_force[a.system_id][0].remaining),
+            None,
         )
-        summary.member_loads = member_loads(team_members, team_assignments, scopes, today)
+        summary.member_loads = member_loads(team_members, team_assignments, today)
+        summary.upcoming_overloads = upcoming_overloads(team_members, team_assignments, today)
     return summaries
 
 
@@ -127,6 +150,7 @@ def _response(team: Team, summary: _Summary) -> TeamResponse:
             },
             "remaining_project_id": summary.remaining_project_id,
             "member_loads": summary.member_loads,
+            "upcoming_overloads": summary.upcoming_overloads,
         }
     )
 

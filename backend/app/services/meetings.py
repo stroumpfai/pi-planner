@@ -32,21 +32,19 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.models.pi import PI
-from app.models.sprint import Sprint
-from app.models.team import Meeting, TeamProject
+from app.models.team import Meeting
 from app.schemas.meeting import MeetingResponse
 from app.services.concurrency import etag_for
 from app.services.date_format import fmt_date
 from app.services.occurrences import ScheduleRule, occurrence_days
 from app.services.sprint_days import (
-    NO_CALENDAR,
     SkipSprintDays,
     SprintCalendar,
     SprintEdge,
     boundary_days,
     sprint_days,
 )
+from app.services.team_calendar import load_sprint_spans
 from app.services.team_capacity import Half, MeetingLookup
 
 _WEEKDAY_NAMES: tuple[str, ...] = (
@@ -249,32 +247,15 @@ async def load_meetings(db: AsyncSession, team_id: str) -> list[Meeting]:
 
 
 async def load_sprint_calendar(db: AsyncSession, team_id: str) -> SprintCalendar:
-    """The team's dated sprints, from its **anchor project** (§7.0.1, §6.8).
+    """The team's dated sprints: the sprints of the projects it serves at each date.
 
-    The anchor rather than whichever project is being pushed: meetings belong to
-    the team, and every other project is held to the anchor's dates anyway, so
-    one calendar is the only answer that cannot disagree with itself. Undated
+    The team calendar rather than whichever project is being pushed: meetings
+    belong to the team, and projects served together keep the same dates anyway
+    (§6.8), so one calendar is the only answer that cannot disagree with itself.
+    Across a handover it follows the project served then (ADR 0020). Undated
     sprints are left out — they have no first day to name.
     """
-    anchor = await db.scalar(
-        select(TeamProject.project_id)
-        .where(TeamProject.team_id == team_id)
-        .order_by(TeamProject.created_at.asc())
-        .limit(1)
-    )
-    if anchor is None:
-        return NO_CALENDAR
-    result = await db.execute(
-        select(Sprint.start_date, Sprint.end_date)
-        .join(PI, PI.system_id == Sprint.pi_id)
-        .where(
-            PI.project_id == anchor,
-            Sprint.start_date.is_not(None),
-            Sprint.end_date.is_not(None),
-        )
-        .order_by(Sprint.start_date.asc())
-    )
-    return tuple((start, end) for start, end in result.all() if start and end)
+    return await load_sprint_spans(db, team_id)
 
 
 def build_lookup(

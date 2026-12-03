@@ -1,7 +1,7 @@
 """What the Achievement view reads (spec/team-achievement.md §5).
 
 The counterpart of the Capacity view: the same team, the same sprint columns
-(``CapacitySprint``, from the anchor project's calendar), the other half of the
+(``CapacitySprint``, from the team calendar), the other half of the
 question. Every per-sprint list is positional over ``sprints``.
 
 **Null, never zero, wherever a figure is unknown** — an undated sprint, a project
@@ -73,8 +73,8 @@ class TeamAchievementTotals(BaseModel):
 
 class TeamAchievementResponse(BaseModel):
     team_id: str
-    # Null when the team serves no project: no calendar, and the view says so.
-    anchor_project_id: str | None
+    # False when the team serves no project: no calendar, and the view says so.
+    has_projects: bool
     sprints: list[CapacitySprint]
     projects: list[ProjectAchievementRow]
     team: TeamAchievementTotals

@@ -219,7 +219,7 @@ async def test_the_columns_and_pd_are_the_capacity_views(client, grid):
     capacity = (await client.get(f"{_TEAMS}/{team_id}/capacity")).json()
 
     assert body["team_id"] == team_id
-    assert body["anchor_project_id"] == grid["alpha"]["system_id"]
+    assert body["has_projects"] is True
     assert body["sprints"] == capacity["sprints"]
     assert [s["label"] for s in body["sprints"]] == ["Q2.1", "Q2.2", "Q2.3", "Q2.4"]
     assert [p["name"] for p in body["projects"]] == ["Alpha", "Beta"]
@@ -459,7 +459,7 @@ async def test_a_team_with_no_project_has_no_calendar(client):
     body = await _achievement(client, team["system_id"])
     assert body == {
         "team_id": team["system_id"],
-        "anchor_project_id": None,
+        "has_projects": False,
         "sprints": [],
         "projects": [],
         "team": {"achieved_pd": [], "available_pd": [], "realised": []},

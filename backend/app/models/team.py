@@ -345,12 +345,20 @@ class MeetingAttendee(Base):
 
 
 class TeamProject(Base):
-    """A team's assignment to one project, and how its PD reaches that project.
+    """A team's assignment to one project: the period it runs for, and the Available source.
 
     A team serves many projects; a project is served by **at most one** team, which
-    is what the unique index on ``project_id`` enforces (teams.md §6.1). The
-    earliest assignment is the team's **anchor**: its sprint calendar is the one the
-    team's own views count in (§6.8).
+    is what the unique index on ``project_id`` enforces (teams.md §6.1).
+
+    The assignment runs from ``active_from`` to ``active_to``, both inclusive and
+    both optional: none means since ever, or open-ended. Outside that period the
+    team does not feed the project at all — not 0 PD, simply nothing — and a push
+    leaves those sprints alone (§6.2).
+
+    How much of the team the project gets is **dated**: it lives in
+    ``TeamProjectAllocation`` versions, which follow the dated-version rules of
+    ADR 0019 (ADR 0020). The Available source and the factor are not dated: they
+    say how the project's budget is produced, not how much of the team it has.
     """
 
     __tablename__ = "team_projects"
@@ -362,14 +370,10 @@ class TeamProject(Base):
     project_id: Mapped[str] = mapped_column(
         Text, ForeignKey("projects.system_id", ondelete="CASCADE"), nullable=False
     )
-    # 1–100. Shares summing over 100% warn but never block: teams really are
-    # overcommitted, and refusing to represent that hides what the tool exists to
-    # reveal (teams.md §6.3).
-    share_pct: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("100"), default=100)
-    # The same share entered in days a week: each counted member gives this many
-    # of their own contracted days (§6.3.2, ADR 0010). When set it wins, and
-    # share_pct is kept but not read.
-    share_days: Mapped[float | None] = mapped_column(Float)
+    # The first and last day the team serves the project, inclusive. Null: since
+    # ever / open-ended (§6.2, ADR 0020).
+    active_from: Mapped[date | None] = mapped_column(Date)
+    active_to: Mapped[date | None] = mapped_column(Date)
     available_source: Mapped[str] = mapped_column(
         Text, nullable=False, server_default="manual", default="manual"
     )
@@ -378,64 +382,97 @@ class TeamProject(Base):
     units_per_pd: Mapped[float] = mapped_column(
         Float, nullable=False, server_default=text("1.0"), default=1.0
     )
-    # Whether every member's capacity reaches this project, or only the ones listed
-    # in ``team_project_members``. A flag rather than "an empty list means
-    # everyone", so that deleting the last listed member leaves a project nobody
-    # counts for — visibly zero — instead of silently handing it the whole team
-    # (ADR 0009).
-    all_members: Mapped[bool] = mapped_column(
-        Boolean, nullable=False, server_default=text("1"), default=True
-    )
-    # This project takes whatever each member's other assignments leave of them
-    # (§6.3.4, ADR 0012). Always the whole team, with no member rows; share_pct
-    # and share_days are not read. At most one per team: the partial index below.
-    share_remaining: Mapped[bool] = mapped_column(
-        Boolean, nullable=False, server_default=text("0"), default=False
-    )
     created_at: Mapped[datetime] = mapped_column(default=_utcnow)
+    # Bumped by every change to the assignment, its period or any of its
+    # allocation versions: it is the one ETag the Projects tab quotes.
     modified_at: Mapped[datetime] = mapped_column(default=_utcnow, onupdate=_utcnow)
 
     team: Mapped[Team] = relationship("Team", back_populates="projects")
     project: Mapped[Project] = relationship("Project")
+    allocations: Mapped[list[TeamProjectAllocation]] = relationship(
+        back_populates="assignment", cascade=_CASCADE, order_by="TeamProjectAllocation.effective_from"
+    )
 
     __table_args__ = (
         Index("idx_team_projects_team", "team_id"),
         Index("uq_team_projects_project", "project_id", unique=True),
+    )
+
+
+class TeamProjectAllocation(Base):
+    """One dated version of how much of the team a project gets (ADR 0020).
+
+    Holds from ``effective_from`` until the day before the next version, the
+    latest indefinitely and the earliest also backwards — the rules of ADR 0019,
+    shared with working patterns. A 0% pause is a version like any other.
+
+    ``share_pct`` / ``share_days`` is the share every counted member gives unless
+    they have one of their own (§6.3.2, ADR 0010). ``all_members`` says whether
+    every member counts or only the ones listed in
+    ``team_project_allocation_members`` — a flag rather than "an empty list means
+    everyone", so that deleting the last listed member leaves a project nobody
+    counts for, visibly zero (ADR 0009). ``share_remaining`` takes whatever the
+    team's other projects leave (§6.3.4, ADR 0012); at most one project of a team
+    may do so on any date, which the routes check across every version.
+    """
+
+    __tablename__ = "team_project_allocations"
+
+    system_id: Mapped[str] = mapped_column(Text, primary_key=True, default=lambda: str(uuid4()))
+    team_project_id: Mapped[str] = mapped_column(
+        Text, ForeignKey("team_projects.system_id", ondelete="CASCADE"), nullable=False
+    )
+    effective_from: Mapped[date] = mapped_column(Date, nullable=False)
+    # 0–100: 0 is a pause inside the period, still assigned but fed nothing.
+    share_pct: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("100"), default=100)
+    share_days: Mapped[float | None] = mapped_column(Float)
+    all_members: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default=text("1"), default=True
+    )
+    share_remaining: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default=text("0"), default=False
+    )
+    note: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(default=_utcnow)
+    modified_at: Mapped[datetime] = mapped_column(default=_utcnow, onupdate=_utcnow)
+
+    assignment: Mapped[TeamProject] = relationship("TeamProject", back_populates="allocations")
+    members: Mapped[list[TeamProjectAllocationMember]] = relationship(
+        cascade=_CASCADE, order_by="TeamProjectAllocationMember.member_id"
+    )
+
+    __table_args__ = (
+        Index("idx_team_project_allocations_assignment", "team_project_id"),
         Index(
-            "uq_team_projects_one_remaining", "team_id",
-            unique=True, sqlite_where=text("share_remaining = 1"),
+            "uq_team_project_allocations_date", "team_project_id", "effective_from", unique=True
         ),
     )
 
 
-class TeamProjectMember(Base):
-    """One member listed on a project assignment (ADR 0009, ADR 0010).
+class TeamProjectAllocationMember(Base):
+    """One member listed on an allocation version (ADR 0009, ADR 0010).
 
-    On a scoped assignment (``all_members`` off) the rows are the members it
-    counts, each with an optional share of their own. On one counting the whole
-    team, a row only carries a member's own share. A pure join, like
-    ``MeetingAttendee``: the scope is edited through the assignment, which carries
-    the concurrency token for both. SQLite runs without ``PRAGMA foreign_keys``, so
-    the cascades below are documentation; ``services/assignment_scope.py`` deletes
-    these rows wherever a member or an assignment goes.
+    On a scoped version (``all_members`` off) the rows are the members it counts,
+    each with an optional share of their own. On one counting the whole team, a
+    row only carries a member's own share. SQLite runs without ``PRAGMA
+    foreign_keys``, so the cascades below are documentation;
+    ``services/assignment_scope.py`` deletes these rows wherever a member goes.
     """
 
-    __tablename__ = "team_project_members"
+    __tablename__ = "team_project_allocation_members"
 
-    team_project_id: Mapped[str] = mapped_column(
-        Text, ForeignKey("team_projects.system_id", ondelete="CASCADE"), primary_key=True
+    allocation_id: Mapped[str] = mapped_column(
+        Text, ForeignKey("team_project_allocations.system_id", ondelete="CASCADE"), primary_key=True
     )
     member_id: Mapped[str] = mapped_column(
         Text, ForeignKey("team_members.system_id", ondelete="CASCADE"), primary_key=True
     )
-    # This member's own share of the project, overriding the assignment's — a
-    # percentage or days a week, at most one; both null means the assignment's
-    # share applies (ADR 0010). On an assignment counting the whole team a row
-    # exists only to carry an override.
+    # This member's own share, overriding the version's — a percentage or days a
+    # week, at most one; both null means the version's share applies (ADR 0010).
     share_pct: Mapped[int | None] = mapped_column(Integer)
     share_days: Mapped[float | None] = mapped_column(Float)
     created_at: Mapped[datetime] = mapped_column(default=_utcnow)
 
     __table_args__ = (
-        Index("idx_team_project_members_member", "member_id"),
+        Index("idx_team_project_allocation_members_member", "member_id"),
     )

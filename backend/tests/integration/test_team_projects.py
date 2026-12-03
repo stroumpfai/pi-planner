@@ -102,18 +102,19 @@ async def test_assigning_a_project_defaults_to_manual_at_full_share(client, team
     # Nothing about an existing project changes until someone opts in (§6.4).
     assert body["available_source"] == "manual"
     assert body["units_per_pd"] == 1.0
-    assert body["is_anchor"] is True
+    # One allocation version, open-ended: the whole history so far (ADR 0020).
+    assert body["allocation_count"] == 1
+    assert body["active_from"] is None and body["active_to"] is None
 
 
-async def test_the_first_project_assigned_is_the_anchor(client, team, project):
-    # Its sprint calendar is the one the team's own views count in (§6.8).
+async def test_projects_are_listed_in_the_order_they_were_assigned(client, team, project):
+    # Both open-ended: their periods start together, so assignment order decides.
     second = await _project(client, "Data Exchange")
     await _assign(client, team["system_id"], project["system_id"])
     await _assign(client, team["system_id"], second["system_id"], share_pct=30)
 
     rows = (await client.get(_projects_url(team["system_id"]))).json()
     assert [r["project_name"] for r in rows] == ["ISK Portal", "Data Exchange"]
-    assert [r["is_anchor"] for r in rows] == [True, False]
 
 
 async def test_a_project_is_served_by_at_most_one_team(client, team, project):
@@ -141,8 +142,8 @@ async def test_shares_over_a_hundred_percent_are_allowed(client, team, project):
     assert sum(r["share_pct"] for r in rows) == 130
 
 
-@pytest.mark.parametrize("share", [0, 101])
-async def test_a_share_outside_one_to_a_hundred_is_rejected(client, team, project, share):
+@pytest.mark.parametrize("share", [-1, 101])
+async def test_a_share_outside_zero_to_a_hundred_is_rejected(client, team, project, share):
     resp = await client.post(
         _projects_url(team["system_id"]),
         json={"project_id": project["system_id"], "share_pct": share},
@@ -262,7 +263,7 @@ async def test_assignment_writes_broadcast_on_the_team_channel(client, team, pro
 async def test_a_team_with_no_project_has_no_sprint_calendar(client, team):
     # It says so rather than inventing months (§7.0.1).
     body = await _capacity(client, team["system_id"])
-    assert body["anchor_project_id"] is None
+    assert body["has_projects"] is False
     assert body["sprints"] == []
     assert body["team"] == []
 
@@ -463,9 +464,10 @@ async def test_a_member_who_does_not_count_is_shown_but_not_totalled(client, tea
     assert body["team"][0]["contracted_half_days"] == 20
     assert body["projects"][0]["proposed_available"][0] == 10
 
-async def test_capacity_counts_the_anchor_projects_calendar_only(client, team, project):
-    # A second project's PIs are not columns: the anchor defines the calendar
-    # every other project aligns to (§6.8, §7.0.1).
+async def test_the_calendar_is_the_sprints_of_the_projects_served(client, team, project):
+    # No anchor: a second project's dated sprints are columns too, where no
+    # other project already has one (ADR 0020). Undated sprints come from the
+    # first project served today only.
     await _pi_with_sprints(
         client, project["system_id"],
         "Q2-2026", [{"sprint_index": 0, "start_date": "2026-04-06", "end_date": "2026-04-17"}],
@@ -480,9 +482,8 @@ async def test_capacity_counts_the_anchor_projects_calendar_only(client, team, p
 
     body = await _capacity(client, team["system_id"])
     labels = [s["label"] for s in body["sprints"]]
-    assert labels == ["Q2-2026.1", "Q2-2026.2", "Q2-2026.3", "Q2-2026.4", "Q2-2026.5"]
-    assert not [label for label in labels if label.startswith("Other-PI")]
-    # Both projects still get a row — they share the anchor's columns.
+    assert labels == ["Q2-2026.1", "Other-PI.1", "Q2-2026.2", "Q2-2026.3", "Q2-2026.4", "Q2-2026.5"]
+    # Both projects get a row over the same columns.
     assert [p["name"] for p in body["projects"]] == ["ISK Portal", "Data Exchange"]
 
 

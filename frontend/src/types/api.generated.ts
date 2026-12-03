@@ -632,28 +632,105 @@ export interface paths {
   "/api/v1/teams/{team_id}/projects": {
     /**
      * List Team Projects
-     * @description The projects this team serves, **anchor first**.
+     * @description The projects this team serves, in the order of their periods.
      *
-     * Order is by assignment time and is not a preference: the earliest assignment
-     * is the anchor whose sprint calendar the team's own views count in (§6.8).
+     * Each with the allocation in force on ``as_of`` — today when omitted — or,
+     * for a project not served that day, the nearest one inside its period.
      */
     get: operations["list_team_projects_api_v1_teams__team_id__projects_get"];
-    /** Assign Project */
+    /**
+     * Assign Project
+     * @description Serve a project from ``active_from`` to ``active_to``, with a first allocation.
+     *
+     * The first version starts on ``active_from``, or on ``SINCE_EVER`` for a
+     * period without a start (ADR 0020).
+     */
     post: operations["assign_project_api_v1_teams__team_id__projects_post"];
   };
   "/api/v1/teams/{team_id}/projects/{project_id}": {
     /**
      * Unassign Project
-     * @description Stop serving a project. **Nothing is written to the project** (§6.1).
+     * @description Remove the assignment and its whole history, permanently.
+     *
+     * **Nothing is written to the project** (§6.1): its sprints keep the Available
+     * last pushed, and it is back to a hand-typed budget.
      */
     delete: operations["unassign_project_api_v1_teams__team_id__projects__project_id__delete"];
-    /** Update Assignment */
+    /**
+     * Update Assignment
+     * @description Change the Available source, and the allocation version in force on ``as_of``.
+     *
+     * The allocation fields edit that version in place — the Edit dialog's
+     * "correct what holds then". Starting a new version from a date is the
+     * allocation history's ``POST``.
+     */
     patch: operations["update_assignment_api_v1_teams__team_id__projects__project_id__patch"];
+  };
+  "/api/v1/teams/{team_id}/projects/{project_id}/period": {
+    /**
+     * Change Period
+     * @description Set the days the team serves the project.
+     *
+     * A version starting after the new end would never apply and is deleted; so is
+     * one superseded before the new start, and the version in force on the new
+     * start is moved onto it. The preview lists them first (ADR 0020).
+     */
+    put: operations["change_period_api_v1_teams__team_id__projects__project_id__period_put"];
+  };
+  "/api/v1/teams/{team_id}/projects/{project_id}/end-and-continue": {
+    /**
+     * End And Continue
+     * @description End this project on ``ends_on`` and serve ``project_id`` from ``starts_on``.
+     *
+     * One step for a handover between projects: the ending project's period is cut
+     * (versions after the end deleted, as a period change does), and the next one
+     * is assigned with the allocation given. Returns both assignments.
+     */
+    post: operations["end_and_continue_api_v1_teams__team_id__projects__project_id__end_and_continue_post"];
+  };
+  "/api/v1/teams/{team_id}/projects/{project_id}/allocations": {
+    /**
+     * List Allocation Versions
+     * @description The project's allocation versions, oldest first, each marked if it repeats the one before.
+     */
+    get: operations["list_allocation_versions_api_v1_teams__team_id__projects__project_id__allocations_get"];
+    /**
+     * Create Allocation Version
+     * @description Add a version from a date, or replace the one already starting on it.
+     *
+     * Posting onto a taken date **edits** that version — one date, one version —
+     * and so carries the same ``If-Match`` contract as a ``PATCH`` of it.
+     */
+    post: operations["create_allocation_version_api_v1_teams__team_id__projects__project_id__allocations_post"];
+  };
+  "/api/v1/teams/{team_id}/projects/{project_id}/allocations/preview": {
+    /**
+     * Preview Allocation Change
+     * @description What a change to the allocation history or the period would do — nothing is written.
+     *
+     * The days it touches, the versions it would delete, and every project whose
+     * figure moves in a sprint of the team calendar, before and after (ADR 0020).
+     * Refuses with the same errors as the write itself, so a change that previews
+     * cleanly is one the write accepts. Any signed-in user may preview.
+     */
+    post: operations["preview_allocation_change_api_v1_teams__team_id__projects__project_id__allocations_preview_post"];
+  };
+  "/api/v1/teams/{team_id}/projects/{project_id}/allocations/{version_id}": {
+    /**
+     * Delete Allocation Version
+     * @description Delete a version; its days go back to the one before it. The earliest stays.
+     */
+    delete: operations["delete_allocation_version_api_v1_teams__team_id__projects__project_id__allocations__version_id__delete"];
+    /**
+     * Update Allocation Version
+     * @description Change a version's start date, its values, or both.
+     */
+    patch: operations["update_allocation_version_api_v1_teams__team_id__projects__project_id__allocations__version_id__patch"];
   };
   "/api/v1/teams/{team_id}/capacity": {
     /**
      * Get Team Capacity
-     * @description Capacity per member, per sprint, for the team's anchor project calendar.
+     * @description Capacity per member, per sprint, over the team calendar.
      *
      * A read, and only a read: nothing here writes a sprint. The number reaches a
      * project through an explicit push (§6.7), which is why this endpoint is
@@ -1233,6 +1310,349 @@ export interface components {
      * @enum {string}
      */
     ActorType: "human" | "mcp_bot";
+    /** AllocationChangeAdd */
+    AllocationChangeAdd: {
+      /**
+       * Share Pct
+       * @default 100
+       */
+      share_pct?: number;
+      /** Share Days */
+      share_days?: number | null;
+      /**
+       * All Members
+       * @default true
+       */
+      all_members?: boolean;
+      /** Member Ids */
+      member_ids?: string[];
+      /** Member Shares */
+      member_shares?: components["schemas"]["MemberShare"][];
+      /**
+       * Remaining
+       * @default false
+       */
+      remaining?: boolean;
+      /** Note */
+      note?: string | null;
+      /**
+       * Effective From
+       * Format: date
+       */
+      effective_from: string;
+      /**
+       * Action
+       * @constant
+       */
+      action: "add";
+    };
+    /** AllocationChangeContinue */
+    AllocationChangeContinue: {
+      /**
+       * Share Pct
+       * @default 100
+       */
+      share_pct?: number;
+      /** Share Days */
+      share_days?: number | null;
+      /**
+       * All Members
+       * @default true
+       */
+      all_members?: boolean;
+      /** Member Ids */
+      member_ids?: string[];
+      /** Member Shares */
+      member_shares?: components["schemas"]["MemberShare"][];
+      /**
+       * Remaining
+       * @default false
+       */
+      remaining?: boolean;
+      /** Note */
+      note?: string | null;
+      /**
+       * Ends On
+       * Format: date
+       */
+      ends_on: string;
+      /** Project Id */
+      project_id: string;
+      /**
+       * Starts On
+       * Format: date
+       */
+      starts_on: string;
+      /**
+       * Available Source
+       * @default manual
+       * @enum {string}
+       */
+      available_source?: "manual" | "factor";
+      /**
+       * Units Per Pd
+       * @default 1
+       */
+      units_per_pd?: number;
+      /**
+       * Action
+       * @constant
+       */
+      action: "continue";
+    };
+    /** AllocationChangeDelete */
+    AllocationChangeDelete: {
+      /**
+       * Action
+       * @constant
+       */
+      action: "delete";
+      /** Version Id */
+      version_id: string;
+    };
+    /**
+     * AllocationChangeEdit
+     * @description Change a version's values or date — the Edit dialog, or the drawer's date change.
+     */
+    AllocationChangeEdit: {
+      /** Effective From */
+      effective_from?: string | null;
+      /** Share Pct */
+      share_pct?: number | null;
+      /** Share Days */
+      share_days?: number | null;
+      /** All Members */
+      all_members?: boolean | null;
+      /** Member Ids */
+      member_ids?: string[] | null;
+      /** Member Shares */
+      member_shares?: components["schemas"]["MemberShare"][] | null;
+      /** Remaining */
+      remaining?: boolean | null;
+      /** Note */
+      note?: string | null;
+      /**
+       * Action
+       * @constant
+       */
+      action: "edit";
+      /** Version Id */
+      version_id: string;
+    };
+    /** AllocationChangePeriod */
+    AllocationChangePeriod: {
+      /** Active From */
+      active_from?: string | null;
+      /** Active To */
+      active_to?: string | null;
+      /**
+       * Action
+       * @constant
+       */
+      action: "period";
+    };
+    /**
+     * AllocationChangePreview
+     * @description What an allocation or period change would do, written nowhere (ADR 0020).
+     *
+     * ``affected_from`` / ``affected_to`` bound the days whose allocation changes,
+     * inclusive; null: without limit. ``deletes_version_ids`` are the versions a
+     * period change leaves entirely outside the period, which saving deletes.
+     * ``sprints`` lists every project's figure that moves, in the team calendar.
+     */
+    AllocationChangePreview: {
+      /** Changes Anything */
+      changes_anything: boolean;
+      /** Affected From */
+      affected_from?: string | null;
+      /** Affected To */
+      affected_to?: string | null;
+      /** Replaces Version Id */
+      replaces_version_id?: string | null;
+      /**
+       * Deletes Version Ids
+       * @default []
+       */
+      deletes_version_ids?: string[];
+      /** Has Calendar */
+      has_calendar: boolean;
+      /**
+       * Sprints
+       * @default []
+       */
+      sprints?: components["schemas"]["AllocationPreviewSprint"][];
+    };
+    /**
+     * AllocationPreviewSprint
+     * @description One project in one sprint of the team calendar whose figure the change moves.
+     *
+     * A null PD with coverage ``none`` is "not fed by the team": the project is not
+     * served in that sprint, and a push leaves the sprint's Available alone.
+     */
+    AllocationPreviewSprint: {
+      /** Project Id */
+      project_id: string;
+      /** Project Name */
+      project_name: string;
+      /** Sprint Id */
+      sprint_id: string;
+      /** Pi Id */
+      pi_id: string;
+      /** Pi Name */
+      pi_name: string;
+      /** Pi State */
+      pi_state: string;
+      /** Label */
+      label: string;
+      /**
+       * Start Date
+       * Format: date
+       */
+      start_date: string;
+      /**
+       * End Date
+       * Format: date
+       */
+      end_date: string;
+      /** Before Pd */
+      before_pd: number | null;
+      /** After Pd */
+      after_pd: number | null;
+      /**
+       * Before Coverage
+       * @enum {string}
+       */
+      before_coverage: "full" | "part" | "none";
+      /**
+       * After Coverage
+       * @enum {string}
+       */
+      after_coverage: "full" | "part" | "none";
+    };
+    /**
+     * AllocationVersionCreate
+     * @description A new allocation version — or, on a date already taken, the replacement of it.
+     */
+    AllocationVersionCreate: {
+      /**
+       * Share Pct
+       * @default 100
+       */
+      share_pct?: number;
+      /** Share Days */
+      share_days?: number | null;
+      /**
+       * All Members
+       * @default true
+       */
+      all_members?: boolean;
+      /** Member Ids */
+      member_ids?: string[];
+      /** Member Shares */
+      member_shares?: components["schemas"]["MemberShare"][];
+      /**
+       * Remaining
+       * @default false
+       */
+      remaining?: boolean;
+      /** Note */
+      note?: string | null;
+      /**
+       * Effective From
+       * Format: date
+       */
+      effective_from: string;
+    };
+    /** AllocationVersionResponse */
+    AllocationVersionResponse: {
+      /** System Id */
+      system_id: string;
+      /** Team Project Id */
+      team_project_id: string;
+      /**
+       * Effective From
+       * Format: date
+       */
+      effective_from: string;
+      /** Share Pct */
+      share_pct: number;
+      /** Share Days */
+      share_days?: number | null;
+      /**
+       * Remaining
+       * @default false
+       */
+      remaining?: boolean;
+      /**
+       * All Members
+       * @default true
+       */
+      all_members?: boolean;
+      /**
+       * Member Ids
+       * @default []
+       */
+      member_ids?: string[];
+      /**
+       * Member Shares
+       * @default []
+       */
+      member_shares?: components["schemas"]["MemberShare"][];
+      /** Note */
+      note?: string | null;
+      /**
+       * Same As Previous
+       * @default false
+       */
+      same_as_previous?: boolean;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /**
+       * Modified At
+       * Format: date-time
+       */
+      modified_at: string;
+      /**
+       * Etag
+       * @default
+       */
+      etag?: string;
+    };
+    /**
+     * AllocationVersionUpdate
+     * @description Change a version's start date, its values, or both. Omitted fields are kept.
+     */
+    AllocationVersionUpdate: {
+      /** Effective From */
+      effective_from?: string | null;
+      /** Share Pct */
+      share_pct?: number | null;
+      /** Share Days */
+      share_days?: number | null;
+      /** All Members */
+      all_members?: boolean | null;
+      /** Member Ids */
+      member_ids?: string[] | null;
+      /** Member Shares */
+      member_shares?: components["schemas"]["MemberShare"][] | null;
+      /** Remaining */
+      remaining?: boolean | null;
+      /** Note */
+      note?: string | null;
+    };
+    /**
+     * AssignmentPeriod
+     * @description The days a team serves a project, inclusive; null: since ever / open-ended.
+     */
+    AssignmentPeriod: {
+      /** Active From */
+      active_from?: string | null;
+      /** Active To */
+      active_to?: string | null;
+    };
     /** Body_import_absence_ics_api_v1_teams__team_id__absences_import_ics_post */
     Body_import_absence_ics_api_v1_teams__team_id__absences_import_ics_post: {
       /**
@@ -1580,7 +2000,10 @@ export interface components {
     };
     /**
      * CapacitySprint
-     * @description A column: one sprint of the team's anchor project (§7.0.1).
+     * @description A column: one sprint of the team calendar (§7.0.1).
+     *
+     * The calendar is made of the sprints of the projects served at each date —
+     * aligned by §6.8, so it does not matter which project a column comes from.
      */
     CapacitySprint: {
       /** Sprint Id */
@@ -1937,6 +2360,19 @@ export interface components {
        */
       end_date: string;
     };
+    /** DateSpan */
+    DateSpan: {
+      /**
+       * Start Date
+       * Format: date
+       */
+      start_date: string;
+      /**
+       * End Date
+       * Format: date
+       */
+      end_date: string;
+    };
     /** EditLockResponse */
     EditLockResponse: {
       /** Project Id */
@@ -1949,6 +2385,62 @@ export interface components {
       expires_at: string | null;
       /** Is Locked */
       is_locked: boolean;
+    };
+    /**
+     * EndAndContinue
+     * @description End this project's period and assign the next one from a later day, in one step.
+     *
+     * The new project's allocation is the fields here; the dialog pre-fills them
+     * with the ending project's last allocation. A gap between ``ends_on`` and
+     * ``starts_on`` is allowed: the team then serves neither in between.
+     */
+    EndAndContinue: {
+      /**
+       * Share Pct
+       * @default 100
+       */
+      share_pct?: number;
+      /** Share Days */
+      share_days?: number | null;
+      /**
+       * All Members
+       * @default true
+       */
+      all_members?: boolean;
+      /** Member Ids */
+      member_ids?: string[];
+      /** Member Shares */
+      member_shares?: components["schemas"]["MemberShare"][];
+      /**
+       * Remaining
+       * @default false
+       */
+      remaining?: boolean;
+      /** Note */
+      note?: string | null;
+      /**
+       * Ends On
+       * Format: date
+       */
+      ends_on: string;
+      /** Project Id */
+      project_id: string;
+      /**
+       * Starts On
+       * Format: date
+       */
+      starts_on: string;
+      /**
+       * Available Source
+       * @default manual
+       * @enum {string}
+       */
+      available_source?: "manual" | "factor";
+      /**
+       * Units Per Pd
+       * @default 1
+       */
+      units_per_pd?: number;
     };
     /** EntriesCreatedResult */
     EntriesCreatedResult: {
@@ -3557,6 +4049,20 @@ export interface components {
        * @default []
        */
       member_shares?: components["schemas"]["MemberShare"][];
+      /** Active From */
+      active_from?: string | null;
+      /** Active To */
+      active_to?: string | null;
+      /**
+       * Coverage
+       * @default []
+       */
+      coverage?: ("full" | "part" | "none")[];
+      /**
+       * Allocation Counts
+       * @default []
+       */
+      allocation_counts?: number[];
       /** Person Days */
       person_days: (number | null)[];
       /** Units */
@@ -3848,6 +4354,12 @@ export interface components {
       in_project_units: number | null;
       /** Available Pushed At */
       available_pushed_at: string | null;
+      /**
+       * Coverage
+       * @default full
+       * @enum {string}
+       */
+      coverage?: "full" | "part";
     };
     /**
      * ReleaseNoteEntry
@@ -4133,8 +4645,8 @@ export interface components {
     TeamAchievementResponse: {
       /** Team Id */
       team_id: string;
-      /** Anchor Project Id */
-      anchor_project_id: string | null;
+      /** Has Projects */
+      has_projects: boolean;
       /** Sprints */
       sprints: components["schemas"]["CapacitySprint"][];
       /** Projects */
@@ -4159,8 +4671,13 @@ export interface components {
       team_id: string;
       /** Normal Day Hours */
       normal_day_hours: number;
-      /** Anchor Project Id */
-      anchor_project_id: string | null;
+      /** Has Projects */
+      has_projects: boolean;
+      /**
+       * Unserved
+       * @default []
+       */
+      unserved?: components["schemas"]["DateSpan"][];
       /** Sprints */
       sprints: components["schemas"]["CapacitySprint"][];
       /** Members */
@@ -4281,6 +4798,11 @@ export interface components {
        */
       member_loads?: components["schemas"]["MemberLoad"][];
       /**
+       * Upcoming Overloads
+       * @default []
+       */
+      upcoming_overloads?: components["schemas"]["UpcomingOverload"][];
+      /**
        * Created At
        * Format: date-time
        */
@@ -4296,10 +4818,15 @@ export interface components {
        */
       import_notes?: string[];
     };
-    /** TeamProjectCreate */
+    /**
+     * TeamProjectCreate
+     * @description Assign a project: its period, its first allocation and its Available source.
+     */
     TeamProjectCreate: {
-      /** Project Id */
-      project_id: string;
+      /** Active From */
+      active_from?: string | null;
+      /** Active To */
+      active_to?: string | null;
       /**
        * Share Pct
        * @default 100
@@ -4307,17 +4834,6 @@ export interface components {
       share_pct?: number;
       /** Share Days */
       share_days?: number | null;
-      /**
-       * Available Source
-       * @default manual
-       * @enum {string}
-       */
-      available_source?: "manual" | "factor";
-      /**
-       * Units Per Pd
-       * @default 1
-       */
-      units_per_pd?: number;
       /**
        * All Members
        * @default true
@@ -4332,10 +4848,25 @@ export interface components {
        * @default false
        */
       remaining?: boolean;
+      /** Note */
+      note?: string | null;
+      /** Project Id */
+      project_id: string;
+      /**
+       * Available Source
+       * @default manual
+       * @enum {string}
+       */
+      available_source?: "manual" | "factor";
+      /**
+       * Units Per Pd
+       * @default 1
+       */
+      units_per_pd?: number;
     };
     /**
      * TeamProjectResponse
-     * @description One project this team serves, and how its PD reaches that project.
+     * @description One project this team serves: its period, and its allocation on ``as_of``.
      */
     TeamProjectResponse: {
       /** System Id */
@@ -4348,6 +4879,27 @@ export interface components {
       project_name: string;
       /** Effort Unit */
       effort_unit: string;
+      /** Active From */
+      active_from?: string | null;
+      /** Active To */
+      active_to?: string | null;
+      /**
+       * As Of
+       * Format: date
+       */
+      as_of: string;
+      /** Allocation Id */
+      allocation_id: string;
+      /**
+       * Allocation From
+       * Format: date
+       */
+      allocation_from: string;
+      /**
+       * Allocation Count
+       * @default 1
+       */
+      allocation_count?: number;
       /** Share Pct */
       share_pct: number;
       /** Share Days */
@@ -4376,11 +4928,8 @@ export interface components {
        * @default false
        */
       remaining?: boolean;
-      /**
-       * Is Anchor
-       * @default false
-       */
-      is_anchor?: boolean;
+      /** Note */
+      note?: string | null;
       /**
        * Created At
        * Format: date-time
@@ -4397,8 +4946,17 @@ export interface components {
        */
       etag?: string;
     };
-    /** TeamProjectUpdate */
+    /**
+     * TeamProjectUpdate
+     * @description Change the Available source, or the allocation version in force on ``as_of``.
+     *
+     * The allocation fields edit the version in force on ``as_of`` (today when
+     * omitted; clamped into the assignment's period) — what the Edit dialog shows.
+     * To start a new version from a date, use the allocation history instead.
+     */
     TeamProjectUpdate: {
+      /** As Of */
+      as_of?: string | null;
       /** Share Pct */
       share_pct?: number | null;
       /** Share Days */
@@ -4483,6 +5041,11 @@ export interface components {
        */
       member_loads?: components["schemas"]["MemberLoad"][];
       /**
+       * Upcoming Overloads
+       * @default []
+       */
+      upcoming_overloads?: components["schemas"]["UpcomingOverload"][];
+      /**
        * Created At
        * Format: date-time
        */
@@ -4517,6 +5080,23 @@ export interface components {
       path: string;
       /** Rows */
       rows: number;
+    };
+    /**
+     * UpcomingOverload
+     * @description A member who will be over 100% from a later date, though not today (ADR 0020).
+     */
+    UpcomingOverload: {
+      /** Member Id */
+      member_id: string;
+      /** Name */
+      name: string;
+      /**
+       * From Date
+       * Format: date
+       */
+      from_date: string;
+      /** Share Pct */
+      share_pct: number;
     };
     /** UserCreate */
     UserCreate: {
@@ -8039,13 +8619,17 @@ export interface operations {
   };
   /**
    * List Team Projects
-   * @description The projects this team serves, **anchor first**.
+   * @description The projects this team serves, in the order of their periods.
    *
-   * Order is by assignment time and is not a preference: the earliest assignment
-   * is the anchor whose sprint calendar the team's own views count in (§6.8).
+   * Each with the allocation in force on ``as_of`` — today when omitted — or,
+   * for a project not served that day, the nearest one inside its period.
    */
   list_team_projects_api_v1_teams__team_id__projects_get: {
     parameters: {
+      query?: {
+        /** @description The date the allocation fields describe; today when omitted */
+        as_of?: string | null;
+      };
       path: {
         team_id: string;
       };
@@ -8068,7 +8652,13 @@ export interface operations {
       };
     };
   };
-  /** Assign Project */
+  /**
+   * Assign Project
+   * @description Serve a project from ``active_from`` to ``active_to``, with a first allocation.
+   *
+   * The first version starts on ``active_from``, or on ``SINCE_EVER`` for a
+   * period without a start (ADR 0020).
+   */
   assign_project_api_v1_teams__team_id__projects_post: {
     parameters: {
       path: {
@@ -8100,7 +8690,10 @@ export interface operations {
   };
   /**
    * Unassign Project
-   * @description Stop serving a project. **Nothing is written to the project** (§6.1).
+   * @description Remove the assignment and its whole history, permanently.
+   *
+   * **Nothing is written to the project** (§6.1): its sprints keep the Available
+   * last pushed, and it is back to a hand-typed budget.
    */
   unassign_project_api_v1_teams__team_id__projects__project_id__delete: {
     parameters: {
@@ -8128,7 +8721,14 @@ export interface operations {
       };
     };
   };
-  /** Update Assignment */
+  /**
+   * Update Assignment
+   * @description Change the Available source, and the allocation version in force on ``as_of``.
+   *
+   * The allocation fields edit that version in place — the Edit dialog's
+   * "correct what holds then". Starting a new version from a date is the
+   * allocation history's ``POST``.
+   */
   update_assignment_api_v1_teams__team_id__projects__project_id__patch: {
     parameters: {
       header?: {
@@ -8163,8 +8763,267 @@ export interface operations {
     };
   };
   /**
+   * Change Period
+   * @description Set the days the team serves the project.
+   *
+   * A version starting after the new end would never apply and is deleted; so is
+   * one superseded before the new start, and the version in force on the new
+   * start is moved onto it. The preview lists them first (ADR 0020).
+   */
+  change_period_api_v1_teams__team_id__projects__project_id__period_put: {
+    parameters: {
+      header?: {
+        "If-Match"?: string | null;
+      };
+      path: {
+        team_id: string;
+        project_id: string;
+      };
+      cookie?: {
+        pi_session?: string | null;
+      };
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["AssignmentPeriod"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["TeamProjectResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /**
+   * End And Continue
+   * @description End this project on ``ends_on`` and serve ``project_id`` from ``starts_on``.
+   *
+   * One step for a handover between projects: the ending project's period is cut
+   * (versions after the end deleted, as a period change does), and the next one
+   * is assigned with the allocation given. Returns both assignments.
+   */
+  end_and_continue_api_v1_teams__team_id__projects__project_id__end_and_continue_post: {
+    parameters: {
+      header?: {
+        "If-Match"?: string | null;
+      };
+      path: {
+        team_id: string;
+        project_id: string;
+      };
+      cookie?: {
+        pi_session?: string | null;
+      };
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["EndAndContinue"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        content: {
+          "application/json": components["schemas"]["TeamProjectResponse"][];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /**
+   * List Allocation Versions
+   * @description The project's allocation versions, oldest first, each marked if it repeats the one before.
+   */
+  list_allocation_versions_api_v1_teams__team_id__projects__project_id__allocations_get: {
+    parameters: {
+      path: {
+        team_id: string;
+        project_id: string;
+      };
+      cookie?: {
+        pi_session?: string | null;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["AllocationVersionResponse"][];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /**
+   * Create Allocation Version
+   * @description Add a version from a date, or replace the one already starting on it.
+   *
+   * Posting onto a taken date **edits** that version — one date, one version —
+   * and so carries the same ``If-Match`` contract as a ``PATCH`` of it.
+   */
+  create_allocation_version_api_v1_teams__team_id__projects__project_id__allocations_post: {
+    parameters: {
+      header?: {
+        "If-Match"?: string | null;
+      };
+      path: {
+        team_id: string;
+        project_id: string;
+      };
+      cookie?: {
+        pi_session?: string | null;
+      };
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["AllocationVersionCreate"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        content: {
+          "application/json": components["schemas"]["AllocationVersionResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /**
+   * Preview Allocation Change
+   * @description What a change to the allocation history or the period would do — nothing is written.
+   *
+   * The days it touches, the versions it would delete, and every project whose
+   * figure moves in a sprint of the team calendar, before and after (ADR 0020).
+   * Refuses with the same errors as the write itself, so a change that previews
+   * cleanly is one the write accepts. Any signed-in user may preview.
+   */
+  preview_allocation_change_api_v1_teams__team_id__projects__project_id__allocations_preview_post: {
+    parameters: {
+      path: {
+        team_id: string;
+        project_id: string;
+      };
+      cookie?: {
+        pi_session?: string | null;
+      };
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["AllocationChangeAdd"] | components["schemas"]["AllocationChangeEdit"] | components["schemas"]["AllocationChangeDelete"] | components["schemas"]["AllocationChangePeriod"] | components["schemas"]["AllocationChangeContinue"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["AllocationChangePreview"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /**
+   * Delete Allocation Version
+   * @description Delete a version; its days go back to the one before it. The earliest stays.
+   */
+  delete_allocation_version_api_v1_teams__team_id__projects__project_id__allocations__version_id__delete: {
+    parameters: {
+      header?: {
+        "If-Match"?: string | null;
+      };
+      path: {
+        team_id: string;
+        project_id: string;
+        version_id: string;
+      };
+      cookie?: {
+        pi_session?: string | null;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      204: {
+        content: never;
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /**
+   * Update Allocation Version
+   * @description Change a version's start date, its values, or both.
+   */
+  update_allocation_version_api_v1_teams__team_id__projects__project_id__allocations__version_id__patch: {
+    parameters: {
+      header?: {
+        "If-Match"?: string | null;
+      };
+      path: {
+        team_id: string;
+        project_id: string;
+        version_id: string;
+      };
+      cookie?: {
+        pi_session?: string | null;
+      };
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["AllocationVersionUpdate"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["AllocationVersionResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /**
    * Get Team Capacity
-   * @description Capacity per member, per sprint, for the team's anchor project calendar.
+   * @description Capacity per member, per sprint, over the team calendar.
    *
    * A read, and only a read: nothing here writes a sprint. The number reaches a
    * project through an explicit push (§6.7), which is why this endpoint is

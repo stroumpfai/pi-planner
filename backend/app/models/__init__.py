@@ -21,7 +21,8 @@ from app.models.team import (
     Team,
     TeamMember,
     TeamProject,
-    TeamProjectMember,
+    TeamProjectAllocation,
+    TeamProjectAllocationMember,
 )
 from app.models.user import User
 
@@ -49,7 +50,8 @@ __all__ = [
     "Meeting",
     "MeetingAttendee",
     "TeamProject",
-    "TeamProjectMember",
+    "TeamProjectAllocation",
+    "TeamProjectAllocationMember",
     "HolidayCalendar",
     "HolidayEntry",
     "TeamHolidayCalendar",

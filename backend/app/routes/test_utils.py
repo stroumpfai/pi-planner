@@ -28,7 +28,8 @@ from app.models import (
     TeamHolidayCalendar,
     TeamMember,
     TeamProject,
-    TeamProjectMember,
+    TeamProjectAllocation,
+    TeamProjectAllocationMember,
 )
 from app.models.user import User
 
@@ -54,7 +55,8 @@ async def reset_database(
         Meeting,
         Absence,
         MemberPatternVersion,
-        TeamProjectMember,
+        TeamProjectAllocationMember,
+        TeamProjectAllocation,
         TeamProject,
         TeamMember,
         Team,

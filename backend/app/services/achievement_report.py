@@ -50,7 +50,8 @@ from app.services.achievement import (
 )
 from app.services.completion import DONE_CATEGORY
 from app.services.project_state import state_item_type_for_pbi
-from app.services.team_capacity_report import build_report, load_sprint_columns
+from app.services.team_calendar import load_calendar, load_served
+from app.services.team_capacity_report import build_report
 
 _ITEM_TYPES: tuple[PBIItemType, PBIItemType] = ("story", "bug")
 
@@ -193,15 +194,15 @@ async def build_achievement_report(
 ) -> TeamAchievementResponse:
     """The whole §5.3 grid for ``team``, optionally narrowed to a date window.
 
-    Attribution runs over the anchor's **full** calendar even when a window is
+    Attribution runs over the team's **full** calendar even when a window is
     given, so narrowing the window never moves a point between columns or into
     "outside the calendar"; it only hides columns.
     """
     report = await build_report(db, team, window_from=window_from, window_to=window_to)
     columns = _calendar(report.sprints)
     calendar = columns
-    if report.anchor_project_id is not None and (window_from or window_to):
-        calendar = _calendar(await load_sprint_columns(db, report.anchor_project_id))
+    if report.has_projects and (window_from or window_to):
+        calendar = _calendar(await load_calendar(db, await load_served(db, team.system_id)))
 
     project_ids = [p.project_id for p in report.projects]
     done_lists: dict[str, set[str]] = {}
@@ -259,7 +260,7 @@ async def build_achievement_report(
     totals = team_totals(totals_input, available_pd)
     return TeamAchievementResponse(
         team_id=team.system_id,
-        anchor_project_id=report.anchor_project_id,
+        has_projects=report.has_projects,
         sprints=report.sprints,
         projects=rows,
         team=TeamAchievementTotals(
@@ -280,9 +281,9 @@ def project_velocity(
     (achieved non-null — so a project with no done State never qualifies) and was
     given PD (> 0). The latest ``sprints`` usable columns are kept, oldest first.
 
-    The closed test reads the *column's* PI, which is the anchor project's: the
-    columns are the anchor's calendar, and aligned PIs of the other projects share
-    its dates (teams.md §6.8), so the anchor's PI state stands for the window.
+    The closed test reads the *column's* PI, from whichever project the team
+    calendar took the column: aligned PIs of the other projects served then
+    share its dates (teams.md §6.8), so its PI state stands for the window.
     """
     row = next((p for p in report.projects if p.project_id == project_id), None)
     if row is None:

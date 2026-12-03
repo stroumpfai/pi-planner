@@ -1,211 +1,78 @@
-"""Who a project's capacity comes from, and how much of each of them it gets.
+"""Loading assignments and their dated allocations, and writing their member lists.
 
-spec/teams.md §6.3, ADR 0009 (scopes) and ADR 0010 (shares in days, and per
-member).
+spec/teams.md §6.2–§6.3, ADR 0009, ADR 0010, ADR 0020. The arithmetic lives in
+``allocation_timeline``, which is pure; this module is its database side — the
+rows in, the dataclasses out — plus the per-member load the over-allocation
+warning reads.
 
-An assignment counts either **the whole team** (``all_members``, the default) or
-**only the members listed** in ``team_project_members``. That is how one team
-models a few people who work only on project X while everyone else covers the
-rest: X counts {those people} at 100%, every other project counts {everyone
-else} at its share.
-
-Each counted member then gives the project a **share**: the assignment's own, or
-one of their own from their ``team_project_members`` row. A share is a
-percentage or **days a week** — "Anna, 2 days a week on X" — and days are a
-fraction of the member's own contract, taken per pattern version by the engine
-(:func:`app.services.team_capacity.shared_person_days`).
-
-One project per team can instead take **the remaining capacity**
-(``share_remaining``, §6.3.4, ADR 0012): from every member, whatever the team's
-other assignments leave. Its scope carries those other assignments, so the
-remainder is worked out from the same shares everything else reads.
-
-Every consumer asks through :func:`share_for` — the Capacity view's project rows,
-the push and its preview, staleness, and the per-member load that drives the
-over-allocation warning — so they cannot disagree about whose PD a project gets.
-
-SQLite runs here without ``PRAGMA foreign_keys``, so the join rows have to be
+SQLite runs here without ``PRAGMA foreign_keys``, so the member rows have to be
 deleted by hand wherever a member or an assignment goes: :func:`forget_members`
 and :func:`forget_assignments` are those two places.
 """
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping, Sequence
-from dataclasses import dataclass, field
-from datetime import date
+from collections.abc import Sequence
+from datetime import date, datetime, timedelta
 
 from fastapi import HTTPException, status
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models.team import TeamMember, TeamProject, TeamProjectMember
-from app.schemas.team import MemberLoad, MemberShare
+from app.models.team import (
+    TeamMember,
+    TeamProject,
+    TeamProjectAllocation,
+    TeamProjectAllocationMember,
+)
+from app.schemas.team import MemberLoad, MemberShare, UpcomingOverload
+from app.services.allocation_timeline import (
+    Allocation,
+    Assignment,
+    Scope,
+    change_dates,
+    in_force_on,
+    share_for,
+)
 from app.services.team_capacity import (
-    Member,
-    MemberCapacity,
     Share,
     pattern_version_from_row,
     resolve_version,
-    shared_person_days,
 )
 
 
-@dataclass(frozen=True)
-class Scope:
-    """Who an assignment counts, and which of them have a share of their own.
-
-    ``member_ids`` is every listed member of a scoped assignment — the ones it
-    counts. On one counting everyone it is empty, and members appear only in
-    ``overrides``.
-
-    ``remaining_from`` is set only on the team's remaining project: the team's
-    other assignments with their scopes, whose shares the remainder is left by.
-    """
-
-    all_members: bool
-    member_ids: frozenset[str]
-    overrides: Mapping[str, Share] = field(default_factory=dict)
-    remaining_from: tuple[tuple[TeamProject, Scope], ...] | None = None
-
-    def counts_for(self, member_id: str) -> bool:
-        return self.all_members or member_id in self.member_ids
-
-
-EVERYONE = Scope(all_members=True, member_ids=frozenset())
-
-
-def assignment_share(assignment: TeamProject) -> Share:
-    """The assignment's own share: days a week when entered that way (§6.3.2)."""
-    if assignment.share_days is not None:
-        return Share(days=assignment.share_days)
-    return Share(pct=assignment.share_pct)
-
-
-def share_for(assignment: TeamProject, scope: Scope, member_id: str) -> Share | None:
-    """What part of *member_id* the project gets, or None when it does not count them."""
-    if not scope.counts_for(member_id):
-        return None
-    if scope.remaining_from is not None:
-        return Share(
-            remaining_of=tuple(
-                share
-                for other, other_scope in scope.remaining_from
-                if (share := share_for(other, other_scope, member_id)) is not None
-            )
-        )
-    return scope.overrides.get(member_id) or assignment_share(assignment)
-
-
-def is_uniform_pct(assignment: TeamProject, scope: Scope) -> bool:
-    """True when every counted member gives the same percentage.
-
-    Then the project's PD is the counted members' PD × share, the arithmetic
-    there was before shares could vary — kept as the path for that case so its
-    numbers do not move by a float's last digit.
-    """
-    return (
-        assignment.share_days is None
-        and not scope.overrides
-        and scope.remaining_from is None
+def allocation_from_row(row: TeamProjectAllocation) -> Allocation:
+    """One stored version as the timeline sees it. Needs ``members`` loaded."""
+    overrides: dict[str, Share] = {}
+    for member in row.members:
+        if member.share_days is not None:
+            overrides[member.member_id] = Share(days=member.share_days)
+        elif member.share_pct is not None:
+            overrides[member.member_id] = Share(pct=member.share_pct)
+    return Allocation(
+        system_id=row.system_id,
+        effective_from=row.effective_from,
+        share_pct=row.share_pct,
+        share_days=row.share_days,
+        remaining=row.share_remaining,
+        all_members=row.all_members,
+        member_ids=frozenset(m.member_id for m in row.members),
+        overrides=overrides,
+        note=row.note,
     )
 
 
-def project_person_days(
-    assignment: TeamProject,
-    scope: Scope,
-    members: Sequence[Member],
-    capacities: Mapping[str, MemberCapacity],
-    normal_day_hours: float,
-) -> float:
-    """The PD a project gets over one window: Σ of each counted member's share.
-
-    *capacities* holds that window's figures by member id. Members who count
-    towards no capacity at all (§3.2) give nothing, whatever their share.
-    """
-    total = 0.0
-    for member in members:
-        if not member.counts_towards_capacity:
-            continue
-        share = share_for(assignment, scope, member.member_id)
-        capacity = capacities.get(member.member_id)
-        if share is None or capacity is None:
-            continue
-        total += shared_person_days(member, capacity, share, normal_day_hours)
-    return total
-
-
-async def load_scopes(
-    db: AsyncSession, assignments: Iterable[TeamProject]
-) -> dict[str, Scope]:
-    """Each assignment's scope, keyed by its ``system_id``.
-
-    A remaining project's scope needs every other assignment of its team, so
-    those are read too when the caller did not pass them — the push and
-    staleness ask about one project at a time.
-    """
-    rows = list(assignments)
-    scopes = await _listed_scopes(db, rows)
-    remaining = [a for a in rows if a.share_remaining]
-    if not remaining:
-        return scopes
-
-    passed = {a.system_id for a in rows}
-    missing = list(
-        (
-            await db.execute(
-                select(TeamProject).where(
-                    TeamProject.team_id.in_({a.team_id for a in remaining}),
-                    TeamProject.system_id.notin_(passed),
-                )
-            )
-        ).scalars().all()
+def assignment_from_row(row: TeamProject) -> Assignment:
+    """An assignment as the timeline sees it. Needs ``allocations.members`` loaded."""
+    return Assignment(
+        system_id=row.system_id,
+        project_id=row.project_id,
+        active_from=row.active_from,
+        active_to=row.active_to,
+        allocations=tuple(
+            allocation_from_row(a) for a in sorted(row.allocations, key=lambda a: a.effective_from)
+        ),
     )
-    sibling_scopes = {**scopes, **await _listed_scopes(db, missing)}
-    by_team: dict[str, list[TeamProject]] = {}
-    for other in [*rows, *missing]:
-        if not other.share_remaining:
-            by_team.setdefault(other.team_id, []).append(other)
-    for assignment in remaining:
-        scopes[assignment.system_id] = Scope(
-            all_members=True,
-            member_ids=frozenset(),
-            remaining_from=tuple(
-                (other, sibling_scopes[other.system_id])
-                for other in sorted(
-                    by_team.get(assignment.team_id, []), key=lambda a: a.system_id
-                )
-            ),
-        )
-    return scopes
-
-
-async def _listed_scopes(db: AsyncSession, rows: Sequence[TeamProject]) -> dict[str, Scope]:
-    """The scopes as stored: listed members and their own shares, in one query."""
-    listed: dict[str, set[str]] = {a.system_id: set() for a in rows}
-    overrides: dict[str, dict[str, Share]] = {a.system_id: {} for a in rows}
-    if rows:
-        result = await db.execute(
-            select(TeamProjectMember).where(TeamProjectMember.team_project_id.in_(list(listed)))
-        )
-        for row in result.scalars().all():
-            listed[row.team_project_id].add(row.member_id)
-            if row.share_days is not None:
-                overrides[row.team_project_id][row.member_id] = Share(days=row.share_days)
-            elif row.share_pct is not None:
-                overrides[row.team_project_id][row.member_id] = Share(pct=row.share_pct)
-    return {
-        a.system_id: Scope(
-            all_members=a.all_members,
-            member_ids=frozenset() if a.all_members else frozenset(listed[a.system_id]),
-            overrides=overrides[a.system_id],
-        )
-        for a in rows
-    }
-
-
-async def load_scope(db: AsyncSession, assignment: TeamProject) -> Scope:
-    return (await load_scopes(db, [assignment]))[assignment.system_id]
 
 
 def member_shares_response(scope: Scope, member_order: Sequence[str]) -> list[MemberShare]:
@@ -275,56 +142,62 @@ async def check_scope(
             )
 
 
-async def set_scope(
-    db: AsyncSession,
-    assignment: TeamProject,
+def set_members(
+    allocation: TeamProjectAllocation,
     all_members: bool,
     member_ids: Sequence[str],
     member_shares: Sequence[MemberShare] = (),
 ) -> None:
-    """Replace the assignment's scope and member shares, validated first.
+    """Replace a version's scope and member shares. Validate with :func:`check_scope` first.
 
     A member with a share of their own is listed — and so counted — even when a
-    scoped assignment's ``member_ids`` leaves them out: giving someone a share
-    in a project is saying they work on it. The caller commits.
+    scoped version's ``member_ids`` leaves them out: giving someone a share in a
+    project is saying they work on it. Needs ``members`` loaded; the caller commits.
     """
-    await check_scope(db, assignment.team_id, all_members, member_ids, member_shares)
     overrides = {share.member_id: share for share in member_shares}
     listed = set(overrides) if all_members else set(member_ids) | set(overrides)
+    allocation.all_members = all_members
+    allocation.members = [
+        TeamProjectAllocationMember(
+            member_id=member_id,
+            share_pct=overrides[member_id].share_pct if member_id in overrides else None,
+            share_days=overrides[member_id].share_days if member_id in overrides else None,
+        )
+        for member_id in sorted(listed)
+    ]
 
-    assignment.all_members = all_members
-    await db.execute(
-        delete(TeamProjectMember).where(TeamProjectMember.team_project_id == assignment.system_id)
-    )
-    for member_id in sorted(listed):
-        own = overrides.get(member_id)
-        db.add(
-            TeamProjectMember(
-                team_project_id=assignment.system_id,
-                member_id=member_id,
-                share_pct=own.share_pct if own else None,
-                share_days=own.share_days if own else None,
+
+async def forget_members(db: AsyncSession, member_ids: Sequence[str]) -> None:
+    """Drop deleted members from every allocation.
+
+    A version left with nobody listed stays scoped, and counts zero. That is the
+    point of ``all_members`` being a flag (ADR 0009).
+    """
+    if member_ids:
+        await db.execute(
+            delete(TeamProjectAllocationMember).where(
+                TeamProjectAllocationMember.member_id.in_(member_ids)
             )
         )
 
 
-async def forget_members(db: AsyncSession, member_ids: Sequence[str]) -> None:
-    """Drop deleted members from every scope.
-
-    An assignment left with nobody listed stays scoped, and counts zero. That is
-    the point of ``all_members`` being a flag (ADR 0009).
-    """
-    if member_ids:
-        await db.execute(
-            delete(TeamProjectMember).where(TeamProjectMember.member_id.in_(member_ids))
-        )
-
-
 async def forget_assignments(db: AsyncSession, assignment_ids: Sequence[str]) -> None:
-    if assignment_ids:
-        await db.execute(
-            delete(TeamProjectMember).where(TeamProjectMember.team_project_id.in_(assignment_ids))
+    """Delete the allocation history of assignments about to be deleted."""
+    if not assignment_ids:
+        return
+    allocation_ids = select(TeamProjectAllocation.system_id).where(
+        TeamProjectAllocation.team_project_id.in_(assignment_ids)
+    )
+    await db.execute(
+        delete(TeamProjectAllocationMember).where(
+            TeamProjectAllocationMember.allocation_id.in_(allocation_ids)
         )
+    )
+    await db.execute(
+        delete(TeamProjectAllocation).where(
+            TeamProjectAllocation.team_project_id.in_(assignment_ids)
+        )
+    )
 
 
 def contracted_days_on(member: TeamMember, day: date) -> float:
@@ -341,34 +214,33 @@ def contracted_days_on(member: TeamMember, day: date) -> float:
 
 def member_loads(
     members: Sequence[TeamMember],
-    assignments: Sequence[TeamProject],
-    scopes: dict[str, Scope],
-    today: date,
+    assignments: Sequence[Assignment],
+    on: date,
 ) -> list[MemberLoad]:
-    """Each member's load over the projects that count them, in member order.
+    """Each member's load on *on* over the projects that count them, in member order.
 
     This is what "over-allocated" means once a share can be per member and in
     days (§6.3.3): Anna on X for 2 days and on Y at 60% is 2 + 3 = 5 of her 5
-    days, 100%. A remaining project takes what the others leave, so it brings
-    a load up to 100% and never past it; ``remaining_days`` is that leftover,
-    reported whether or not a project takes it. Days convert against the contract in force *today*, so the load
-    describes the week being planned now. Only members whose capacity is spent
-    anywhere are listed — not those tracked for absences only (§3.2), and not
-    those whose membership has already ended. ``pattern_versions`` must be loaded.
+    days, 100%. Only the allocations in force on *on* are read, and only for
+    projects served that day (ADR 0020). A remaining project takes what the
+    others leave, so it brings a load up to 100% and never past it;
+    ``remaining_days`` is that leftover, reported whether or not a project takes
+    it. Days convert against the contract in force on *on*. Only members whose
+    capacity is spent anywhere are listed — not those tracked for absences only
+    (§3.2), and not those whose membership has already ended. ``pattern_versions``
+    must be loaded.
     """
+    entries = list(in_force_on(assignments, on).values())
     loads: list[MemberLoad] = []
     for member in members:
         if not member.counts_towards_capacity:
             continue
-        if member.active_to is not None and member.active_to < today:
+        if member.active_to is not None and member.active_to < on:
             continue
-        contracted = contracted_days_on(member, today)
-        days = _booked_days(member.system_id, contracted, assignments, scopes)
+        contracted = contracted_days_on(member, on)
+        days = _booked_days(member.system_id, contracted, entries)
         fixed = _booked_days(
-            member.system_id,
-            contracted,
-            [a for a in assignments if not a.share_remaining],
-            scopes,
+            member.system_id, contracted, [e for e in entries if not e[0].remaining]
         )
         loads.append(
             MemberLoad(
@@ -383,16 +255,50 @@ def member_loads(
     return loads
 
 
+def upcoming_overloads(
+    members: Sequence[TeamMember],
+    assignments: Sequence[Assignment],
+    today: date,
+) -> list[UpcomingOverload]:
+    """Members who will be over 100% on a later date though they are not today.
+
+    "From 01.03.2027 Dario is at 120%": a load can only change on a date where
+    an allocation, a period or a contract changes, so those are the only dates
+    looked at. Each member is reported once, on the first such date.
+    """
+    dates = set(d for d in change_dates(assignments) if d > today)
+    for member in members:
+        dates.update(v.effective_from for v in member.pattern_versions if v.effective_from > today)
+    over_now = {
+        load.member_id for load in member_loads(members, assignments, today) if load.share_pct > 100
+    }
+    reported: set[str] = set()
+    found: list[UpcomingOverload] = []
+    for day in sorted(dates):
+        for load in member_loads(members, assignments, day):
+            if load.share_pct <= 100 or load.member_id in over_now | reported:
+                continue
+            reported.add(load.member_id)
+            found.append(
+                UpcomingOverload(
+                    member_id=load.member_id,
+                    name=load.name,
+                    from_date=day,
+                    share_pct=load.share_pct,
+                )
+            )
+    return found
+
+
 def _booked_days(
     member_id: str,
     contracted: float,
-    assignments: Sequence[TeamProject],
-    scopes: dict[str, Scope],
+    entries: Sequence[tuple[Allocation, Scope]],
 ) -> float:
-    """Σ over the projects counting the member, each share expressed in days."""
+    """Σ over the allocations counting the member, each share expressed in days."""
     days = 0.0
-    for assignment in assignments:
-        share = share_for(assignment, scopes[assignment.system_id], member_id)
+    for allocation, scope in entries:
+        share = share_for(allocation, scope, member_id)
         if share is not None:
             days += _share_days(share, contracted)
     return days
@@ -412,3 +318,70 @@ def _load_pct(days: float, contracted: float) -> float:
         return days / contracted * 100
     # Nothing contracted: any booking at all is more than they have.
     return 0.0 if days == 0 else 100.0 + days * 100
+
+
+def _write_values(row: TeamProjectAllocation, allocation: Allocation) -> None:
+    """Copy a planned version's date, values and member list onto its row."""
+    row.effective_from = allocation.effective_from
+    row.share_pct = allocation.share_pct
+    row.share_days = allocation.share_days
+    row.share_remaining = allocation.remaining
+    row.all_members = allocation.all_members or allocation.remaining
+    row.note = allocation.note
+    shares = [
+        MemberShare(member_id=member_id, share_pct=share.pct, share_days=share.days)
+        for member_id, share in sorted(allocation.overrides.items())
+    ]
+    listed = sorted(allocation.member_ids - set(allocation.overrides))
+    set_members(row, row.all_members, listed, shares)
+
+
+async def store_assignment(
+    db: AsyncSession, row: TeamProject, planned: Assignment, now: datetime
+) -> bool:
+    """Make *row* and its allocation rows say what *planned* says. Returns whether anything moved.
+
+    Versions the plan dropped are deleted and **flushed first**: a re-dated
+    version may land on the date a dropped one held, and the unique index on
+    (assignment, date) must not see both at once. Needs ``allocations.members``
+    loaded. The caller commits.
+    """
+    changed = False
+    if (row.active_from, row.active_to) != (planned.active_from, planned.active_to):
+        row.active_from, row.active_to = planned.active_from, planned.active_to
+        changed = True
+    current = {a.system_id: a for a in row.allocations}
+    wanted = {a.system_id for a in planned.allocations if a.system_id}
+    for system_id, stale in current.items():
+        if system_id not in wanted:
+            row.allocations.remove(stale)
+            changed = True
+    await db.flush()
+    stored = {a.system_id: allocation_from_row(a) for a in row.allocations}
+    # Re-dated rows go through a date nobody holds first, so two versions swapping
+    # or shifting past each other never meet on one date mid-flush.
+    moving = [
+        a for a in planned.allocations
+        if a.system_id and stored[a.system_id].effective_from != a.effective_from
+    ]
+    for offset, planned_version in enumerate(moving):
+        current[planned_version.system_id].effective_from = date.min + timedelta(days=offset)
+    if moving:
+        await db.flush()
+    for planned_version in planned.allocations:
+        if not planned_version.system_id:
+            version_row = TeamProjectAllocation(effective_from=planned_version.effective_from)
+            version_row.members = []
+            _write_values(version_row, planned_version)
+            row.allocations.append(version_row)
+            changed = True
+            continue
+        if stored[planned_version.system_id] == planned_version and planned_version not in moving:
+            continue
+        version_row = current[planned_version.system_id]
+        _write_values(version_row, planned_version)
+        version_row.modified_at = now
+        changed = True
+    if changed:
+        row.modified_at = now
+    return changed

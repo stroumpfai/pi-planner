@@ -8,7 +8,7 @@ expected figure is a multiple of 10.
 import pytest
 from sqlalchemy import select
 
-from app.models.team import TeamProject, TeamProjectMember
+from app.models.team import TeamProject, TeamProjectAllocation, TeamProjectAllocationMember
 
 _TEAMS = "/api/v1/teams"
 _SPRINT = ("2026-04-06", "2026-04-17")
@@ -279,7 +279,26 @@ async def test_members_tracked_for_absences_only_carry_no_load(client, split):
 
 # ── Deletion ──────────────────────────────────────────────────────────────────
 
-async def test_unassigning_removes_the_scope_rows(client, db, split):
+async def _left_over(db, assignment_id: str) -> tuple[list[object], list[object]]:
+    """The allocation versions and member rows an assignment still has stored."""
+    versions = (
+        await db.execute(
+            select(TeamProjectAllocation.system_id).where(
+                TeamProjectAllocation.team_project_id == assignment_id
+            )
+        )
+    ).scalars().all()
+    members = (
+        await db.execute(
+            select(TeamProjectAllocationMember).where(
+                TeamProjectAllocationMember.allocation_id.in_(versions)
+            )
+        )
+    ).scalars().all() if versions else []
+    return list(versions), list(members)
+
+
+async def test_unassigning_removes_the_whole_history(client, db, split):
     team_id = split["team"]["system_id"]
     portal = await _assignment(client, team_id, split["portal"]["system_id"])
 
@@ -289,10 +308,8 @@ async def test_unassigning_removes_the_scope_rows(client, db, split):
     )
     assert resp.status_code == 204, resp.text
 
-    left = await db.execute(
-        select(TeamProjectMember).where(TeamProjectMember.team_project_id == portal["system_id"])
-    )
-    assert left.scalars().all() == []
+    db.expire_all()
+    assert await _left_over(db, portal["system_id"]) == ([], [])
 
 
 async def test_deleting_a_project_removes_its_assignment(client, db, split):
@@ -303,10 +320,7 @@ async def test_deleting_a_project_removes_its_assignment(client, db, split):
     assert resp.status_code == 204, resp.text
 
     assert await db.get(TeamProject, billing["system_id"]) is None
-    left = await db.execute(
-        select(TeamProjectMember).where(TeamProjectMember.team_project_id == billing["system_id"])
-    )
-    assert left.scalars().all() == []
+    assert await _left_over(db, billing["system_id"]) == ([], [])
     team = (await client.get(f"{_TEAMS}/{team_id}")).json()
     assert split["billing"]["system_id"] not in team["project_ids"]
 

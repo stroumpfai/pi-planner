@@ -25,10 +25,13 @@ V = TypeVar("V", bound=Dated)
 class VersionRuleError(Exception):
     """A change the dated-version rules refuse, with the API error code to report."""
 
-    def __init__(self, code: str, message: str) -> None:
+    def __init__(self, code: str, message: str, details: dict[str, str] | None = None) -> None:
         super().__init__(message)
         self.code = code
         self.message = message
+        # Anything the API error should carry beside the message, such as the id
+        # of the project that already holds what was asked for.
+        self.details = details or {}
 
 
 EARLIEST_NOT_DELETABLE = "EARLIEST_VERSION_NOT_DELETABLE"

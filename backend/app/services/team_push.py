@@ -3,12 +3,16 @@
 Three properties this module exists to hold, each of which has a wrong-looking
 alternative that would seem simpler:
 
-**The calendar is the project's own, not the anchor's.** The Capacity *view*
-counts in the anchor project's sprints (§7.0.1) because a team needs one column
-set to read down. A push writes into rows that belong to the project being
-pushed, so it computes over *those* dates. The two agree whenever alignment holds
-(§6.8), which is exactly what alignment is enforced for — but the push must not
-depend on that agreement to write the right row.
+**The calendar is the project's own, not the team's.** The Capacity *view*
+counts in the team calendar (§7.0.1) because a team needs one column set to
+read down. A push writes into rows that belong to the project being pushed, so
+it computes over *those* dates. The two agree whenever alignment holds (§6.8),
+which is exactly what alignment is enforced for — but the push must not depend
+on that agreement to write the right row.
+
+**Only the project's period is fed** (ADR 0020). A sprint entirely outside the
+period the team serves the project is left alone — not set to 0, not listed —
+and one straddling an end counts only its days inside.
 
 **Rounding happens here, once, half-up, per sprint.** Nothing upstream rounds and
 nothing downstream re-rounds, so ``total_available`` is the sum of the stored
@@ -39,26 +43,11 @@ from app.schemas.team_push import (
     PushPreview,
     PushSprintRow,
 )
-from app.services.absences import build_lookup, load_absences
-from app.services.assignment_scope import (
-    EVERYONE,
-    Scope,
-    is_uniform_pct,
-    load_scope,
-    project_person_days,
-)
-from app.services.holidays import holiday_lookup
-from app.services.meetings import build_lookup as build_meeting_lookup
-from app.services.meetings import load_meetings, load_sprint_calendar
-from app.services.team_capacity import (
-    AbsenceLookup,
-    MeetingLookup,
-    compute_team_capacity,
-    no_absences,
-    no_meetings,
-    round_half_up,
-)
-from app.services.team_capacity_report import load_members
+from app.services.allocation_timeline import Allocation, Assignment, clamp, project_window
+from app.services.clock import utc_today
+from app.services.team_calendar import Served, load_served
+from app.services.team_capacity import round_half_up
+from app.services.team_capacity_report import CapacityCache, load_members, team_lookups
 
 # A PI with no start date sorts after every dated one, as it does in the Capacity
 # view: an undated PI is unplaced, not early.
@@ -67,17 +56,37 @@ _UNDATED = date.max
 
 @dataclass(frozen=True)
 class PushContext:
-    """The three rows a push needs before it can compute anything, and who counts."""
+    """The project a push writes into, its team, and every assignment of that team.
 
-    assignment: TeamProject
+    The team's other assignments are needed because a remaining project takes
+    what *they* leave on each day (ADR 0012, ADR 0020).
+    """
+
+    served: Served
     team: Team
-    project: Project
-    # Whose capacity reaches the project (§6.3, ADR 0009).
-    scope: Scope = EVERYONE
+    timeline: tuple[Assignment, ...]
+
+    @property
+    def project(self) -> Project:
+        return self.served.project
 
     @property
     def is_manual(self) -> bool:
-        return self.assignment.available_source == "manual"
+        return self.served.available_source == "manual"
+
+    @property
+    def current(self) -> Allocation:
+        """The allocation in force today, clamped into the period: what the review names."""
+        assignment = self.served.assignment
+        return assignment.allocation_on(clamp(assignment, utc_today()))
+
+
+async def _context(db: AsyncSession, team: Team, project_id: str) -> PushContext | None:
+    served = await load_served(db, team.system_id)
+    mine = next((s for s in served if s.project.system_id == project_id), None)
+    if mine is None:
+        return None
+    return PushContext(served=mine, team=team, timeline=tuple(s.assignment for s in served))
 
 
 async def load_context(db: AsyncSession, project_id: str) -> PushContext | None:
@@ -86,20 +95,14 @@ async def load_context(db: AsyncSession, project_id: str) -> PushContext | None:
     A project is served by at most one team (§6.1), so this is a lookup and not
     a list.
     """
-    result = await db.execute(
-        select(TeamProject, Team, Project)
-        .join(Team, Team.system_id == TeamProject.team_id)
-        .join(Project, Project.system_id == TeamProject.project_id)
+    team = await db.scalar(
+        select(Team)
+        .join(TeamProject, TeamProject.team_id == Team.system_id)
         .where(TeamProject.project_id == project_id)
     )
-    row = result.first()
-    if row is None:
+    if team is None:
         return None
-    assignment, team, project = row
-    return PushContext(
-        assignment=assignment, team=team, project=project,
-        scope=await load_scope(db, assignment),
-    )
+    return await _context(db, team, project_id)
 
 
 async def _pushable_sprints(
@@ -162,38 +165,33 @@ async def compute_rows(
     null, because nothing is meant to flow into it. The 409 that refuses the push
     is the route's, not this function's.
     """
-    sprints = await _pushable_sprints(db, context.project.system_id, window_from, window_to)
-    # Only the members this project counts. compute_team_capacity still skips
-    # those who count towards no capacity at all, so the two filters compose.
-    members = [
-        member
-        for _, member in await load_members(db, context.team.system_id)
-        if context.scope.counts_for(member.member_id)
+    assignment = context.served.assignment
+    sprints = [
+        (sprint, pi)
+        for sprint, pi in await _pushable_sprints(
+            db, context.project.system_id, window_from, window_to
+        )
+        # Outside the period the team does not feed the project: left alone.
+        if sprint.start_date is None
+        or sprint.end_date is None
+        or assignment.overlaps(sprint.start_date, sprint.end_date)
     ]
+    members = [member for _, member in await load_members(db, context.team.system_id)]
 
     # Absences and meetings are expanded once over the whole span the sprints
     # cover, not per sprint: the lookups are the engine's seams, and rebuilding
     # them five times would expand every open-ended recurrence five times.
-    absent: AbsenceLookup = no_absences
-    booked: MeetingLookup = no_meetings
-    on_holiday: AbsenceLookup = no_absences
+    cache = CapacityCache(members, context.team.normal_day_hours)
     dated = [s for s, _ in sprints if s.start_date is not None and s.end_date is not None]
     if dated:
         span_start = min(s.start_date for s in dated if s.start_date is not None)
         span_end = max(s.end_date for s in dated if s.end_date is not None)
-        absent = build_lookup(await load_absences(db, context.team.system_id), span_start, span_end)
-        # The team's calendar, not this span's columns: a sprint meeting or a
-        # skipped sprint change is placed by the anchor's sprints (ADR 0013).
-        booked = build_meeting_lookup(
-            await load_meetings(db, context.team.system_id),
-            await load_sprint_calendar(db, context.team.system_id),
-            span_start,
-            span_end,
+        cache = CapacityCache(
+            members,
+            context.team.normal_day_hours,
+            *await team_lookups(db, context.team.system_id, span_start, span_end),
         )
-        on_holiday = await holiday_lookup(db, context.team.system_id, span_start, span_end)
 
-    share = context.assignment.share_pct / 100
-    uniform = is_uniform_pct(context.assignment, context.scope)
     rows: list[PushSprintRow] = []
     for sprint, pi in sprints:
         number = (sprint.sprint_index if sprint.sprint_index is not None else 0) + 1
@@ -202,33 +200,17 @@ async def compute_rows(
         share_pd: float | None = None
         units: float | None = None
         proposed: int | None = None
+        coverage = "full"
         if computable and not context.is_manual:
             assert sprint.start_date is not None and sprint.end_date is not None
-            capacity = compute_team_capacity(
-                members,
-                context.team.normal_day_hours,
-                sprint.start_date,
-                sprint.end_date,
-                absent=absent,
-                meetings=booked,
-                holiday=on_holiday,
+            window = project_window(
+                assignment, context.timeline, members, context.team.normal_day_hours,
+                sprint.start_date, sprint.end_date, cache,
             )
-            team_pd = capacity.person_days
-            # A varying or day-based share weighs each member on their own
-            # contract (ADR 0010); a uniform percentage keeps the arithmetic it
-            # always had.
-            share_pd = (
-                team_pd * share
-                if uniform
-                else project_person_days(
-                    context.assignment,
-                    context.scope,
-                    members,
-                    {c.member_id: c for c in capacity.members},
-                    context.team.normal_day_hours,
-                )
-            )
-            units = share_pd * context.assignment.units_per_pd
+            coverage = window.coverage
+            team_pd = window.counted_person_days
+            share_pd = window.person_days
+            units = share_pd * context.served.units_per_pd
             proposed = round_half_up(units)
         rows.append(
             PushSprintRow(
@@ -247,6 +229,7 @@ async def compute_rows(
                 share_adjusted_person_days=share_pd,
                 in_project_units=units,
                 available_pushed_at=sprint.available_pushed_at,
+                coverage="part" if coverage == "part" else "full",
             )
         )
     return rows
@@ -258,16 +241,17 @@ def changed(rows: list[PushSprintRow]) -> list[PushSprintRow]:
 
 
 async def counted_member_names(db: AsyncSession, context: PushContext) -> list[str]:
-    """The names of the members a scoped project counts, in display order.
+    """The names of the members a scoped allocation counts today, in display order.
 
-    Empty for an unscoped project, which counts the whole team.
+    Empty for an allocation counting the whole team.
     """
-    if context.scope.all_members:
+    current = context.current
+    if current.all_members or current.remaining:
         return []
     return [
         row.name
         for row, _ in await load_members(db, context.team.system_id)
-        if context.scope.counts_for(row.system_id)
+        if row.system_id in current.member_ids
     ]
 
 
@@ -275,19 +259,20 @@ def build_preview(
     context: PushContext, rows: list[PushSprintRow], member_names: list[str] | None = None
 ) -> PushPreview:
     moved = changed(rows)
+    current = context.current
     return PushPreview(
         project_id=context.project.system_id,
         project_name=context.project.name,
         effort_unit=context.project.effort_unit,
         team_id=context.team.system_id,
         team_name=context.team.name,
-        share_pct=context.assignment.share_pct,
-        share_days=context.assignment.share_days,
-        remaining=context.assignment.share_remaining,
-        all_members=context.scope.all_members,
+        share_pct=current.share_pct,
+        share_days=current.share_days,
+        remaining=current.remaining,
+        all_members=current.all_members or current.remaining,
         member_names=member_names or [],
-        available_source=context.assignment.available_source,
-        units_per_pd=context.assignment.units_per_pd,
+        available_source=context.served.available_source,
+        units_per_pd=context.served.units_per_pd,
         sprints=rows,
         changed_count=len(moved),
         total_delta=sum(row.delta or 0 for row in moved),
@@ -399,31 +384,31 @@ async def status_for(db: AsyncSession, project_id: str | None = None) -> list[Pr
     PI, and because a stale count that lags is worse than none at all — the whole
     point of the badge is that it is true right now.
     """
-    query = select(TeamProject, Team, Project).join(
-        Team, Team.system_id == TeamProject.team_id
-    ).join(Project, Project.system_id == TeamProject.project_id)
+    query = select(Team, TeamProject.project_id).join(
+        TeamProject, TeamProject.team_id == Team.system_id
+    )
     if project_id is not None:
         query = query.where(TeamProject.project_id == project_id)
     result = await db.execute(query)
 
     statuses: list[ProjectPushStatus] = []
-    for assignment, team, project in result.all():
-        context = PushContext(
-            assignment=assignment, team=team, project=project,
-            scope=await load_scope(db, assignment),
-        )
+    for team, served_project_id in result.all():
+        context = await _context(db, team, served_project_id)
+        if context is None:  # pragma: no cover - unassigned between the two reads
+            continue
         rows = [] if context.is_manual else await compute_rows(db, context)
         pushed = [row.available_pushed_at for row in rows if row.available_pushed_at]
+        current = context.current
         statuses.append(
             ProjectPushStatus(
-                project_id=project.system_id,
-                project_name=project.name,
+                project_id=context.project.system_id,
+                project_name=context.project.name,
                 team_id=team.system_id,
                 team_name=team.name,
-                share_pct=assignment.share_pct,
-                share_days=assignment.share_days,
-                remaining=assignment.share_remaining,
-                available_source=assignment.available_source,
+                share_pct=current.share_pct,
+                share_days=current.share_days,
+                remaining=current.remaining,
+                available_source=context.served.available_source,
                 stale_sprints=len(changed(rows)),
                 last_pushed_at=max(pushed) if pushed else None,
             )

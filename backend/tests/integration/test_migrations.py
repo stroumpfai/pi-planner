@@ -227,7 +227,7 @@ def test_existing_assignments_still_count_the_whole_team_after_upgrade(tmp_path)
             f" VALUES ('a1', 't1', 'p1', '{_NOW}', '{_NOW}')"
         )
 
-    _alembic("head", db_path)
+    _alembic("a5b6c7d8e9f0", db_path)  # read before ADR 0020 moved them
 
     with sqlite3.connect(db_path) as conn:
         row = conn.execute("SELECT all_members FROM team_projects WHERE system_id = 'a1'").fetchone()
@@ -283,7 +283,7 @@ def test_existing_shares_stay_percentages_after_upgrade(tmp_path):
             f" VALUES ('a1', 't1', 'p1', 70, '{_NOW}', '{_NOW}')"
         )
 
-    _alembic("head", db_path)
+    _alembic("430b3b64dbd7", db_path)  # read before ADR 0020 moved them
 
     with sqlite3.connect(db_path) as conn:
         row = conn.execute(
@@ -340,7 +340,7 @@ def test_upgrade_adds_share_remaining_off_and_one_per_team(tmp_path):
             f" VALUES ('a1', 't1', 'p1', 70, '{_NOW}', '{_NOW}')"
         )
 
-    _alembic("head", db_path)
+    _alembic("c3d4e5f6a7b8", db_path)  # read before ADR 0020 moved them
 
     insert = (
         "INSERT INTO team_projects (system_id, team_id, project_id, share_pct, share_remaining,"
@@ -401,3 +401,49 @@ def test_unassigned_features_are_marked_as_placeholders(tmp_path):
     with sqlite3.connect(db_path) as conn:
         marked = {row[0] for row in conn.execute("SELECT system_id FROM features WHERE is_placeholder")}
     assert marked == {"f-backlog", "f-board"}
+
+
+def test_existing_assignments_become_one_allocation_version_open_ended(tmp_path):
+    """Each assignment keeps its share, scope and member shares as one version (ADR 0020)."""
+    db_path = tmp_path / "allocations.sqlite"
+    _alembic("1e44ec03a985", db_path)  # head before dated allocations
+
+    with sqlite3.connect(db_path) as conn:
+        conn.execute(_insert_team("t1", "Platform"))
+        conn.execute(_insert_member("m1", "t1", "Anna", 0))
+        conn.execute(
+            "INSERT INTO projects (system_id, name, effort_unit, created_at, modified_at)"
+            f" VALUES ('p1', 'Portal', 'pts', '{_NOW}', '{_NOW}')"
+        )
+        conn.execute(
+            "INSERT INTO team_projects (system_id, team_id, project_id, share_pct, share_days,"
+            " all_members, share_remaining, created_at, modified_at)"
+            f" VALUES ('a1', 't1', 'p1', 70, NULL, 0, 0, '{_NOW}', '{_NOW}')"
+        )
+        conn.execute(
+            "INSERT INTO team_project_members (team_project_id, member_id, share_pct, share_days,"
+            f" created_at) VALUES ('a1', 'm1', NULL, 2.0, '{_NOW}')"
+        )
+
+    _alembic("head", db_path)
+
+    with sqlite3.connect(db_path) as conn:
+        version = conn.execute(
+            "SELECT system_id, effective_from, share_pct, share_days, all_members, share_remaining"
+            " FROM team_project_allocations WHERE team_project_id = 'a1'"
+        ).fetchall()
+        assert [row[1:] for row in version] == [("2000-01-01", 70, None, 0, 0)]
+        members = conn.execute(
+            "SELECT member_id, share_pct, share_days FROM team_project_allocation_members"
+            " WHERE allocation_id = ?", (version[0][0],)
+        ).fetchall()
+        assert members == [("m1", None, 2.0)]
+        period = conn.execute(
+            "SELECT active_from, active_to FROM team_projects WHERE system_id = 'a1'"
+        ).fetchone()
+        assert period == (None, None)
+        tables = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+    assert "team_project_members" not in tables
+    assert not {"share_pct", "share_days", "all_members", "share_remaining"} & set(
+        _columns(db_path, "team_projects")
+    )

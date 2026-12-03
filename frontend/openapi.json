@@ -7962,7 +7962,7 @@
           "team-projects"
         ],
         "summary": "List Team Projects",
-        "description": "The projects this team serves, **anchor first**.\n\nOrder is by assignment time and is not a preference: the earliest assignment\nis the anchor whose sprint calendar the team's own views count in (\u00a76.8).",
+        "description": "The projects this team serves, in the order of their periods.\n\nEach with the allocation in force on ``as_of`` \u2014 today when omitted \u2014 or,\nfor a project not served that day, the nearest one inside its period.",
         "operationId": "list_team_projects_api_v1_teams__team_id__projects_get",
         "parameters": [
           {
@@ -7973,6 +7973,25 @@
               "type": "string",
               "title": "Team Id"
             }
+          },
+          {
+            "name": "as_of",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The date the allocation fields describe; today when omitted",
+              "title": "As Of"
+            },
+            "description": "The date the allocation fields describe; today when omitted"
           },
           {
             "name": "pi_session",
@@ -8023,6 +8042,7 @@
           "team-projects"
         ],
         "summary": "Assign Project",
+        "description": "Serve a project from ``active_from`` to ``active_to``, with a first allocation.\n\nThe first version starts on ``active_from``, or on ``SINCE_EVER`` for a\nperiod without a start (ADR 0020).",
         "operationId": "assign_project_api_v1_teams__team_id__projects_post",
         "parameters": [
           {
@@ -8091,6 +8111,7 @@
           "team-projects"
         ],
         "summary": "Update Assignment",
+        "description": "Change the Available source, and the allocation version in force on ``as_of``.\n\nThe allocation fields edit that version in place \u2014 the Edit dialog's\n\"correct what holds then\". Starting a new version from a date is the\nallocation history's ``POST``.",
         "operationId": "update_assignment_api_v1_teams__team_id__projects__project_id__patch",
         "parameters": [
           {
@@ -8182,7 +8203,7 @@
           "team-projects"
         ],
         "summary": "Unassign Project",
-        "description": "Stop serving a project. **Nothing is written to the project** (\u00a76.1).",
+        "description": "Remove the assignment and its whole history, permanently.\n\n**Nothing is written to the project** (\u00a76.1): its sprints keep the Available\nlast pushed, and it is back to a hand-typed budget.",
         "operationId": "unassign_project_api_v1_teams__team_id__projects__project_id__delete",
         "parameters": [
           {
@@ -8253,13 +8274,661 @@
         }
       }
     },
+    "/api/v1/teams/{team_id}/projects/{project_id}/period": {
+      "put": {
+        "tags": [
+          "team-projects"
+        ],
+        "summary": "Change Period",
+        "description": "Set the days the team serves the project.\n\nA version starting after the new end would never apply and is deleted; so is\none superseded before the new start, and the version in force on the new\nstart is moved onto it. The preview lists them first (ADR 0020).",
+        "operationId": "change_period_api_v1_teams__team_id__projects__project_id__period_put",
+        "parameters": [
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Team Id"
+            }
+          },
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Project Id"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "If-Match"
+            }
+          },
+          {
+            "name": "pi_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Pi Session"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssignmentPeriod"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeamProjectResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/teams/{team_id}/projects/{project_id}/end-and-continue": {
+      "post": {
+        "tags": [
+          "team-projects"
+        ],
+        "summary": "End And Continue",
+        "description": "End this project on ``ends_on`` and serve ``project_id`` from ``starts_on``.\n\nOne step for a handover between projects: the ending project's period is cut\n(versions after the end deleted, as a period change does), and the next one\nis assigned with the allocation given. Returns both assignments.",
+        "operationId": "end_and_continue_api_v1_teams__team_id__projects__project_id__end_and_continue_post",
+        "parameters": [
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Team Id"
+            }
+          },
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Project Id"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "If-Match"
+            }
+          },
+          {
+            "name": "pi_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Pi Session"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EndAndContinue"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TeamProjectResponse"
+                  },
+                  "title": "Response End And Continue Api V1 Teams  Team Id  Projects  Project Id  End And Continue Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/teams/{team_id}/projects/{project_id}/allocations": {
+      "get": {
+        "tags": [
+          "team-projects"
+        ],
+        "summary": "List Allocation Versions",
+        "description": "The project's allocation versions, oldest first, each marked if it repeats the one before.",
+        "operationId": "list_allocation_versions_api_v1_teams__team_id__projects__project_id__allocations_get",
+        "parameters": [
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Team Id"
+            }
+          },
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Project Id"
+            }
+          },
+          {
+            "name": "pi_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Pi Session"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AllocationVersionResponse"
+                  },
+                  "title": "Response List Allocation Versions Api V1 Teams  Team Id  Projects  Project Id  Allocations Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "team-projects"
+        ],
+        "summary": "Create Allocation Version",
+        "description": "Add a version from a date, or replace the one already starting on it.\n\nPosting onto a taken date **edits** that version \u2014 one date, one version \u2014\nand so carries the same ``If-Match`` contract as a ``PATCH`` of it.",
+        "operationId": "create_allocation_version_api_v1_teams__team_id__projects__project_id__allocations_post",
+        "parameters": [
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Team Id"
+            }
+          },
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Project Id"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "If-Match"
+            }
+          },
+          {
+            "name": "pi_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Pi Session"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AllocationVersionCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AllocationVersionResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/teams/{team_id}/projects/{project_id}/allocations/preview": {
+      "post": {
+        "tags": [
+          "team-projects"
+        ],
+        "summary": "Preview Allocation Change",
+        "description": "What a change to the allocation history or the period would do \u2014 nothing is written.\n\nThe days it touches, the versions it would delete, and every project whose\nfigure moves in a sprint of the team calendar, before and after (ADR 0020).\nRefuses with the same errors as the write itself, so a change that previews\ncleanly is one the write accepts. Any signed-in user may preview.",
+        "operationId": "preview_allocation_change_api_v1_teams__team_id__projects__project_id__allocations_preview_post",
+        "parameters": [
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Team Id"
+            }
+          },
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Project Id"
+            }
+          },
+          {
+            "name": "pi_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Pi Session"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/AllocationChangeAdd"
+                  },
+                  {
+                    "$ref": "#/components/schemas/AllocationChangeEdit"
+                  },
+                  {
+                    "$ref": "#/components/schemas/AllocationChangeDelete"
+                  },
+                  {
+                    "$ref": "#/components/schemas/AllocationChangePeriod"
+                  },
+                  {
+                    "$ref": "#/components/schemas/AllocationChangeContinue"
+                  }
+                ],
+                "discriminator": {
+                  "propertyName": "action",
+                  "mapping": {
+                    "add": "#/components/schemas/AllocationChangeAdd",
+                    "edit": "#/components/schemas/AllocationChangeEdit",
+                    "delete": "#/components/schemas/AllocationChangeDelete",
+                    "period": "#/components/schemas/AllocationChangePeriod",
+                    "continue": "#/components/schemas/AllocationChangeContinue"
+                  }
+                },
+                "title": "Body"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AllocationChangePreview"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/teams/{team_id}/projects/{project_id}/allocations/{version_id}": {
+      "patch": {
+        "tags": [
+          "team-projects"
+        ],
+        "summary": "Update Allocation Version",
+        "description": "Change a version's start date, its values, or both.",
+        "operationId": "update_allocation_version_api_v1_teams__team_id__projects__project_id__allocations__version_id__patch",
+        "parameters": [
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Team Id"
+            }
+          },
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Project Id"
+            }
+          },
+          {
+            "name": "version_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Version Id"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "If-Match"
+            }
+          },
+          {
+            "name": "pi_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Pi Session"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AllocationVersionUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AllocationVersionResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "team-projects"
+        ],
+        "summary": "Delete Allocation Version",
+        "description": "Delete a version; its days go back to the one before it. The earliest stays.",
+        "operationId": "delete_allocation_version_api_v1_teams__team_id__projects__project_id__allocations__version_id__delete",
+        "parameters": [
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Team Id"
+            }
+          },
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Project Id"
+            }
+          },
+          {
+            "name": "version_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Version Id"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "If-Match"
+            }
+          },
+          {
+            "name": "pi_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Pi Session"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/teams/{team_id}/capacity": {
       "get": {
         "tags": [
           "team-projects"
         ],
         "summary": "Get Team Capacity",
-        "description": "Capacity per member, per sprint, for the team's anchor project calendar.\n\nA read, and only a read: nothing here writes a sprint. The number reaches a\nproject through an explicit push (\u00a76.7), which is why this endpoint is\navailable to anyone who can see the team.",
+        "description": "Capacity per member, per sprint, over the team calendar.\n\nA read, and only a read: nothing here writes a sprint. The number reaches a\nproject through an explicit push (\u00a76.7), which is why this endpoint is\navailable to anyone who can see the team.",
         "operationId": "get_team_capacity_api_v1_teams__team_id__capacity_get",
         "parameters": [
           {
@@ -11481,6 +12150,854 @@
         ],
         "title": "ActorType"
       },
+      "AllocationChangeAdd": {
+        "properties": {
+          "share_pct": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Share Pct",
+            "default": 100
+          },
+          "share_days": {
+            "anyOf": [
+              {
+                "type": "number",
+                "multipleOf": 0.5,
+                "maximum": 7.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Share Days"
+          },
+          "all_members": {
+            "type": "boolean",
+            "title": "All Members",
+            "default": true
+          },
+          "member_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Member Ids"
+          },
+          "member_shares": {
+            "items": {
+              "$ref": "#/components/schemas/MemberShare"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Member Shares"
+          },
+          "remaining": {
+            "type": "boolean",
+            "title": "Remaining",
+            "default": false
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "effective_from": {
+            "type": "string",
+            "format": "date",
+            "title": "Effective From"
+          },
+          "action": {
+            "type": "string",
+            "const": "add",
+            "title": "Action"
+          }
+        },
+        "type": "object",
+        "required": [
+          "effective_from",
+          "action"
+        ],
+        "title": "AllocationChangeAdd"
+      },
+      "AllocationChangeContinue": {
+        "properties": {
+          "share_pct": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Share Pct",
+            "default": 100
+          },
+          "share_days": {
+            "anyOf": [
+              {
+                "type": "number",
+                "multipleOf": 0.5,
+                "maximum": 7.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Share Days"
+          },
+          "all_members": {
+            "type": "boolean",
+            "title": "All Members",
+            "default": true
+          },
+          "member_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Member Ids"
+          },
+          "member_shares": {
+            "items": {
+              "$ref": "#/components/schemas/MemberShare"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Member Shares"
+          },
+          "remaining": {
+            "type": "boolean",
+            "title": "Remaining",
+            "default": false
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "ends_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Ends On"
+          },
+          "project_id": {
+            "type": "string",
+            "title": "Project Id"
+          },
+          "starts_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Starts On"
+          },
+          "available_source": {
+            "type": "string",
+            "enum": [
+              "manual",
+              "factor"
+            ],
+            "title": "Available Source",
+            "default": "manual"
+          },
+          "units_per_pd": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Units Per Pd",
+            "default": 1.0
+          },
+          "action": {
+            "type": "string",
+            "const": "continue",
+            "title": "Action"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ends_on",
+          "project_id",
+          "starts_on",
+          "action"
+        ],
+        "title": "AllocationChangeContinue"
+      },
+      "AllocationChangeDelete": {
+        "properties": {
+          "action": {
+            "type": "string",
+            "const": "delete",
+            "title": "Action"
+          },
+          "version_id": {
+            "type": "string",
+            "title": "Version Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "action",
+          "version_id"
+        ],
+        "title": "AllocationChangeDelete"
+      },
+      "AllocationChangeEdit": {
+        "properties": {
+          "effective_from": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effective From"
+          },
+          "share_pct": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Share Pct"
+          },
+          "share_days": {
+            "anyOf": [
+              {
+                "type": "number",
+                "multipleOf": 0.5,
+                "maximum": 7.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Share Days"
+          },
+          "all_members": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "All Members"
+          },
+          "member_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array",
+                "maxItems": 50
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Member Ids"
+          },
+          "member_shares": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/MemberShare"
+                },
+                "type": "array",
+                "maxItems": 50
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Member Shares"
+          },
+          "remaining": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remaining"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "action": {
+            "type": "string",
+            "const": "edit",
+            "title": "Action"
+          },
+          "version_id": {
+            "type": "string",
+            "title": "Version Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "action",
+          "version_id"
+        ],
+        "title": "AllocationChangeEdit",
+        "description": "Change a version's values or date \u2014 the Edit dialog, or the drawer's date change."
+      },
+      "AllocationChangePeriod": {
+        "properties": {
+          "active_from": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Active From"
+          },
+          "active_to": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Active To"
+          },
+          "action": {
+            "type": "string",
+            "const": "period",
+            "title": "Action"
+          }
+        },
+        "type": "object",
+        "required": [
+          "action"
+        ],
+        "title": "AllocationChangePeriod"
+      },
+      "AllocationChangePreview": {
+        "properties": {
+          "changes_anything": {
+            "type": "boolean",
+            "title": "Changes Anything"
+          },
+          "affected_from": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Affected From"
+          },
+          "affected_to": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Affected To"
+          },
+          "replaces_version_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Replaces Version Id"
+          },
+          "deletes_version_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Deletes Version Ids",
+            "default": []
+          },
+          "has_calendar": {
+            "type": "boolean",
+            "title": "Has Calendar"
+          },
+          "sprints": {
+            "items": {
+              "$ref": "#/components/schemas/AllocationPreviewSprint"
+            },
+            "type": "array",
+            "title": "Sprints",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "changes_anything",
+          "has_calendar"
+        ],
+        "title": "AllocationChangePreview",
+        "description": "What an allocation or period change would do, written nowhere (ADR 0020).\n\n``affected_from`` / ``affected_to`` bound the days whose allocation changes,\ninclusive; null: without limit. ``deletes_version_ids`` are the versions a\nperiod change leaves entirely outside the period, which saving deletes.\n``sprints`` lists every project's figure that moves, in the team calendar."
+      },
+      "AllocationPreviewSprint": {
+        "properties": {
+          "project_id": {
+            "type": "string",
+            "title": "Project Id"
+          },
+          "project_name": {
+            "type": "string",
+            "title": "Project Name"
+          },
+          "sprint_id": {
+            "type": "string",
+            "title": "Sprint Id"
+          },
+          "pi_id": {
+            "type": "string",
+            "title": "Pi Id"
+          },
+          "pi_name": {
+            "type": "string",
+            "title": "Pi Name"
+          },
+          "pi_state": {
+            "type": "string",
+            "title": "Pi State"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "start_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Start Date"
+          },
+          "end_date": {
+            "type": "string",
+            "format": "date",
+            "title": "End Date"
+          },
+          "before_pd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Before Pd"
+          },
+          "after_pd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "After Pd"
+          },
+          "before_coverage": {
+            "type": "string",
+            "enum": [
+              "full",
+              "part",
+              "none"
+            ],
+            "title": "Before Coverage"
+          },
+          "after_coverage": {
+            "type": "string",
+            "enum": [
+              "full",
+              "part",
+              "none"
+            ],
+            "title": "After Coverage"
+          }
+        },
+        "type": "object",
+        "required": [
+          "project_id",
+          "project_name",
+          "sprint_id",
+          "pi_id",
+          "pi_name",
+          "pi_state",
+          "label",
+          "start_date",
+          "end_date",
+          "before_pd",
+          "after_pd",
+          "before_coverage",
+          "after_coverage"
+        ],
+        "title": "AllocationPreviewSprint",
+        "description": "One project in one sprint of the team calendar whose figure the change moves.\n\nA null PD with coverage ``none`` is \"not fed by the team\": the project is not\nserved in that sprint, and a push leaves the sprint's Available alone."
+      },
+      "AllocationVersionCreate": {
+        "properties": {
+          "share_pct": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Share Pct",
+            "default": 100
+          },
+          "share_days": {
+            "anyOf": [
+              {
+                "type": "number",
+                "multipleOf": 0.5,
+                "maximum": 7.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Share Days"
+          },
+          "all_members": {
+            "type": "boolean",
+            "title": "All Members",
+            "default": true
+          },
+          "member_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Member Ids"
+          },
+          "member_shares": {
+            "items": {
+              "$ref": "#/components/schemas/MemberShare"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Member Shares"
+          },
+          "remaining": {
+            "type": "boolean",
+            "title": "Remaining",
+            "default": false
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "effective_from": {
+            "type": "string",
+            "format": "date",
+            "title": "Effective From"
+          }
+        },
+        "type": "object",
+        "required": [
+          "effective_from"
+        ],
+        "title": "AllocationVersionCreate",
+        "description": "A new allocation version \u2014 or, on a date already taken, the replacement of it."
+      },
+      "AllocationVersionResponse": {
+        "properties": {
+          "system_id": {
+            "type": "string",
+            "title": "System Id"
+          },
+          "team_project_id": {
+            "type": "string",
+            "title": "Team Project Id"
+          },
+          "effective_from": {
+            "type": "string",
+            "format": "date",
+            "title": "Effective From"
+          },
+          "share_pct": {
+            "type": "integer",
+            "title": "Share Pct"
+          },
+          "share_days": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Share Days"
+          },
+          "remaining": {
+            "type": "boolean",
+            "title": "Remaining",
+            "default": false
+          },
+          "all_members": {
+            "type": "boolean",
+            "title": "All Members",
+            "default": true
+          },
+          "member_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Member Ids",
+            "default": []
+          },
+          "member_shares": {
+            "items": {
+              "$ref": "#/components/schemas/MemberShare"
+            },
+            "type": "array",
+            "title": "Member Shares",
+            "default": []
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "same_as_previous": {
+            "type": "boolean",
+            "title": "Same As Previous",
+            "default": false
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "modified_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Modified At"
+          },
+          "etag": {
+            "type": "string",
+            "title": "Etag",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "system_id",
+          "team_project_id",
+          "effective_from",
+          "share_pct",
+          "created_at",
+          "modified_at"
+        ],
+        "title": "AllocationVersionResponse"
+      },
+      "AllocationVersionUpdate": {
+        "properties": {
+          "effective_from": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effective From"
+          },
+          "share_pct": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Share Pct"
+          },
+          "share_days": {
+            "anyOf": [
+              {
+                "type": "number",
+                "multipleOf": 0.5,
+                "maximum": 7.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Share Days"
+          },
+          "all_members": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "All Members"
+          },
+          "member_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array",
+                "maxItems": 50
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Member Ids"
+          },
+          "member_shares": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/MemberShare"
+                },
+                "type": "array",
+                "maxItems": 50
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Member Shares"
+          },
+          "remaining": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remaining"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "type": "object",
+        "title": "AllocationVersionUpdate",
+        "description": "Change a version's start date, its values, or both. Omitted fields are kept."
+      },
+      "AssignmentPeriod": {
+        "properties": {
+          "active_from": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Active From"
+          },
+          "active_to": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Active To"
+          }
+        },
+        "type": "object",
+        "title": "AssignmentPeriod",
+        "description": "The days a team serves a project, inclusive; null: since ever / open-ended."
+      },
       "Body_import_absence_ics_api_v1_teams__team_id__absences_import_ics_post": {
         "properties": {
           "file": {
@@ -12213,7 +13730,7 @@
           "available"
         ],
         "title": "CapacitySprint",
-        "description": "A column: one sprint of the team's anchor project (\u00a77.0.1)."
+        "description": "A column: one sprint of the team calendar (\u00a77.0.1).\n\nThe calendar is made of the sprints of the projects served at each date \u2014\naligned by \u00a76.8, so it does not matter which project a column comes from."
       },
       "ChangePassword": {
         "properties": {
@@ -12862,6 +14379,26 @@
         "title": "CurrentPI",
         "description": "The PI a project is in today, for the home page's project cards.\n\nPicked by dates alone (``services/current_pi.py``): the PI whose start and end\ndates cover today. ``state`` rides along for display only and decides nothing."
       },
+      "DateSpan": {
+        "properties": {
+          "start_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Start Date"
+          },
+          "end_date": {
+            "type": "string",
+            "format": "date",
+            "title": "End Date"
+          }
+        },
+        "type": "object",
+        "required": [
+          "start_date",
+          "end_date"
+        ],
+        "title": "DateSpan"
+      },
       "EditLockResponse": {
         "properties": {
           "project_id": {
@@ -12917,6 +14454,106 @@
           "is_locked"
         ],
         "title": "EditLockResponse"
+      },
+      "EndAndContinue": {
+        "properties": {
+          "share_pct": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Share Pct",
+            "default": 100
+          },
+          "share_days": {
+            "anyOf": [
+              {
+                "type": "number",
+                "multipleOf": 0.5,
+                "maximum": 7.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Share Days"
+          },
+          "all_members": {
+            "type": "boolean",
+            "title": "All Members",
+            "default": true
+          },
+          "member_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Member Ids"
+          },
+          "member_shares": {
+            "items": {
+              "$ref": "#/components/schemas/MemberShare"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Member Shares"
+          },
+          "remaining": {
+            "type": "boolean",
+            "title": "Remaining",
+            "default": false
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "ends_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Ends On"
+          },
+          "project_id": {
+            "type": "string",
+            "title": "Project Id"
+          },
+          "starts_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Starts On"
+          },
+          "available_source": {
+            "type": "string",
+            "enum": [
+              "manual",
+              "factor"
+            ],
+            "title": "Available Source",
+            "default": "manual"
+          },
+          "units_per_pd": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Units Per Pd",
+            "default": 1.0
+          }
+        },
+        "type": "object",
+        "required": [
+          "ends_on",
+          "project_id",
+          "starts_on"
+        ],
+        "title": "EndAndContinue",
+        "description": "End this project's period and assign the next one from a later day, in one step.\n\nThe new project's allocation is the fields here; the dialog pre-fills them\nwith the ending project's last allocation. A gap between ``ends_on`` and\n``starts_on`` is allowed: the team then serves neither in between."
       },
       "EntriesCreatedResult": {
         "properties": {
@@ -17097,6 +18734,51 @@
             "title": "Member Shares",
             "default": []
           },
+          "active_from": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Active From"
+          },
+          "active_to": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Active To"
+          },
+          "coverage": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "full",
+                "part",
+                "none"
+              ]
+            },
+            "type": "array",
+            "title": "Coverage",
+            "default": []
+          },
+          "allocation_counts": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Allocation Counts",
+            "default": []
+          },
           "person_days": {
             "items": {
               "anyOf": [
@@ -17956,6 +19638,15 @@
               }
             ],
             "title": "Available Pushed At"
+          },
+          "coverage": {
+            "type": "string",
+            "enum": [
+              "full",
+              "part"
+            ],
+            "title": "Coverage",
+            "default": "full"
           }
         },
         "type": "object",
@@ -18682,16 +20373,9 @@
             "type": "string",
             "title": "Team Id"
           },
-          "anchor_project_id": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Anchor Project Id"
+          "has_projects": {
+            "type": "boolean",
+            "title": "Has Projects"
           },
           "sprints": {
             "items": {
@@ -18714,7 +20398,7 @@
         "type": "object",
         "required": [
           "team_id",
-          "anchor_project_id",
+          "has_projects",
           "sprints",
           "projects",
           "team"
@@ -18785,16 +20469,17 @@
             "type": "number",
             "title": "Normal Day Hours"
           },
-          "anchor_project_id": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Anchor Project Id"
+          "has_projects": {
+            "type": "boolean",
+            "title": "Has Projects"
+          },
+          "unserved": {
+            "items": {
+              "$ref": "#/components/schemas/DateSpan"
+            },
+            "type": "array",
+            "title": "Unserved",
+            "default": []
           },
           "sprints": {
             "items": {
@@ -18836,7 +20521,7 @@
         "required": [
           "team_id",
           "normal_day_hours",
-          "anchor_project_id",
+          "has_projects",
           "sprints",
           "members",
           "team",
@@ -19089,6 +20774,14 @@
             "title": "Member Loads",
             "default": []
           },
+          "upcoming_overloads": {
+            "items": {
+              "$ref": "#/components/schemas/UpcomingOverload"
+            },
+            "type": "array",
+            "title": "Upcoming Overloads",
+            "default": []
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",
@@ -19123,14 +20816,34 @@
       },
       "TeamProjectCreate": {
         "properties": {
-          "project_id": {
-            "type": "string",
-            "title": "Project Id"
+          "active_from": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Active From"
+          },
+          "active_to": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Active To"
           },
           "share_pct": {
             "type": "integer",
             "maximum": 100.0,
-            "minimum": 1.0,
+            "minimum": 0.0,
             "title": "Share Pct",
             "default": 100
           },
@@ -19147,21 +20860,6 @@
               }
             ],
             "title": "Share Days"
-          },
-          "available_source": {
-            "type": "string",
-            "enum": [
-              "manual",
-              "factor"
-            ],
-            "title": "Available Source",
-            "default": "manual"
-          },
-          "units_per_pd": {
-            "type": "number",
-            "exclusiveMinimum": 0.0,
-            "title": "Units Per Pd",
-            "default": 1.0
           },
           "all_members": {
             "type": "boolean",
@@ -19188,13 +20886,45 @@
             "type": "boolean",
             "title": "Remaining",
             "default": false
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "project_id": {
+            "type": "string",
+            "title": "Project Id"
+          },
+          "available_source": {
+            "type": "string",
+            "enum": [
+              "manual",
+              "factor"
+            ],
+            "title": "Available Source",
+            "default": "manual"
+          },
+          "units_per_pd": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Units Per Pd",
+            "default": 1.0
           }
         },
         "type": "object",
         "required": [
           "project_id"
         ],
-        "title": "TeamProjectCreate"
+        "title": "TeamProjectCreate",
+        "description": "Assign a project: its period, its first allocation and its Available source."
       },
       "TeamProjectResponse": {
         "properties": {
@@ -19217,6 +20947,49 @@
           "effort_unit": {
             "type": "string",
             "title": "Effort Unit"
+          },
+          "active_from": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Active From"
+          },
+          "active_to": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Active To"
+          },
+          "as_of": {
+            "type": "string",
+            "format": "date",
+            "title": "As Of"
+          },
+          "allocation_id": {
+            "type": "string",
+            "title": "Allocation Id"
+          },
+          "allocation_from": {
+            "type": "string",
+            "format": "date",
+            "title": "Allocation From"
+          },
+          "allocation_count": {
+            "type": "integer",
+            "title": "Allocation Count",
+            "default": 1
           },
           "share_pct": {
             "type": "integer",
@@ -19267,10 +21040,16 @@
             "title": "Remaining",
             "default": false
           },
-          "is_anchor": {
-            "type": "boolean",
-            "title": "Is Anchor",
-            "default": false
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
           },
           "created_at": {
             "type": "string",
@@ -19295,6 +21074,9 @@
           "project_id",
           "project_name",
           "effort_unit",
+          "as_of",
+          "allocation_id",
+          "allocation_from",
           "share_pct",
           "available_source",
           "units_per_pd",
@@ -19302,16 +21084,28 @@
           "modified_at"
         ],
         "title": "TeamProjectResponse",
-        "description": "One project this team serves, and how its PD reaches that project."
+        "description": "One project this team serves: its period, and its allocation on ``as_of``."
       },
       "TeamProjectUpdate": {
         "properties": {
+          "as_of": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "As Of"
+          },
           "share_pct": {
             "anyOf": [
               {
                 "type": "integer",
                 "maximum": 100.0,
-                "minimum": 1.0
+                "minimum": 0.0
               },
               {
                 "type": "null"
@@ -19414,7 +21208,8 @@
           }
         },
         "type": "object",
-        "title": "TeamProjectUpdate"
+        "title": "TeamProjectUpdate",
+        "description": "Change the Available source, or the allocation version in force on ``as_of``.\n\nThe allocation fields edit the version in force on ``as_of`` (today when\nomitted; clamped into the assignment's period) \u2014 what the Edit dialog shows.\nTo start a new version from a date, use the allocation history instead."
       },
       "TeamPushResponse": {
         "properties": {
@@ -19542,6 +21337,14 @@
             "title": "Member Loads",
             "default": []
           },
+          "upcoming_overloads": {
+            "items": {
+              "$ref": "#/components/schemas/UpcomingOverload"
+            },
+            "type": "array",
+            "title": "Upcoming Overloads",
+            "default": []
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",
@@ -19661,6 +21464,36 @@
         ],
         "title": "UnmatchedIteration",
         "description": "An Iteration Path value that matched no PI or sprint, and how many rows had it."
+      },
+      "UpcomingOverload": {
+        "properties": {
+          "member_id": {
+            "type": "string",
+            "title": "Member Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "from_date": {
+            "type": "string",
+            "format": "date",
+            "title": "From Date"
+          },
+          "share_pct": {
+            "type": "number",
+            "title": "Share Pct"
+          }
+        },
+        "type": "object",
+        "required": [
+          "member_id",
+          "name",
+          "from_date",
+          "share_pct"
+        ],
+        "title": "UpcomingOverload",
+        "description": "A member who will be over 100% from a later date, though not today (ADR 0020)."
       },
       "UserCreate": {
         "properties": {

@@ -25,7 +25,7 @@ from datetime import date
 
 from pydantic import BaseModel
 
-from app.schemas.team import MemberShare
+from app.schemas.team import Coverage, MemberShare
 
 
 class CapacityBreakdown(BaseModel):
@@ -58,7 +58,11 @@ class CapacityBreakdown(BaseModel):
 
 
 class CapacitySprint(BaseModel):
-    """A column: one sprint of the team's anchor project (§7.0.1)."""
+    """A column: one sprint of the team calendar (§7.0.1).
+
+    The calendar is made of the sprints of the projects served at each date —
+    aligned by §6.8, so it does not matter which project a column comes from.
+    """
 
     sprint_id: str
     pi_id: str
@@ -107,9 +111,18 @@ class ProjectCapacityRow(BaseModel):
     member_ids: list[str] = []
     # Members with a share of their own (ADR 0010).
     member_shares: list[MemberShare] = []
+    # The days the team serves the project, inclusive; null: without limit.
+    active_from: date | None = None
+    active_to: date | None = None
+    # The allocation fields above are the version in force today (clamped into
+    # the period). Per sprint: whether the project is served for all of it, part
+    # of it or none of it, and how many allocation versions applied (ADR 0020).
+    coverage: list[Coverage] = []
+    allocation_counts: list[int] = []
     # Share-adjusted PD per sprint — each counting member in scope weighted by
-    # their own share, or the assignment's (§6.3.2). With the whole team in
-    # scope at a percentage, that is team PD × share.
+    # their own share, or the version's (§6.3.2), summed over the pieces of the
+    # sprint the project is served in. Null for a sprint not computable or not
+    # served at all (coverage "none").
     person_days: list[float | None]
     # …× units_per_pd, unrounded.
     units: list[float | None]
@@ -119,12 +132,20 @@ class ProjectCapacityRow(BaseModel):
     proposed_available: list[int | None]
 
 
+class DateSpan(BaseModel):
+    start_date: date
+    end_date: date
+
+
 class TeamCapacityResponse(BaseModel):
     team_id: str
     normal_day_hours: float
-    # Null when the team serves no project: it then has no sprint calendar, and
+    # False when the team serves no project: it then has no sprint calendar, and
     # says so rather than inventing one (§7.0.1).
-    anchor_project_id: str | None
+    has_projects: bool
+    # Spans inside the calendar where the team serves no project at all: "No
+    # project assigned 01.04 – 30.04" (ADR 0020).
+    unserved: list[DateSpan] = []
     sprints: list[CapacitySprint]
     members: list[MemberCapacityRow]
     # Team totals per sprint, over the members that count towards capacity.

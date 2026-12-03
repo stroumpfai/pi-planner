@@ -1,9 +1,14 @@
 """Sprint date alignment between the projects one team serves (§6.8).
 
-The rule: the **first project assigned to a team is the anchor**, and for every
-pair of PIs *of different projects that overlap in time*, matching sprint indices
-must carry identical dates. Pairing by PI name is not reliable — two teams name
-their increments differently, and dates are the only common ground.
+The rule: for every pair of PIs *of different projects that overlap in time*,
+matching sprint indices must carry identical dates — so the team calendar can
+take each column from whichever project is served then (ADR 0020). Pairing by PI
+name is not reliable — two teams name their increments differently, and dates
+are the only common ground.
+
+**Only PIs inside the period the team serves a project count.** A project that
+comes to the team on a date may have run on another cadence before it, and one
+that has left may change cadence after: neither is the team's calendar.
 
 Enforcement is deliberate, and deliberately narrow:
 
@@ -93,6 +98,28 @@ class AlignmentConflict:
             f"{fmt_date(self.other_start_date)}–{fmt_date(self.other_end_date)}. Projects served by one team "
             "must keep the same sprint calendar."
         )
+
+
+#: The days a team serves each project, inclusive; None: without limit.
+Periods = dict[str, tuple[date | None, date | None]]
+
+
+def _inside(window: PIWindow, periods: Periods | None) -> bool:
+    if periods is None or window.project_id not in periods or window.start is None or window.end is None:
+        return True
+    start, end = periods[window.project_id]
+    if start is not None and window.end < start:
+        return False
+    return not (end is not None and window.start > end)
+
+
+async def team_periods(db: AsyncSession, project_ids: list[str]) -> Periods:
+    rows = await db.execute(
+        select(TeamProject.project_id, TeamProject.active_from, TeamProject.active_to).where(
+            TeamProject.project_id.in_(project_ids)
+        )
+    )
+    return {pid: (start, end) for pid, start, end in rows.all()}
 
 
 async def sibling_project_ids(db: AsyncSession, project_id: str) -> list[str]:
@@ -192,18 +219,24 @@ def conflicts_between(
 
 
 async def conflicts_for_project(
-    db: AsyncSession, project_id: str, sibling_ids: list[str] | None = None
+    db: AsyncSession,
+    project_id: str,
+    sibling_ids: list[str] | None = None,
+    periods: Periods | None = None,
 ) -> list[AlignmentConflict]:
     """Where *project_id* disagrees with the other projects of its team.
 
     Returns an empty list — after a single query, and often without even that —
     when the team serves only this project, which is the common case. Pass
     *sibling_ids* when the caller already knows them, as the assignment route
-    does: it is checking a project the join row for does not exist yet.
+    does: it is checking a project the join row for does not exist yet. Pass
+    *periods* to check a period that is not stored yet; projects it does not
+    name are read with their stored period.
     """
     resolved = await sibling_project_ids(db, project_id) if sibling_ids is None else sibling_ids
     if not resolved:
         return []
-    mine = await load_windows(db, [project_id])
-    theirs = await load_windows(db, list(resolved))
+    known = {**await team_periods(db, [project_id, *resolved]), **(periods or {})}
+    mine = [w for w in await load_windows(db, [project_id]) if _inside(w, known)]
+    theirs = [w for w in await load_windows(db, list(resolved)) if _inside(w, known)]
     return conflicts_between(mine, theirs)
