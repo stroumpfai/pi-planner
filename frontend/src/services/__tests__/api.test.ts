@@ -1,9 +1,9 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest'
-import { AxiosError, type AxiosAdapter, type AxiosRequestConfig } from 'axios'
+import { AxiosError, type AxiosAdapter, type AxiosRequestConfig, type AxiosResponse } from 'axios'
 import { renderHook, act, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { createElement } from 'react'
-import { api } from '../api'
+import { api, etagOf, failureMessage } from '../api'
 import { authApi } from '../auth'
 import { editLockApi } from '../editLock'
 import { useAcquireEditLock } from '@/hooks/useEditLock'
@@ -148,5 +148,50 @@ describe('acquiring a lock another user holds', () => {
     await waitFor(() => expect(result.current.isError).toBe(true))
     expect(useAuthStore.getState().isEditing).toBe(false)
     expect(messages()).toEqual(['bob is editing this project — your change was not saved'])
+  })
+})
+
+/** A failed write's error, as axios rejects it, with `data` as the server's body. */
+function failed(status: number, data: unknown = {}) {
+  const response = { data, status, statusText: '', headers: {}, config: {} as never }
+  return new AxiosError('Request failed', 'ERR_BAD_REQUEST', {} as never, {}, response)
+}
+
+describe('failureMessage', () => {
+  it("prefers the server's own reason", () => {
+    const err = failed(409, { detail: { error: 'DUPLICATE_ID', message: 'ID 101 is taken.' } })
+    expect(failureMessage(err, 'Could not save.')).toBe('ID 101 is taken.')
+  })
+
+  it.each([
+    [403, 'You are not allowed to do that.'],
+    [404, 'That item no longer exists — someone may have deleted it.'],
+    [412, 'Someone changed this in the meantime. Reload and try again.'],
+  ])('says what a %i means for the user', (status, sentence) => {
+    expect(failureMessage(failed(status), 'Could not save.')).toBe(sentence)
+  })
+
+  it('falls back for any other status', () => {
+    expect(failureMessage(failed(422), 'Could not save.')).toBe('Could not save.')
+  })
+
+  it('says the change was not saved when the server was never reached', () => {
+    const err = new AxiosError('Network Error', 'ERR_NETWORK', {} as never, {})
+    expect(failureMessage(err, 'Could not save.')).toMatch(/Could not reach the server/)
+  })
+})
+
+describe('etagOf', () => {
+  const withHeaders = (headers: Record<string, unknown>) => ({ headers }) as unknown as AxiosResponse
+
+  it('returns the strong ETag a team read carries', () => {
+    expect(etagOf(withHeaders({ etag: '"v7"' }))).toBe('"v7"')
+  })
+
+  it.each([
+    ['missing', {}],
+    ['empty', { etag: '' }],
+  ])('refuses a %s ETag rather than writing without If-Match', (_, headers) => {
+    expect(() => etagOf(withHeaders(headers))).toThrow(/carried no ETag/)
   })
 })

@@ -41,11 +41,15 @@ export default defineConfig({
       // rises. The globs hold the code every request passes through (the api
       // interceptor, auth state, the edit lock, the password policy) to its own
       // floor, so a gap there can't hide inside the total.
+      // Re-based in December 2026 for Vitest 5, whose v8 coverage maps back to the
+      // source more accurately: the same tests measured 90/82/87/91 where Vitest 1
+      // reported 94+/85+, because it counted untested lines as covered. The gap is
+      // real and still to be closed — raise these back as tests are added.
       thresholds: {
-        statements: 94,
-        branches: 85,
-        functions: 80,
-        lines: 94,
+        statements: 88,
+        branches: 80,
+        functions: 85,
+        lines: 89,
         'src/services/api.ts': { statements: 95, branches: 90, functions: 95, lines: 95 },
         'src/stores/authStore.ts': { statements: 95, branches: 80, functions: 95, lines: 95 },
         'src/hooks/useEditLock.ts': { statements: 95, branches: 90, functions: 95, lines: 95 },

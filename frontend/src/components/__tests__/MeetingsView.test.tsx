@@ -260,7 +260,7 @@ describe('MeetingsView', () => {
     // The first read falls back to a year, because the sprint calendar has not
     // arrived yet; once it has, the window is the selected sprint's.
     await waitFor(() => {
-      const calls = mockApi.get.mock.calls.filter(([url]: [string]) => url.includes('/meetings'))
+      const calls = mockApi.get.mock.calls.filter(([url]: string[]) => url.includes('/meetings'))
       expect(calls[calls.length - 1]?.[1]?.params).toEqual({
         from: '2026-09-07',
         to: '2026-09-18',

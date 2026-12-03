@@ -162,7 +162,7 @@ describe('AbsencesView', () => {
     render(<AbsencesView teamId="t-1" />, { wrapper: wrapper() })
 
     await screen.findByRole('grid', { name: /absences by member/i })
-    const call = mockApi.get.mock.calls.find(([url]: [string]) => url.includes('/absences'))
+    const call = mockApi.get.mock.calls.find(([url]: string[]) => url.includes('/absences'))
     // The strip is a year wide; the grid below is a slice of it (§7.4).
     expect(call?.[1]?.params).toEqual({ from: '2026-09-01', to: '2027-08-31' })
     const header = within(screen.getByLabelText('Months shown'))
@@ -333,7 +333,7 @@ describe('AbsencesView', () => {
       )
       // The strip is also the read window: three years of bars, three years read.
       await waitFor(() => {
-        const calls = mockApi.get.mock.calls.filter(([url]: [string]) => url.includes('/absences'))
+        const calls = mockApi.get.mock.calls.filter(([url]: string[]) => url.includes('/absences'))
         expect(calls[calls.length - 1][1].params).toEqual({
           from: '2026-09-01',
           to: '2029-08-31',

@@ -79,7 +79,7 @@ that a local venv papers over, and it still fires when someone uses `--no-verify
 |---|---|---|---|
 | Backend | `backend/tests/{unit,integration}` | `cd backend && pytest tests/` | 93% lines |
 | MCP server | `mcp_server/tests/` | `cd mcp_server && pytest tests/` | 95% lines + branches |
-| Frontend unit | `frontend/src/**/__tests__/` | `npm run test` | 94% stmts / 85% branch / 80% functions |
+| Frontend unit | `frontend/src/**/__tests__/` | `npm run test` | 88% stmts / 80% branch / 85% functions |
 | End-to-end | `frontend/cypress/e2e/` | `npm run e2e` | journeys, not % |
 
 Each gate is enforced by the runner itself, so a suite fails on its own if coverage
@@ -87,6 +87,11 @@ regresses. They are floors, not targets, set a few points under the actual figur
 so a real regression trips them: raise them as coverage rises, and never lower one
 to let a change through. (Until October 2026 they sat 20–30 points under, and the
 frontend's was never enforced at all — `check.sh` ran Vitest without `--coverage`.)
+The one exception so far: the move to Vitest 5 in December 2026 lowered the frontend's
+from 94/85 to 88/80. Nothing regressed — Vitest 5's v8 coverage maps back to the
+source more accurately, and lines Vitest 1 counted as covered (the 403 and 412
+messages in `api.ts`, for one) had no test at all. That gap is real; closing it and
+raising the floors back is open work.
 
 A total in the high 90s can still hide one file at 50%, which is how the MCP
 activity log and most of the OAuth provider's rejection paths went untested. So

@@ -6,12 +6,9 @@ import { createElement } from 'react'
 import { usePBIs, useCreatePBI, useUpdatePBI, useDeletePBI } from '../usePBIs'
 import * as pbisService from '@/services/pbis'
 
-// Bare ReturnType<typeof vi.spyOn> resolves to MockInstance<unknown[], unknown>, which no
-// real spy is assignable to; derive the shape from the method being spied on instead.
-type InvalidateSpy = MockInstance<
-  Parameters<QueryClient['invalidateQueries']>,
-  ReturnType<QueryClient['invalidateQueries']>
->
+// Bare ReturnType<typeof vi.spyOn> resolves to a MockInstance of an unknown function, which
+// no real spy is assignable to; type it by the method being spied on instead.
+type InvalidateSpy = MockInstance<QueryClient['invalidateQueries']>
 
 vi.mock('@/services/pbis')
 const mockApi = vi.mocked(pbisService.pbisApi)
