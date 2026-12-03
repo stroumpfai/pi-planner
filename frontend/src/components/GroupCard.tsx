@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useDraggable } from '@dnd-kit/core'
+import { useCanEditBoard } from '@/hooks/useCanEditBoard'
 import { usePBIs, useUpdatePBI } from '@/hooks/usePBIs'
 import { isOptimisticGroup } from '@/hooks/useBoardDrops'
 import { useUpdateGroup } from '@/hooks/useSwimlinesAndGroups'
@@ -52,6 +53,7 @@ const CARD_SURFACE_DONE = 'bg-band shadow-soft-sm'
 /** An item on a sprint cell: one story, or a named group of stories. */
 export function GroupCard({ group, projectId, featureTitle }: Props) {
   const isEditing = useAuthStore((s) => s.isEditing)
+  const canEditBoard = useCanEditBoard()
   const updatePBI = useUpdatePBI(projectId)
   const [openPbi, setOpenPbi] = useState<PBI | null>(null)
   const { data: allFeatures = [] } = useFeatures(projectId)
@@ -66,7 +68,8 @@ export function GroupCard({ group, projectId, featureTitle }: Props) {
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
     id: `group:${group.system_id}`,
     // A story placed a moment ago has no server id yet; it can move once it has one.
-    disabled: isOptimisticGroup(group.system_id),
+    // Readers and closed PIs see the card but cannot move it.
+    disabled: isOptimisticGroup(group.system_id) || !canEditBoard,
     data: {
       type: 'group',
       groupId: group.system_id,

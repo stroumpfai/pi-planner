@@ -20,24 +20,20 @@ const centre = (el: Element) => {
 /**
  * Drag *handle* to the tray's *action* target. The tray rises only once the
  * pointer reaches the bottom edge, and dnd-kit measures it a frame later, so the
- * drop waits for the target's hover style. The dragged node is the handle's
- * grandparent: the listeners sit on an inner wrapper.
+ * drop waits for the target's hover style. The pointer decides the drop
+ * (boardCollision), so it goes straight to the target's centre.
  */
 function dragToTray(handle: () => Cypress.Chainable<JQuery<HTMLElement>>, action: 'backlog' | 'nextpi' | 'delete') {
   let grab = { x: 0, y: 0 }
-  let offset = { x: 0, y: 0 }
   handle().then(($handle) => {
     grab = centre($handle[0])
-    const node = $handle[0].parentElement?.parentElement ?? $handle[0]
-    const nodeCentre = centre(node)
-    offset = { x: grab.x - nodeCentre.x, y: grab.y - nodeCentre.y }
     cy.wrap($handle).realMouseDown()
     cy.get('body').realMouseMove(grab.x + 20, grab.y)
   })
   cy.window().then((win) => cy.get('body').realMouseMove(grab.x + 20, win.innerHeight - 8))
   cy.get(`[data-tray-target="${action}"]`).then(($target) => {
     const to = centre($target[0])
-    cy.get('body').realMouseMove(to.x + offset.x, to.y + offset.y)
+    cy.get('body').realMouseMove(to.x, to.y)
   })
   cy.get(`[data-tray-target="${action}"]`).should('have.class', 'border-solid')
   cy.get('body').realMouseUp()

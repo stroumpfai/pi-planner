@@ -3,6 +3,7 @@ import { render, screen, waitFor, fireEvent, within } from '@testing-library/rea
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { DndContext } from '@dnd-kit/core'
+import { BoardEditScope } from '@/hooks/useCanEditBoard'
 import { GroupCard } from '../GroupCard'
 import { useAuthStore } from '@/stores/authStore'
 import * as pbisService from '@/services/pbis'
@@ -326,5 +327,30 @@ describe('GroupCard — progress icon', () => {
     await screen.findByText('A')
     expect(screen.queryByRole('img')).not.toBeInTheDocument()
     expect(statesService.statesApi.list).not.toHaveBeenCalled()
+  })
+})
+
+describe('GroupCard dragging', () => {
+  const header = () => screen.getByRole('button', { name: 'Group Auth Group' })
+
+  beforeEach(() => {
+    vi.mocked(pbisService.pbisApi).list = vi.fn().mockResolvedValue([])
+  })
+
+  it('drags in edit mode', () => {
+    useAuthStore.setState({ isEditing: true })
+    render(<GroupCard group={makeGroup()} projectId="p-1" />, { wrapper: makeWrapper() })
+    expect(header()).toHaveAttribute('aria-disabled', 'false')
+  })
+
+  it('does not drag for a reader', () => {
+    render(<GroupCard group={makeGroup()} projectId="p-1" />, { wrapper: makeWrapper() })
+    expect(header()).toHaveAttribute('aria-disabled', 'true')
+  })
+
+  it('does not drag on a closed PI, even in edit mode', () => {
+    useAuthStore.setState({ isEditing: true })
+    render(<BoardEditScope piClosed><GroupCard group={makeGroup()} projectId="p-1" /></BoardEditScope>, { wrapper: makeWrapper() })
+    expect(header()).toHaveAttribute('aria-disabled', 'true')
   })
 })

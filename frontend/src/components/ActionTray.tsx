@@ -2,29 +2,12 @@ import { useState } from 'react'
 import { useDndMonitor, useDroppable } from '@dnd-kit/core'
 import type { RefObject } from 'react'
 import { useDragStore } from '@/stores/dragStore'
+import { TRAY_TARGETS, type TrayAction, type TrayDropData, type TrayItem } from '@/utils/boardDrop'
 import { useSettingsStore } from '@/stores/settingsStore'
 
-export type TrayAction = 'return' | 'backlog' | 'nextpi' | 'delete'
-
-/** What is being dragged: a story or group card, a feature card, or a PBI from a feature zone. */
-export type TrayItem = 'group' | 'feature' | 'pbi'
-
-/**
- * The targets each dragged item gets (ADR 0021). A card returns to its feature
- * zone, a feature to the backlog; a PBI from the zone is already there.
- */
-export const TRAY_TARGETS: Record<TrayItem, readonly TrayAction[]> = {
-  group: ['return', 'nextpi', 'delete'],
-  feature: ['backlog', 'nextpi', 'delete'],
-  pbi: ['nextpi', 'delete'],
-}
+export type { TrayAction, TrayDropData, TrayItem } from '@/utils/boardDrop'
 
 const isTrayItem = (t: string | null): t is TrayItem => t === 'group' || t === 'feature' || t === 'pbi'
-
-export interface TrayDropData {
-  type: 'tray'
-  action: TrayAction
-}
 
 /** Height of the strip above the board's bottom edge where a dragged card opens the tray. */
 export const TRAY_BAND_PX = 56

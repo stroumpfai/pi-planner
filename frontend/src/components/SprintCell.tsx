@@ -20,7 +20,8 @@ export function SprintCell({ swimlaneId, sprintIndex, groups, projectId, feature
 
   const { setNodeRef, isOver } = useDroppable({
     id: droppableId,
-    data: { type: 'sprintcell', swimlaneId, sprintIndex },
+    // featureId: a story or card only moves within its own feature's row (boardDrop).
+    data: { type: 'sprintcell', swimlaneId, featureId: featureId ?? '', sprintIndex },
   })
 
   return (

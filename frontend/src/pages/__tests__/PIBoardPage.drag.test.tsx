@@ -7,6 +7,7 @@ import { PIBoardPage } from '../PIBoardPage'
 import { useAuthStore } from '@/stores/authStore'
 import { groupsApi } from '@/services/groups'
 import { pbisApi } from '@/services/pbis'
+import { boardCollision } from '@/utils/boardDrop'
 
 const stamps = { created_at: '2026-01-01T00:00:00Z', last_login_at: null, password_changed_at: null }
 
@@ -17,6 +18,7 @@ const captured: {
   onDragStart?: (e: DragStartEvent) => void
   onDragEnd?: (e: DragEndEvent) => void
   autoScroll?: { threshold?: { x: number; y: number } }
+  collisionDetection?: unknown
 } = {}
 
 // No team serves these projects, so there is no push status to show.
@@ -34,10 +36,12 @@ vi.mock('@dnd-kit/core', async (importOriginal) => {
       onDragStart?: (e: DragStartEvent) => void
       onDragEnd?: (e: DragEndEvent) => void
       autoScroll?: { threshold?: { x: number; y: number } }
+      collisionDetection?: unknown
     }) => {
       captured.onDragStart = props.onDragStart
       captured.onDragEnd = props.onDragEnd
       captured.autoScroll = props.autoScroll
+      captured.collisionDetection = props.collisionDetection
       return <div>{props.children}</div>
     },
     // The testid is on the stub, not on production markup: it is the only way to
@@ -141,7 +145,8 @@ const feature = (over: Data | undefined, from: Data = { fromLocation: 'pi', from
   drag({ type: 'feature', featureId: 'f-1', ...from }, over)
 
 const featurezone = (swimlaneId: string) => ({ type: 'featurezone', swimlaneId, piId: 'pi-1' })
-const sprintcell = (swimlaneId: string, sprintIndex?: number) => ({ type: 'sprintcell', swimlaneId, sprintIndex })
+const sprintcell = (swimlaneId: string, sprintIndex?: number, featureId = 'f-1') =>
+  ({ type: 'sprintcell', swimlaneId, featureId, sprintIndex })
 
 let queryClient: QueryClient
 
@@ -209,6 +214,11 @@ describe('PIBoardPage drag handling', () => {
     expect(overlay().queryByText('[101] Auth')).not.toBeInTheDocument()
   })
 
+  it('resolves drops with the board collision, which only offers targets a drag can take', () => {
+    renderBoard()
+    expect(captured.collisionDetection).toBe(boardCollision)
+  })
+
   // ── handleDragEnd: guards ──────────────────────────────────────────────────
 
   it('does nothing when the drag ends outside any drop zone', () => {
@@ -255,6 +265,65 @@ describe('PIBoardPage drag handling', () => {
     expect(hooks.moveFeature).not.toHaveBeenCalled()
   })
 
+  it("moves a feature dropped on a feature column in another lane to that lane", () => {
+    renderBoard()
+    captured.onDragEnd!(feature({ type: 'storyhome', featureId: 'f-9', swimlaneId: 'sw-2' }))
+    expect(hooks.moveFeature).toHaveBeenCalledWith({ featureId: 'f-1', to: 'swimlane', swimlaneId: 'sw-2', piId: 'pi-1' })
+  })
+
+  it("moves a feature dropped on a lane's header, collapsed or not", () => {
+    renderBoard()
+    captured.onDragEnd!(feature({ type: 'lanehead', swimlaneId: 'sw-3', piId: 'pi-1' }))
+    expect(hooks.moveFeature).toHaveBeenCalledWith({ featureId: 'f-1', to: 'swimlane', swimlaneId: 'sw-3', piId: 'pi-1' })
+  })
+
+  it('ignores a feature dropped on a sprint cell', () => {
+    renderBoard()
+    captured.onDragEnd!(feature(sprintcell('sw-2', 1, 'f-9')))
+    expect(hooks.moveFeature).not.toHaveBeenCalled()
+  })
+
+  // Going to the backlog deletes the feature's groups and takes its stories off
+  // their sprints — no undo, so a feature with anything placed asks first.
+  const placedStories = (n: number) =>
+    queryClient.setQueryData(['pbis', 'proj-1', 'f-1'], [
+      ...Array.from({ length: n }, (_, i) => ({ system_id: `p-${i}`, group_id: `g-${i}` })),
+      { system_id: 'p-free', group_id: null },
+    ])
+
+  it.each([
+    ['the backlog', { type: 'backlog' }],
+    ['Backlog on the tray', { type: 'tray', action: 'backlog' }],
+  ])('asks before sending a feature with placed stories to %s, then moves it on confirm', async (_, over) => {
+    renderBoard()
+    placedStories(2)
+    act(() => captured.onDragEnd!(feature(over)))
+
+    const dialog = await screen.findByRole('dialog')
+    expect(within(dialog).getByText('Move "Auth" to the backlog?')).toBeInTheDocument()
+    expect(within(dialog).getByText(/2 of its stories are placed in sprints/)).toBeInTheDocument()
+    expect(hooks.moveFeature).not.toHaveBeenCalled()
+
+    act(() => within(dialog).getByRole('button', { name: 'Move to backlog' }).click())
+    expect(hooks.moveFeature).toHaveBeenCalledWith({ featureId: 'f-1', to: 'backlog' })
+  })
+
+  it('cancelling keeps the feature on the board', async () => {
+    renderBoard()
+    placedStories(1)
+    act(() => captured.onDragEnd!(feature({ type: 'backlog' })))
+    act(() => within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel' }).click())
+    expect(hooks.moveFeature).not.toHaveBeenCalled()
+  })
+
+  it('sends a feature with nothing placed to the backlog without asking', () => {
+    renderBoard()
+    placedStories(0)
+    captured.onDragEnd!(feature({ type: 'backlog' }))
+    expect(hooks.moveFeature).toHaveBeenCalledWith({ featureId: 'f-1', to: 'backlog' })
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
   // ── PBI → sprint cell ──────────────────────────────────────────────────────
 
   const pbiDrag = (over: Data, swimlaneId = 'sw-1') =>
@@ -281,12 +350,30 @@ describe('PIBoardPage drag handling', () => {
   // ── Group → sprint cell ────────────────────────────────────────────────────
 
   const groupDrag = (over: Data, fromSprintIndex: number | null = 0) =>
-    drag({ type: 'group', groupId: 'g-1', swimlaneId: 'sw-1', fromSprintIndex }, over)
+    drag({ type: 'group', groupId: 'g-1', swimlaneId: 'sw-1', featureId: 'f-1', fromSprintIndex }, over)
 
   it('moves a group to the sprint it was dropped on', () => {
     renderBoard()
     captured.onDragEnd!(groupDrag(sprintcell('sw-1', 2)))
     expect(hooks.moveGroup).toHaveBeenCalledWith({ groupId: 'g-1', swimlaneId: 'sw-1', sprintIndex: 2 })
+  })
+
+  it('ignores a group dropped on a cell in another lane', () => {
+    renderBoard()
+    captured.onDragEnd!(groupDrag(sprintcell('sw-2', 2)))
+    expect(hooks.moveGroup).not.toHaveBeenCalled()
+  })
+
+  it("ignores a group dropped on another feature's row", () => {
+    renderBoard()
+    captured.onDragEnd!(groupDrag(sprintcell('sw-1', 2, 'f-2')))
+    expect(hooks.moveGroup).not.toHaveBeenCalled()
+  })
+
+  it("refuses to place a PBI in another feature's row", () => {
+    renderBoard()
+    captured.onDragEnd!(pbiDrag(sprintcell('sw-1', 2, 'f-2')))
+    expect(hooks.placeStory).not.toHaveBeenCalled()
   })
 
   it('ignores a group dropped back on the sprint it came from', () => {

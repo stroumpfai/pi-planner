@@ -2,9 +2,10 @@ import { vi } from 'vitest'
 import { render, screen, fireEvent, within } from '@testing-library/react'
 import { DndContext } from '@dnd-kit/core'
 import { FeatureCard } from '../FeatureCard'
+import { BoardEditScope } from '@/hooks/useCanEditBoard'
 import { useAuthStore } from '@/stores/authStore'
 import { withRouter } from '@/test/router'
-import { useFeatures, useUpdateFeature, useSplitFeature, useCancelContinuation } from '@/hooks/useFeatures'
+import { useFeature, useFeatures, useUpdateFeature, useSplitFeature, useCancelContinuation } from '@/hooks/useFeatures'
 import { usePIs } from '@/hooks/usePIs'
 import { usePBIs } from '@/hooks/usePBIs'
 import { useSwimlinesForPI } from '@/hooks/useSwimlinesAndGroups'
@@ -209,5 +210,44 @@ describe('FeatureCard move-to-PI action', () => {
     renderWithDnd(<FeatureCard feature={{ ...baseFeature, location: 'backlog', pi_id: null, swimlane_id: null }} projectId="p-1" />)
     fireEvent.click(screen.getByTitle('Select PBIs to group'))
     expect(screen.queryByText(/move .* pbi.* to pi/i)).not.toBeInTheDocument()
+  })
+})
+
+describe('FeatureCard dragging', () => {
+  const handle = (container: HTMLElement) => container.querySelector('[aria-roledescription="draggable"]')
+
+  /** One unplaced story, so the expanded panel has a row that could be dragged to a sprint. */
+  function withOneStory() {
+    vi.mocked(usePBIs).mockReturnValue({
+      data: [{ system_id: 'p-1', id: 1, title: 'Login', group_id: null, parent_feature_system_id: 'f-1', item_type: 'story', effort: null }],
+      isLoading: false,
+    } as unknown as ReturnType<typeof usePBIs>)
+    vi.mocked(useFeature).mockReturnValue({ data: undefined } as unknown as ReturnType<typeof useFeature>)
+  }
+
+  it('drags in edit mode, and offers its stories to drag to a sprint', () => {
+    mockCommonHooks([baseFeature])
+    withOneStory()
+    useAuthStore.setState({ user: null, isEditing: true })
+    const { container } = renderWithDnd(<FeatureCard feature={baseFeature} projectId="p-1" />)
+    expect(handle(container)).toHaveAttribute('aria-disabled', 'false')
+    fireEvent.click(screen.getByTitle('Select PBIs to group'))
+    expect(screen.getByTitle('Drag to sprint')).toBeInTheDocument()
+  })
+
+  it('does not drag for a reader', () => {
+    mockCommonHooks([baseFeature])
+    const { container } = renderWithDnd(<FeatureCard feature={baseFeature} projectId="p-1" />)
+    expect(handle(container)).toHaveAttribute('aria-disabled', 'true')
+  })
+
+  it('does not drag on a closed PI, nor offer its stories to drag to a sprint', () => {
+    mockCommonHooks([baseFeature])
+    withOneStory()
+    useAuthStore.setState({ user: null, isEditing: true })
+    const { container } = renderWithDnd(<BoardEditScope piClosed><FeatureCard feature={baseFeature} projectId="p-1" /></BoardEditScope>)
+    expect(handle(container)).toHaveAttribute('aria-disabled', 'true')
+    fireEvent.click(screen.getByTitle('Select PBIs to group'))
+    expect(screen.queryByTitle('Drag to sprint')).not.toBeInTheDocument()
   })
 })

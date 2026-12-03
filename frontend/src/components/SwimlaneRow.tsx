@@ -4,6 +4,7 @@ import { useSortable } from '@dnd-kit/sortable'
 import { useDroppable } from '@dnd-kit/core'
 import { CSS } from '@dnd-kit/utilities'
 import { useAuthStore } from '@/stores/authStore'
+import { useCanEditBoard } from '@/hooks/useCanEditBoard'
 import { useSwimlaneCollapseStore } from '@/stores/swimlaneCollapseStore'
 import { useDragStore } from '@/stores/dragStore'
 import { useBoardFindStore } from '@/stores/boardFindStore'
@@ -68,6 +69,7 @@ export function SwimlaneRow({ swimline, sprints, features, projectId, piId, curr
   const [newName, setNewName] = useState('')
   const [renameError, setRenameError] = useState<string | null>(null)
   const isEditing = useAuthStore((s) => s.isEditing)
+  const canEditBoard = useCanEditBoard()
   const effortUnit = useEffortUnit(projectId)
   const deleteSwimline = useDeleteSwimline(piId)
   const updateSwimline = useUpdateSwimline(piId)
@@ -111,6 +113,13 @@ export function SwimlaneRow({ swimline, sprints, features, projectId, piId, curr
 
   const style = { transform: CSS.Transform.toString(transform), transition }
 
+  // The header takes a dropped feature too, so a collapsed lane — which has no
+  // drop strip — can still receive one.
+  const { setNodeRef: setHeadRef, isOver: headIsOver } = useDroppable({
+    id: `lanehead:${swimline.system_id}`,
+    data: { type: 'lanehead', swimlaneId: swimline.system_id, piId },
+  })
+
   const swimlaneFeatures = useMemo(
     () => features.filter(
       (f) => f.location === 'pi' && f.swimlane_id === swimline.system_id && f.pi_id === piId
@@ -133,8 +142,13 @@ export function SwimlaneRow({ swimline, sprints, features, projectId, piId, curr
       }`}
     >
       {/* Swimlane header */}
-      <div className="flex items-center gap-2 px-3 py-2 bg-band border-b border-white/60 dark:border-white/10">
-        {isEditing && (
+      <div
+        ref={setHeadRef}
+        className={`flex items-center gap-2 px-3 py-2 bg-band border-b border-white/60 dark:border-white/10 transition-colors ${
+          headIsOver ? 'bg-blue-50/80 ring-1 ring-inset ring-blue-300' : ''
+        }`}
+      >
+        {canEditBoard && (
           <button
             type="button"
             ref={setActivatorNodeRef}

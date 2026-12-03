@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useDraggable, useDroppable } from '@dnd-kit/core'
 import { useFeatures } from '@/hooks/useFeatures'
+import { useCanEditBoard } from '@/hooks/useCanEditBoard'
 import { useEffortUnit } from '@/hooks/useProjects'
 import { useSettingsStore } from '@/stores/settingsStore'
 import { matchesFeatureQuery } from '@/utils/featureSearch'
@@ -22,8 +23,10 @@ interface ItemProps {
 
 function DraggableBacklogItem({ feature, effortUnit, showEffortUnit }: ItemProps) {
   const showIds = useSettingsStore((s) => s.showIds)
+  const canEditBoard = useCanEditBoard()
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
     id: `feature:${feature.system_id}`,
+    disabled: !canEditBoard,
     data: {
       type: 'feature',
       featureId: feature.system_id,
