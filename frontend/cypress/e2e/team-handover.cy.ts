@@ -10,6 +10,9 @@
  * Team writes take no edit lock (§4.1), so there is no `cy.enterEditMode()`.
  */
 
+// A module, so its helpers don't collide with the same names in other specs.
+export {}
+
 const dialog = () => cy.get('[role="dialog"]')
 const teamTab = (name: string) => cy.get('nav[aria-label="Team views"]').contains('a', name)
 
