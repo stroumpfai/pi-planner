@@ -75,3 +75,63 @@ class FeatureResponse(BaseModel):
 
 class BulkDeleteResponse(BaseModel):
     deleted_features: int
+
+
+class FeatureStory(BaseModel):
+    """One story of a feature, with where it is planned — for the carry plan and
+    the deletion preview."""
+
+    system_id: str
+    id: int | None = None
+    title: str
+    item_type: Literal["story", "bug"]
+    state: str | None = None
+    done: bool
+    """In a done-category State (``completion.is_done``)."""
+    planned: bool
+    """On a card in this PI: placed in a sprint or in a group. A planned story stays."""
+    sprint_index: int | None = None
+    group_name: str | None = None
+    """The named group holding it; ``None`` for a lone story or an unplanned one."""
+
+
+class CarryStory(FeatureStory):
+    carry: bool
+    """Preselected to go: neither planned nor done."""
+
+
+class FeatureCarryPlan(BaseModel):
+    """What carrying a feature to a later PI would take, and what stays.
+
+    Planned stories always stay; of the rest, the unfinished ones are proposed.
+    """
+
+    feature_system_id: str
+    pi_id: str | None
+    stories: list[CarryStory]
+
+
+class FeatureCarryRequest(BaseModel):
+    target_pi_id: str
+    target_swimline_id: str | None = None
+    """Omitted: the target PI's swimline named like the feature's own."""
+    pbi_ids: list[str] | None = None
+    """Omitted: the plan's preselection. Every id must be an unplanned story of the feature."""
+
+
+class DeletedFeature(BaseModel):
+    system_id: str
+    id: int | None = None
+    title: str
+    pi_id: str | None
+    pi_name: str | None
+    is_continuation: bool
+    stories: list[FeatureStory]
+
+
+class FeatureDeletionPreview(BaseModel):
+    """Everything deleting a feature removes: the feature first, then each continuation."""
+
+    features: list[DeletedFeature]
+    story_count: int
+    group_count: int

@@ -1395,11 +1395,12 @@ naming `push_team_capacity` as the way to change it. The same guard belongs on t
 Deletions here are permanent — this app has no trash — so what an agent may delete is drawn
 where the codebase already draws it.
 
-**The existing pattern is not "no deletes".** Five of the eight tool modules expose one —
-`delete_feature`, `delete_group`, `delete_state`, `delete_swimline`, `delete_pi_event`. What
-the codebase withholds is deletion of the **top-level containers**: there is no
-`delete_project` and no `delete_pi`, though both exist over REST. Teams sort onto the same
-line:
+**The existing pattern is not "no deletes".** The planning modules expose `delete_pbi`,
+`delete_group`, `delete_state` and `delete_pi_event`. What the codebase withholds is deletion of
+**containers**: there is no `delete_project` and no `delete_pi`, though both exist over REST,
+and no `delete_feature` or `delete_swimline`. Those two were exposed once and withdrawn
+(ADR 0021): a feature takes its stories, its cards and every continuation in later PIs with it,
+and a swimlane sends every feature on it back to the backlog. Teams sort onto the same line:
 
 | Exposed to agents | Withheld |
 |-------------------|----------|

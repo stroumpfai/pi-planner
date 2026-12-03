@@ -16,7 +16,9 @@ from mcp_server.tools.features import (
     move_feature,
     split_feature,
     cancel_continuation,
-    delete_feature,
+    preview_carry_feature,
+    carry_feature_to_pi,
+    delete_pbi,
     create_pbi,
     update_pbi,
     place_pbi_in_sprint,
@@ -188,13 +190,39 @@ async def test_cancel_continuation(mock_backend, mock_ctx, patch_get_http_reques
     assert any("/edit-lock/acquire" in str(c.request.url) for c in mock_backend.calls)
 
 
-async def test_delete_feature_returns_empty(mock_backend, mock_ctx, patch_get_http_request):
-    _lock_mocks(mock_backend)
-    mock_backend.delete(f"/api/v1/features/{FEATURE_ID}").mock(
-        return_value=httpx.Response(204)
+async def test_preview_carry_feature_reads_the_plan_without_a_lock(mock_backend, mock_ctx, patch_get_http_request):
+    plan = {"feature_system_id": FEATURE_ID, "pi_id": "pi-uuid-1", "stories": []}
+    route = mock_backend.get(f"/api/v1/features/{FEATURE_ID}/carry-plan").mock(
+        return_value=httpx.Response(200, json=plan)
     )
-    result = await delete_feature(feature_id=FEATURE_ID, project_id=PROJECT_ID, ctx=mock_ctx)
+    result = await preview_carry_feature(feature_id=FEATURE_ID, ctx=mock_ctx)
+    assert result == plan
+    assert route.called
+
+
+async def test_carry_feature_to_pi_sends_only_what_was_given(mock_backend, mock_ctx, patch_get_http_request):
+    _lock_mocks(mock_backend)
+    mock_backend.post(f"/api/v1/features/{FEATURE_ID}/carry").mock(
+        return_value=httpx.Response(200, json={**FEATURE_RESP, "pi_id": PI2_ID})
+    )
+    await carry_feature_to_pi(feature_id=FEATURE_ID, project_id=PROJECT_ID, target_pi_id=PI2_ID, ctx=mock_ctx)
+    assert _last_call_body(mock_backend, f"/features/{FEATURE_ID}/carry") == {"target_pi_id": PI2_ID}
+
+    await carry_feature_to_pi(
+        feature_id=FEATURE_ID, project_id=PROJECT_ID, target_pi_id=PI2_ID, ctx=mock_ctx,
+        target_swimline_id=SWIMLINE2_ID, pbi_ids=[PBI_ID],
+    )
+    assert _last_call_body(mock_backend, f"/features/{FEATURE_ID}/carry") == {
+        "target_pi_id": PI2_ID, "target_swimline_id": SWIMLINE2_ID, "pbi_ids": [PBI_ID],
+    }
+
+
+async def test_delete_pbi_returns_empty(mock_backend, mock_ctx, patch_get_http_request):
+    _lock_mocks(mock_backend)
+    route = mock_backend.delete(f"/api/v1/pbis/{PBI_ID}").mock(return_value=httpx.Response(204))
+    result = await delete_pbi(pbi_id=PBI_ID, project_id=PROJECT_ID, ctx=mock_ctx)
     assert result == {}
+    assert route.called
 
 
 async def test_create_pbi_under_feature(mock_backend, mock_ctx, patch_get_http_request):

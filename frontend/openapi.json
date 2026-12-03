@@ -1304,6 +1304,193 @@
         }
       }
     },
+    "/api/v1/features/{feature_id}/carry-plan": {
+      "get": {
+        "tags": [
+          "features"
+        ],
+        "summary": "Get Carry Plan",
+        "description": "Which of the feature's stories carrying it to a later PI would take.\n\nPlanned stories (on a card in this PI) stay; the unfinished rest is preselected.",
+        "operationId": "get_carry_plan_api_v1_features__feature_id__carry_plan_get",
+        "parameters": [
+          {
+            "name": "feature_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Feature Id"
+            }
+          },
+          {
+            "name": "pi_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Pi Session"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeatureCarryPlan"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/features/{feature_id}/carry": {
+      "post": {
+        "tags": [
+          "features"
+        ],
+        "summary": "Carry Feature",
+        "description": "Carry a feature's unplanned stories to a later PI.\n\nPlanned stories stay, so this makes a continuation unless every story goes,\nin which case the feature itself moves. Unlike ``split``, which also carries\na card's planned stories, a planned story here is refused.",
+        "operationId": "carry_feature_api_v1_features__feature_id__carry_post",
+        "parameters": [
+          {
+            "name": "feature_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Feature Id"
+            }
+          },
+          {
+            "name": "pi_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Pi Session"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FeatureCarryRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeatureResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/features/{feature_id}/deletion-preview": {
+      "get": {
+        "tags": [
+          "features"
+        ],
+        "summary": "Get Deletion Preview",
+        "description": "Everything deleting the feature would remove, its continuations included (ADR 0004).",
+        "operationId": "get_deletion_preview_api_v1_features__feature_id__deletion_preview_get",
+        "parameters": [
+          {
+            "name": "feature_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Feature Id"
+            }
+          },
+          {
+            "name": "pi_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Pi Session"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeatureDeletionPreview"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/features/{feature_id}/cancel-continuation": {
       "post": {
         "tags": [
@@ -12215,6 +12402,92 @@
         "title": "CapacitySprint",
         "description": "A column: one sprint of the team's anchor project (\u00a77.0.1)."
       },
+      "CarryStory": {
+        "properties": {
+          "system_id": {
+            "type": "string",
+            "title": "System Id"
+          },
+          "id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "item_type": {
+            "type": "string",
+            "enum": [
+              "story",
+              "bug"
+            ],
+            "title": "Item Type"
+          },
+          "state": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "State"
+          },
+          "done": {
+            "type": "boolean",
+            "title": "Done"
+          },
+          "planned": {
+            "type": "boolean",
+            "title": "Planned"
+          },
+          "sprint_index": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sprint Index"
+          },
+          "group_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group Name"
+          },
+          "carry": {
+            "type": "boolean",
+            "title": "Carry"
+          }
+        },
+        "type": "object",
+        "required": [
+          "system_id",
+          "title",
+          "item_type",
+          "done",
+          "planned",
+          "carry"
+        ],
+        "title": "CarryStory"
+      },
       "ChangePassword": {
         "properties": {
           "old_password": {
@@ -12862,6 +13135,72 @@
         "title": "CurrentPI",
         "description": "The PI a project is in today, for the home page's project cards.\n\nPicked by dates alone (``services/current_pi.py``): the PI whose start and end\ndates cover today. ``state`` rides along for display only and decides nothing."
       },
+      "DeletedFeature": {
+        "properties": {
+          "system_id": {
+            "type": "string",
+            "title": "System Id"
+          },
+          "id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "pi_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pi Id"
+          },
+          "pi_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pi Name"
+          },
+          "is_continuation": {
+            "type": "boolean",
+            "title": "Is Continuation"
+          },
+          "stories": {
+            "items": {
+              "$ref": "#/components/schemas/FeatureStory"
+            },
+            "type": "array",
+            "title": "Stories"
+          }
+        },
+        "type": "object",
+        "required": [
+          "system_id",
+          "title",
+          "pi_id",
+          "pi_name",
+          "is_continuation",
+          "stories"
+        ],
+        "title": "DeletedFeature"
+      },
       "EditLockResponse": {
         "properties": {
           "project_id": {
@@ -12936,6 +13275,78 @@
         ],
         "title": "EntriesCreatedResult"
       },
+      "FeatureCarryPlan": {
+        "properties": {
+          "feature_system_id": {
+            "type": "string",
+            "title": "Feature System Id"
+          },
+          "pi_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pi Id"
+          },
+          "stories": {
+            "items": {
+              "$ref": "#/components/schemas/CarryStory"
+            },
+            "type": "array",
+            "title": "Stories"
+          }
+        },
+        "type": "object",
+        "required": [
+          "feature_system_id",
+          "pi_id",
+          "stories"
+        ],
+        "title": "FeatureCarryPlan",
+        "description": "What carrying a feature to a later PI would take, and what stays.\n\nPlanned stories always stay; of the rest, the unfinished ones are proposed."
+      },
+      "FeatureCarryRequest": {
+        "properties": {
+          "target_pi_id": {
+            "type": "string",
+            "title": "Target Pi Id"
+          },
+          "target_swimline_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Swimline Id"
+          },
+          "pbi_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pbi Ids"
+          }
+        },
+        "type": "object",
+        "required": [
+          "target_pi_id"
+        ],
+        "title": "FeatureCarryRequest"
+      },
       "FeatureCreate": {
         "properties": {
           "title": {
@@ -12985,6 +13396,33 @@
           "title"
         ],
         "title": "FeatureCreate"
+      },
+      "FeatureDeletionPreview": {
+        "properties": {
+          "features": {
+            "items": {
+              "$ref": "#/components/schemas/DeletedFeature"
+            },
+            "type": "array",
+            "title": "Features"
+          },
+          "story_count": {
+            "type": "integer",
+            "title": "Story Count"
+          },
+          "group_count": {
+            "type": "integer",
+            "title": "Group Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "features",
+          "story_count",
+          "group_count"
+        ],
+        "title": "FeatureDeletionPreview",
+        "description": "Everything deleting a feature removes: the feature first, then each continuation."
       },
       "FeatureResponse": {
         "properties": {
@@ -13188,6 +13626,88 @@
           "pbi_ids"
         ],
         "title": "FeatureSplitRequest"
+      },
+      "FeatureStory": {
+        "properties": {
+          "system_id": {
+            "type": "string",
+            "title": "System Id"
+          },
+          "id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "item_type": {
+            "type": "string",
+            "enum": [
+              "story",
+              "bug"
+            ],
+            "title": "Item Type"
+          },
+          "state": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "State"
+          },
+          "done": {
+            "type": "boolean",
+            "title": "Done"
+          },
+          "planned": {
+            "type": "boolean",
+            "title": "Planned"
+          },
+          "sprint_index": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sprint Index"
+          },
+          "group_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "system_id",
+          "title",
+          "item_type",
+          "done",
+          "planned"
+        ],
+        "title": "FeatureStory",
+        "description": "One story of a feature, with where it is planned \u2014 for the carry plan and\nthe deletion preview."
       },
       "FeatureUpdate": {
         "properties": {

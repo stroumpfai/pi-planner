@@ -23,9 +23,15 @@ from app.schemas.csv_import import CsvImportError, CsvImportRequest, CsvImportRe
 from app.schemas.edit_lock import EditLockResponse
 from app.schemas.feature import (
     BulkDeleteResponse,
+    CarryStory,
+    DeletedFeature,
+    FeatureCarryPlan,
+    FeatureCarryRequest,
     FeatureCreate,
+    FeatureDeletionPreview,
     FeatureResponse,
     FeatureSplitRequest,
+    FeatureStory,
     FeatureUpdate,
 )
 from app.schemas.group import GroupCreate, GroupResponse, GroupUpdate, PlaceStoryRequest, PlaceStoryResponse
@@ -108,6 +114,8 @@ __all__ = [
     "SwimlineCreate", "SwimlineUpdate", "SwimlineResponse", "SwimlineReorder",
     "SprintCreate", "SprintUpdate", "SprintResponse",
     "FeatureCreate", "FeatureUpdate", "FeatureResponse", "FeatureSplitRequest", "BulkDeleteResponse",
+    "FeatureStory", "CarryStory", "FeatureCarryPlan", "FeatureCarryRequest",
+    "DeletedFeature", "FeatureDeletionPreview",
     "GroupCreate", "GroupUpdate", "GroupResponse", "PlaceStoryRequest", "PlaceStoryResponse",
     "PBICreate", "PBIUpdate", "PBIResponse",
     "LoginRequest", "TokenResponse", "UserResponse",
