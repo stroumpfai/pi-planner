@@ -482,9 +482,16 @@ async def get_team_capacity(
     """
     Compute a team's capacity per member, per sprint.
 
-    The sprint calendar comes from the team's **anchor project** — the first
-    project assigned to it. A team serving no project has no calendar and returns
-    no sprints rather than inventing months.
+    The sprint calendar is made of the sprints of the projects the team serves
+    at each date (aligned across projects served together). A team serving no
+    project has no calendar and returns no sprints rather than inventing months;
+    `unserved` lists spans inside the calendar where it serves no project.
+
+    Per project: `coverage` per sprint is "full", "part" (served for only some
+    of its days — the figure counts those) or "none" (not fed by the team then;
+    PD null). An allocation can change on a date, and `allocation_counts` says
+    how many versions a sprint's figure is made of. The share fields describe the
+    allocation in force today.
 
     Each cell is the chain from spec §5.4 in order: contracted half-days →
     absences → meetings → focus → ÷ normal_day_hours. A person-day is the team's
@@ -541,8 +548,10 @@ async def preview_team_capacity(
     The review step of the update flow. Nothing is written — the push itself is a
     separate, explicit act — but this is the same computation the push runs, over
     **this project's own sprint calendar**, so the rows name the sprints that
-    would actually change. (The Capacity view counts in the team's anchor
-    project's columns instead; the two agree only where alignment holds.)
+    would actually change. (The Capacity view counts in the team calendar
+    instead; the two agree where alignment holds.) Sprints outside the period
+    the team serves the project are not listed — a push leaves them alone — and
+    a sprint the period ends inside counts its served days only (coverage "part").
     Only sprints of a `draft` or `in_progress` PI appear: a closed PI keeps the
     numbers it was closed with, so listing it would invite the question of why it
     did not move.
@@ -632,7 +641,7 @@ async def get_team_achievement(
     Report what a team achieved, per served project, per sprint — "how did we do".
 
     The counterpart of get_team_capacity: the same team, the same sprint columns
-    (the anchor project's calendar), and every per-sprint list is positional over
+    (the team calendar), and every per-sprint list is positional over
     `sprints`. Reading this changes nothing.
 
     Per project, in the project's own effort unit:

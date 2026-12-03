@@ -14,7 +14,7 @@ PROJECT_ID = "0b1c2d3e-4f50-4617-8293-a4b5c6d7e8f9"
 
 ACHIEVEMENT = {
     "team_id": TEAM_ID,
-    "anchor_project_id": PROJECT_ID,
+    "has_projects": True,
     "sprints": [
         {"label": "Q3-2026.1", "start_date": "2026-06-30", "end_date": "2026-07-10"},
         {"label": "Q3-2026.2", "start_date": None, "end_date": None},

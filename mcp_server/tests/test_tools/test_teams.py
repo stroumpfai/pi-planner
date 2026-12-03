@@ -19,7 +19,13 @@ from mcp_server.tools.read import (
     preview_team_capacity,
 )
 from mcp_server.tools.teams import (
+    add_allocation_version,
     add_pattern_version,
+    change_assignment_period,
+    delete_allocation_version,
+    end_and_continue,
+    preview_allocation_change,
+    update_allocation_version,
     MemberShareInput,
     assign_project,
     create_member,
@@ -752,7 +758,7 @@ PROJECT_ID = "7c6d5e4f-3a2b-4c1d-9e8f-0a1b2c3d4e5f"
 CAPACITY = {
     "team_id": TEAM_ID,
     "normal_day_hours": 8.0,
-    "anchor_project_id": PROJECT_ID,
+    "has_projects": True,
     "sprints": [
         {
             "sprint_id": "s-1", "pi_id": "pi-1", "pi_name": "Q2-2026", "pi_state": "draft",
@@ -821,7 +827,12 @@ ASSIGNMENT = {
     "share_pct": 70,
     "available_source": "factor",
     "units_per_pd": 1.5,
-    "is_anchor": True,
+    "active_from": None,
+    "active_to": None,
+    "as_of": "2026-08-30",
+    "allocation_id": "v-1",
+    "allocation_from": "2000-01-01",
+    "allocation_count": 1,
     "created_at": "2026-01-01T00:00:00Z",
     "modified_at": "2026-08-30T09:15:00.123456Z",
     "etag": '"assignment-tag"',
@@ -843,7 +854,7 @@ def _preview_mock(mock_backend, payload=None, project_id=PROJECT_ID):
 async def test_get_team_capacity_returns_the_report(mock_backend, mock_ctx, patch_get_http_request):
     _capacity_mock(mock_backend)
     result = await get_team_capacity(team_id=TEAM_ID, ctx=mock_ctx)
-    assert result["anchor_project_id"] == PROJECT_ID
+    assert result["has_projects"] is True
     assert result["sprints"][0]["label"] == "Q2-2026.1"
     _assert_no_lock_calls(mock_backend)
 
@@ -874,7 +885,7 @@ async def test_preview_reads_and_writes_nothing(mock_backend, mock_ctx, patch_ge
 async def test_preview_reads_the_projects_own_sprint_calendar(
     mock_backend, mock_ctx, patch_get_http_request
 ):
-    # Not the team's anchor calendar: for a non-anchor project the two disagree,
+    # Not the team calendar: where alignment does not hold the two disagree,
     # and the sprint_ids returned must be the ones a push would write.
     other = "00000000-0000-4000-8000-0000000000aa"
     route = _preview_mock(
@@ -887,7 +898,7 @@ async def test_preview_reads_the_projects_own_sprint_calendar(
     assert route.called
     assert result["project_id"] == other
     assert result["project_name"] == "Rollout"
-    # The team capacity report — the anchor's columns — is never consulted.
+    # The team capacity report — the team calendar's columns — is never consulted.
     assert all("/capacity" not in c.request.url.path for c in mock_backend.calls)
 
 
@@ -1237,3 +1248,166 @@ async def test_push_surfaces_a_manual_project_as_a_conflict(
     with pytest.raises(MCPBackendError) as excinfo:
         await push_team_capacity(team_id=TEAM_ID, project_id=PROJECT_ID, ctx=mock_ctx)
     assert "by hand" in str(excinfo.value)
+
+
+# --- dated allocations and periods (ADR 0020) --------------------------------
+
+_PROJECTS_URL = f"/api/v1/teams/{TEAM_ID}/projects"
+_ALLOCATIONS_URL = f"{_PROJECTS_URL}/{PROJECT_ID}/allocations"
+ALLOCATION = {
+    "system_id": "v-1", "team_project_id": "a-1", "effective_from": "2000-01-01",
+    "share_pct": 70, "share_days": None, "remaining": False, "all_members": True,
+    "member_ids": [], "member_shares": [], "note": None, "same_as_previous": False,
+    "created_at": "2026-01-01T00:00:00Z", "modified_at": "2026-08-30T09:15:00Z",
+    "etag": '"version-tag"',
+}
+
+
+def _assignment_list(mock_backend, **fields):
+    return mock_backend.get(_PROJECTS_URL).mock(
+        return_value=httpx.Response(200, json=[{**ASSIGNMENT, **fields}])
+    )
+
+
+def _allocation_list(mock_backend, *versions):
+    return mock_backend.get(_ALLOCATIONS_URL).mock(
+        return_value=httpx.Response(200, json=list(versions) or [ALLOCATION])
+    )
+
+
+async def test_add_allocation_version_carries_over_the_version_in_force_then(
+    mock_backend, mock_ctx, patch_get_http_request
+):
+    listed = _assignment_list(mock_backend, share_pct=70, all_members=True, member_shares=[])
+    _allocation_list(mock_backend)
+    post = mock_backend.post(_ALLOCATIONS_URL).mock(return_value=httpx.Response(201, json=ALLOCATION))
+
+    await add_allocation_version(
+        team_id=TEAM_ID, project_id=PROJECT_ID, effective_from="2026-10-01", share_pct=40,
+        note="Billing ramps up", ctx=mock_ctx,
+    )
+
+    assert listed.calls[0].request.url.params["as_of"] == "2026-10-01"
+    assert _last_call_body(mock_backend, "POST") == {
+        "effective_from": "2026-10-01", "share_pct": 40, "all_members": True,
+        "member_ids": [], "member_shares": [], "note": "Billing ramps up",
+    }
+    # A free date: nothing to overwrite, so no If-Match.
+    assert "If-Match" not in post.calls[-1].request.headers
+    _assert_no_lock_calls(mock_backend)
+
+
+async def test_add_allocation_version_onto_a_taken_date_quotes_that_versions_etag(
+    mock_backend, mock_ctx, patch_get_http_request
+):
+    _assignment_list(mock_backend)
+    _allocation_list(mock_backend, {**ALLOCATION, "effective_from": "2026-10-01"})
+    post = mock_backend.post(_ALLOCATIONS_URL).mock(return_value=httpx.Response(201, json=ALLOCATION))
+
+    await add_allocation_version(
+        team_id=TEAM_ID, project_id=PROJECT_ID, effective_from="2026-10-01", share_pct=0, ctx=mock_ctx,
+    )
+
+    assert post.calls[-1].request.headers["If-Match"] == ALLOCATION["etag"]
+    assert _last_call_body(mock_backend, "POST")["share_pct"] == 0
+
+
+async def test_update_and_delete_allocation_version_find_it_by_its_date(
+    mock_backend, mock_ctx, patch_get_http_request
+):
+    _allocation_list(mock_backend)
+    url = f"{_ALLOCATIONS_URL}/{ALLOCATION['system_id']}"
+    patch = mock_backend.patch(url).mock(return_value=httpx.Response(200, json=ALLOCATION))
+    delete = mock_backend.delete(url).mock(return_value=httpx.Response(204))
+
+    await update_allocation_version(
+        team_id=TEAM_ID, project_id=PROJECT_ID, effective_from="2000-01-01",
+        new_effective_from="2026-01-01", ctx=mock_ctx,
+    )
+    assert _last_call_body(mock_backend, "PATCH") == {"effective_from": "2026-01-01"}
+    assert patch.calls[-1].request.headers["If-Match"] == ALLOCATION["etag"]
+
+    result = await delete_allocation_version(
+        team_id=TEAM_ID, project_id=PROJECT_ID, effective_from="2000-01-01", ctx=mock_ctx
+    )
+    assert result == {"deleted": "2000-01-01"}
+    assert delete.calls[-1].request.headers["If-Match"] == ALLOCATION["etag"]
+
+    with pytest.raises(ValueError, match="2000-01-01"):
+        await delete_allocation_version(
+            team_id=TEAM_ID, project_id=PROJECT_ID, effective_from="2026-09-01", ctx=mock_ctx
+        )
+
+
+async def test_change_assignment_period_sends_both_ends_with_the_assignments_etag(
+    mock_backend, mock_ctx, patch_get_http_request
+):
+    _assignment_list(mock_backend)
+    put = mock_backend.put(f"{_PROJECTS_URL}/{PROJECT_ID}/period").mock(
+        return_value=httpx.Response(200, json=ASSIGNMENT)
+    )
+
+    await change_assignment_period(
+        team_id=TEAM_ID, project_id=PROJECT_ID, active_to="2026-12-31", ctx=mock_ctx
+    )
+
+    assert _last_call_body(mock_backend, "PUT") == {"active_from": None, "active_to": "2026-12-31"}
+    assert put.calls[-1].request.headers["If-Match"] == ASSIGNMENT["etag"]
+    _assert_no_lock_calls(mock_backend)
+
+
+async def test_end_and_continue_starts_the_next_project_the_day_after_with_the_last_allocation(
+    mock_backend, mock_ctx, patch_get_http_request
+):
+    _assignment_list(mock_backend, share_pct=40)
+    following = "00000000-0000-4000-8000-0000000000bb"
+    post = mock_backend.post(f"{_PROJECTS_URL}/{PROJECT_ID}/end-and-continue").mock(
+        return_value=httpx.Response(201, json=[ASSIGNMENT, ASSIGNMENT])
+    )
+
+    await end_and_continue(
+        team_id=TEAM_ID, project_id=PROJECT_ID, ends_on="2026-12-31", next_project_id=following,
+        remaining=True, ctx=mock_ctx,
+    )
+
+    assert _last_call_body(mock_backend, "POST") == {
+        "remaining": True, "ends_on": "2026-12-31", "project_id": following,
+        "starts_on": "2027-01-01", "available_source": "factor", "units_per_pd": 1.5,
+    }
+    assert post.calls[-1].request.headers["If-Match"] == ASSIGNMENT["etag"]
+
+
+async def test_preview_allocation_change_writes_nothing(mock_backend, mock_ctx, patch_get_http_request):
+    _allocation_list(mock_backend)
+    preview = mock_backend.post(f"{_ALLOCATIONS_URL}/preview").mock(
+        return_value=httpx.Response(200, json={"changes_anything": False, "sprints": []})
+    )
+
+    await preview_allocation_change(
+        team_id=TEAM_ID, project_id=PROJECT_ID, action="delete", effective_from="2000-01-01",
+        ctx=mock_ctx,
+    )
+    await preview_allocation_change(
+        team_id=TEAM_ID, project_id=PROJECT_ID, action="period", active_to="2026-09-15",
+        ctx=mock_ctx,
+    )
+
+    bodies = [json.loads(c.request.content) for c in preview.calls]
+    assert bodies == [
+        {"action": "delete", "version_id": "v-1"},
+        {"action": "period", "active_from": None, "active_to": "2026-09-15"},
+    ]
+    assert {c.request.method for c in mock_backend.calls} == {"GET", "POST"}
+
+
+async def test_update_assignment_corrects_the_version_in_force_on_as_of(
+    mock_backend, mock_ctx, patch_get_http_request
+):
+    _assignment_list(mock_backend)
+    mock_backend.patch(f"{_PROJECTS_URL}/{PROJECT_ID}").mock(
+        return_value=httpx.Response(200, json=ASSIGNMENT)
+    )
+    await update_assignment(
+        team_id=TEAM_ID, project_id=PROJECT_ID, share_pct=50, as_of="2026-03-01", ctx=mock_ctx
+    )
+    assert _last_call_body(mock_backend, "PATCH") == {"share_pct": 50, "as_of": "2026-03-01"}

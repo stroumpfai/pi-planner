@@ -35,6 +35,7 @@ the list of teams that exist, never created implicitly (the ADR-0003 rule).
 """
 
 import json
+from datetime import date, timedelta
 from typing import Annotated, Literal
 
 from fastmcp import Context, FastMCP
@@ -806,6 +807,11 @@ async def preview_pattern_change(
 # with step 7.
 
 
+_PERIOD = (
+    "YYYY-MM-DD, inclusive. Null: without limit (since ever / open-ended)."
+)
+
+
 _SCOPE_NAMES = (
     "Only these members' capacity reaches the project, by name as list_members "
     "reports them — for people who work on this project exclusively, or a group "
@@ -887,9 +893,9 @@ async def assign_project(
         int | None,
         Field(
             default=None,
-            ge=1,
+            ge=0,
             le=100,
-            description="Percentage of this team's capacity this project gets (default 100)",
+            description="Percentage of this team's capacity this project gets (default 100; 0 is a pause)",
         ),
     ] = None,
     available_source: Annotated[
@@ -923,17 +929,22 @@ async def assign_project(
         list[MemberShareInput] | None, Field(default=None, max_length=50, description=_MEMBER_SHARES)
     ] = None,
     remaining: Annotated[bool | None, Field(default=None, description=_REMAINING)] = None,
+    active_from: Annotated[str | None, Field(default=None, description="First day the team serves it. " + _PERIOD)] = None,
+    active_to: Annotated[str | None, Field(default=None, description="Last day the team serves it. " + _PERIOD)] = None,
 ) -> dict:
     """
-    Assign a team to a project.
+    Assign a team to a project, for a period.
 
     A project is served by **at most one team**; assigning one that another team
     already serves is refused with PROJECT_ALREADY_ASSIGNED naming the holder.
     A team serves at most 20 projects.
 
-    **The first project assigned is the anchor**: its sprint calendar is the one
-    every capacity figure for this team is counted in. Assign the project whose
-    PI dates the team actually plans against first.
+    The assignment runs from active_from to active_to (both optional: since
+    ever / open-ended). Outside that period the team does not feed the project.
+    The team's sprint calendar is made of the sprints of the projects served at
+    each date, and projects served at the same time must keep aligned sprint
+    dates (409 SPRINT_DATES_MISALIGNED). To hand the team over from one project
+    to the next, use end_and_continue.
 
     Shares are per project and may sum past 100% for a member — that is an
     over-allocation warning in the UI, never a refusal, because teams really are
@@ -978,6 +989,10 @@ async def assign_project(
         body["member_shares"] = await _member_shares_body(team_id, member_shares)
     if remaining:
         body["remaining"] = True
+    if active_from is not None:
+        body["active_from"] = active_from
+    if active_to is not None:
+        body["active_to"] = active_to
     return await call_backend("POST", f"/api/v1/teams/{team_id}/projects", json=body)
 
 
@@ -987,7 +1002,7 @@ async def update_assignment(
     project_id: Annotated[str, Field(pattern=_UUID_RE, description="Project system_id (UUID) this team serves")],
     ctx: Context,
     share_pct: Annotated[
-        int | None, Field(default=None, ge=1, le=100, description="New share of the team's capacity")
+        int | None, Field(default=None, ge=0, le=100, description="New share of the team's capacity")
     ] = None,
     available_source: Annotated[
         str | None, Field(default=None, description="'manual' or 'factor'")
@@ -1020,12 +1035,26 @@ async def update_assignment(
             " counts the whole team at its stored share_pct.",
         ),
     ] = None,
+    as_of: Annotated[
+        str | None,
+        Field(
+            default=None,
+            description=(
+                "YYYY-MM-DD: the share fields correct the allocation version in force on this "
+                "date (default today). To change the allocation from a date on, use "
+                "add_allocation_version instead."
+            ),
+        ),
+    ] = None,
 ) -> dict:
     """
     Change a project's share, conversion factor, how its Available is produced,
     whose capacity counts for it, or a member's own share of it.
 
-    Only supply what you want to change. Switching to 'factor' makes Available
+    The share fields **correct** the allocation version in force on as_of
+    (today by default) — every day that version covers. A change that starts
+    on a date is add_allocation_version. Only supply what you want to change.
+    Switching to 'factor' makes Available
     derivable from the team; it does not write it — a push does, and the preview
     (preview_team_capacity) is where a wrong units_per_pd shows up as visibly
     wrong integers before anything is stored.
@@ -1069,6 +1098,9 @@ async def update_assignment(
     if remaining is not None:
         body["remaining"] = remaining
 
+    if as_of is not None:
+        body["as_of"] = as_of
+
     async def attempt() -> dict:
         assignment = await _assignment_of(team_id, project_id)
         return await call_backend(
@@ -1084,6 +1116,427 @@ async def update_assignment(
         if exc.code != "STALE":
             raise
         return await attempt()
+
+
+# ── Dated allocations and periods (ADR 0020) ─────────────────────────────────
+#
+# How much of the team a project gets is a history of dated versions, and an
+# assignment runs for a period. The tools mirror the working-pattern ones:
+# a version is addressed by the date it starts on, omitted fields carry over
+# from the version in force then, and every change has a preview.
+
+_ALLOCATION_DATE = (
+    "Start date (YYYY-MM-DD) of the allocation version concerned — an assignment's "
+    "allocation_from names the one in force; a wrong date is answered with the dates that exist"
+)
+
+
+async def _assignment_on(team_id: str, project_id: str, as_of: str | None = None) -> dict:
+    """The assignment with the allocation in force on *as_of*, and its ETag."""
+    params = {"as_of": as_of} if as_of else None
+    response = await call_backend("GET", f"/api/v1/teams/{team_id}/projects", params=params)
+    assignments: list[dict] = response.get("items", [])
+    for assignment in assignments:
+        if assignment["project_id"] == project_id:
+            return assignment
+    served = ", ".join(repr(a["project_name"]) for a in assignments) or "(none)"
+    raise ValueError(
+        f"This team does not serve project {project_id}. It serves: {served}. "
+        "Assign it with assign_project first."
+    )
+
+
+async def _allocation_on(team_id: str, project_id: str, effective_from: str) -> dict:
+    """The version starting on *effective_from*, with its ETag; the dates that exist otherwise."""
+    response = await call_backend(
+        "GET", f"/api/v1/teams/{team_id}/projects/{project_id}/allocations"
+    )
+    versions: list[dict] = response.get("items", [])
+    for version in versions:
+        if version["effective_from"] == effective_from:
+            return version
+    dates = ", ".join(v["effective_from"] for v in versions) or "(none)"
+    raise ValueError(
+        f"No allocation version starts on {effective_from}. Versions start on: {dates}."
+    )
+
+
+async def _allocation_body(
+    team_id: str,
+    current: dict,
+    share_pct: int | None,
+    share_days: float | None,
+    member_names: list[str] | None,
+    all_members: bool | None,
+    member_shares: list[MemberShareInput] | None,
+    remaining: bool | None,
+    note: str | None,
+) -> dict:
+    """A whole allocation: what is given, and what *current* says for the rest."""
+    if share_pct is not None and share_days is not None:
+        raise ValueError("Give the share as share_pct or as share_days, not both.")
+    if remaining:
+        return {"remaining": True, **({"note": note} if note is not None else {})}
+    given = any(
+        v is not None for v in (share_pct, share_days, member_names, all_members, member_shares)
+    )
+    if current.get("remaining") and not given and remaining is None:
+        return {"remaining": True, "note": note if note is not None else current.get("note")}
+    body: dict = {"note": note if note is not None else current.get("note")}
+    if share_days is not None:
+        body["share_days"] = share_days
+    elif share_pct is not None:
+        body["share_pct"] = share_pct
+    elif current.get("share_days") is not None:
+        body["share_days"] = current["share_days"]
+    else:
+        body["share_pct"] = current.get("share_pct", 100)
+    if all_members:
+        body["all_members"] = True
+        body["member_ids"] = []
+    elif member_names is not None:
+        body["all_members"] = False
+        body["member_ids"] = [await resolve_member_id(team_id, name) for name in member_names]
+    else:
+        body["all_members"] = current.get("all_members", True)
+        body["member_ids"] = [] if body["all_members"] else list(current.get("member_ids", []))
+    if member_shares is not None:
+        body["member_shares"] = await _member_shares_body(team_id, member_shares)
+    else:
+        body["member_shares"] = list(current.get("member_shares", []))
+    return body
+
+
+_ShareArg = Annotated[
+    int | None, Field(default=None, ge=0, le=100, description="Percentage of each counted member; 0 is a pause")
+]
+_DaysArg = Annotated[
+    float | None, Field(default=None, gt=0, le=7, multiple_of=0.5, description=_SHARE_DAYS)
+]
+_NamesArg = Annotated[
+    list[str] | None, Field(default=None, min_length=1, max_length=50, description=_SCOPE_NAMES)
+]
+_AllArg = Annotated[bool | None, Field(default=None, description=_SCOPE_ALL)]
+_SharesArg = Annotated[
+    list[MemberShareInput] | None,
+    Field(default=None, max_length=50, description=_MEMBER_SHARES + " Replaces every member's own share."),
+]
+_RemainingArg = Annotated[bool | None, Field(default=None, description=_REMAINING)]
+_NoteArg = Annotated[str | None, Field(default=None, max_length=500, description="Why it changes, e.g. 'Billing ramps up'")]
+
+
+@teams_mcp.tool()
+async def add_allocation_version(
+    team_id: Annotated[str, Field(pattern=_UUID_RE, description="Team system_id (UUID) — from list_teams")],
+    project_id: Annotated[str, Field(pattern=_UUID_RE, description="Project system_id (UUID) this team serves")],
+    effective_from: Annotated[str, Field(description="YYYY-MM-DD: the first day the new allocation holds")],
+    ctx: Context,
+    share_pct: _ShareArg = None,
+    share_days: _DaysArg = None,
+    member_names: _NamesArg = None,
+    all_members: _AllArg = None,
+    member_shares: _SharesArg = None,
+    remaining: _RemainingArg = None,
+    note: _NoteArg = None,
+) -> dict:
+    """
+    Change how much of the team a project gets **from a date on** — "from
+    01.10.2026, 40%". The allocation before that date is kept as it was.
+
+    Omitted fields carry over from the version in force on effective_from, so
+    "from 01.10 at 40%" keeps who is counted. share_pct=0 is a pause: the
+    project stays assigned and is fed nothing. Posting onto a date a version
+    already starts on replaces that version.
+
+    The date must lie inside the assignment's period (409
+    ALLOCATION_OUTSIDE_PERIOD). Two projects of a team cannot take the
+    remaining capacity on the same day (409 REMAINING_TAKEN, naming the holder).
+    Call preview_allocation_change with action "add" first and show the human
+    what moves; sprints in closed PIs are listed but not recomputed. Takes no
+    edit lock, and writes no sprint. Returns the version.
+    """
+    current = await _assignment_on(team_id, project_id, as_of=effective_from)
+    body = await _allocation_body(
+        team_id, current, share_pct, share_days, member_names, all_members, member_shares,
+        remaining, note,
+    )
+    body["effective_from"] = effective_from
+    url = f"/api/v1/teams/{team_id}/projects/{project_id}/allocations"
+    versions = (await call_backend("GET", url)).get("items", [])
+    replaced = next((v for v in versions if v["effective_from"] == effective_from), None)
+    extra = {"headers": {"If-Match": replaced["etag"]}} if replaced else {}
+    return await call_backend("POST", url, json=body, **extra)
+
+
+@teams_mcp.tool()
+async def update_allocation_version(
+    team_id: Annotated[str, Field(pattern=_UUID_RE, description="Team system_id (UUID) — from list_teams")],
+    project_id: Annotated[str, Field(pattern=_UUID_RE, description="Project system_id (UUID) this team serves")],
+    effective_from: Annotated[str, Field(description=_ALLOCATION_DATE)],
+    ctx: Context,
+    new_effective_from: Annotated[
+        str | None, Field(default=None, description="Move the version to start on this date instead")
+    ] = None,
+    share_pct: _ShareArg = None,
+    share_days: _DaysArg = None,
+    member_names: _NamesArg = None,
+    all_members: _AllArg = None,
+    member_shares: _SharesArg = None,
+    remaining: _RemainingArg = None,
+    note: _NoteArg = None,
+) -> dict:
+    """
+    Correct an existing allocation version: its date or its values.
+
+    This edits the version in place — use it to fix wrong input, not to record
+    a change from a date (that is add_allocation_version). Fields you omit stay
+    as they are. Moving a version onto a date another version already starts on
+    is refused (409 ALLOCATION_VERSION_DATE_TAKEN).
+
+    Call preview_allocation_change with action "edit" first and show the human
+    what moves. Takes no edit lock. Returns the updated version.
+    """
+    body: dict = {}
+    for field, value in (
+        ("effective_from", new_effective_from), ("share_pct", share_pct),
+        ("share_days", share_days), ("remaining", remaining), ("note", note),
+    ):
+        if value is not None:
+            body[field] = value
+    if all_members:
+        body["all_members"] = True
+    elif member_names is not None:
+        body["all_members"] = False
+        body["member_ids"] = [await resolve_member_id(team_id, name) for name in member_names]
+    if member_shares is not None:
+        body["member_shares"] = await _member_shares_body(team_id, member_shares)
+    if not body:
+        raise ValueError("Nothing to change: name at least one field.")
+    version = await _allocation_on(team_id, project_id, effective_from)
+    return await call_backend(
+        "PATCH",
+        f"/api/v1/teams/{team_id}/projects/{project_id}/allocations/{version['system_id']}",
+        json=body,
+        headers={"If-Match": version["etag"]},
+    )
+
+
+@teams_mcp.tool()
+async def delete_allocation_version(
+    team_id: Annotated[str, Field(pattern=_UUID_RE, description="Team system_id (UUID) — from list_teams")],
+    project_id: Annotated[str, Field(pattern=_UUID_RE, description="Project system_id (UUID) this team serves")],
+    effective_from: Annotated[str, Field(description=_ALLOCATION_DATE)],
+    ctx: Context,
+) -> dict:
+    """
+    Delete an allocation version entered by mistake. Permanent — there is no undo.
+
+    Its days go back to the version before it. The **earliest** version cannot
+    be deleted (409 EARLIEST_VERSION_NOT_DELETABLE) — correct it with
+    update_allocation_version instead. Call preview_allocation_change with
+    action "delete" first. Takes no edit lock. Returns {"deleted": "<effective_from>"}.
+    """
+    version = await _allocation_on(team_id, project_id, effective_from)
+    await call_backend(
+        "DELETE",
+        f"/api/v1/teams/{team_id}/projects/{project_id}/allocations/{version['system_id']}",
+        headers={"If-Match": version["etag"]},
+    )
+    return {"deleted": effective_from}
+
+
+@teams_mcp.tool()
+async def change_assignment_period(
+    team_id: Annotated[str, Field(pattern=_UUID_RE, description="Team system_id (UUID) — from list_teams")],
+    project_id: Annotated[str, Field(pattern=_UUID_RE, description="Project system_id (UUID) this team serves")],
+    ctx: Context,
+    active_from: Annotated[str | None, Field(default=None, description="First day served. " + _PERIOD)] = None,
+    active_to: Annotated[str | None, Field(default=None, description="Last day served. " + _PERIOD)] = None,
+) -> dict:
+    """
+    Set the days the team serves a project. Give both ends: a null end means
+    no limit on that side, so omitting active_to makes the assignment open-ended.
+
+    After active_to the team does not feed the project at all; a push leaves
+    those sprints at what was last pushed. A version starting after the new end
+    would never apply and **is deleted**; so is one superseded before a later
+    start. Call preview_allocation_change with action "period" first: its
+    deletes_version_ids lists them — tell the human. Takes no edit lock.
+    Returns the assignment.
+    """
+    assignment = await _assignment_on(team_id, project_id)
+    return await call_backend(
+        "PUT",
+        f"/api/v1/teams/{team_id}/projects/{project_id}/period",
+        json={"active_from": active_from, "active_to": active_to},
+        headers={"If-Match": assignment["etag"]},
+    )
+
+
+async def _continue_body(
+    team_id: str,
+    project_id: str,
+    ends_on: str,
+    next_project_id: str,
+    starts_on: str | None,
+    share_pct: int | None,
+    share_days: float | None,
+    member_names: list[str] | None,
+    all_members: bool | None,
+    member_shares: list[MemberShareInput] | None,
+    remaining: bool | None,
+    available_source: str | None,
+    units_per_pd: float | None,
+) -> tuple[dict, dict]:
+    ending = await _assignment_on(team_id, project_id, as_of=ends_on)
+    body = await _allocation_body(
+        team_id, ending, share_pct, share_days, member_names, all_members, member_shares,
+        remaining, None,
+    )
+    body.pop("note", None)
+    if starts_on is None:
+        starts_on = (date.fromisoformat(ends_on) + timedelta(days=1)).isoformat()
+    body.update({
+        "ends_on": ends_on,
+        "project_id": next_project_id,
+        "starts_on": starts_on,
+        "available_source": available_source or ending.get("available_source", "manual"),
+        "units_per_pd": units_per_pd or ending.get("units_per_pd", 1.0),
+    })
+    return body, ending
+
+
+@teams_mcp.tool()
+async def end_and_continue(
+    team_id: Annotated[str, Field(pattern=_UUID_RE, description="Team system_id (UUID) — from list_teams")],
+    project_id: Annotated[str, Field(pattern=_UUID_RE, description="The project that ends (UUID)")],
+    ends_on: Annotated[str, Field(description="YYYY-MM-DD: the last day the team serves project_id")],
+    next_project_id: Annotated[
+        str, Field(pattern=_UUID_RE, description="The project the team continues with (UUID), served by no team yet")
+    ],
+    ctx: Context,
+    starts_on: Annotated[
+        str | None, Field(default=None, description="First day of the next project; default the day after ends_on. A later date leaves a gap.")
+    ] = None,
+    share_pct: _ShareArg = None,
+    share_days: _DaysArg = None,
+    member_names: _NamesArg = None,
+    all_members: _AllArg = None,
+    member_shares: _SharesArg = None,
+    remaining: _RemainingArg = None,
+    available_source: Annotated[str | None, Field(default=None, description="'manual' or 'factor'; default the ending project's")] = None,
+    units_per_pd: Annotated[float | None, Field(default=None, gt=0, description="Default the ending project's")] = None,
+) -> dict:
+    """
+    End one project and continue with another, in one step — a handover.
+
+    The ending project's period stops on ends_on (versions starting after it
+    are deleted, as change_assignment_period does), and next_project_id is
+    assigned from starts_on with the ending project's last allocation, changed
+    by whatever fields you give. Its sprints must align with the projects served
+    at the same time (409 SPRINT_DATES_MISALIGNED); sprints before starts_on do
+    not count. Call preview_allocation_change with action "continue" first and
+    show the human every project's change. Takes no edit lock, writes no sprint.
+    Returns both assignments.
+    """
+    body, ending = await _continue_body(
+        team_id, project_id, ends_on, next_project_id, starts_on, share_pct, share_days,
+        member_names, all_members, member_shares, remaining, available_source, units_per_pd,
+    )
+    response = await call_backend(
+        "POST",
+        f"/api/v1/teams/{team_id}/projects/{project_id}/end-and-continue",
+        json=body,
+        headers={"If-Match": ending["etag"]},
+    )
+    return response
+
+
+@teams_mcp.tool()
+async def preview_allocation_change(
+    team_id: Annotated[str, Field(pattern=_UUID_RE, description="Team system_id (UUID) — from list_teams")],
+    project_id: Annotated[str, Field(pattern=_UUID_RE, description="Project system_id (UUID) this team serves")],
+    action: Annotated[
+        Literal["add", "edit", "delete", "period", "continue"],
+        Field(
+            description=(
+                "add / edit / delete: as add_allocation_version, update_allocation_version, "
+                "delete_allocation_version. period: as change_assignment_period. "
+                "continue: as end_and_continue."
+            )
+        ),
+    ],
+    ctx: Context,
+    effective_from: Annotated[
+        str | None, Field(default=None, description="add: the new version's start. edit/delete: " + _ALLOCATION_DATE)
+    ] = None,
+    new_effective_from: Annotated[str | None, Field(default=None, description="edit only")] = None,
+    active_from: Annotated[str | None, Field(default=None, description="period only. " + _PERIOD)] = None,
+    active_to: Annotated[str | None, Field(default=None, description="period only. " + _PERIOD)] = None,
+    ends_on: Annotated[str | None, Field(default=None, description="continue only")] = None,
+    next_project_id: Annotated[str | None, Field(default=None, description="continue only")] = None,
+    starts_on: Annotated[str | None, Field(default=None, description="continue only")] = None,
+    share_pct: _ShareArg = None,
+    share_days: _DaysArg = None,
+    member_names: _NamesArg = None,
+    all_members: _AllArg = None,
+    member_shares: _SharesArg = None,
+    remaining: _RemainingArg = None,
+) -> dict:
+    """
+    Show what an allocation or period change would do, without writing anything.
+
+    Returns the days it touches (affected_from / affected_to, inclusive; null
+    means without limit), the versions it would delete (deletes_version_ids),
+    and every project whose figure moves in a sprint of the team calendar, with
+    before_pd / after_pd and before_coverage / after_coverage. Coverage "none"
+    with a null PD means the team does not feed the project in that sprint;
+    "part" means only some of its days. Sprints with pi_state "closed" are
+    listed but will **not** be recomputed — tell the human.
+
+    Refuses what the write would refuse, with the same error codes. Fields
+    carry over exactly as in the matching write tool.
+    """
+    url = f"/api/v1/teams/{team_id}/projects/{project_id}/allocations/preview"
+    if action == "add":
+        if effective_from is None:
+            raise ValueError("An add needs effective_from.")
+        current = await _assignment_on(team_id, project_id, as_of=effective_from)
+        body = await _allocation_body(
+            team_id, current, share_pct, share_days, member_names, all_members, member_shares,
+            remaining, None,
+        )
+        body.update({"action": "add", "effective_from": effective_from})
+    elif action in ("edit", "delete"):
+        if effective_from is None:
+            raise ValueError(f"An {action} needs effective_from: the version's start date.")
+        version = await _allocation_on(team_id, project_id, effective_from)
+        body = {"action": action, "version_id": version["system_id"]}
+        if action == "edit":
+            for field, value in (
+                ("effective_from", new_effective_from), ("share_pct", share_pct),
+                ("share_days", share_days), ("remaining", remaining),
+            ):
+                if value is not None:
+                    body[field] = value
+            if all_members:
+                body["all_members"] = True
+            elif member_names is not None:
+                body["all_members"] = False
+                body["member_ids"] = [await resolve_member_id(team_id, n) for n in member_names]
+            if member_shares is not None:
+                body["member_shares"] = await _member_shares_body(team_id, member_shares)
+    elif action == "period":
+        body = {"action": "period", "active_from": active_from, "active_to": active_to}
+    else:
+        if ends_on is None or next_project_id is None:
+            raise ValueError("A continue needs ends_on and next_project_id.")
+        body, _ending = await _continue_body(
+            team_id, project_id, ends_on, next_project_id, starts_on, share_pct, share_days,
+            member_names, all_members, member_shares, remaining, None, None,
+        )
+        body["action"] = "continue"
+    return await call_backend("POST", url, json=body)
 
 
 # ── Absences ──────────────────────────────────────────────────────────────────
@@ -1612,7 +2065,7 @@ _MEETING_KIND = (
     "'range' (a block of consecutive days — a one-off is a one-day range, and each "
     "day of a longer block costs the full duration), 'weekly' (the same slot every "
     "week — a stand-up), 'interval' (every N weeks) or 'sprint' (a named working day "
-    "of every sprint in the team's anchor calendar — planning on the first day, review "
+    "of every sprint in the team's calendar — planning on the first day, review "
     "and retro on the last; prefer it to 'interval' for sprint ceremonies, because it "
     "follows sprints of any length)"
 )
@@ -1756,8 +2209,9 @@ async def create_meeting(
 
     Sprint ceremonies belong on kind='sprint', and a regular meeting that gives way
     to them on sprint-change days takes skip_sprint_days — then the day is charged
-    once, for the ceremony, rather than for both. Both read the team's anchor
-    project's sprint dates; a team with no project has no sprint days yet.
+    once, for the ceremony, rather than for both. Both read the team calendar —
+    the sprints of the projects it serves at each date; a team with no project
+    has no sprint days yet.
 
     Unknown attendee names are rejected with the list of members who exist; no
     tool creates a person implicitly (use create_member).
