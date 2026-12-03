@@ -274,7 +274,7 @@ addition (§13) — not something to slip in through a modal's confirm dialog.
 **One rule-level skip exists, for meetings only: `skip_sprint_days`** (§3.5, ADR 0013). A
 weekly or interval meeting can give way to a sprint's first day, last day, or both —
 "refinement every Thursday, except at the sprint change". This is not an exception list:
-nothing is stored per date, the skipped days are derived from the anchor calendar on every
+nothing is stored per date, the skipped days are derived from the team's calendar on every
 read, and they move when the sprint dates do.
 
 Creating an absence for **multiple or all members creates one record per member**, each
@@ -341,7 +341,7 @@ afternoon.
 
 Sprint ceremonies are tied to sprints, not to weeks, and an `interval` rule only matches them
 while every sprint has the same length. Two additions read the **team's sprint calendar** —
-the anchor project's dated sprints (§7.0.1) — instead:
+the sprints of the projects it serves on each date (§7.0.1) — instead:
 
 - **`kind = sprint`** — a meeting on a named day of every sprint: `sprint_day = first` for
   planning, `last` for review and retro, with `sprint_offset` counting working days inward
@@ -643,13 +643,16 @@ permanently — this is not a migration that can be finished.
 
 ### 6.3 Team share per project
 
-Each project assignment carries **`share_pct`, an integer 1–100**. The team's capacity for
-that project is `team_PD(s) × share_pct / 100`.
+Each project assignment carries an **allocation**: **`share_pct`, an integer 0–100** (or a
+share in days, §6.3.2), the members it counts and their own shares, or the remaining capacity
+(§6.3.4). The team's capacity for that project is `team_PD(s) × share_pct / 100`. The
+allocation is **dated** — a list of versions inside the assignment's period (§6.9) — and 0%
+pauses the project for a while.
 
 #### 6.3.1 Counting only some members
 
 An assignment counts **the whole team** by default. It can instead count **only listed
-members** (`all_members = false` plus a `team_project_members` join), and the share then
+members** (`all_members = false` plus a `team_project_allocation_members` join on the version), and the share then
 applies to their PD alone. The dialog calls this choice **Resource allocation**, with
 *Whole team*, *Specific members* and *Remaining capacity* (§6.3.4):
 
@@ -658,7 +661,7 @@ applies to their PD alone. The dialog calls this choice **Resource allocation**,
 This is how one team holds people who work on one project exclusively. Anna and Bruno only
 on the Portal, Carla and Dario covering Billing and Search: the Portal counts {Anna, Bruno}
 at 100%, Billing and Search count {Carla, Dario} at 60% and 40%. Meetings, absences, the
-holiday calendars and the anchor calendar all stay with the one team, which is what splitting
+holiday calendars and the sprint calendar all stay with the one team, which is what splitting
 it into two teams would have cost (ADR 0009).
 
 - **"Everyone" is a flag, not an empty list.** Deleting the last listed member leaves the
@@ -682,7 +685,7 @@ can therefore be entered **as days a week** instead of a percentage, at two leve
 
 - **On the assignment** (`share_days`): each counted member gives that many of **their
   own** days. Setting either unit replaces the other.
-- **On one member** (`team_project_members.share_pct` or `share_days`, at most one): that
+- **On one member** (`team_project_allocation_members.share_pct` or `share_days`, at most one): that
   member's own share of the project, overriding the assignment's. Members without one take
   the assignment's. A member given a share counts for the project, even on a scoped
   assignment whose list leaves them out — giving someone a share is saying they work on it.
@@ -919,9 +922,11 @@ badge says so, and someone pushes it later.
 
 > *"the second and further project must align in sprint dates"*
 
-- The **first project assigned to a team is the anchor**; its PI sprint dates define the
-  team's sprint calendar.
-- Alignment is checked between PIs **of different projects that overlap in time**: for each
+- There is no anchor project any more (ADR 0020). The team's sprint calendar is made of the
+  sprints of the projects it serves on each date (§7.0.1).
+- Alignment is checked between PIs **of different projects that overlap in time, inside both
+  projects' periods** (§6.9): two projects that follow each other may keep different sprint
+  rhythms. For each
   overlapping pair, matching sprint indices must have **identical** `start_date` and
   `end_date`. Pairing by PI name is not reliable — dates are the only common ground.
 - **Enforcement:** a write that would break alignment is rejected — `409` with an error
@@ -931,6 +936,45 @@ badge says so, and someone pushes it later.
 - Alignment is enforced **from the moment a second project is assigned**. Pre-existing
   misaligned data is reported at assignment time as a blocking list to fix, and is never
   rewritten automatically.
+
+### 6.9 Dated assignments — periods and allocation versions (ADR 0020)
+
+Projects change their scope, end, and are followed by new ones. An assignment therefore has:
+
+- **A period**, `active_from` – `active_to`, both inclusive and both optional: empty means
+  "since ever" / "open". Outside its period a project gets nothing from the team.
+- **Dated allocation versions** inside it, under the dated-version rules of ADR 0019: start
+  date only, one per date, a delete hands its days to the previous version, the earliest is
+  undeletable, every change is previewed. A period with no start stores its first version at
+  `2000-01-01`, shown as "since ever", so no later-added version can slip in front of it.
+
+The Available source and `units_per_pd` stay on the assignment, undated.
+
+**Changing the period.** A new end drops every version starting after it; a new start moves
+the version in force that day onto it and drops those before. Both are named in the preview,
+and the dialog warns before saving. A version outside the period is refused
+(`ALLOCATION_OUTSIDE_PERIOD`).
+
+**End and continue.** One write ends a project and starts the next with its own period and
+first allocation, by default the day after and carrying the ended project's allocation and
+conversion over. A gap between them is allowed.
+
+**Counting.** A sprint is cut at every change date inside it — a version start, a period start,
+the day after a period end — and each piece counts at the allocation in force on it. The
+remaining project takes what the other allocations in force on that piece leave; at most one
+project takes the remainder on any date. After the end **the push leaves the project's sprints
+alone**: a sprint straddling the end counts only the days served (`coverage = part`), and one
+wholly outside is not fed at all (`none`) — its Available stays as last pushed.
+
+**Removing an assignment** deletes it with its period and every version, with no undo. It is
+meant for an assignment entered by mistake; to stop serving a project, change its period.
+
+**Loads.** Member loads (§6.3.3) are computed on a date — today on the home page, the chosen
+date on the Projects tab — and an overload a later version brings is reported ahead of time
+(`upcoming_overloads`: "From 01.03.2027 Dario is at 120%").
+
+**Handing a project over to another team** is not decided yet: a project is still served by at
+most one team, whatever the dates (§6.1).
 
 ---
 
@@ -980,9 +1024,13 @@ Four consequences for the shell:
 Two team views show numbers per sprint — Capacity (§7.6) and the meeting totals in §7.5 — and
 both need the same answer to "which sprints?".
 
-**The sprint calendar comes from the team's anchor project** — the first project assigned to
-it, which already defines the calendar every other project must align to (§6.8). A team with
-no project assigned has no sprint calendar, and both views say so rather than inventing one.
+**The sprint calendar is made of the sprints of the projects the team serves on each date**
+(ADR 0020). The candidates are each project's dated sprints that overlap its period; a sprint
+overlapping a column already taken from a *different* project is skipped, the earlier-starting
+assignment winning (no start first, then creation order). Undated sprints come only from the
+first project still served today. As one project ends and the next starts, the columns follow.
+A team with no project assigned has no sprint calendar, and both views say so rather than
+inventing one; a span with nothing served is named above the Capacity table.
 
 **Only a sprint with both `start_date` and `end_date` can be computed.** An undated sprint is
 selectable but every figure in its column reads **"—"**, never `0`: unknown and empty are
@@ -1039,7 +1087,7 @@ it, an editor can:
 - **delete a version**, whose days go back to the one before it — never the earliest (🔒).
 
 Each of the three shows its **effect on capacity** before it is confirmed: the days it touches
-and every sprint of the anchor calendar whose figure for that member moves, before → after.
+and every sprint of the team's calendar whose figure for that member moves, before → after.
 Sprints of closed PIs are listed with a warning, never blocked. Readers see the list and Show,
 and nothing that changes it.
 
@@ -1193,8 +1241,8 @@ Two totals earn their place:
   the number that reaches capacity, and it is otherwise invisible in a matrix.
 
   A matrix has no time axis, so the total needs a window that the grid itself cannot imply.
-  The view therefore carries a **sprint selector** in its header, drawn from the anchor
-  project's calendar (§7.0.1) and defaulting to the current or next sprint. Pick an undated
+  The view therefore carries a **sprint selector** in its header, drawn from the team's
+  calendar (§7.0.1) and defaulting to the current or next sprint. Pick an undated
   sprint and every total reads **"—"**; a team with no project assigned shows the matrix with
   the totals column empty and a line saying why.
 - A **footer row per meeting**: attendee count, and the cost in person-hours.
@@ -1283,7 +1331,7 @@ counted members only, and the members who do not count sit below it, marked.
 | Member inactive for a sprint, or for the whole PI | "not active" in place of zeros; the roster says so |
 
 The service (`services/team_report.py`) is built on `(team, columns, window)` rather than on a
-PI, so a later `GET /teams/{id}/report` can reuse it with the anchor project's columns.
+PI, so a later `GET /teams/{id}/report` can reuse it with the team calendar's columns.
 
 ---
 
@@ -1308,8 +1356,13 @@ PI, so a later `GET /teams/{id}/report` can reuse it with the anchor project's c
 | `POST` | `/api/v1/teams/{team_id}/push` | editor — loops the per-project apply (§6.7) |
 | `GET` | `/api/v1/projects/{project_id}/team-capacity/preview` | read |
 | `POST` | `/api/v1/projects/{project_id}/team-capacity/apply` | editor + **existing** `require_edit_lock` |
-| `GET/POST` | `/api/v1/teams/{team_id}/projects` | read / editor |
-| `PATCH/DELETE` | `/api/v1/teams/{team_id}/projects/{project_id}` | editor |
+| `GET/POST` | `/api/v1/teams/{team_id}/projects?as_of=` | read / editor |
+| `PATCH/DELETE` | `/api/v1/teams/{team_id}/projects/{project_id}` | editor — `PATCH` takes `as_of` and corrects the version in force then; `DELETE` removes the whole history |
+| `PUT` | `/api/v1/teams/{team_id}/projects/{project_id}/period` | editor (§6.9) |
+| `POST` | `/api/v1/teams/{team_id}/projects/{project_id}/end-and-continue` | editor (§6.9) |
+| `GET/POST` | `/api/v1/teams/{team_id}/projects/{project_id}/allocations` | read / editor |
+| `PATCH/DELETE` | `/api/v1/teams/{team_id}/projects/{project_id}/allocations/{version_id}` | editor |
+| `POST` | `/api/v1/teams/{team_id}/projects/{project_id}/allocations/preview` | read — writes nothing |
 
 `POST /absences` and `POST /meetings` accept a **`member_ids` array** and create one record
 per member in a single transaction, returning them all. This is also how a public or national
@@ -1464,10 +1517,10 @@ withholding `delete_member`, and it argues for the preview above rather than aga
 | Module | Tools |
 |--------|-------|
 | `read.py` | `list_teams`, `get_team`, `list_members`, `list_absences`, `list_meetings`, `get_team_capacity`, `preview_team_capacity` |
-| `teams.py` | `create_team`, `update_team`, `create_member`, `update_member`, `add_pattern_version`, `update_pattern_version`, `delete_pattern_version`, `preview_pattern_change`, `create_absence`, `update_absence`, `delete_absence`, `create_meeting`, `update_meeting`, `delete_meeting`, `assign_project`, `update_assignment`, `push_team_capacity` |
+| `teams.py` | `create_team`, `update_team`, `create_member`, `update_member`, `add_pattern_version`, `update_pattern_version`, `delete_pattern_version`, `preview_pattern_change`, `create_absence`, `update_absence`, `delete_absence`, `create_meeting`, `update_meeting`, `delete_meeting`, `assign_project`, `update_assignment`, `add_allocation_version`, `update_allocation_version`, `delete_allocation_version`, `change_assignment_period`, `end_and_continue`, `preview_allocation_change`, `push_team_capacity` |
 | `teams.py` (bulk) | `bulk_create_absences`, `bulk_create_meetings`, `preview_bulk_absences`, `import_absence_ics` |
 
-`delete_absence`, `delete_meeting` and `delete_pattern_version` are the **only** destructive
+`delete_absence`, `delete_meeting`, `delete_pattern_version` and `delete_allocation_version` are the **only** destructive
 tools, besides the bulk paths' own replacements: `bulk_create_absences` replaces a window, and
 `import_absence_ics` removes imported absences whose event has left the file unless told
 `keep_removed`. Removing a team, a member or a project assignment is a human act, through the
@@ -1477,7 +1530,9 @@ A pattern version became deletable by an agent with ADR 0019. It is a leaf like 
 nothing hangs off it — and an agent that can add a wrong version must be able to take it back.
 The earliest version stays undeletable, so a member is never left without a pattern, and
 `preview_pattern_change` shows what a delete would move before it is made. Versions are named
-by their `effective_from`, never by id.
+by their `effective_from`, never by id. Allocation versions followed with ADR 0020, on the same
+terms: the earliest stays undeletable, and `preview_allocation_change` shows what any change —
+a version, a period, an end-and-continue — moves first.
 
 `preview_team_capacity` is a read tool on purpose: an agent should be able to answer "what
 would this do" without holding a write capability, and it makes the review step (§6.7)
@@ -1549,10 +1604,10 @@ REST.
 | Meeting spanning several days | `kind = range`; each day in the range costs `duration_minutes` |
 | Meeting with no attendees | Allowed — a column with an empty matrix costs nothing |
 | Refinement on a sprint-change day | `skip_sprint_days`; the day costs nothing and is listed in `skipped` (§3.5) |
-| Sprint ceremony with sprints of different lengths | `kind = sprint`, placed by the anchor calendar (§3.5) |
+| Sprint ceremony with sprints of different lengths | `kind = sprint`, placed by the team's calendar (§3.5) |
 | Sprint meeting on a team with no project | Allowed; no occurrences until a project with dated sprints is assigned |
 | Delete one occurrence of a recurring entry | Not possible; end the rule and start a new one, or add a one-day `range` (§3.4) |
-| Meeting totals with no sprint selected | Column reads `—`; a team with no anchor project shows why (§7.5) |
+| Meeting totals with no sprint selected | Column reads `—`; a team with no project shows why (§7.5) |
 | Undated sprint in any team view | Every figure reads `—`, never `0` (§7.0.1) |
 | Long PI name in a sprint label | Truncates on the PI part, never on the sprint number (§7.0.1) |
 | Absence dated years ahead | Accepted and stored; beyond 10 years warns (§7.4) |
@@ -1598,7 +1653,7 @@ No open questions remain. The ones that shaped this document, and how they were 
 | Booking someone "2 days a week" | A share can be **days a week**, on the assignment or per member; a proportion of the member's own contract, weighed per pattern version (ADR 0010) | §6.3.2 |
 | Some members working on one project only | An assignment **counts the whole team or only listed members**; the share applies to them; over-allocation is per member (ADR 0009) | §6.3 |
 | Meetings vs. focus double-counting | Meetings subtract **before** focus | §5.4 |
-| Meetings tied to sprints, and a meeting giving way to them | `kind = sprint` on a named working day of every sprint; `skip_sprint_days` on recurrences, derived from the anchor calendar — not an exception list (ADR 0013) | §3.5 |
+| Meetings tied to sprints, and a meeting giving way to them | `kind = sprint` on a named working day of every sprint; `skip_sprint_days` on recurrences, derived from the team's calendar — not an exception list (ADR 0013) | §3.5 |
 | Absences from Outlook / Google | **`.ics` import**, for one member or a team file matched by name; re-import upserts on the event UID and never touches hand-entered rows (ADR 0011) | §7.4.1 |
 | Edit-lock scope for cross-project teams | No lock change — team routes fall outside it by construction; one explicit push meets the existing lock | §4.1 |
 | Team-data concurrency | **`If-Match` from the start**, `412` on mismatch — not last-write-wins, not a team lock | §4.2 |
@@ -1618,7 +1673,7 @@ No open questions remain. The ones that shaped this document, and how they were 
 | Recurrence anchoring | On `start_date`, **not** ISO week parity, which breaks at year end | §3.4 |
 | Meetings view shape | **Attendance matrix** (members × meetings), not a calendar — schedule is set once, attendance changes | §7.5 |
 | Per-occurrence exceptions | **None** — recurring entries edit and delete as a whole series; an exception list is a second scheduling model | §3.4 |
-| Sprint window for team views | From the **anchor project's** calendar; undated sprints read `—`, never `0` | §7.0.1 |
+| Sprint window for team views | From the sprints of the **projects served on each date** (ADR 0020); undated sprints read `—`, never `0` | §7.0.1 |
 | Sprint labels | `{PI name}.{n}`, 1-based, truncating on the PI part | §7.0.1 |
 | Capacity cell emphasis | **PD leads**, hours beneath — people plan in person-days | §7.6 |
 | Role / organisation input | **Free-text combobox** suggesting values already used in the team; no managed vocabulary | §3.2 |

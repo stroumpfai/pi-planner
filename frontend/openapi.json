@@ -6466,7 +6466,7 @@
           "team-members"
         ],
         "summary": "Preview Pattern Change",
-        "description": "What adding, re-dating or deleting a version would do \u2014 nothing is written.\n\nThe days the change touches, and each sprint whose capacity for this member\nmoves, before and after, from the team's anchor calendar (ADR 0019). Refuses\nwith the same 409s as the write itself, so a change that previews cleanly is\none the write accepts \u2014 barring someone else's edit in between, which the\nwrite's If-Match catches. Any signed-in user may preview: it changes nothing.",
+        "description": "What adding, re-dating or deleting a version would do \u2014 nothing is written.\n\nThe days the change touches, and each sprint whose capacity for this member\nmoves, before and after, from the team's calendar (ADR 0019, 0020). Refuses\nwith the same 409s as the write itself, so a change that previews cleanly is\none the write accepts \u2014 barring someone else's edit in between, which the\nwrite's If-Match catches. Any signed-in user may preview: it changes nothing.",
         "operationId": "preview_pattern_change_api_v1_teams__team_id__members__member_id__working_days_preview_post",
         "parameters": [
           {
@@ -17896,7 +17896,7 @@
           "has_calendar"
         ],
         "title": "PatternChangePreview",
-        "description": "What a working-pattern change would do, written nowhere (ADR 0019).\n\n``changes_anything`` is False when every day keeps its values \u2014 deleting a\nversion that repeats the one before it, say. Otherwise ``affected_from`` and\n``affected_to`` bound the days it touches, inclusive: ``affected_from`` is\nnull when the change reaches back without limit (the earliest version\nchanged), ``affected_to`` when it runs on indefinitely.\n\n``sprints`` lists only sprints whose figure moves, from the team's anchor\ncalendar (\u00a76.8); ``has_calendar`` is False for a team with no project, which\nhas no sprints to show. Sprints of closed PIs are included and named by\n``pi_state``: they are not recomputed, and the drawer says so."
+        "description": "What a working-pattern change would do, written nowhere (ADR 0019).\n\n``changes_anything`` is False when every day keeps its values \u2014 deleting a\nversion that repeats the one before it, say. Otherwise ``affected_from`` and\n``affected_to`` bound the days it touches, inclusive: ``affected_from`` is\nnull when the change reaches back without limit (the earliest version\nchanged), ``affected_to`` when it runs on indefinitely.\n\n``sprints`` lists only sprints whose figure moves, from the team's calendar\n(\u00a77.0.1); ``has_calendar`` is False for a team with no project, which\nhas no sprints to show. Sprints of closed PIs are included and named by\n``pi_state``: they are not recomputed, and the drawer says so."
       },
       "PatternChangeRedate": {
         "properties": {

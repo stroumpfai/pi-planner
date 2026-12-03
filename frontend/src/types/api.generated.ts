@@ -464,7 +464,7 @@ export interface paths {
      * @description What adding, re-dating or deleting a version would do — nothing is written.
      *
      * The days the change touches, and each sprint whose capacity for this member
-     * moves, before and after, from the team's anchor calendar (ADR 0019). Refuses
+     * moves, before and after, from the team's calendar (ADR 0019, 0020). Refuses
      * with the same 409s as the write itself, so a change that previews cleanly is
      * one the write accepts — barring someone else's edit in between, which the
      * write's If-Match catches. Any signed-in user may preview: it changes nothing.
@@ -3647,8 +3647,8 @@ export interface components {
      * null when the change reaches back without limit (the earliest version
      * changed), ``affected_to`` when it runs on indefinitely.
      *
-     * ``sprints`` lists only sprints whose figure moves, from the team's anchor
-     * calendar (§6.8); ``has_calendar`` is False for a team with no project, which
+     * ``sprints`` lists only sprints whose figure moves, from the team's calendar
+     * (§7.0.1); ``has_calendar`` is False for a team with no project, which
      * has no sprints to show. Sprints of closed PIs are included and named by
      * ``pi_state``: they are not recomputed, and the drawer says so.
      */
@@ -8006,7 +8006,7 @@ export interface operations {
    * @description What adding, re-dating or deleting a version would do — nothing is written.
    *
    * The days the change touches, and each sprint whose capacity for this member
-   * moves, before and after, from the team's anchor calendar (ADR 0019). Refuses
+   * moves, before and after, from the team's calendar (ADR 0019, 0020). Refuses
    * with the same 409s as the write itself, so a change that previews cleanly is
    * one the write accepts — barring someone else's edit in between, which the
    * write's If-Match catches. Any signed-in user may preview: it changes nothing.

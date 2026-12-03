@@ -438,7 +438,7 @@ async def preview_pattern_change(
     """What adding, re-dating or deleting a version would do — nothing is written.
 
     The days the change touches, and each sprint whose capacity for this member
-    moves, before and after, from the team's anchor calendar (ADR 0019). Refuses
+    moves, before and after, from the team's calendar (ADR 0019, 0020). Refuses
     with the same 409s as the write itself, so a change that previews cleanly is
     one the write accepts — barring someone else's edit in between, which the
     write's If-Match catches. Any signed-in user may preview: it changes nothing.

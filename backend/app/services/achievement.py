@@ -15,7 +15,7 @@ into is irrelevant here; that is Committed, and it is found by placement.
 **Overlapping sprints: the earliest-starting match wins, and a point counts
 once.** Ties on the start date go to the sprint met first in calendar order.
 
-**Attribution is decided over the anchor's full calendar, never the window.**
+**Attribution is decided over the team's full calendar, never the window.**
 The view shows a window of columns, but where a point *lands* must not depend on
 which columns are shown: narrowing the window would otherwise move points
 between columns, or into "outside the calendar". A point attributed to a sprint
@@ -36,7 +36,7 @@ from datetime import date
 
 @dataclass(frozen=True)
 class CalendarSprint:
-    """One sprint of the anchor calendar. Undated sprints are allowed and match nothing."""
+    """One sprint of the team's calendar. Undated sprints are allowed and match nothing."""
 
     sprint_id: str
     start_date: date | None
@@ -138,7 +138,7 @@ def achievement_per_column(
     """Achieved points per column, over done items attributed on the full calendar.
 
     ``columns`` are what the view shows (possibly a window); ``calendar`` is the
-    anchor's whole calendar, which alone decides attribution. An undated column
+    team's whole calendar, which alone decides attribution. An undated column
     reads None and lists nothing. An item attributed to a sprint that is not a
     column is dropped silently — it is in the calendar, just not on screen. An
     item whose date falls in no dated sprint of the calendar counts towards
@@ -199,7 +199,7 @@ def committed_per_column(
 
     Found by placement, which needs the project to own a sprint with an identical
     ``[start_date, end_date]`` (§5.3). Where the column *is* one of the project's
-    sprints (the anchor), that sprint alone is used; otherwise every project
+    sprints (the team's calendar), that sprint alone is used; otherwise every project
     sprint on exactly those dates. None for an undated column or no match — and
     0.0, not None, for a matching sprint with nothing placed in it.
     """

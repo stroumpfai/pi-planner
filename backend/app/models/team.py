@@ -290,7 +290,7 @@ class Meeting(Base):
     sprint_offset: Mapped[int | None] = mapped_column(Integer)
     # `weekly` / `interval` only: skip occurrences on a sprint's first day, last
     # day, or both — "refinement every Thursday, except at the sprint change".
-    # Derived from the anchor calendar on every read, never stored per date.
+    # Derived from the team's calendar on every read, never stored per date.
     skip_sprint_days: Mapped[str] = mapped_column(
         Text, nullable=False, server_default=text("'none'"), default="none"
     )

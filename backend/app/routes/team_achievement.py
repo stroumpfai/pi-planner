@@ -47,7 +47,7 @@ async def get_team_achievement(
     A read, and only a read: every figure is computed from item data on request,
     nothing is stored or frozen (§5.6).
     \f
-    Attribution runs over the anchor's **full** calendar even when a window is
+    Attribution runs over the team's **full** calendar even when a window is
     given, so narrowing the window never moves a point between columns or into
     "outside the calendar"; it only hides columns.
     """

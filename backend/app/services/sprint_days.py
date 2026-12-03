@@ -29,7 +29,7 @@ SkipSprintDays = Literal["none", "first", "last", "both"]
 #: One dated sprint, inclusive at both ends.
 SprintSpan = tuple[date, date]
 
-#: The team's dated sprints, from its anchor project (spec/teams.md §7.0.1).
+#: The team's dated sprints, from the projects it serves on each date (ADR 0020).
 #: Empty for a team with no project, or with no dated sprint — and then no
 #: sprint meeting occurs and no recurrence skips anything.
 SprintCalendar = tuple[SprintSpan, ...]

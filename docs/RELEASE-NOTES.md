@@ -38,6 +38,17 @@
 
 - New Team report in the PI Reports menu: the team's members, working days and absences for the PI, with leave shown only as "Absent"
 
+### Team projects over time
+
+- A team's project assignment now has a period: when the team starts and stops serving it. Outside the period the project gets nothing, and after the end its sprints keep the Available they hold
+- The allocation (share, members, remaining capacity) is dated: open Versions on a project to change it from a date, move a version to another date, or delete one entered by mistake. A 0% version pauses a project
+- End and continue hands the team from one project to the next in one step, the day after or with a gap
+- The Projects tab reads everything as of a date you choose, and warns ahead of time when a later change overloads someone ("From 01.03.2027 Dario is at 120%")
+- Every change shows its effect on the sprints of every project the team serves before you save it
+- The team's sprint calendar now follows the projects it serves on each date, instead of the first project assigned. The Capacity view marks sprints a project serves only in part, sprints with several allocations, and spans with no project
+- Remove now deletes an assignment with its whole history; to stop serving a project, change its period
+- MCP agents can do the same: add, change and delete allocation versions, change a period, end and continue, and preview any of these
+
 ### PI Board
 
 - A story placed on its own now shows as one compact row, with its title once

@@ -200,8 +200,8 @@ flowchart LR
     P -->|"explicit push"| SP["sprint.available"]
 ```
 
-- `share_pct` (1–100, default 100) — the fraction of the team's capacity assigned
-  to this project. Shares across a team's projects may total over 100%; that's
+- `share_pct` (0–100, default 100) — the fraction of the team's capacity assigned
+  to this project; 0 pauses it. It is **dated**: see *Dated allocations* below. Shares across a team's projects may total over 100%; that's
   allowed and only raises an amber over-allocation warning, never a block.
 - `available_source`:
   - **`manual`** (default) — Available is typed by hand as always; team capacity
@@ -237,7 +237,7 @@ proportion and a contract change mid-sprint is exact.
 | Mode | Stored as | Weight of member `m` |
 |---|---|---|
 | **Whole team** | `all_members = 1`, `share_pct` or `share_days`, optional per-member overrides | the member's override, else the assignment's share |
-| **Specific members** | `all_members = 0` + `team_project_members` rows | as above for the ticked members; 0 for everyone else ([ADR 0009](adr/0009-an-assignment-can-count-only-some-members.md)) |
+| **Specific members** | `all_members = 0` + `team_project_allocation_members` rows | as above for the ticked members; 0 for everyone else ([ADR 0009](adr/0009-an-assignment-can-count-only-some-members.md)) |
 | **Remaining capacity** | `share_remaining = 1`, `all_members = 1`, no member rows; `share_pct`/`share_days` ignored | `max(0, 1 − Σ weight of m's shares in the team's other projects)` |
 
 A share in **days a week** is a fraction of that member's contract: 2 days is 40%
@@ -263,9 +263,10 @@ and staleness check all go through it.
   remainder never depends on another remainder (one per team), so there are no
   cycles and order doesn't matter. `load_scope` for a single remaining assignment
   (push, staleness) has to load its sibling assignments for the same reason.
-- **One per team**, enforced by a partial unique index on
-  `team_projects(team_id) WHERE share_remaining = 1`; the route checks first so a
-  second one gets a readable `409 REMAINING_TAKEN` naming the holder. Sending a
+- **One per team on any date**, checked date by date by `remaining_clash` in
+  `services/allocation_timeline.py`, so the remainder can pass from a project that
+  ends to the next one. A second one on the same date gets a readable
+  `409 REMAINING_TAKEN` naming the holder and the date. Sending a
   share or members with `remaining: true` is a plain 422 from the schema. Giving
   the remaining project a share or a scope later turns `remaining` off.
 
@@ -310,6 +311,30 @@ long as the client asks again: every assignment write invalidates
 not only the one edited (`useTeamProjects.ts`). As with every share, nothing is
 written to `sprint.available` until someone pushes.
 
+## Dated allocations and periods
+
+An assignment has a **period** (`active_from` – `active_to`, inclusive, either
+open) and a list of **allocation versions** inside it — mode, share, members and
+their own shares — under the dated-version rules of ADR 0019
+([ADR 0020](adr/0020-a-team-assignment-has-a-period-and-dated-allocations.md)).
+The Available source and `units_per_pd` are not dated.
+
+`project_window` (`services/allocation_timeline.py`) computes one project's PD for
+one sprint: the sprint is **cut at every change date** inside it — a version
+start, a period start, the day after a period end — and each piece is counted
+with the allocations in force on it, the remainder taking what the others leave
+on that piece. A sprint only partly inside the period has `coverage = part`; one
+wholly outside has `none` and is not fed: the push leaves its Available alone.
+
+The **team calendar** (`services/team_calendar.py`) is made of the sprints of the
+projects served on each date. There is no anchor project: a sprint overlapping a
+column already taken from another project is skipped, the earlier-starting
+assignment winning. A span with no project served is reported as `unserved`.
+
+Every change — a version, a period, an end-and-continue — is planned in memory by
+`allocation_changes.plan_change`; the preview runs the report before and after the
+plan over every served project, and the write stores the same plan.
+
 ## API
 
 `GET /api/v1/teams/{team_id}/capacity` returns `TeamCapacityResponse`
@@ -318,7 +343,8 @@ written to `sprint.available` until someone pushes.
 ```
 TeamCapacityResponse
 ├── normal_day_hours: float
-├── anchor_project_id: str | null      # null ⇒ team serves no project ⇒ no sprint calendar
+├── has_projects: bool                 # false ⇒ team serves no project ⇒ no sprint calendar
+├── unserved: [DateSpan]               # spans inside the window with no project served
 ├── sprints: [CapacitySprint]          # the columns
 │     ├── label ("{PI}.{n}"), start_date, end_date
 │     └── computable: bool             # false if either date is missing
@@ -327,7 +353,8 @@ TeamCapacityResponse
 │     └── cells: [CapacityBreakdown | null]   # positional, one per sprint
 ├── team: [CapacityBreakdown | null]   # totals over counting members, per sprint
 └── projects: [ProjectCapacityRow]
-      ├── share_pct, available_source, units_per_pd
+      ├── share_pct, available_source, units_per_pd, active_from, active_to
+      ├── coverage: ["full" | "part" | "none"], allocation_counts: [int]   # per sprint
       └── person_days / units / proposed_available: lists, one per sprint
 ```
 

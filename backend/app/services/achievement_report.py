@@ -2,7 +2,7 @@
 
 This module loads rows and assembles the §5.3 grid; where each point lands is
 decided in `services/achievement.py`, which is pure and unit-tested. The columns,
-the anchor and every PD figure come from the capacity report itself
+the calendar and every PD figure come from the capacity report itself
 (`build_report`), so the Capacity and Achievement views can never disagree on
 which sprints exist or how many person-days a project was given.
 

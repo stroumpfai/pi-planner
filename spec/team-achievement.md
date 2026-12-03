@@ -231,9 +231,8 @@ report the plan back as if it were the outcome.
 
 The precise rule:
 
-- The calendar is the **team's anchor project** — its first assignment, which teams.md §7.0.1
-  already makes the source of every team view's columns, and teams.md §6.8 makes every other assigned
-  project align to.
+- The calendar is the **team's sprint calendar** — the sprints of the projects it serves on each
+  date (teams.md §7.0.1, ADR 0020), the source of every team view's columns.
 - A completion is attributed to the sprint `S` with `S.start_date <= completed_on <= S.end_date`.
 - **Overlapping sprints** in one PI (teams.md §11 admits these exist): the earliest-starting
   matching sprint wins, and the points count **once**. Same rule as overlapping absences.
@@ -270,7 +269,7 @@ with the shared minimap above.
 The minimap is the teams.md §7.4 control used a third time, and it needs only what that contract asks for:
 a number per month and what a month resolves to. Here **a bar is the achieved PD in that month**,
 a sprint straddling a month end split across both in proportion to its days, and a month resolves
-to the best matching sprint exactly as in teams.md §7.6. A team with no anchor project has no calendar, and
+to the best matching sprint exactly as in teams.md §7.6. A team with no project has no calendar, and
 the view says that instead of drawing an empty grid.
 
 ### 5.3 Rows
@@ -567,7 +566,7 @@ Steps 1–3 are independently useful and independently testable; steps 4–6 are
 | Sprint with no dates | Column reads `—` for every row (teams.md §7.0.1) |
 | Two sprints of one PI overlapping in time | Earliest-starting match wins; points counted once (§4.5) |
 | Project has no sprint matching a column's dates | Committed reads `—`, Achieved still computed (§5.3) |
-| Team with no anchor project | No calendar; the view says so rather than drawing an empty grid (§5.2) |
+| Team with no project | No calendar; the view says so rather than drawing an empty grid (§5.2) |
 | All of a team's projects are `manual` | Per-project rows shown, no PD total, with the reason named (§5.3) |
 | One `manual` project among several | Excluded from the PD total only; keeps its own rows and its own Velocity (§5.3) |
 | `share_pct` sum > 100 | Unchanged — amber warning, never blocked (teams.md §6.3) |

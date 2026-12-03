@@ -6,7 +6,7 @@ in three sections — roster, working days, absences — and nothing else: no PD
 no meetings, which the Capacity view already answers.
 
 Built on `(team, columns, window)` rather than on a PI, so that a team-scoped
-report can reuse it with the anchor project's columns. The PI entry point is
+report can reuse it with the team calendar's columns. The PI entry point is
 `export_pi_team_report` at the bottom.
 
 Three rules hold the report together:
@@ -736,7 +736,7 @@ def render_team_pdf(model: TeamReportModel) -> bytes:
 async def pi_columns(db: AsyncSession, pi: PI) -> list[ReportColumn]:
     """The PI's own sprints, labelled ``{PI}.{n}`` as the team views label them.
 
-    The PI's sprints rather than the anchor project's calendar: the report is
+    The PI's sprints rather than the team's calendar: the report is
     about this PI, and alignment (§6.8) already makes the dates agree.
     """
     sprints = (await db.execute(

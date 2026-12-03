@@ -312,8 +312,8 @@ class PatternChangePreview(BaseModel):
     null when the change reaches back without limit (the earliest version
     changed), ``affected_to`` when it runs on indefinitely.
 
-    ``sprints`` lists only sprints whose figure moves, from the team's anchor
-    calendar (§6.8); ``has_calendar`` is False for a team with no project, which
+    ``sprints`` lists only sprints whose figure moves, from the team's calendar
+    (§7.0.1); ``has_calendar`` is False for a team with no project, which
     has no sprints to show. Sprints of closed PIs are included and named by
     ``pi_state``: they are not recomputed, and the drawer says so.
     """
