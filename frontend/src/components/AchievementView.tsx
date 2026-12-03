@@ -50,7 +50,7 @@ const typeLabel = (type: AchievedItem['item_type']): string => (type === 'bug' ?
 /**
  * What a team achieved, per sprint (spec/team-achievement.md §5).
  *
- * The Capacity view's counterpart: the same columns from the anchor project's
+ * The Capacity view's counterpart: the same columns from the served projects'
  * calendar, the same minimap, the other half of the question. Per project it
  * reads Committed (by placement), Achieved (by completion date), the PD the
  * project was given and the velocity those make; the team block converts the
@@ -119,7 +119,7 @@ export function AchievementView({ teamId, onOpenProjects }: Props) {
     )
   }
 
-  if (!data || data.anchor_project_id === null) {
+  if (!data || !data.has_projects) {
     return (
       <div className="p-6">
         <div className="text-center py-16 text-gray-400 dark:text-gray-500 bg-canvas shadow-soft rounded-xl">

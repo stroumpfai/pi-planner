@@ -81,7 +81,7 @@ const capacity = (over: Partial<TeamCapacity> = {}): TeamCapacity =>
   ({
     team_id: 't-1',
     normal_day_hours: 8,
-    anchor_project_id: 'p-1',
+    has_projects: true,
     sprints: [
       {
         sprint_id: 's-1',
@@ -286,7 +286,7 @@ describe('MeetingsView', () => {
   })
 
   it('says why the totals are empty when the team serves no project', async () => {
-    respondWith({ capacity: capacity({ anchor_project_id: null, sprints: [], projects: [] }) })
+    respondWith({ capacity: capacity({ has_projects: false, sprints: [], projects: [] }) })
     render(<MeetingsView teamId="t-1" />, { wrapper: wrapper() })
 
     expect(await screen.findByText(/no sprint calendar to total in/i)).toBeInTheDocument()

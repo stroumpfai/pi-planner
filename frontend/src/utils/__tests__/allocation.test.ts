@@ -3,6 +3,7 @@ import {
   NEW_ALLOCATION,
   allocationFields,
   allocationOf,
+  describeAllocation,
   remainingOption,
   type Allocation,
 } from '@/utils/allocation'
@@ -109,5 +110,32 @@ describe('remainingOption', () => {
   it('stays on for the project that already holds it', () => {
     const rest = assignment({ remaining: true })
     expect(remainingOption([rest], [load('m-1')], 'p-1').enabled).toBe(true)
+  })
+})
+
+describe('pauses and one-line allocations (ADR 0020)', () => {
+  it('lets the whole team be served at 0% — a pause — but not a ticked member', () => {
+    const paused = allocationFields({ ...NEW_ALLOCATION, team: { unit: 'pct', value: '0' } }, ORDER, nameOf)
+    expect(paused).toEqual({
+      ok: true,
+      fields: { share_pct: 0, all_members: true, member_ids: [], member_shares: [] },
+    })
+    const nobody = allocationFields(some({ 'm-1': { unit: 'pct', value: '0' } }), ORDER, nameOf)
+    expect(nobody).toEqual({ ok: false, error: 'Give Anna a share, or untick them.' })
+  })
+
+  it('puts an allocation in a line', () => {
+    expect(describeAllocation(assignment({ share_pct: 40 }), nameOf)).toBe('Whole team · 40%')
+    expect(describeAllocation(assignment({ share_pct: 0 }), nameOf)).toBe('Paused (0%)')
+    expect(describeAllocation(assignment({ remaining: true }), nameOf)).toBe('Remaining capacity')
+    expect(
+      describeAllocation(assignment({ all_members: false, member_ids: ['m-1', 'm-2'] }), nameOf),
+    ).toBe('Anna, Bruno · 100%')
+    expect(
+      describeAllocation(
+        assignment({ share_pct: 50, member_shares: [{ member_id: 'm-2', share_days: 1, share_pct: null }] }),
+        nameOf,
+      ),
+    ).toBe('Whole team 50% · Bruno 1 d/wk')
   })
 })

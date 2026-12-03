@@ -36,6 +36,24 @@ export type FirstPatternVersion = components['schemas']['FirstPatternVersion']
 export type TeamAssignment = components['schemas']['TeamProjectResponse']
 export type TeamAssignmentCreate = components['schemas']['TeamProjectCreate']
 export type TeamAssignmentUpdate = components['schemas']['TeamProjectUpdate']
+/** One dated version of an assignment's allocation (ADR 0020). */
+export type AllocationVersion = components['schemas']['AllocationVersionResponse']
+export type AllocationVersionCreate = components['schemas']['AllocationVersionCreate']
+export type AllocationVersionUpdate = components['schemas']['AllocationVersionUpdate']
+/** The dates a team serves a project between; `null` leaves that end open. */
+export type AssignmentPeriod = components['schemas']['AssignmentPeriod']
+/** End one project and start the next the day after, in one write. */
+export type EndAndContinue = components['schemas']['EndAndContinue']
+export type AllocationChange =
+  | components['schemas']['AllocationChangeAdd']
+  | components['schemas']['AllocationChangeEdit']
+  | components['schemas']['AllocationChangeDelete']
+  | components['schemas']['AllocationChangePeriod']
+  | components['schemas']['AllocationChangeContinue']
+export type AllocationChangePreview = components['schemas']['AllocationChangePreview']
+export type AllocationPreviewSprint = components['schemas']['AllocationPreviewSprint']
+/** "From 01.03.2027 Dario is at 120%" — an overload that a dated change brings. */
+export type UpcomingOverload = components['schemas']['UpcomingOverload']
 export type TeamCapacity = components['schemas']['TeamCapacityResponse']
 export type CapacitySprint = components['schemas']['CapacitySprint']
 /** One member's capacity in one sprint, as the §5.4 steps produced it. */

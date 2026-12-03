@@ -125,7 +125,7 @@ export const TeamPage: React.FC<Props> = ({ teamId, view }) => {
         {view === 'working-days' && <WorkingDaysView teamId={teamId} focusMemberId={focusMemberId} />}
         {view === 'absences' && <AbsencesView teamId={teamId} />}
         {view === 'meetings' && <MeetingsView teamId={teamId} />}
-        {/* The sprint calendar comes from the anchor project, so a team with none
+        {/* The sprint calendar comes from the projects served, so a team with none
             is sent to the view that gives it one rather than shown an empty grid. */}
         {view === 'capacity' && (
           <TeamCapacityView teamId={teamId} onOpenProjects={() => setView('projects')} />

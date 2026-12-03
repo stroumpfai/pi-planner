@@ -85,6 +85,10 @@ export const teamsApi = {
   get: (teamId: string): Promise<TeamRead> =>
     api.get<Team>(`/teams/${teamId}`).then((r) => ({ team: r.data, etag: etagOf(r) })),
 
+  /** The team's member loads and upcoming overloads as they stand on *asOf* (ADR 0020). */
+  on: (teamId: string, asOf: string) =>
+    api.get<Team>(`/teams/${teamId}`, { params: { as_of: asOf } }).then((r) => r.data),
+
   create: (body: TeamCreate) => api.post<Team>('/teams', body).then((r) => r.data),
 
   // The write echoes a fresh ETag, so a caller holding a form open can keep editing

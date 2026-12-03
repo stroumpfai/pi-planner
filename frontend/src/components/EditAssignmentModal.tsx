@@ -4,7 +4,7 @@ import * as Dialog from '@radix-ui/react-dialog'
 import { ResourceAllocationField } from '@/components/ResourceAllocationField'
 import { useTeamMembers } from '@/hooks/useTeamMembers'
 import { useUpdateAssignment } from '@/hooks/useTeamProjects'
-import { useTeams } from '@/hooks/useTeams'
+import { useTeamOn } from '@/hooks/useTeams'
 import { useProjectVelocity } from '@/hooks/useTeamAchievement'
 import { errorDetail } from '@/services/api'
 import { assignmentErrorCode } from '@/services/teamProjects'
@@ -15,6 +15,8 @@ import {
   remainingOption,
   type Allocation,
 } from '@/utils/allocation'
+import { activeOn, fmtStart } from '@/utils/assignmentPeriod'
+import { fmtDate } from '@/utils/dates'
 
 interface Props {
   readonly open: boolean
@@ -35,10 +37,17 @@ const roundFactor = (value: number) => String(Math.round(value * 100) / 100)
 const CHANGED_MESSAGE =
   'This assignment changed while you had it open — the list has been refreshed. Check the current values and try again.'
 
-/** Change a project's share, its conversion, or where its Available comes from (§6.3, §6.4). */
+/**
+ * Change a project's allocation, its conversion, or where its Available comes
+ * from (§6.3, §6.4).
+ *
+ * The allocation edited is the **version in force on the row's date**, corrected
+ * in place — the dialog says which. A change from a later date is a new version,
+ * made in the Versions drawer, so this dialog never splits the history.
+ */
 export function EditAssignmentModal({ open, teamId, assignment, assigned, onClose }: Props) {
   const update = useUpdateAssignment(teamId)
-  const { data: teams } = useTeams()
+  const { data: teamOn } = useTeamOn(teamId, open ? assignment.as_of : '')
   const { data: members } = useTeamMembers(teamId)
 
   const [allocation, setAllocation] = useState<Allocation>(() => allocationOf(assignment))
@@ -59,8 +68,13 @@ export function EditAssignmentModal({ open, teamId, assignment, assigned, onClos
   const measured = velocity.data
   const usedSprints = measured?.sprints.length ?? 0
 
-  const loads = teams?.find((t) => t.system_id === teamId)?.member_loads ?? []
-  const remaining = remainingOption(assigned, loads, assignment.project_id)
+  const loads = teamOn?.member_loads ?? []
+  const remaining = remainingOption(
+    assigned.filter((a) => activeOn(a, assignment.as_of)),
+    loads,
+    assignment.project_id,
+  )
+  const versions = assignment.allocation_count ?? 1
 
   const onSubmit = async (event: React.FormEvent) => {
     event.preventDefault()
@@ -81,6 +95,9 @@ export function EditAssignmentModal({ open, teamId, assignment, assigned, onClos
         // The tag of the row this form was opened on, not a fresh one (§4.2).
         etag: assignment.etag ?? '',
         body: {
+          // The date the row was read on, already moved into the period: the
+          // version shown is the version edited (ADR 0020).
+          as_of: assignment.as_of,
           ...(moved ? allocated.fields : {}),
           available_source: source,
           units_per_pd: Number(unitsPerPd),
@@ -115,6 +132,12 @@ export function EditAssignmentModal({ open, teamId, assignment, assigned, onClos
           </Dialog.Title>
 
           <form onSubmit={onSubmit} className="mt-4 space-y-4">
+            <p className="text-xs text-gray-500 dark:text-gray-400">
+              {versions > 1
+                ? `Corrects the allocation version from ${fmtStart(assignment.allocation_from)}, in force on ${fmtDate(assignment.as_of)}. `
+                : 'Corrects the allocation. '}
+              For a change from a later date, add a version in Versions.
+            </p>
             <ResourceAllocationField
               teamId={teamId}
               value={allocation}

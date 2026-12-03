@@ -7608,6 +7608,10 @@ export interface operations {
   /** Get Team */
   get_team_api_v1_teams__team_id__get: {
     parameters: {
+      query?: {
+        /** @description The date the member loads and shares describe; today when omitted */
+        as_of?: string | null;
+      };
       path: {
         team_id: string;
       };

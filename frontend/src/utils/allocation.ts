@@ -1,5 +1,5 @@
 import type { MemberLoad, MemberShare, TeamAssignment } from '@/types'
-import { memberShareText, shareFields, type ShareUnit } from '@/utils/shares'
+import { describeCounted, formatShare, memberShareText, shareFields, type ShareUnit } from '@/utils/shares'
 
 /**
  * How a project's capacity is drawn from the team: the dialog's "Resource
@@ -46,7 +46,16 @@ export const NEW_ALLOCATION: Allocation = {
   shares: {},
 }
 
-const assignmentShare = (a: TeamAssignment): ShareDraft =>
+/**
+ * What an allocation is made of — an assignment as listed, or one of its dated
+ * versions (ADR 0020). Both carry the same fields.
+ */
+export type AllocationSource = Pick<
+  TeamAssignment,
+  'share_pct' | 'share_days' | 'remaining' | 'all_members' | 'member_ids' | 'member_shares'
+>
+
+const assignmentShare = (a: AllocationSource): ShareDraft =>
   a.share_days != null
     ? { unit: 'days', value: String(a.share_days) }
     : { unit: 'pct', value: String(a.share_pct) }
@@ -58,7 +67,7 @@ const assignmentShare = (a: TeamAssignment): ShareDraft =>
  * override, else the assignment's. Saving it unchanged gives back the same
  * shares (see {@link allocationFields}).
  */
-export function allocationOf(a: TeamAssignment): Allocation {
+export function allocationOf(a: AllocationSource): Allocation {
   const team = assignmentShare(a)
   const own: Record<string, ShareDraft> = Object.fromEntries(
     (a.member_shares ?? []).map((s) => [s.member_id, memberShareText(s)]),
@@ -91,6 +100,10 @@ export type AllocationResult =
 const filled = (d: ShareDraft | undefined): d is ShareDraft =>
   d !== undefined && d.value.trim() !== '' && Number(d.value) > 0
 
+/** The whole team's share may be 0%: a pause, the project served at nothing for a while. */
+const teamFilled = (d: ShareDraft): boolean =>
+  d.value.trim() !== '' && (Number(d.value) > 0 || (d.unit === 'pct' && Number(d.value) === 0))
+
 const memberShare = (memberId: string, d: ShareDraft): MemberShare => ({
   member_id: memberId,
   ...shareFields(d.unit, d.value),
@@ -115,7 +128,7 @@ export function allocationFields(
   if (a.mode === 'remaining') return { ok: true, fields: { remaining: true } }
 
   if (a.mode === 'team') {
-    if (!filled(a.team)) return { ok: false, error: 'Give the team a share.' }
+    if (!teamFilled(a.team)) return { ok: false, error: 'Give the team a share.' }
     return {
       ok: true,
       fields: {
@@ -222,4 +235,20 @@ export function remainingOption(
         : null,
     leftovers,
   }
+}
+
+/**
+ * An allocation in a line, as the Projects tab and the Versions drawer put it:
+ * "Whole team · 40%", "Carla, Dario · 100%", "Remaining capacity", "Paused (0%)".
+ */
+export function describeAllocation(a: AllocationSource, nameOf: (memberId: string) => string): string {
+  if (a.remaining) return 'Remaining capacity'
+  const all = a.all_members ?? true
+  const shares = a.member_shares ?? []
+  const share = formatShare(a.share_pct, a.share_days)
+  if (all && a.share_days == null && a.share_pct === 0 && shares.length === 0) return 'Paused (0%)'
+  const counted = describeCounted(all, a.member_ids ?? [], shares, nameOf)
+  if (counted === null) return `Whole team · ${share}`
+  if (all) return `Whole team ${share} · ${counted.replace(/^whole team · /, '')}`
+  return `${counted} · ${share}`
 }

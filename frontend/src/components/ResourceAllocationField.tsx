@@ -76,6 +76,7 @@ export function ResourceAllocationField({ teamId, value, onChange, remaining }: 
             id="allocation-team-share"
             label="Share of the team"
             compact
+            allowZero
             unit={value.team.unit}
             value={value.team.value}
             onChange={(unit, v) => onChange({ ...value, team: { unit, value: v } })}

@@ -202,6 +202,9 @@ function handleTeamSSEEvent(
   // An open preview was computed against the versions and absences just changed.
   qc.invalidateQueries({ queryKey: ['patternPreview', teamId] })
   qc.invalidateQueries({ queryKey: ['teamProjects', teamId] })
+  // An assignment's dated allocations, and any change to them being previewed.
+  qc.invalidateQueries({ queryKey: ['allocationVersions', teamId] })
+  qc.invalidateQueries({ queryKey: ['allocationPreview', teamId] })
   // Absences are cached per window, so the prefix reaches every span on screen.
   qc.invalidateQueries({ queryKey: ['absences', teamId] })
   // Meetings likewise: the matrix's window is whichever sprint is selected.

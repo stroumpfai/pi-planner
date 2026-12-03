@@ -50,7 +50,7 @@ const sprint = (over: Partial<TeamCapacity['sprints'][number]> = {}) => ({
 const report = (over: Partial<TeamCapacity> = {}): TeamCapacity => ({
   team_id: 't-1',
   normal_day_hours: 8,
-  anchor_project_id: 'p-1',
+  has_projects: true,
   sprints: [sprint()],
   members: [{ member_id: 'm-1', name: 'Marta Lindqvist', counts_towards_capacity: true, cells: [alice] }],
   team: [alice],
@@ -227,7 +227,7 @@ describe('TeamCapacityView', () => {
 
   it('sends a team with no project to the tab that gives it one', async () => {
     mockApi.get.mockResolvedValue({
-      data: report({ anchor_project_id: null, sprints: [], members: [], team: [], projects: [] }),
+      data: report({ has_projects: false, sprints: [], members: [], team: [], projects: [] }),
       headers: {},
     })
     render(<TeamCapacityView teamId="t-1" onOpenProjects={onOpenProjects} />, { wrapper: wrapper() })

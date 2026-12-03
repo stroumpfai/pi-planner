@@ -52,8 +52,8 @@ const SPRINT_LABEL_CHARS = 10
  *
  * **The load column needs a window the grid cannot imply.** With no time axis,
  * "how many hours does this cost?" has no answer until a sprint is named — so the
- * column head carries the sprint selector, drawn from the anchor project's
- * calendar (§7.0.1). Pick an undated sprint and every total reads "—", never 0;
+ * column head carries the sprint selector, drawn from the team's calendar
+ * (§7.0.1). Pick an undated sprint and every total reads "—", never 0;
  * a team with no project keeps its matrix and is told why the totals are empty.
  *
  * **Load is not the same number as cost.** The per-member column is what actually
@@ -324,7 +324,6 @@ export function MeetingsView({ teamId }: Props) {
                     <SprintPicker
                       sprints={sprints}
                       index={index}
-                      anchorName={capacity?.projects[0]?.name ?? null}
                       onSelect={setSprintId}
                     />
                   </th>
@@ -518,7 +517,6 @@ function defaultSprint(sprints: readonly CapacitySprint[]): string {
 interface SprintPickerProps {
   readonly sprints: readonly CapacitySprint[]
   readonly index: number
-  readonly anchorName: string | null
   readonly onSelect: (sprintId: string) => void
 }
 
@@ -527,10 +525,10 @@ interface SprintPickerProps {
  *
  * It sits in this column head and nowhere else because it is the only
  * sprint-dependent thing on the screen: attendance is attendance whatever week it
- * is. The sprints come from the team's **anchor project** — the first one it
- * serves — and a team with none says so rather than inventing a calendar.
+ * is. The sprints are the team's calendar: those of the projects it serves on
+ * each date (ADR 0020) — and a team with none says so rather than inventing one.
  */
-function SprintPicker({ sprints, index, anchorName, onSelect }: SprintPickerProps) {
+function SprintPicker({ sprints, index, onSelect }: SprintPickerProps) {
   if (sprints.length === 0) {
     return (
       <span className="mt-1 block text-[11px] font-normal text-amber-700 dark:text-amber-400">
@@ -596,7 +594,6 @@ function SprintPicker({ sprints, index, anchorName, onSelect }: SprintPickerProp
         {dated
           ? sprintDateRange(sprint?.start_date ?? null, sprint?.end_date ?? null)
           : 'no dates set'}
-        {anchorName ? ` · from ${anchorName}` : ''}
       </span>
     </>
   )

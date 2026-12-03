@@ -9,16 +9,14 @@ import type { ProjectVelocity, TeamAssignment } from '@/types'
 
 vi.mock('@/hooks/useTeamProjects')
 vi.mock('@/hooks/useTeams', () => ({
-  useTeams: () => ({
-    data: [
-      {
-        system_id: 't-1',
-        member_loads: [
-          { member_id: 'm-1', name: 'Anna', share_pct: 0, days_per_week: 0, contracted_days: 5, remaining_days: 5 },
-          { member_id: 'm-2', name: 'Bruno', share_pct: 0, days_per_week: 0, contracted_days: 5, remaining_days: 5 },
-        ],
-      },
-    ],
+  useTeamOn: () => ({
+    data: {
+      system_id: 't-1',
+      member_loads: [
+        { member_id: 'm-1', name: 'Anna', share_pct: 0, days_per_week: 0, contracted_days: 5, remaining_days: 5 },
+        { member_id: 'm-2', name: 'Bruno', share_pct: 0, days_per_week: 0, contracted_days: 5, remaining_days: 5 },
+      ],
+    },
   }),
 }))
 vi.mock('@/hooks/useTeamMembers', () => ({
@@ -50,6 +48,9 @@ const assignment = {
   project_id: 'p-1',
   project_name: 'ISK Portal',
   effort_unit: 'pts',
+  as_of: '2026-05-04',
+  allocation_from: '2000-01-01',
+  allocation_count: 1,
   share_pct: 60,
   available_source: 'factor',
   units_per_pd: 1.5,
@@ -164,7 +165,7 @@ describe('EditAssignmentModal', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
 
     await waitFor(() => expect(mutateAsync).toHaveBeenCalled())
-    expect(mutateAsync.mock.calls[0][0].body).toEqual({ available_source: 'factor', units_per_pd: 1.5 })
+    expect(mutateAsync.mock.calls[0][0].body).toEqual({ as_of: '2026-05-04', available_source: 'factor', units_per_pd: 1.5 })
   })
 
   it('opens the remaining project on Remaining capacity, and can give it a share again', async () => {
@@ -228,7 +229,7 @@ describe('EditAssignmentModal', () => {
     expect(mutateAsync).toHaveBeenCalledWith({
       projectId: 'p-1',
       etag: 'etag-1',
-      body: { available_source: 'factor', units_per_pd: 1.8 },
+      body: { as_of: '2026-05-04', available_source: 'factor', units_per_pd: 1.8 },
     })
     expect(onClose).toHaveBeenCalled()
   })
@@ -271,7 +272,7 @@ describe('EditAssignmentModal', () => {
       expect(mutateAsync).toHaveBeenCalledWith({
         projectId: 'p-1',
         etag: 'etag-1',
-        body: { available_source: 'factor', units_per_pd: 1.42 },
+        body: { as_of: '2026-05-04', available_source: 'factor', units_per_pd: 1.42 },
       })
     })
 

@@ -10,6 +10,8 @@ interface Props {
   readonly placeholder?: string
   /** Label hidden visually, for a compact row where the member's name labels it. */
   readonly compact?: boolean
+  /** 0% is allowed — the whole team's share, where 0% pauses a project (ADR 0020). */
+  readonly allowZero?: boolean
 }
 
 /**
@@ -20,7 +22,7 @@ interface Props {
  * guessing a conversion would need the member's contract, and the server is the
  * one that knows it.
  */
-export function ShareField({ id, label, unit, value, onChange, placeholder, compact }: Props) {
+export function ShareField({ id, label, unit, value, onChange, placeholder, compact, allowZero = false }: Props) {
   return (
     <div>
       <label
@@ -37,7 +39,7 @@ export function ShareField({ id, label, unit, value, onChange, placeholder, comp
           name={id}
           type="number"
           step={unit === 'days' ? 0.5 : 'any'}
-          min={unit === 'days' ? 0.5 : 1}
+          min={unit === 'days' ? 0.5 : allowZero ? 0 : 1}
           max={unit === 'days' ? 7 : 100}
           value={value}
           placeholder={placeholder}

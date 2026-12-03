@@ -1,5 +1,12 @@
 import { api, errorDetail, type ApiErrorDetail } from './api'
 import type {
+  AllocationChange,
+  AllocationChangePreview,
+  AllocationVersion,
+  AllocationVersionCreate,
+  AllocationVersionUpdate,
+  AssignmentPeriod,
+  EndAndContinue,
   TeamAssignment,
   TeamAssignmentCreate,
   TeamAssignmentUpdate,
@@ -27,6 +34,11 @@ export type AssignmentErrorCode =
   | 'REMAINING_TAKEN'
   | 'STALE'
   | 'IF_MATCH_REQUIRED'
+  | 'ALLOCATION_OUTSIDE_PERIOD'
+  | 'ALLOCATION_VERSION_LIMIT_REACHED'
+  | 'ALLOCATION_VERSION_DATE_TAKEN'
+  | 'PERIOD_ENDS_BEFORE_START'
+  | 'EARLIEST_VERSION_NOT_DELETABLE'
 
 export function assignmentErrorCode(err: unknown): AssignmentErrorCode | null {
   const detail = errorDetail(err)
@@ -37,6 +49,11 @@ export function assignmentErrorCode(err: unknown): AssignmentErrorCode | null {
     case 'REMAINING_TAKEN':
     case 'STALE':
     case 'IF_MATCH_REQUIRED':
+    case 'ALLOCATION_OUTSIDE_PERIOD':
+    case 'ALLOCATION_VERSION_LIMIT_REACHED':
+    case 'ALLOCATION_VERSION_DATE_TAKEN':
+    case 'PERIOD_ENDS_BEFORE_START':
+    case 'EARLIEST_VERSION_NOT_DELETABLE':
       return detail.error
     default:
       return null
@@ -80,10 +97,18 @@ export function staleAssignment(err: unknown): TeamAssignment | null {
 }
 
 const ifMatch = (etag: string) => ({ headers: { 'If-Match': etag } })
+const allocationsUrl = (teamId: string, projectId: string) =>
+  `${projectsUrl(teamId)}/${projectId}/allocations`
 
 export const teamProjectsApi = {
-  /** Anchor first: the earliest assignment defines the team's sprint calendar (§6.8). */
-  list: (teamId: string) => api.get<TeamAssignment[]>(projectsUrl(teamId)).then((r) => r.data),
+  /**
+   * Each assignment with the allocation in force on *asOf* (today when omitted),
+   * clamped into its period — an ended project shows its last allocation (ADR 0020).
+   */
+  list: (teamId: string, asOf?: string) =>
+    api
+      .get<TeamAssignment[]>(projectsUrl(teamId), { params: asOf ? { as_of: asOf } : {} })
+      .then((r) => r.data),
 
   assign: (teamId: string, body: TeamAssignmentCreate) =>
     api.post<TeamAssignment>(projectsUrl(teamId), body).then((r) => r.data),
@@ -93,7 +118,49 @@ export const teamProjectsApi = {
       .patch<TeamAssignment>(`${projectsUrl(teamId)}/${projectId}`, body, ifMatch(etag))
       .then((r) => r.data),
 
-  /** Unassign. Writes nothing to the project: Available stays as last pushed (§6.1). */
+  /** The dates the team serves the project between. A new end drops versions after it. */
+  changePeriod: (teamId: string, projectId: string, body: AssignmentPeriod, etag: string) =>
+    api
+      .put<TeamAssignment>(`${projectsUrl(teamId)}/${projectId}/period`, body, ifMatch(etag))
+      .then((r) => r.data),
+
+  /** End this project and start the next the day after: both assignments, in one write. */
+  endAndContinue: (teamId: string, projectId: string, body: EndAndContinue, etag: string) =>
+    api
+      .post<TeamAssignment[]>(`${projectsUrl(teamId)}/${projectId}/end-and-continue`, body, ifMatch(etag))
+      .then((r) => r.data),
+
+  allocations: (teamId: string, projectId: string) =>
+    api.get<AllocationVersion[]>(allocationsUrl(teamId, projectId)).then((r) => r.data),
+
+  /** A new version; onto a date already taken, it replaces that version and needs its ETag. */
+  addAllocation: (teamId: string, projectId: string, body: AllocationVersionCreate, etag?: string) =>
+    api
+      .post<AllocationVersion>(allocationsUrl(teamId, projectId), body, etag ? ifMatch(etag) : undefined)
+      .then((r) => r.data),
+
+  updateAllocation: (
+    teamId: string,
+    projectId: string,
+    versionId: string,
+    body: AllocationVersionUpdate,
+    etag: string,
+  ) =>
+    api
+      .patch<AllocationVersion>(`${allocationsUrl(teamId, projectId)}/${versionId}`, body, ifMatch(etag))
+      .then((r) => r.data),
+
+  /** Its days go back to the version before it. The earliest is refused. */
+  deleteAllocation: (teamId: string, projectId: string, versionId: string, etag: string) =>
+    api.delete(`${allocationsUrl(teamId, projectId)}/${versionId}`, ifMatch(etag)),
+
+  /** What a change would do to every served project's sprints. Writes nothing. */
+  previewChange: (teamId: string, projectId: string, change: AllocationChange) =>
+    api
+      .post<AllocationChangePreview>(`${allocationsUrl(teamId, projectId)}/preview`, change)
+      .then((r) => r.data),
+
+  /** Remove the assignment and its whole history. Writes nothing to the project (§6.1). */
   unassign: (teamId: string, projectId: string, etag: string) =>
     api.delete(`${projectsUrl(teamId)}/${projectId}`, ifMatch(etag)),
 

@@ -40,6 +40,10 @@ interface Props {
   readonly earliestHint: string
   /** Spread on the content, so a discard guard sees the user's first interaction. */
   readonly contentProps?: Record<string, unknown>
+  /** Said above the list — what frames the versions, e.g. the period they fall in. */
+  readonly header?: ReactNode
+  /** How a start date reads; an allocation's first version says "since ever". */
+  readonly formatStart?: (iso: string) => string
 }
 
 /**
@@ -48,7 +52,7 @@ interface Props {
  *
  * Generic: it knows the dated-version rules — intervals derived from start dates,
  * the earliest undeletable — and nothing about what is versioned. A working
- * pattern is the first user; a team's project share is meant to be the next.
+ * pattern is the first user; a team's project allocation is the second.
  *
  * **Non-modal, and it stays open.** "Show" moves the view behind it to that
  * version's date, and the point is to watch that happen while browsing the
@@ -67,6 +71,8 @@ export function VersionsDrawer({
   panel,
   earliestHint,
   contentProps,
+  header,
+  formatStart = fmtDate,
 }: Props) {
   const busyWith = (id: string) =>
     active !== null && active.kind !== 'add' && active.id === id
@@ -93,6 +99,7 @@ export function VersionsDrawer({
           </div>
 
           <div className="flex-1 overflow-y-auto px-5 py-4 space-y-4">
+            {header}
             <ol aria-label="Versions" className="divide-y divide-gray-100 dark:divide-gray-700">
               {versions.map((version, index) => {
                 const earliest = index === 0
@@ -105,7 +112,7 @@ export function VersionsDrawer({
                   >
                     <div className="flex items-baseline gap-3 text-sm">
                       <span className="w-48 shrink-0 tabular-nums text-gray-900 dark:text-gray-100">
-                        {fmtDate(version.effectiveFrom)}
+                        {formatStart(version.effectiveFrom)}
                         <span className="text-gray-400"> – {version.until ? fmtDate(version.until) : 'open'}</span>
                       </span>
                       <span className="flex-1 min-w-0 text-gray-700 dark:text-gray-200">{version.summary}</span>
@@ -125,19 +132,19 @@ export function VersionsDrawer({
                       {showing ? (
                         <span className="text-blue-600 dark:text-blue-400">showing</span>
                       ) : (
-                        <ActionButton label="Show" of={version.effectiveFrom} onClick={() => onShow(version.effectiveFrom)} />
+                        <ActionButton label="Show" of={formatStart(version.effectiveFrom)} onClick={() => onShow(version.effectiveFrom)} />
                       )}
                       {canEdit && (
                         <ActionButton
                           label="Change date"
-                          of={version.effectiveFrom}
+                          of={formatStart(version.effectiveFrom)}
                           onClick={() => onActivate({ kind: 'redate', id: version.id })}
                         />
                       )}
                       {canEdit && !earliest && (
                         <ActionButton
                           label="Delete"
-                          of={version.effectiveFrom}
+                          of={formatStart(version.effectiveFrom)}
                           destructive
                           onClick={() => onActivate({ kind: 'delete', id: version.id })}
                         />
@@ -180,7 +187,7 @@ function ActionButton({
   destructive = false,
 }: {
   readonly label: string
-  /** The version's start date, so each row's buttons have a name of their own. */
+  /** The version's start date as shown, so each row's buttons have a name of their own. */
   readonly of: string
   readonly onClick: () => void
   readonly destructive?: boolean
@@ -189,7 +196,7 @@ function ActionButton({
     <button
       type="button"
       onClick={onClick}
-      aria-label={`${label} — version from ${fmtDate(of)}`}
+      aria-label={`${label} — version from ${of}`}
       className={`px-2 py-0.5 rounded-md ${destructive ? 'text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20' : 'text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-900/20'}`}
     >
       {label}

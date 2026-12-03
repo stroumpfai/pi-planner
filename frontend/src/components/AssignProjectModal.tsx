@@ -5,7 +5,8 @@ import { ResourceAllocationField } from '@/components/ResourceAllocationField'
 import { useProjects } from '@/hooks/useProjects'
 import { useTeamMembers } from '@/hooks/useTeamMembers'
 import { useAssignProject } from '@/hooks/useTeamProjects'
-import { useTeams } from '@/hooks/useTeams'
+import { useTeamOn } from '@/hooks/useTeams'
+import { DateInput } from '@/components/DateInput'
 import { assignmentErrorCode, sprintConflicts, type SprintConflict } from '@/services/teamProjects'
 import { errorDetail } from '@/services/api'
 import type { TeamAssignment } from '@/types'
@@ -15,7 +16,12 @@ import {
   remainingOption,
   type Allocation,
 } from '@/utils/allocation'
+import { activeOn } from '@/utils/assignmentPeriod'
 import { fmtDate } from '@/utils/dates'
+import { todayIso } from '@/utils/workingDays'
+
+const DATE_INPUT =
+  'mt-1 block w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm'
 
 interface Props {
   readonly open: boolean
@@ -27,12 +33,10 @@ interface Props {
 /**
  * Assign a project to this team (teams.md §6.1, §6.3, §6.4).
  *
- * Two things this form is careful about:
- *
- * **The first project assigned is the anchor**, and the dialog says so while it
- * still matters. Its sprint calendar becomes the one every capacity figure for
- * this team is counted in, and picking the wrong one is only visible later, as
- * columns nobody planned against.
+ * **A period is optional.** Left empty, the team serves the project since ever
+ * and open-ended; dated, the project's sprints count only inside it, and the
+ * team's calendar is made of the sprints of whichever projects it serves on each
+ * date (ADR 0020).
  *
  * **`manual` is the default and changes nothing.** Available stays whatever a
  * human typed; the team's capacity appears beside it as a reference. `factor`
@@ -40,11 +44,12 @@ interface Props {
  */
 export function AssignProjectModal({ open, teamId, assigned, onClose }: Props) {
   const { data: projects } = useProjects()
-  const { data: teams } = useTeams()
   const { data: members } = useTeamMembers(teamId)
   const assign = useAssignProject(teamId)
 
   const [projectId, setProjectId] = useState('')
+  const [activeFrom, setActiveFrom] = useState('')
+  const [activeTo, setActiveTo] = useState('')
   const [allocation, setAllocation] = useState<Allocation>(NEW_ALLOCATION)
   const [source, setSource] = useState<'manual' | 'factor'>('manual')
   const [unitsPerPd, setUnitsPerPd] = useState('1')
@@ -59,12 +64,17 @@ export function AssignProjectModal({ open, teamId, assigned, onClose }: Props) {
     return (projects ?? []).filter((p) => !taken.has(p.system_id))
   }, [projects, assigned])
 
-  const isFirst = assigned.length === 0
-  const loads = teams?.find((t) => t.system_id === teamId)?.member_loads ?? []
-  const remaining = remainingOption(assigned, loads)
+  // What the remaining capacity would take on the day the project starts.
+  const startsOn = activeFrom || todayIso()
+  const { data: teamOn } = useTeamOn(teamId, open ? startsOn : '')
+  const loads = teamOn?.member_loads ?? []
+  const remaining = remainingOption(assigned.filter((a) => activeOn(a, startsOn)), loads)
+  const backwards = activeFrom !== '' && activeTo !== '' && activeTo < activeFrom
 
   const close = () => {
     setProjectId('')
+    setActiveFrom('')
+    setActiveTo('')
     setAllocation(NEW_ALLOCATION)
     setSource('manual')
     setUnitsPerPd('1')
@@ -81,6 +91,10 @@ export function AssignProjectModal({ open, teamId, assigned, onClose }: Props) {
       setError('Choose a project to assign.')
       return
     }
+    if (backwards) {
+      setError('The period cannot end before it starts.')
+      return
+    }
     const nameOf = (id: string) => members?.find((m) => m.system_id === id)?.name ?? 'a member'
     const allocated = allocationFields(allocation, (members ?? []).map((m) => m.system_id), nameOf)
     if (!allocated.ok) {
@@ -90,6 +104,8 @@ export function AssignProjectModal({ open, teamId, assigned, onClose }: Props) {
     try {
       await assign.mutateAsync({
         project_id: projectId,
+        active_from: activeFrom || null,
+        active_to: activeTo || null,
         ...allocated.fields,
         available_source: source,
         units_per_pd: Number(unitsPerPd),
@@ -101,7 +117,8 @@ export function AssignProjectModal({ open, teamId, assigned, onClose }: Props) {
         code === 'PROJECT_ALREADY_ASSIGNED' ||
         code === 'PROJECT_LIMIT_REACHED' ||
         code === 'REMAINING_TAKEN' ||
-        code === 'SPRINT_DATES_MISALIGNED'
+        code === 'SPRINT_DATES_MISALIGNED' ||
+        code === 'PERIOD_ENDS_BEFORE_START'
       ) {
         setError(errorDetail(err)?.message ?? 'That project cannot be assigned.')
         // Retrying cannot fix misalignment, so name the sprints that have to move.
@@ -113,7 +130,7 @@ export function AssignProjectModal({ open, teamId, assigned, onClose }: Props) {
   }
 
   // Esc, an outside click and Cancel ask first when something was entered (UX backlog #6).
-  const guard = useDiscardGuard({ open, onClose: close, values: { projectId, allocation, source, unitsPerPd } })
+  const guard = useDiscardGuard({ open, onClose: close, values: { projectId, activeFrom, activeTo, allocation, source, unitsPerPd } })
 
   return (
     <Dialog.Root open={open} onOpenChange={(o) => { if (!o) guard.requestClose() }}>
@@ -144,12 +161,20 @@ export function AssignProjectModal({ open, teamId, assigned, onClose }: Props) {
                   <option key={project.system_id} value={project.system_id}>{project.name}</option>
                 ))}
               </select>
-              {isFirst && (
-                <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
-                  This is the team&rsquo;s first project, so its sprint dates become the calendar every
-                  capacity figure here is counted in.
-                </p>
-              )}
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label htmlFor="assign-from" className="block text-sm font-medium text-gray-700 dark:text-gray-300">From</label>
+                <DateInput id="assign-from" value={activeFrom} onChange={setActiveFrom} className={DATE_INPUT} />
+              </div>
+              <div>
+                <label htmlFor="assign-to" className="block text-sm font-medium text-gray-700 dark:text-gray-300">Until</label>
+                <DateInput id="assign-to" value={activeTo} onChange={setActiveTo} className={DATE_INPUT} />
+              </div>
+              <p className="col-span-2 -mt-2 text-xs text-gray-400 dark:text-gray-500">
+                Leave either empty for since ever / open. Outside the period this project&rsquo;s sprints are left alone.
+              </p>
             </div>
 
             <ResourceAllocationField

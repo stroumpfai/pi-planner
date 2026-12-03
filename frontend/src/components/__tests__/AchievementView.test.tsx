@@ -96,7 +96,7 @@ const beta = (over: Partial<ProjectAchievementRow> = {}): ProjectAchievementRow 
 
 const report = (over: Partial<TeamAchievement> = {}): TeamAchievement => ({
   team_id: 't-1',
-  anchor_project_id: 'p-alpha',
+  has_projects: true,
   sprints: [
     sprint(),
     sprint({ sprint_id: 's-2', sprint_number: 2, label: 'Q3-2026.2', start_date: null, end_date: null, computable: false }),
@@ -254,7 +254,7 @@ describe('AchievementView', () => {
   })
 
   it('sends a team with no project to the view that gives it a calendar', async () => {
-    serve(report({ anchor_project_id: null, sprints: [], projects: [], team: { achieved_pd: [], available_pd: [], realised: [] } }))
+    serve(report({ has_projects: false, sprints: [], projects: [], team: { achieved_pd: [], available_pd: [], realised: [] } }))
     render(<AchievementView teamId="t-1" onOpenProjects={onOpenProjects} />, { wrapper: wrapper() })
 
     expect(await screen.findByText(/assign a project to give the team a sprint calendar/i)).toBeInTheDocument()

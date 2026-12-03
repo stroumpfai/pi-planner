@@ -76,11 +76,14 @@ class _Summary:
     remaining_project_id: str | None = None
 
 
-async def _summaries(db: AsyncSession, team_ids: list[str]) -> dict[str, _Summary]:
-    """Member counts, served projects with their shares, and member loads.
+async def _summaries(
+    db: AsyncSession, team_ids: list[str], on: date | None = None
+) -> dict[str, _Summary]:
+    """Member counts, served projects with their shares, and member loads on *on*.
 
     A fixed number of queries however many teams are listed: the landing page
-    reads every team at once (§7.1).
+    reads every team at once (§7.1). *on* is today when omitted; the Projects tab
+    passes the date it is showing, so its loads match its allocations (ADR 0020).
     """
     summaries = {team_id: _Summary() for team_id in team_ids}
     if not team_ids:
@@ -117,7 +120,7 @@ async def _summaries(db: AsyncSession, team_ids: list[str]) -> dict[str, _Summar
     for row in assignment_rows:
         assignments.setdefault(row.team_id, []).append(assignment_from_row(row))
 
-    today = utc_today()
+    today = on or utc_today()
     for team_id, summary in summaries.items():
         team_members = members.get(team_id, [])
         team_assignments = assignments.get(team_id, [])
@@ -155,8 +158,8 @@ def _response(team: Team, summary: _Summary) -> TeamResponse:
     )
 
 
-async def _one_response(db: AsyncSession, team: Team) -> TeamResponse:
-    summaries = await _summaries(db, [team.system_id])
+async def _one_response(db: AsyncSession, team: Team, on: date | None = None) -> TeamResponse:
+    summaries = await _summaries(db, [team.system_id], on)
     return _response(team, summaries[team.system_id])
 
 
@@ -223,11 +226,15 @@ async def get_team(
     response: Response,
     db: Annotated[AsyncSession, Depends(get_session)],
     _: Annotated[User, Depends(get_current_user)],
+    as_of: Annotated[
+        date | None,
+        Query(description="The date the member loads and shares describe; today when omitted"),
+    ] = None,
 ) -> TeamResponse:
     team = await _get_or_404(db, team_id)
     # The tag a later PATCH or DELETE has to quote back in If-Match (§4.2).
     set_etag(response, team.modified_at)
-    return await _one_response(db, team)
+    return await _one_response(db, team, as_of)
 
 
 @router.patch("/{team_id}")

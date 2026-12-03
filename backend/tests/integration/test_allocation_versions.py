@@ -413,3 +413,19 @@ async def test_an_overload_ahead_of_time_is_named_with_its_date(client, team):
         {"member_id": body["member_loads"][0]["member_id"], "name": "Anna",
          "from_date": "2099-03-01", "share_pct": 120.0}
     ]
+
+
+async def test_the_team_reads_its_loads_on_any_date(client, team):
+    isk = await _project(client, "ISK")
+    search = await _project(client, "Search")
+    await _assign(client, team["system_id"], isk["system_id"])
+    await _assign(
+        client, team["system_id"], search["system_id"], share_pct=20, active_from="2099-03-01"
+    )
+
+    body = (
+        await client.get(f"{_TEAMS}/{team['system_id']}", params={"as_of": "2099-03-01"})
+    ).json()
+    assert [load["share_pct"] for load in body["member_loads"]] == [120.0]
+    # Nothing changes after that date, so nothing more is coming.
+    assert body["upcoming_overloads"] == []

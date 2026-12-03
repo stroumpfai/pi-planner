@@ -1,4 +1,4 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useMutation } from '@/hooks/useMutation'
 import { teamsApi, teamErrorCode } from '@/services/teams'
 import type { TeamCreate, TeamUpdate } from '@/types'
@@ -25,6 +25,19 @@ export const useTeamRead = (teamId: string) =>
     staleTime: Infinity,
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
+  })
+
+/**
+ * The team as it stands on *asOf*: who is loaded how much, and what overloads
+ * are coming. A read for display only — never a write baseline, so it refreshes
+ * like any other query and its key carries the date.
+ */
+export const useTeamOn = (teamId: string, asOf: string) =>
+  useQuery({
+    queryKey: ['teams', 'on', teamId, asOf],
+    queryFn: () => teamsApi.on(teamId, asOf),
+    enabled: teamId !== '' && asOf !== '',
+    placeholderData: keepPreviousData,
   })
 
 export const useCreateTeam = () => {

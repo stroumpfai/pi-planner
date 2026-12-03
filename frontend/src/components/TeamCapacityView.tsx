@@ -26,6 +26,8 @@ import {
 } from '@/utils/timelineMonths'
 import { todayIso } from '@/utils/workingDays'
 import { describeCounted, formatShare } from '@/utils/shares'
+import { periodText } from '@/utils/assignmentPeriod'
+import { fmtDayRange } from '@/utils/dates'
 
 interface Props {
   readonly teamId: string
@@ -53,9 +55,11 @@ const JUMP_MONTHS = 36
 /**
  * Capacity per member, per sprint (teams.md §7.6).
  *
- * The sprint calendar is the **anchor project's** — the first project assigned to
- * this team. Without one there is no calendar, and the view says so instead of
- * inventing months: a grid of dates nobody planned against would look like data.
+ * The sprint calendar is made of the sprints of the projects the team serves on
+ * each date (ADR 0020): as one project ends and the next starts, the columns
+ * follow. Without any project there is no calendar, and the view says so instead
+ * of inventing months: a grid of dates nobody planned against would look like
+ * data. A stretch when nothing is served is named above the table.
  *
  * Nothing here writes. These figures reach a project only through an explicit
  * push (step 7), which is what makes it safe to show them to every reader.
@@ -144,7 +148,7 @@ export function TeamCapacityView({ teamId, onOpenProjects }: Props) {
     return <p className="p-6 text-sm text-gray-400 dark:text-gray-500">Computing capacity…</p>
   }
 
-  if (!data || data.anchor_project_id === null) {
+  if (!data || !data.has_projects) {
     return (
       <div className="p-6">
         <div className="text-center py-16 text-gray-400 dark:text-gray-500 bg-canvas shadow-soft rounded-xl">
@@ -201,6 +205,14 @@ export function TeamCapacityView({ teamId, onOpenProjects }: Props) {
           day. Click a figure to see how it was reached.
         </p>
       </div>
+
+      {(data.unserved ?? []).length > 0 && (
+        <p role="status" className="text-xs text-gray-500 dark:text-gray-400 bg-band/40 rounded-lg px-3 py-2">
+          No project assigned{' '}
+          {(data.unserved ?? []).map((span) => fmtDayRange(span.start_date, span.end_date)).join(', ')} —
+          the team&rsquo;s capacity goes nowhere then.
+        </p>
+      )}
 
       <CapacityMembersSummary members={data.members} />
 
@@ -434,18 +446,48 @@ function ProjectRow({ project, indices, counted }: ProjectRowProps) {
           {counted !== null && ` of ${counted}`} ·{' '}
           {derived ? `${project.units_per_pd} ${project.effort_unit}/PD` : 'manual'}
         </span>
+        {(project.active_from || project.active_to) && (
+          <span className="block text-[11px] text-gray-400 dark:text-gray-500">{periodText(project)}</span>
+        )}
       </th>
       {indices.map((index) => {
         const personDays = project.person_days[index]
         const units = project.units[index]
         const proposed = project.proposed_available[index]
+        const coverage = project.coverage?.[index] ?? 'full'
+        const versions = project.allocation_counts?.[index] ?? 1
+        if (coverage === 'none') {
+          return (
+            <td key={index} className="px-3 py-2 text-[11px] text-gray-300 dark:text-gray-600">
+              not assigned
+            </td>
+          )
+        }
         return (
           <td key={index} className="px-3 py-2 text-xs text-gray-600 dark:text-gray-300">
             {personDays === null || personDays === undefined ? (
               <span className="text-gray-300 dark:text-gray-600">—</span>
             ) : (
               <>
-                <span className="block">{fmt1(personDays)} PD</span>
+                <span className="block">
+                  {fmt1(personDays)} PD
+                  {coverage === 'part' && (
+                    <span
+                      className="ml-1 text-[10px] text-amber-600 dark:text-amber-400"
+                      title="The period starts or ends inside this sprint: only the days served count."
+                    >
+                      part
+                    </span>
+                  )}
+                  {versions > 1 && (
+                    <span
+                      className="ml-1 text-[10px] text-blue-600 dark:text-blue-400"
+                      title="The allocation changes inside this sprint: each part counts at its own version."
+                    >
+                      {versions} versions
+                    </span>
+                  )}
+                </span>
                 <span className="block text-gray-400 dark:text-gray-500">
                   {derived
                     ? `→ ${proposed} ${project.effort_unit}`

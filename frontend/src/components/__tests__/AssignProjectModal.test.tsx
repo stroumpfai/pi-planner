@@ -5,7 +5,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { AssignProjectModal } from '../AssignProjectModal'
 import { useProjects } from '@/hooks/useProjects'
 import { useAssignProject } from '@/hooks/useTeamProjects'
-import { useTeams } from '@/hooks/useTeams'
+import { useTeamOn } from '@/hooks/useTeams'
 import type { MemberLoad, Project, TeamAssignment } from '@/types'
 
 vi.mock('@/hooks/useProjects')
@@ -76,9 +76,9 @@ const load = (member_id: string, name: string, remaining_days = 5): MemberLoad =
 })
 
 const mockLoads = (loads: MemberLoad[]) =>
-  vi.mocked(useTeams).mockReturnValue({
-    data: [{ system_id: 't-1', member_loads: loads }],
-  } as unknown as ReturnType<typeof useTeams>)
+  vi.mocked(useTeamOn).mockReturnValue({
+    data: { system_id: 't-1', member_loads: loads },
+  } as unknown as ReturnType<typeof useTeamOn>)
 
 /** Billing: Anna fully, Bruno 2 days a week. */
 const billing = {

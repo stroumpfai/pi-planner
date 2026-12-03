@@ -5581,6 +5581,25 @@
             }
           },
           {
+            "name": "as_of",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The date the member loads and shares describe; today when omitted",
+              "title": "As Of"
+            },
+            "description": "The date the member loads and shares describe; today when omitted"
+          },
+          {
             "name": "pi_session",
             "in": "cookie",
             "required": false,
