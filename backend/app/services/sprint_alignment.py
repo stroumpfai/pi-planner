@@ -113,6 +113,27 @@ def _inside(window: PIWindow, periods: Periods | None) -> bool:
     return not (end is not None and window.start > end)
 
 
+def _served_together(window: PIWindow, other: PIWindow, periods: Periods | None) -> bool:
+    """Whether the two PIs overlap on a day the team serves both projects (ADR 0020).
+
+    Two projects that follow each other may keep different sprint rhythms: one
+    PI running on past the first project's end is no reason to refuse the next
+    project's dates. Only days inside the PIs' overlap *and* both periods count.
+    """
+    if window.start is None or window.end is None or other.start is None or other.end is None:
+        return False
+    start, end = max(window.start, other.start), min(window.end, other.end)
+    for project_id in (window.project_id, other.project_id):
+        if periods is None or project_id not in periods:
+            continue
+        served_from, served_to = periods[project_id]
+        if served_from is not None:
+            start = max(start, served_from)
+        if served_to is not None:
+            end = min(end, served_to)
+    return start <= end
+
+
 async def team_periods(db: AsyncSession, project_ids: list[str]) -> Periods:
     rows = await db.execute(
         select(TeamProject.project_id, TeamProject.active_from, TeamProject.active_to).where(
@@ -189,13 +210,19 @@ async def load_windows(db: AsyncSession, project_ids: list[str]) -> list[PIWindo
 
 
 def conflicts_between(
-    mine: list[PIWindow], theirs: list[PIWindow]
+    mine: list[PIWindow], theirs: list[PIWindow], periods: Periods | None = None
 ) -> list[AlignmentConflict]:
-    """Every index where an overlapping pair disagrees, ``mine`` first."""
+    """Every index where an overlapping pair disagrees, ``mine`` first.
+
+    With *periods*, a pair counts only where it overlaps on days both projects
+    are served (ADR 0020).
+    """
     found: list[AlignmentConflict] = []
     for window in mine:
         for other in theirs:
             if other.project_id == window.project_id or not window.overlaps(other):
+                continue
+            if periods is not None and not _served_together(window, other, periods):
                 continue
             for index, dates in sorted(window.sprints.items()):
                 other_dates = other.sprints.get(index)
@@ -239,4 +266,4 @@ async def conflicts_for_project(
     known = {**await team_periods(db, [project_id, *resolved]), **(periods or {})}
     mine = [w for w in await load_windows(db, [project_id]) if _inside(w, known)]
     theirs = [w for w in await load_windows(db, list(resolved)) if _inside(w, known)]
-    return conflicts_between(mine, theirs)
+    return conflicts_between(mine, theirs, known)

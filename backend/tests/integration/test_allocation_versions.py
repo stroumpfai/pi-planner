@@ -397,6 +397,23 @@ async def test_sprints_outside_the_periods_need_not_align(client, team):
     await _assign(client, team["system_id"], search["system_id"], active_from="2026-06-01")
 
 
+async def test_a_handover_need_not_align_with_a_pi_running_on_past_the_end(client, team):
+    # ISK's PI runs on after ISK ends on 17.04; Search's starts on 20.04 with its
+    # own numbering. The two PIs overlap, but never on a day both are served.
+    isk = await _project(client, "ISK", (S1, S2, S3))
+    search = await _project(client, "Search", (S2, S3))
+    await _assign(client, team["system_id"], isk["system_id"])
+    current = (await client.get(_url(team["system_id"]))).json()[0]
+
+    resp = await client.post(
+        _url(team["system_id"], isk["system_id"], "end-and-continue"),
+        json={"ends_on": S1[1], "project_id": search["system_id"], "starts_on": "2026-04-18"},
+        headers={"If-Match": current["etag"]},
+    )
+    assert resp.status_code == 201, resp.text
+    assert (await _row(client, team["system_id"], "Search"))["person_days"] == [None, 10.0, 10.0]
+
+
 # ── loads ─────────────────────────────────────────────────────────────────────
 
 async def test_an_overload_ahead_of_time_is_named_with_its_date(client, team):
