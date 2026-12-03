@@ -153,14 +153,9 @@ describe('PI planning journey', () => {
 
     // Drags the given handle onto a sprint cell.
     //
-    // Two things make this more than "move the pointer to the target". dnd-kit's
-    // PointerSensor needs >5px of travel before the drag exists at all, and the
-    // board uses closestCenter — which resolves the drop from the centre of the
-    // *dragged element*, not from the pointer. Grabbing a handle at the far left
-    // of a wide row therefore lands a column to the right unless the grab offset
-    // is subtracted. In both cases here the draggable node (the one holding
-    // dnd-kit's ref) is the handle's grandparent: the listeners sit on an inner
-    // wrapper.
+    // dnd-kit's PointerSensor needs >5px of travel before the drag exists at all;
+    // after that the board resolves the drop from the pointer (boardCollision),
+    // so the pointer goes straight to the target's centre.
     function dragTo(handle: () => Cypress.Chainable<JQuery<HTMLElement>>, sprintIndex: number) {
       dragOnto(handle, () => cell(sprintIndex), { hovered: (t) => t().should('have.class', 'ring-blue-200') })
     }
@@ -182,14 +177,9 @@ describe('PI planning journey', () => {
         viaBottom?: boolean
       } = {},
     ) {
-      let offset = { x: 0, y: 0 }
       let grab = { x: 0, y: 0 }
       handle().then(($handle) => {
         grab = centre($handle[0])
-        const node = $handle[0].parentElement?.parentElement ?? $handle[0]
-        const nodeCentre = centre(node)
-        offset = { x: grab.x - nodeCentre.x, y: grab.y - nodeCentre.y }
-
         cy.wrap($handle).realMouseDown()
         cy.get('body').realMouseMove(grab.x + 20, grab.y)
       })
@@ -199,7 +189,7 @@ describe('PI planning journey', () => {
       // Measured after the drag is live, so any reflow it caused is already applied.
       target().then(($target) => {
         const to = centre($target[0])
-        cy.get('body').realMouseMove(to.x + offset.x, to.y + offset.y)
+        cy.get('body').realMouseMove(to.x, to.y)
       })
       hovered?.(target)
       cy.get('body').realMouseUp()

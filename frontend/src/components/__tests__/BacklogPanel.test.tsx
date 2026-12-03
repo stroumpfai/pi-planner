@@ -4,6 +4,8 @@ import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { DndContext } from '@dnd-kit/core'
 import { BacklogPanel } from '../BacklogPanel'
+import { BoardEditScope } from '@/hooks/useCanEditBoard'
+import { useAuthStore } from '@/stores/authStore'
 import * as featuresService from '@/services/features'
 import type { Feature } from '@/types'
 
@@ -216,5 +218,34 @@ describe('BacklogPanel search', () => {
     expect(screen.getByText('Auth')).toBeInTheDocument()
     expect(screen.queryByText('Auth reporting')).not.toBeInTheDocument()
     expect(screen.getByText('1/1')).toBeInTheDocument()
+  })
+})
+
+describe('BacklogPanel dragging', () => {
+  const item = () => screen.getByText('Auth').closest('[aria-roledescription="draggable"]')
+
+  beforeEach(() => {
+    vi.mocked(featuresService.featuresApi).list = vi.fn().mockResolvedValue([makeFeature({ title: 'Auth' })])
+  })
+
+  it('drags a backlog feature in edit mode', async () => {
+    useAuthStore.setState({ isEditing: true })
+    render(<BacklogPanel projectId="p-1" />, { wrapper: makeWrapper() })
+    await screen.findByText('Auth')
+    expect(item()).toHaveAttribute('aria-disabled', 'false')
+  })
+
+  it('does not drag for a reader', async () => {
+    useAuthStore.setState({ isEditing: false })
+    render(<BacklogPanel projectId="p-1" />, { wrapper: makeWrapper() })
+    await screen.findByText('Auth')
+    expect(item()).toHaveAttribute('aria-disabled', 'true')
+  })
+
+  it('does not drag onto a closed PI', async () => {
+    useAuthStore.setState({ isEditing: true })
+    render(<BoardEditScope piClosed><BacklogPanel projectId="p-1" /></BoardEditScope>, { wrapper: makeWrapper() })
+    await screen.findByText('Auth')
+    expect(item()).toHaveAttribute('aria-disabled', 'true')
   })
 })

@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { withRouter } from '@/test/router'
 import { SwimlaneRow } from '../SwimlaneRow'
+import { BoardEditScope } from '@/hooks/useCanEditBoard'
 import { useAuthStore } from '@/stores/authStore'
 import { useSwimlaneCollapseStore } from '@/stores/swimlaneCollapseStore'
 import * as swimlineService from '@/services/swimlines'
@@ -240,5 +241,22 @@ describe('SwimlaneRow', () => {
       expect(screen.getByText('A swimline with this name already exists in this PI')).toBeInTheDocument()
     )
     expect(screen.getByRole('textbox')).toBeInTheDocument()
+  })
+})
+
+describe('SwimlaneRow reorder handle', () => {
+  it('is offered in edit mode', () => {
+    useAuthStore.setState({ isEditing: true })
+    render(<SwimlaneRow swimline={makeSwimlane()} sprints={[]} features={[]} projectId="p-1" piId="pi-1" />, { wrapper: makeWrapper() })
+    expect(screen.getByRole('button', { name: 'Drag to reorder swimlane' })).toBeInTheDocument()
+  })
+
+  it('is not offered on a closed PI', () => {
+    useAuthStore.setState({ isEditing: true })
+    render(
+      <BoardEditScope piClosed><SwimlaneRow swimline={makeSwimlane()} sprints={[]} features={[]} projectId="p-1" piId="pi-1" /></BoardEditScope>,
+      { wrapper: makeWrapper() },
+    )
+    expect(screen.queryByRole('button', { name: 'Drag to reorder swimlane' })).not.toBeInTheDocument()
   })
 })

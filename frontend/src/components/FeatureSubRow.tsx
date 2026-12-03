@@ -21,14 +21,13 @@ interface Props {
 
 export function FeatureSubRow({ feature, sprints, groups, projectId, swimlaneId, currentColumn = null }: Props) {
   const [pendingGroup, setPendingGroup] = useState<{ featureId: string; pbiIds: string[] } | null>(null)
-  // A story or group card of this feature can be dropped back here (it never
-  // accepts another feature's cards — handleDragEnd checks the feature too).
-  const { setNodeRef, isOver } = useDroppable({
+  // A group card of this feature returns here; a feature from another lane moves
+  // to this lane. The board's collision offers it to nothing else (boardDrop).
+  const { setNodeRef, isOver: highlight } = useDroppable({
     id: `storyhome:${feature.system_id}`,
     data: { type: 'storyhome', featureId: feature.system_id, swimlaneId },
   })
   const returning = useDragStore((s) => s.featureId === feature.system_id)
-  const highlight = returning && isOver
 
   // The board's find (UX backlog #8): a match is ringed, the current one more
   // strongly and scrolled to, and everything else steps back.
@@ -61,7 +60,7 @@ export function FeatureSubRow({ feature, sprints, groups, projectId, swimlaneId,
         >
           {highlight && (
             <p className="absolute inset-x-2 bottom-1 text-[11px] font-medium text-blue-600 text-center pointer-events-none">
-              Return to feature zone
+              {returning ? 'Return to feature zone' : 'Move to this lane'}
             </p>
           )}
           <div className={findRing}>

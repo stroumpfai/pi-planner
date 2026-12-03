@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import {
   DndContext,
   DragOverlay,
@@ -6,7 +7,6 @@ import {
   KeyboardSensor,
   useSensor,
   useSensors,
-  closestCenter,
   type DragStartEvent,
   type DragEndEvent,
 } from '@dnd-kit/core'
@@ -29,6 +29,7 @@ import { useSwimlaneCollapseStore } from '@/stores/swimlaneCollapseStore'
 import { useDragStore } from '@/stores/dragStore'
 import { useReturnToFeatureZone } from '@/hooks/useReturnToFeatureZone'
 import { useBoardFind } from '@/hooks/useBoardFind'
+import { BoardEditScope } from '@/hooks/useCanEditBoard'
 import { usePIs } from '@/hooks/usePIs'
 import { useEffortUnit, useProject } from '@/hooks/useProjects'
 import { fetchPICSV } from '@/services/pis'
@@ -51,7 +52,7 @@ import { todayIso } from '@/utils/workingDays'
 import { PIEventModal } from '@/components/PIEventModal'
 import { ExportPNGModal } from '@/components/ExportPNGModal'
 import { ReportsModal } from '@/components/ReportsModal'
-import { ActionTray, type TrayDropData } from '@/components/ActionTray'
+import { ActionTray } from '@/components/ActionTray'
 import { DeleteCardDialog } from '@/components/DeleteCardDialog'
 import { DeleteFeatureDialog } from '@/components/DeleteFeatureDialog'
 import { CarryFeatureModal } from '@/components/CarryFeatureModal'
@@ -59,7 +60,9 @@ import { SplitFeatureModal, moveTargets } from '@/components/SplitFeatureModal'
 import type { FeatureDragData } from '@/components/BacklogPanel'
 import type { GroupDragData } from '@/components/GroupCard'
 import type { PBIDragData } from '@/components/PBIRow'
-import type { Feature, PIEvent, Sprint, SprintHoliday, Swimline } from '@/types'
+import { ConfirmDialog } from '@/components/ConfirmDialog'
+import { boardCollision, canDrop, type BoardDrag, type BoardTarget } from '@/utils/boardDrop'
+import type { Feature, PBI, PIEvent, Sprint, SprintHoliday, Swimline } from '@/types'
 
 interface Props {
   readonly projectId: string
@@ -71,29 +74,11 @@ interface ActiveDrag {
   label: string
 }
 
-type OverData = { type?: string; swimlaneId?: string; piId?: string; sprintIndex?: number }
-
 const SWIMLANE_TITLE_MAX_WIDTH = 220
 
 function getFeatureLabel(feature: Feature): string {
   const prefix = feature.id == null ? '' : `[${feature.id}] `
   return `${prefix}${feature.title}`
-}
-
-function applyFeatureDrop(
-  activeData: FeatureDragData,
-  overData: OverData | undefined,
-  onMoveToSwimlane: (swimlaneId: string) => void,
-  onReturnToBacklog: () => void,
-): void {
-  if (overData?.type === 'featurezone') {
-    const targetId = overData.swimlaneId
-    if (targetId && targetId !== activeData.fromSwimlaneId) {
-      onMoveToSwimlane(targetId)
-    }
-  } else if (overData?.type === 'backlog' && activeData.fromLocation !== 'backlog') {
-    onReturnToBacklog()
-  }
 }
 
 function applySwimlaneReorder(
@@ -267,82 +252,73 @@ export function PIBoardPage({ projectId, piId }: Props) {
     clearDragging()
   }
 
+  // A feature that goes to the backlog loses its groups and its stories leave
+  // their sprints, with no undo (§ backlog moves): ask first when any are placed.
+  const queryClient = useQueryClient()
+  const [pendingBacklog, setPendingBacklog] = useState<{ feature: Feature; placed: number } | null>(null)
+  function sendToBacklog(feature: Feature) {
+    const pbis = queryClient.getQueryData<PBI[]>(['pbis', projectId, feature.system_id]) ?? []
+    const placed = pbis.filter((p) => p.group_id != null).length
+    if (placed > 0) setPendingBacklog({ feature, placed })
+    else moveFeature.mutate({ featureId: feature.system_id, to: 'backlog' })
+  }
+
   function handleDragEnd({ active, over }: DragEndEvent) {
     setActiveDrag(null)
     clearDragging()
     if (!over || !canEdit) return
 
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const activeData = active.data.current as Record<string, any>
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const overData = over.data.current as Record<string, any> | undefined
-
-    if (activeData.type === 'feature' && overData?.type === 'tray') {
-      const fd = activeData as FeatureDragData
-      const feature = features?.find((f) => f.system_id === fd.featureId)
-      const action = (overData as TrayDropData).action
-      if (!feature || fd.fromLocation !== 'pi') return
-      if (action === 'backlog') moveFeature.mutate({ featureId: feature.system_id, to: 'backlog' })
-      else if (action === 'nextpi') setCarryFeature(feature)
-      else if (action === 'delete') setPendingFeatureDelete(feature)
-      return
-    }
-
-    if (activeData.type === 'pbi' && overData?.type === 'tray') {
-      const pd = activeData as PBIDragData
-      const action = (overData as TrayDropData).action
-      if (action === 'nextpi') setMoveToPi({ featureId: pd.featureId, swimlaneId: pd.swimlaneId, pbiIds: [pd.pbiId] })
-      else if (action === 'delete') setPendingStoryDelete(pd)
-      return
-    }
+    const activeData = active.data.current as BoardDrag | undefined
+    const overData = over.data.current as BoardTarget | undefined
+    // The collision only offers accepted targets; this also covers a drop that
+    // reaches here another way (a keyboard drop, a target that moved under it).
+    if (!activeData || !overData || !canDrop(activeData, overData)) return
 
     if (activeData.type === 'feature') {
-      applyFeatureDrop(
-        activeData as FeatureDragData,
-        overData,
-        (swimlaneId) => moveFeature.mutate({ featureId: (activeData as FeatureDragData).featureId, to: 'swimlane', swimlaneId, piId }),
-        () => moveFeature.mutate({ featureId: (activeData as FeatureDragData).featureId, to: 'backlog' }),
-      )
+      const feature = features?.find((f) => f.system_id === activeData.featureId)
+      if (overData.type === 'tray') {
+        if (!feature) return
+        if (overData.action === 'backlog') sendToBacklog(feature)
+        else if (overData.action === 'nextpi') setCarryFeature(feature)
+        else if (overData.action === 'delete') setPendingFeatureDelete(feature)
+      } else if (overData.type === 'backlog') {
+        if (feature) sendToBacklog(feature)
+      } else if (overData.type === 'featurezone' || overData.type === 'lanehead' || overData.type === 'storyhome') {
+        moveFeature.mutate({ featureId: activeData.featureId, to: 'swimlane', swimlaneId: overData.swimlaneId, piId })
+      }
       return
     }
 
-    if (activeData.type === 'pbi' && overData?.type === 'sprintcell') {
-      const pd = activeData as PBIDragData
-      if (overData.swimlaneId !== pd.swimlaneId) return
-      placeStory.mutate({
-        pbiId: pd.pbiId,
-        swimlaneId: pd.swimlaneId,
-        featureId: pd.featureId,
-        sprintIndex: overData.sprintIndex ?? 0,
-      })
+    if (activeData.type === 'pbi') {
+      if (overData.type === 'tray') {
+        if (overData.action === 'nextpi') setMoveToPi({ featureId: activeData.featureId, swimlaneId: activeData.swimlaneId, pbiIds: [activeData.pbiId] })
+        else if (overData.action === 'delete') setPendingStoryDelete(activeData)
+      } else if (overData.type === 'sprintcell') {
+        placeStory.mutate({
+          pbiId: activeData.pbiId,
+          swimlaneId: activeData.swimlaneId,
+          featureId: activeData.featureId,
+          sprintIndex: overData.sprintIndex ?? 0,
+        })
+      }
       return
     }
 
-    if (activeData.type === 'group' && overData?.type === 'tray') {
-      const gd = activeData as GroupDragData
-      const action = (overData as TrayDropData).action
-      if (action === 'return') returnToFeatureZone.request(gd)
-      else if (action === 'nextpi') setMoveToPi({ featureId: gd.featureId, swimlaneId: gd.swimlaneId, pbiIds: gd.stories.map((st) => st.id) })
-      else setPendingDelete(gd)
-      return
-    }
-
-    if (activeData.type === 'group' && overData?.type === 'storyhome') {
-      const gd = activeData as GroupDragData
-      // Only home: a card never lands in another feature's zone.
-      if (overData.featureId === gd.featureId) returnToFeatureZone.request(gd)
-      return
-    }
-
-    if (activeData.type === 'group' && overData?.type === 'sprintcell') {
-      const gd = activeData as GroupDragData
-      if (overData.sprintIndex !== gd.fromSprintIndex) {
+    if (activeData.type === 'group') {
+      const gd = activeData
+      if (overData.type === 'tray') {
+        if (overData.action === 'return') returnToFeatureZone.request(gd)
+        else if (overData.action === 'nextpi') setMoveToPi({ featureId: gd.featureId, swimlaneId: gd.swimlaneId, pbiIds: gd.stories.map((st) => st.id) })
+        else setPendingDelete(gd)
+      } else if (overData.type === 'storyhome') {
+        returnToFeatureZone.request(gd)
+      } else if (overData.type === 'sprintcell') {
         moveGroup.mutate({ groupId: gd.groupId, swimlaneId: gd.swimlaneId, sprintIndex: overData.sprintIndex ?? null })
       }
       return
     }
 
-    if (activeData.type === 'swimlane' && overData?.type === 'swimlane' && swimlines) {
+    if (overData.type === 'swimlane' && swimlines) {
       applySwimlaneReorder(
         active.id.toString(),
         over.id.toString(),
@@ -392,7 +368,7 @@ export function PIBoardPage({ projectId, piId }: Props) {
   return (
     <DndContext
       sensors={sensors}
-      collisionDetection={closestCenter}
+      collisionDetection={boardCollision}
       onDragStart={handleDragStart}
       onDragEnd={handleDragEnd}
       onDragCancel={handleDragCancel}
@@ -400,6 +376,7 @@ export function PIBoardPage({ projectId, piId }: Props) {
       // vertically under it only gets in the way. Sideways stays, for wide PIs.
       autoScroll={{ threshold: { x: 0.2, y: laneBoundDrag ? 0 : 0.2 } }}
     >
+      <BoardEditScope piClosed={isClosedPI}>
       <div className="flex h-full overflow-hidden bg-canvas">
         {!focusMode && <BacklogPanel projectId={projectId} />}
 
@@ -501,6 +478,7 @@ export function PIBoardPage({ projectId, piId }: Props) {
           </div>
         </div>
       </div>
+      </BoardEditScope>
 
       <DragOverlay dropAnimation={null}>
         {activeDrag?.type === 'feature' && (
@@ -556,6 +534,19 @@ export function PIBoardPage({ projectId, piId }: Props) {
           setPendingStoryDelete(null)
         }}
         onCancel={() => setPendingStoryDelete(null)}
+      />
+
+      <ConfirmDialog
+        open={pendingBacklog !== null}
+        title={`Move "${pendingBacklog?.feature.title ?? ''}" to the backlog?`}
+        description={`${pendingBacklog?.placed ?? 0} of its stories are placed in sprints. In the backlog they come off their sprints and its groups are deleted — this cannot be undone.`}
+        confirmLabel="Move to backlog"
+        destructive
+        onConfirm={() => {
+          if (pendingBacklog) moveFeature.mutate({ featureId: pendingBacklog.feature.system_id, to: 'backlog' })
+          setPendingBacklog(null)
+        }}
+        onCancel={() => setPendingBacklog(null)}
       />
 
       <CarryFeatureModal feature={carryFeature} projectId={projectId} onClose={() => setCarryFeature(null)} />

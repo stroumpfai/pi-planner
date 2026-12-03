@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { useDraggable } from '@dnd-kit/core'
+import { useCanEditBoard } from '@/hooks/useCanEditBoard'
 import { useAuthStore } from '@/stores/authStore'
 import { useCancelContinuation, useFeatures, useUpdateFeature } from '@/hooks/useFeatures'
 import { usePIs } from '@/hooks/usePIs'
@@ -67,6 +68,7 @@ export function FeatureCard({ feature, projectId, onCreateGroup }: Props) {
   const [cancelConfirmOpen, setCancelConfirmOpen] = useState(false)
   const [editing, setEditing] = useState(false)
   const isEditing = useAuthStore((s) => s.isEditing)
+  const canEditBoard = useCanEditBoard()
   const effortUnit = useEffortUnit(projectId)
   const showIds = useSettingsStore((s) => s.showIds)
   const showEffortUnit = useSettingsStore((s) => s.showEffortUnit)
@@ -96,6 +98,7 @@ export function FeatureCard({ feature, projectId, onCreateGroup }: Props) {
 
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
     id: `feature:${feature.system_id}`,
+    disabled: !canEditBoard,
     data: {
       type: 'feature',
       featureId: feature.system_id,
@@ -237,7 +240,7 @@ export function FeatureCard({ feature, projectId, onCreateGroup }: Props) {
             selectedIds={selectedPbiIds}
             onToggle={togglePbi}
             swimlaneId={feature.swimlane_id ?? ''}
-            canDragToSprint={feature.location === 'pi' && !!feature.swimlane_id && isEditing}
+            canDragToSprint={feature.location === 'pi' && !!feature.swimlane_id && canEditBoard}
           />
           {isEditing && selectedPbiIds.size > 0 && (
             <button
