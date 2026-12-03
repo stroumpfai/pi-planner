@@ -201,9 +201,13 @@ describe('ProjectListPage — Projects perspective', () => {
     mockTeams.list = vi.fn().mockResolvedValue([team({ project_ids: ['p-1', 'p-2'] })])
     render(<ProjectListPage />, { wrapper: makeWrapper() })
 
-    expect(await within(await card('ISK Portal')).findByText('3 sprints differ from the team')).toBeInTheDocument()
+    // Compact on the card, so it fits beside the PI and the team pill: the count on
+    // screen, the sentence as its name and tooltip.
+    const badge = await within(await card('ISK Portal')).findByRole('status', { name: '3 sprints differ from the team' })
+    expect(badge).toHaveTextContent('3')
+    expect(badge).toHaveAttribute('title', '3 sprints differ from the team')
     const inSync = within(await card('Data Exchange'))
-    expect(inSync.queryByText(/differ/)).not.toBeInTheDocument()
+    expect(inSync.queryByRole('status')).not.toBeInTheDocument()
     expect(inSync.queryByText('in sync')).not.toBeInTheDocument()
   })
 

@@ -5,6 +5,11 @@ interface Props {
   readonly status: ProjectPushStatus | null
   /** Compact, for a table cell; the board header has room for the timestamp. */
   readonly showPushedAt?: boolean
+  /**
+   * For a home-page card, whose one footer line has no room for the sentence: a ⚠
+   * and the count, with the sentence kept as the tooltip and accessible name.
+   */
+  readonly compact?: boolean
 }
 
 /**
@@ -24,18 +29,34 @@ interface Props {
  * A `manual` project renders nothing at all. Nothing is meant to flow into it,
  * so it can never be behind, and a badge saying so would imply otherwise.
  */
-export function StalenessBadge({ status, showPushedAt = false }: Props) {
+export function StalenessBadge({ status, showPushedAt = false, compact = false }: Props) {
   if (!status || status.available_source === 'manual') return null
 
   if (status.stale_sprints > 0) {
+    const sentence = status.stale_sprints === 1
+      ? '1 sprint differs from the team'
+      : `${status.stale_sprints} sprints differ from the team`
+    const amber = 'shrink-0 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300'
+    if (compact) {
+      return (
+        <span
+          role="status"
+          aria-label={sentence}
+          title={sentence}
+          className={`${amber} inline-flex items-center gap-1 px-1.5 py-0.5 text-[11px] font-semibold`}
+        >
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z" />
+            <path d="M12 9v4" />
+            <path d="M12 17h.01" />
+          </svg>
+          <span aria-hidden="true">{status.stale_sprints}</span>
+        </span>
+      )
+    }
     return (
-      <span
-        role="status"
-        className="shrink-0 px-2 py-0.5 text-[10px] rounded-full bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300"
-      >
-        {status.stale_sprints === 1
-          ? '1 sprint differs from the team'
-          : `${status.stale_sprints} sprints differ from the team`}
+      <span role="status" className={`${amber} px-2 py-0.5 text-[10px]`}>
+        {sentence}
       </span>
     )
   }

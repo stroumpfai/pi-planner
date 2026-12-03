@@ -25,6 +25,13 @@ describe('StalenessBadge', () => {
     expect(screen.getByText('1 sprint differs from the team')).toBeInTheDocument()
   })
 
+  it('shows only the count when compact, keeping the sentence as name and tooltip', () => {
+    render(<StalenessBadge status={status({ stale_sprints: 15 })} compact />)
+    const badge = screen.getByRole('status', { name: '15 sprints differ from the team' })
+    expect(badge).toHaveTextContent(/^15$/)
+    expect(badge).toHaveAttribute('title', '15 sprints differ from the team')
+  })
+
   it('is quiet when the numbers already agree', () => {
     render(<StalenessBadge status={status()} />)
     expect(screen.getByText('in sync')).toBeInTheDocument()

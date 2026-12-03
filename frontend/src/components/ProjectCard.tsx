@@ -26,8 +26,8 @@ interface Props {
 /**
  * A project on the home page, the same in both perspectives.
  *
- * Three lines: the name (and the ⋯), the description, then the PI the project is
- * in today and — in the Projects perspective — the team serving it. Effort and
+ * The name (and the ⋯), the description, the PI the project is in today and — in
+ * the Projects perspective, on a line of its own — the team serving it. Effort and
  * capacity figures are left to the board on purpose: this page answers "what is
  * there and where does it stand", not "how full is it".
  */
@@ -41,7 +41,7 @@ export function ProjectCard({ project, team, variant, pushStatus, actions }: Pro
   return (
     <article
       aria-labelledby={headingId}
-      className={`${variant === 'lane' ? 'h-20' : 'min-h-[104px]'} ${CARD_LINK_HOST} box-border flex flex-col gap-2 bg-white dark:bg-gray-800 rounded-xl shadow-soft-sm hover:shadow-soft transition-shadow pl-4 pr-2 py-2.5`}
+      className={`${variant === 'lane' ? 'h-20' : 'min-h-[128px]'} ${CARD_LINK_HOST} box-border overflow-hidden flex flex-col gap-2 bg-white dark:bg-gray-800 rounded-xl shadow-soft-sm hover:shadow-soft transition-shadow pl-4 pr-2 py-2.5`}
     >
       <div className="flex items-center gap-1.5 min-w-0">
         <h3 id={headingId} className="min-w-0 truncate text-base font-semibold text-gray-900 dark:text-gray-100">
@@ -77,7 +77,15 @@ export function ProjectCard({ project, team, variant, pushStatus, actions }: Pro
         <p className="-mt-1 min-h-[1rem] truncate text-xs text-gray-500 dark:text-gray-400">{project.description}</p>
       )}
 
-      <div className="mt-auto flex items-center justify-between gap-2 pr-2 min-w-0">
+      {/*
+        The full card gives the team its own line under the PI: one line could not hold
+        the PI's dates, the team pill and the staleness badge in a 280px grid column, and
+        the team name was the first thing squeezed out. The badge stays right beside the
+        team that caused it (§7.0). The lane card shows only the share, so one line fits.
+      */}
+      <div
+        className={`mt-auto pr-2 min-w-0 flex ${variant === 'projects' ? 'flex-col gap-1.5' : 'items-center justify-between gap-2'}`}
+      >
         {pi ? (
           <p className="min-w-0 truncate text-[13px] text-gray-900 dark:text-gray-100">
             <span className="font-semibold">{pi.name}</span>{' '}
@@ -88,22 +96,28 @@ export function ProjectCard({ project, team, variant, pushStatus, actions }: Pro
         ) : (
           <p className="text-xs text-gray-400 dark:text-gray-500">No current PI</p>
         )}
-        <div className="flex items-center gap-1.5 min-w-0">
-          {stale && <StalenessBadge status={pushStatus} />}
-          {variant === 'projects' && <TeamPill team={team} projectId={project.system_id} />}
-          {variant === 'lane' && team && (
-            <span
-              title={`Share of ${team.name}`}
-              className="shrink-0 px-2 py-0.5 rounded-full bg-gray-100 dark:bg-gray-700 text-xs font-semibold text-gray-700 dark:text-gray-200"
-            >
-              {formatShare(
-                team.project_shares?.[project.system_id],
-                team.project_share_days?.[project.system_id],
-                team.remaining_project_id === project.system_id,
-              )}
-            </span>
-          )}
-        </div>
+        {variant === 'projects' ? (
+          <div className="flex items-center gap-1.5 min-w-0">
+            <TeamPill team={team} projectId={project.system_id} />
+            {stale && <StalenessBadge status={pushStatus} compact />}
+          </div>
+        ) : (
+          <div className="flex items-center gap-1.5 min-w-0">
+            {stale && <StalenessBadge status={pushStatus} compact />}
+            {team && (
+              <span
+                title={`Share of ${team.name}`}
+                className="shrink-0 px-2 py-0.5 rounded-full bg-gray-100 dark:bg-gray-700 text-xs font-semibold text-gray-700 dark:text-gray-200"
+              >
+                {formatShare(
+                  team.project_shares?.[project.system_id],
+                  team.project_share_days?.[project.system_id],
+                  team.remaining_project_id === project.system_id,
+                )}
+              </span>
+            )}
+          </div>
+        )}
       </div>
     </article>
   )

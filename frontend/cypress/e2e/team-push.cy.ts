@@ -82,7 +82,8 @@ describe('Pushing team capacity to a project', () => {
     // behind that team, so it is visible without opening either (§7.0).
     cy.visit('/')
     cy.projectCard('ISK Portal')
-      .should('contain', '2 sprints differ from the team')
+      .find('[role="status"][aria-label="2 sprints differ from the team"]')
+      .should('be.visible')
 
     // Nothing has reached the board yet: Available is still what it was created
     // with. Capacity is never a live view (§6.4).
@@ -132,7 +133,8 @@ describe('Pushing team capacity to a project', () => {
 
     cy.visit('/')
     cy.projectCard('ISK Portal')
-      .should('contain', '1 sprint differs from the team')
+      .find('[role="status"][aria-label="1 sprint differs from the team"]')
+      .should('be.visible')
 
     cy.openTeam('Platform')
     pushTab('Projects').click()
@@ -177,7 +179,8 @@ describe('Pushing team capacity to a project', () => {
 
     cy.visit('/')
     cy.projectCard('ISK Portal')
-      .should('not.contain', 'sprints differ')
+      .find('[role="status"]')
+      .should('not.exist')
 
     cy.openTeam('Platform')
     pushTab('Projects').click()
