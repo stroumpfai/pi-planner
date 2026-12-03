@@ -12,18 +12,23 @@ from app.middleware.deps import get_current_user, require_edit_lock
 from app.models.feature import Feature
 from app.models.group import Group
 from app.models.pbi import PBI
+from app.models.pi import PI
 from app.models.project import Project
 from app.models.swimline import Swimline
 from app.models.user import User
 from app.schemas import (
     BulkDeleteResponse,
+    FeatureCarryPlan,
+    FeatureCarryRequest,
     FeatureCreate,
+    FeatureDeletionPreview,
     FeatureResponse,
     FeatureSplitRequest,
     FeatureUpdate,
 )
 from app.services.effort import feature_efforts
 from app.services.events import broadcaster
+from app.services.feature_carry import carry_plan, deletion_preview
 from app.services.feature_delete import delete_features
 from app.services.pbi_delete import detach_pbi_from_group
 from app.services.project_state import resolve_state_assignment, validate_state_id
@@ -208,6 +213,73 @@ async def update_feature(
     return await _enrich(db, feature)
 
 
+async def _move_stories(
+    db: AsyncSession,
+    feature: Feature,
+    target_pi_id: str,
+    target_swimline_id: str,
+    selected_ids: set[str],
+    all_pbi_ids: set[str],
+) -> FeatureResponse:
+    """Move these stories of *feature* to a later PI: the whole feature when they are
+    all of its stories, else a continuation holding them. Commits and broadcasts."""
+    if selected_ids == all_pbi_ids:
+        # Every PBI is moving — no split needed, just relocate the whole feature.
+        update_body = FeatureUpdate(swimlane_id=target_swimline_id, pi_id=target_pi_id)
+        await _apply_move_to_swimlane(db, feature, update_body, update_body.model_fields_set)
+        feature.modified_at = datetime.now(timezone.utc)
+        await db.commit()
+        await db.refresh(feature)
+        await broadcaster.broadcast(feature.project_id, "feature:moved", {"system_id": feature.system_id})
+        return await _enrich(db, feature)
+
+    new_feature = Feature(
+        project_id=feature.project_id,
+        title=feature.title,
+        description=feature.description,
+        location="pi",
+        pi_id=target_pi_id,
+        swimlane_id=target_swimline_id,
+        continued_from_feature_id=feature.system_id,
+        # The continuation is the same work carried into a later PI, so it starts from
+        # the same State. Both lists are the project's feature list, so the id is valid.
+        state_id=feature.state_id,
+        # Azure DevOps knows one work item; the continuation carries its fields.
+        epic_id=feature.epic_id,
+        epic_title=feature.epic_title,
+        area_path=feature.area_path,
+        state_changed_on=feature.state_changed_on,
+        # A later-PI part of a placeholder is still a placeholder.
+        is_placeholder=feature.is_placeholder,
+    )
+    db.add(new_feature)
+    await db.flush()
+
+    pbis = (await db.execute(select(PBI).where(PBI.system_id.in_(selected_ids)))).scalars().all()
+    freed_group_ids: list[str] = []
+    for pbi in pbis:
+        freed = await detach_pbi_from_group(db, pbi)
+        if freed:
+            freed_group_ids.append(freed)
+        pbi.parent_feature_system_id = new_feature.system_id
+        pbi.pi_id = target_pi_id
+        pbi.swimlane_id = target_swimline_id
+        pbi.modified_at = datetime.now(timezone.utc)
+
+    await db.commit()
+    await db.refresh(new_feature)
+
+    await broadcaster.broadcast(feature.project_id, "feature:created", {"system_id": new_feature.system_id})
+    await broadcaster.broadcast(feature.project_id, "feature:updated", {"system_id": feature.system_id})
+    for pbi_id in selected_ids:
+        await broadcaster.broadcast(feature.project_id, "pbi:updated", {"system_id": pbi_id})
+    for group_id in freed_group_ids:
+        await broadcaster.broadcast(feature.project_id, "group:deleted", {"system_id": group_id})
+    await notify_team_achievement(db, feature.project_id)
+
+    return await _enrich(db, new_feature)
+
+
 @router.post("/api/v1/features/{feature_id}/split")
 async def split_feature(
     feature_id: str,
@@ -241,61 +313,114 @@ async def split_feature(
             detail={"error": "PBI_NOT_IN_FEATURE", "message": "One or more PBIs do not belong to this feature"},
         )
 
-    if selected_ids == all_pbi_ids:
-        # Every PBI is moving — no split needed, just relocate the whole feature.
-        update_body = FeatureUpdate(swimlane_id=body.target_swimline_id, pi_id=body.target_pi_id)
-        await _apply_move_to_swimlane(db, feature, update_body, update_body.model_fields_set)
-        feature.modified_at = datetime.now(timezone.utc)
-        await db.commit()
-        await db.refresh(feature)
-        await broadcaster.broadcast(feature.project_id, "feature:moved", {"system_id": feature.system_id})
-        return await _enrich(db, feature)
+    return await _move_stories(db, feature, body.target_pi_id, body.target_swimline_id, selected_ids, all_pbi_ids)
 
-    new_feature = Feature(
-        project_id=feature.project_id,
-        title=feature.title,
-        description=feature.description,
-        location="pi",
-        pi_id=body.target_pi_id,
-        swimlane_id=body.target_swimline_id,
-        continued_from_feature_id=feature.system_id,
-        # The continuation is the same work carried into a later PI, so it starts from
-        # the same State. Both lists are the project's feature list, so the id is valid.
-        state_id=feature.state_id,
-        # Azure DevOps knows one work item; the continuation carries its fields.
-        epic_id=feature.epic_id,
-        epic_title=feature.epic_title,
-        area_path=feature.area_path,
-        state_changed_on=feature.state_changed_on,
-        # A later-PI part of a placeholder is still a placeholder.
-        is_placeholder=feature.is_placeholder,
+
+def _unprocessable(error: str, message: str) -> HTTPException:
+    return HTTPException(
+        status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+        detail={"error": error, "message": message},
     )
-    db.add(new_feature)
-    await db.flush()
 
-    pbis = (await db.execute(select(PBI).where(PBI.system_id.in_(selected_ids)))).scalars().all()
-    freed_group_ids: list[str] = []
-    for pbi in pbis:
-        freed = await detach_pbi_from_group(db, pbi)
-        if freed:
-            freed_group_ids.append(freed)
-        pbi.parent_feature_system_id = new_feature.system_id
-        pbi.pi_id = body.target_pi_id
-        pbi.swimlane_id = body.target_swimline_id
-        pbi.modified_at = datetime.now(timezone.utc)
 
-    await db.commit()
-    await db.refresh(new_feature)
+@router.get("/api/v1/features/{feature_id}/carry-plan")
+async def get_carry_plan(
+    feature_id: str,
+    db: Annotated[AsyncSession, Depends(get_session)],
+    _: Annotated[User, Depends(get_current_user)],
+) -> FeatureCarryPlan:
+    """Which of the feature's stories carrying it to a later PI would take.
 
-    await broadcaster.broadcast(feature.project_id, "feature:created", {"system_id": new_feature.system_id})
-    await broadcaster.broadcast(feature.project_id, "feature:updated", {"system_id": feature.system_id})
-    for pbi_id in selected_ids:
-        await broadcaster.broadcast(feature.project_id, "pbi:updated", {"system_id": pbi_id})
-    for group_id in freed_group_ids:
-        await broadcaster.broadcast(feature.project_id, "group:deleted", {"system_id": group_id})
-    await notify_team_achievement(db, feature.project_id)
+    Planned stories (on a card in this PI) stay; the unfinished rest is preselected.
+    """
+    feature = await _get_feature_or_404(db, feature_id)
+    return await carry_plan(db, feature)
 
-    return await _enrich(db, new_feature)
+
+async def _carry_target_swimline(
+    db: AsyncSession, feature: Feature, target_pi: PI, swimline_id: str | None
+) -> str:
+    if swimline_id is not None:
+        swimline = await db.get(Swimline, swimline_id)
+        if not swimline:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Swimline not found")
+        if swimline.pi_id != target_pi.system_id:
+            raise _unprocessable("SWIMLANE_PI_MISMATCH", "Swimline does not belong to target PI")
+        return swimline.system_id
+    own = await db.get(Swimline, feature.swimlane_id) if feature.swimlane_id else None
+    name = own.name.strip().lower() if own else None
+    candidates = (await db.execute(
+        select(Swimline).where(Swimline.pi_id == target_pi.system_id)
+    )).scalars().all()
+    match = next((sl for sl in candidates if name is not None and sl.name.strip().lower() == name), None)
+    if match is None:
+        raise _unprocessable(
+            "NO_MATCHING_SWIMLANE",
+            f"{target_pi.name} has no swimlane named like this feature's; name one.",
+        )
+    return match.system_id
+
+
+@router.post("/api/v1/features/{feature_id}/carry")
+async def carry_feature(
+    feature_id: str,
+    body: FeatureCarryRequest,
+    db: Annotated[AsyncSession, Depends(get_session)],
+    _: Annotated[User, Depends(require_edit_lock)],
+) -> FeatureResponse:
+    """Carry a feature's unplanned stories to a later PI.
+
+    Planned stories stay, so this makes a continuation unless every story goes,
+    in which case the feature itself moves. Unlike ``split``, which also carries
+    a card's planned stories, a planned story here is refused.
+    """
+    feature = await _get_feature_or_404(db, feature_id)
+    if feature.location != "pi" or feature.pi_id is None:
+        raise _unprocessable("FEATURE_NOT_IN_PI", "Feature must be in a PI to carry")
+
+    target = await db.get(PI, body.target_pi_id)
+    if target is None or target.project_id != feature.project_id:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="PI not found")
+    current = await db.get(PI, feature.pi_id)
+    if target.system_id == feature.pi_id:
+        raise _unprocessable("SAME_PI", "The feature is already in this PI")
+    if target.state == "closed":
+        raise _unprocessable("PI_CLOSED", f"{target.name} is closed and takes no new work")
+    if current and current.start_date and target.start_date and target.start_date < current.start_date:
+        raise _unprocessable("TARGET_PI_EARLIER", f"{target.name} starts before {current.name}")
+
+    swimline_id = await _carry_target_swimline(db, feature, target, body.target_swimline_id)
+
+    plan = await carry_plan(db, feature)
+    by_id = {s.system_id: s for s in plan.stories}
+    if body.pbi_ids is None:
+        selected = {s.system_id for s in plan.stories if s.carry}
+    else:
+        selected = set(body.pbi_ids)
+        if not selected.issubset(by_id):
+            raise _unprocessable("PBI_NOT_IN_FEATURE", "One or more PBIs do not belong to this feature")
+        planned = [by_id[i] for i in selected if by_id[i].planned]
+        if planned:
+            labels = ", ".join(f"[{s.id}] {s.title}" if s.id else s.title for s in planned)
+            raise _unprocessable(
+                "STORY_PLANNED",
+                f"Planned stories stay in their PI; move their card instead: {labels}",
+            )
+    if not selected:
+        raise _unprocessable("NOTHING_TO_CARRY", "No unplanned, unfinished story to carry")
+
+    return await _move_stories(db, feature, target.system_id, swimline_id, selected, set(by_id))
+
+
+@router.get("/api/v1/features/{feature_id}/deletion-preview")
+async def get_deletion_preview(
+    feature_id: str,
+    db: Annotated[AsyncSession, Depends(get_session)],
+    _: Annotated[User, Depends(get_current_user)],
+) -> FeatureDeletionPreview:
+    """Everything deleting the feature would remove, its continuations included (ADR 0004)."""
+    await _get_feature_or_404(db, feature_id)
+    return await deletion_preview(db, feature_id)
 
 
 @router.post("/api/v1/features/{feature_id}/cancel-continuation")

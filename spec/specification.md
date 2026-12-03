@@ -207,6 +207,21 @@ Every Feature and PBI has two identifiers:
 - Shows Features placed in swimlane with ungrouped PBIs
 - Drop target for Features from backlog
 
+#### Action Tray
+Dragging an item to the bottom edge of the board raises a tray of drop targets
+(ADR 0021). Its targets depend on what is dragged:
+
+| Dragged | Targets |
+|---|---|
+| Story or group card from a sprint | Return to feature zone · Next PI… · Delete… |
+| Feature card | Backlog · Next PI… · Delete… |
+| PBI or bug from the feature zone (unplanned only) | Next PI… · Delete… |
+
+- **Next PI… on a feature** lists every story. Unplanned, unfinished ones are ticked; a done one can be ticked; planned ones (in a sprint or a group) stay and cannot be ticked. What goes becomes a continuation in the target PI, or the feature moves when nothing stays.
+- **Delete… on a feature** names its stories and cards, and warns about each continuation in a later PI, which is deleted with it. It starts on Cancel.
+- A planned PBI is not draggable from the feature zone; it moves or is deleted with its card.
+- One item per drag; the feature card's checkbox selection keeps its own buttons.
+
 #### Swimlanes
 - Span entire PI (Feature zone + 5 sprint columns)
 - **Header** (collapsible): name, feature count, capacity bar, context menu (rename, delete, reorder)

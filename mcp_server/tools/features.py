@@ -226,21 +226,69 @@ async def cancel_continuation(
         return await call_backend("POST", f"/api/v1/features/{feature_id}/cancel-continuation")
 
 
+# There is no delete_feature: deleting a feature takes its stories, its cards and
+# every continuation in later PIs, so it stays a human act in the web UI
+# (spec/teams.md §8.2.6, "leaves yes, containers no").
+
+
 @features_mcp.tool()
-async def delete_feature(
+async def preview_carry_feature(
     feature_id: Annotated[str, Field(pattern=_UUID_RE, description="Feature system_id (UUID)")],
-    project_id: Annotated[str, Field(pattern=_UUID_RE, description="Project system_id (UUID) — needed to acquire the edit lock")],
     ctx: Context,
 ) -> dict:
     """
-    Permanently delete a feature and all its PBIs and groups.
+    Show which of a feature's stories carry_feature_to_pi would take, and which stay.
 
-    This operation is irreversible. All PBIs under this feature are also deleted.
-    Acquires the edit lock for the duration of the operation.
-    Returns {} on success.
+    Each story lists its State, whether it is done (a done-category State), and whether
+    it is planned (on a card in its PI: placed in a sprint or held by a group, with the
+    sprint_index and group name). Planned stories always stay where they are planned.
+    `carry` marks the default selection: unplanned stories that are not done.
+    Read-only: takes no edit lock and changes nothing.
+    Returns {feature_system_id, pi_id, stories: [...]}.
     """
+    return await call_backend("GET", f"/api/v1/features/{feature_id}/carry-plan")
+
+
+@features_mcp.tool()
+async def carry_feature_to_pi(
+    feature_id: Annotated[str, Field(pattern=_UUID_RE, description="Feature system_id (UUID); must be on a PI board")],
+    project_id: Annotated[str, Field(pattern=_UUID_RE, description="Project system_id (UUID) — needed to acquire the edit lock")],
+    target_pi_id: Annotated[str, Field(pattern=_UUID_RE, description="A later PI that is not closed")],
+    ctx: Context,
+    target_swimline_id: Annotated[
+        str | None,
+        Field(default=None, pattern=_UUID_RE,
+              description="Swimline in the target PI. Omit to use the one named like the feature's own swimline."),
+    ] = None,
+    pbi_ids: Annotated[
+        list[str] | None,
+        Field(default=None, min_length=1,
+              description="Stories to carry. Omit to carry the unfinished, unplanned ones "
+                          "(see preview_carry_feature). A planned story is refused."),
+    ] = None,
+) -> dict:
+    """
+    Carry a feature's unplanned work into a later PI, the way the board's "Next PI" does.
+
+    Call preview_carry_feature first to see what goes and what stays. Planned stories
+    (on a card in this PI) stay; the carried ones go to a continuation feature in the
+    target PI, unsprinted. If every story of the feature goes, the feature itself moves.
+    Undo with cancel_continuation on the continuation.
+
+    Errors: FEATURE_NOT_IN_PI, SAME_PI, TARGET_PI_EARLIER, PI_CLOSED,
+    NO_MATCHING_SWIMLANE (name a target_swimline_id), SWIMLANE_PI_MISMATCH,
+    STORY_PLANNED (names the stories; move their card instead), NOTHING_TO_CARRY.
+    Use split_feature to carry stories regardless of where they are planned.
+    Acquires the edit lock for the duration of the operation.
+    Returns the FeatureResponse of the continuation (or of the feature, when it moved whole).
+    """
+    body: dict[str, Any] = {"target_pi_id": target_pi_id}
+    if target_swimline_id is not None:
+        body["target_swimline_id"] = target_swimline_id
+    if pbi_ids is not None:
+        body["pbi_ids"] = pbi_ids
     async with edit_lock(project_id):
-        return await call_backend("DELETE", f"/api/v1/features/{feature_id}")
+        return await call_backend("POST", f"/api/v1/features/{feature_id}/carry", json=body)
 
 
 @features_mcp.tool()
@@ -425,3 +473,22 @@ async def remove_pbi_from_sprint(
     """
     async with edit_lock(project_id):
         return await call_backend("DELETE", f"/api/v1/pbis/{pbi_id}/place")
+
+
+@features_mcp.tool()
+async def delete_pbi(
+    pbi_id: Annotated[str, Field(pattern=_UUID_RE, description="PBI system_id (UUID)")],
+    project_id: Annotated[str, Field(pattern=_UUID_RE, description="Project system_id (UUID) — needed to acquire the edit lock")],
+    ctx: Context,
+) -> dict:
+    """
+    Permanently delete one PBI (story or bug). There is no trash and no undo.
+
+    A story is a leaf: nothing else is deleted with it, except a card (group) that it
+    leaves empty. A group keeps its other stories. To take a story off the board
+    without deleting it, use remove_pbi_from_sprint.
+    Acquires the edit lock for the duration of the operation.
+    Returns {} on success.
+    """
+    async with edit_lock(project_id):
+        return await call_backend("DELETE", f"/api/v1/pbis/{pbi_id}")

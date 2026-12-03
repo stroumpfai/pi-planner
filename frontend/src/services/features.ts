@@ -1,5 +1,13 @@
 import { api } from './api'
-import type { Feature, FeatureCreate, FeatureSplitRequest, FeatureUpdate } from '@/types'
+import type {
+  Feature,
+  FeatureCarryPlan,
+  FeatureCarryRequest,
+  FeatureCreate,
+  FeatureDeletionPreview,
+  FeatureSplitRequest,
+  FeatureUpdate,
+} from '@/types'
 
 export interface BulkDeleteResult {
   deleted_features: number
@@ -20,6 +28,18 @@ export const featuresApi = {
 
   split: (featureId: string, body: FeatureSplitRequest) =>
     api.post<Feature>(`/features/${featureId}/split`, body).then((r) => r.data),
+
+  /** Which stories carrying the feature to a later PI would take, and which stay (ADR 0021). */
+  carryPlan: (featureId: string) =>
+    api.get<FeatureCarryPlan>(`/features/${featureId}/carry-plan`).then((r) => r.data),
+
+  /** Carry unplanned stories to a later PI; planned ones are refused (STORY_PLANNED). */
+  carry: (featureId: string, body: FeatureCarryRequest) =>
+    api.post<Feature>(`/features/${featureId}/carry`, body).then((r) => r.data),
+
+  /** Everything deleting the feature takes, its continuations included. */
+  deletionPreview: (featureId: string) =>
+    api.get<FeatureDeletionPreview>(`/features/${featureId}/deletion-preview`).then((r) => r.data),
 
   cancelContinuation: (featureId: string) =>
     api.post<Feature>(`/features/${featureId}/cancel-continuation`).then((r) => r.data),

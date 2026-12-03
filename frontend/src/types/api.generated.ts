@@ -79,6 +79,33 @@ export interface paths {
     /** Split Feature */
     post: operations["split_feature_api_v1_features__feature_id__split_post"];
   };
+  "/api/v1/features/{feature_id}/carry-plan": {
+    /**
+     * Get Carry Plan
+     * @description Which of the feature's stories carrying it to a later PI would take.
+     *
+     * Planned stories (on a card in this PI) stay; the unfinished rest is preselected.
+     */
+    get: operations["get_carry_plan_api_v1_features__feature_id__carry_plan_get"];
+  };
+  "/api/v1/features/{feature_id}/carry": {
+    /**
+     * Carry Feature
+     * @description Carry a feature's unplanned stories to a later PI.
+     *
+     * Planned stories stay, so this makes a continuation unless every story goes,
+     * in which case the feature itself moves. Unlike ``split``, which also carries
+     * a card's planned stories, a planned story here is refused.
+     */
+    post: operations["carry_feature_api_v1_features__feature_id__carry_post"];
+  };
+  "/api/v1/features/{feature_id}/deletion-preview": {
+    /**
+     * Get Deletion Preview
+     * @description Everything deleting the feature would remove, its continuations included (ADR 0004).
+     */
+    get: operations["get_deletion_preview_api_v1_features__feature_id__deletion_preview_get"];
+  };
   "/api/v1/features/{feature_id}/cancel-continuation": {
     /** Cancel Continuation */
     post: operations["cancel_continuation_api_v1_features__feature_id__cancel_continuation_post"];
@@ -2027,6 +2054,32 @@ export interface components {
       /** Available */
       available: number;
     };
+    /** CarryStory */
+    CarryStory: {
+      /** System Id */
+      system_id: string;
+      /** Id */
+      id?: number | null;
+      /** Title */
+      title: string;
+      /**
+       * Item Type
+       * @enum {string}
+       */
+      item_type: "story" | "bug";
+      /** State */
+      state?: string | null;
+      /** Done */
+      done: boolean;
+      /** Planned */
+      planned: boolean;
+      /** Sprint Index */
+      sprint_index?: number | null;
+      /** Group Name */
+      group_name?: string | null;
+      /** Carry */
+      carry: boolean;
+    };
     /** ChangePassword */
     ChangePassword: {
       /** Old Password */
@@ -2373,6 +2426,23 @@ export interface components {
        */
       end_date: string;
     };
+    /** DeletedFeature */
+    DeletedFeature: {
+      /** System Id */
+      system_id: string;
+      /** Id */
+      id?: number | null;
+      /** Title */
+      title: string;
+      /** Pi Id */
+      pi_id: string | null;
+      /** Pi Name */
+      pi_name: string | null;
+      /** Is Continuation */
+      is_continuation: boolean;
+      /** Stories */
+      stories: components["schemas"]["FeatureStory"][];
+    };
     /** EditLockResponse */
     EditLockResponse: {
       /** Project Id */
@@ -2449,6 +2519,29 @@ export interface components {
       /** Duplicates */
       duplicates: number;
     };
+    /**
+     * FeatureCarryPlan
+     * @description What carrying a feature to a later PI would take, and what stays.
+     *
+     * Planned stories always stay; of the rest, the unfinished ones are proposed.
+     */
+    FeatureCarryPlan: {
+      /** Feature System Id */
+      feature_system_id: string;
+      /** Pi Id */
+      pi_id: string | null;
+      /** Stories */
+      stories: components["schemas"]["CarryStory"][];
+    };
+    /** FeatureCarryRequest */
+    FeatureCarryRequest: {
+      /** Target Pi Id */
+      target_pi_id: string;
+      /** Target Swimline Id */
+      target_swimline_id?: string | null;
+      /** Pbi Ids */
+      pbi_ids?: string[] | null;
+    };
     /** FeatureCreate */
     FeatureCreate: {
       /** Title */
@@ -2459,6 +2552,18 @@ export interface components {
       id?: number | null;
       /** State Id */
       state_id?: string | null;
+    };
+    /**
+     * FeatureDeletionPreview
+     * @description Everything deleting a feature removes: the feature first, then each continuation.
+     */
+    FeatureDeletionPreview: {
+      /** Features */
+      features: components["schemas"]["DeletedFeature"][];
+      /** Story Count */
+      story_count: number;
+      /** Group Count */
+      group_count: number;
     };
     /** FeatureResponse */
     FeatureResponse: {
@@ -2521,6 +2626,34 @@ export interface components {
       target_swimline_id: string;
       /** Pbi Ids */
       pbi_ids: string[];
+    };
+    /**
+     * FeatureStory
+     * @description One story of a feature, with where it is planned — for the carry plan and
+     * the deletion preview.
+     */
+    FeatureStory: {
+      /** System Id */
+      system_id: string;
+      /** Id */
+      id?: number | null;
+      /** Title */
+      title: string;
+      /**
+       * Item Type
+       * @enum {string}
+       */
+      item_type: "story" | "bug";
+      /** State */
+      state?: string | null;
+      /** Done */
+      done: boolean;
+      /** Planned */
+      planned: boolean;
+      /** Sprint Index */
+      sprint_index?: number | null;
+      /** Group Name */
+      group_name?: string | null;
     };
     /** FeatureUpdate */
     FeatureUpdate: {
@@ -5761,6 +5894,101 @@ export interface operations {
       200: {
         content: {
           "application/json": components["schemas"]["FeatureResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /**
+   * Get Carry Plan
+   * @description Which of the feature's stories carrying it to a later PI would take.
+   *
+   * Planned stories (on a card in this PI) stay; the unfinished rest is preselected.
+   */
+  get_carry_plan_api_v1_features__feature_id__carry_plan_get: {
+    parameters: {
+      path: {
+        feature_id: string;
+      };
+      cookie?: {
+        pi_session?: string | null;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["FeatureCarryPlan"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /**
+   * Carry Feature
+   * @description Carry a feature's unplanned stories to a later PI.
+   *
+   * Planned stories stay, so this makes a continuation unless every story goes,
+   * in which case the feature itself moves. Unlike ``split``, which also carries
+   * a card's planned stories, a planned story here is refused.
+   */
+  carry_feature_api_v1_features__feature_id__carry_post: {
+    parameters: {
+      path: {
+        feature_id: string;
+      };
+      cookie?: {
+        pi_session?: string | null;
+      };
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["FeatureCarryRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["FeatureResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /**
+   * Get Deletion Preview
+   * @description Everything deleting the feature would remove, its continuations included (ADR 0004).
+   */
+  get_deletion_preview_api_v1_features__feature_id__deletion_preview_get: {
+    parameters: {
+      path: {
+        feature_id: string;
+      };
+      cookie?: {
+        pi_session?: string | null;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["FeatureDeletionPreview"];
         };
       };
       /** @description Validation Error */

@@ -70,23 +70,9 @@ async def update_swimline(
         return await call_backend("PATCH", f"/api/v1/swimlines/{swimline_id}", json=body)
 
 
-@swimlines_mcp.tool()
-async def delete_swimline(
-    swimline_id: Annotated[str, Field(pattern=_UUID_RE, description="Swimline system_id (UUID)")],
-    project_id: Annotated[str, Field(pattern=_UUID_RE, description="Project system_id (UUID) — needed to acquire the edit lock")],
-    ctx: Context,
-) -> dict:
-    """
-    Delete a swimline and return all its features to the backlog.
-
-    All features assigned to this swimline are moved back to location='backlog'.
-    Their groups are preserved but their PI/swimlane assignment is cleared.
-    This operation is permanent — deleted swimlines cannot be restored.
-    Acquires the edit lock for the duration of the operation.
-    Returns {} on success.
-    """
-    async with edit_lock(project_id):
-        return await call_backend("DELETE", f"/api/v1/swimlines/{swimline_id}")
+# There is no delete_swimline: it sends every feature on the lane back to the
+# backlog, off the PI it was planned in, so it stays a human act in the web UI
+# (spec/teams.md §8.2.6, "leaves yes, containers no").
 
 
 @swimlines_mcp.tool()

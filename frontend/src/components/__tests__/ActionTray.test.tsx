@@ -75,15 +75,40 @@ describe('ActionTray — rail off (default)', () => {
     expect(region()).not.toBeInTheDocument()
   })
 
-  it('never opens for a feature drag', () => {
-    renderTray()
+  /** Drag *type* to the bottom band. */
+  function dragToEdge(id: string, type: 'feature' | 'pbi' | 'swimline') {
     act(() => {
-      useDragStore.getState().setDragging('f-1', 'feature')
+      useDragStore.getState().setDragging(id, type)
       const activatorEvent = { clientX: 1, clientY: 100 } as unknown as Event
       monitor.current!.onDragStart!({ activatorEvent } as never)
       monitor.current!.onDragMove!({ activatorEvent, delta: { x: 0, y: BOTTOM } } as never)
     })
-    expect(region()).not.toBeInTheDocument()
+  }
+
+  it('offers a feature card Backlog, Next PI and Delete', () => {
+    renderTray()
+    dragToEdge('f-1', 'feature')
+    const tray = within(screen.getByRole('region', { name: 'Feature actions' }))
+    expect(tray.getByText('Backlog')).toBeInTheDocument()
+    expect(tray.getByText('Next PI…')).toBeInTheDocument()
+    expect(tray.getByText('Delete…')).toBeInTheDocument()
+    expect(tray.queryByText('Return to feature zone')).not.toBeInTheDocument()
+  })
+
+  it('offers a PBI from the feature zone only Next PI and Delete: it is already there', () => {
+    renderTray()
+    dragToEdge('pbi-1', 'pbi')
+    const tray = within(screen.getByRole('region', { name: 'Story actions' }))
+    expect(tray.getByText('Next PI…')).toBeInTheDocument()
+    expect(tray.getByText('Delete…')).toBeInTheDocument()
+    expect(tray.queryByText('Return to feature zone')).not.toBeInTheDocument()
+    expect(tray.queryByText('Backlog')).not.toBeInTheDocument()
+  })
+
+  it('never opens for a swimlane drag', () => {
+    renderTray()
+    dragToEdge('sw-1', 'swimline')
+    expect(screen.queryByRole('region')).not.toBeInTheDocument()
   })
 
   it('opens at once for a keyboard drag, which has no pointer to bring to the edge', () => {

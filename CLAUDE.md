@@ -553,6 +553,7 @@ your environment; `scripts/e2e.sh` already unsets it.
 - Use `bcrypt` — password hashing is **argon2id** (`argon2-cffi`)
 - Store plain-text passwords anywhere
 - Skip RBAC guards on new endpoints — every route must call `get_current_user`, `require_editor_or_above`, or `require_admin`
+- Give MCP a delete for a container — project, PI, feature, swimlane, team, member. Agents delete leaves only (a PBI, a group, an event, an absence…); the rest is a human act in the web UI (see `docs/adr/0021-the-board-tray-takes-whole-features-and-mcp-deletes-only-leaves.md`, `spec/teams.md` §8.2.6). `mcp_server/tests/test_contract.py` pins the list
 - Duplicate server state in Zustand
 - Let CSV import place anything on the board except through an `Iteration Path` that exactly matches a PI/sprint `iteration_path`, or move anything *to* the backlog, create a PI, or touch named groups, split features or closed PIs. One exception: a feature the CSV moves to another PI loses all its groups, named ones included, and the review must name each one (see `docs/adr/0007-csv-import-places-by-explicit-iteration-paths.md`)
 - Let a CSV file with **no** `State` column clear anyone's States (blank cell clears; absent column changes nothing)

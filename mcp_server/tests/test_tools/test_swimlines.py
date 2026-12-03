@@ -12,7 +12,6 @@ def _last_call_body(mock_backend, path_fragment: str) -> dict:
 from mcp_server.tools.swimlines import (
     create_swimline,
     update_swimline,
-    delete_swimline,
     reorder_swimlines,
 )
 
@@ -91,20 +90,6 @@ async def test_update_swimline_omits_none_fields(mock_backend, mock_ctx, patch_g
     await update_swimline(swimline_id=SWIMLINE_ID, project_id=PROJECT_ID, ctx=mock_ctx)
     body = _last_call_body(mock_backend, f"/swimlines/{SWIMLINE_ID}")
     assert body == {}
-
-
-async def test_delete_swimline_returns_empty(mock_backend, mock_ctx, patch_get_http_request):
-    mock_backend.delete(f"/api/v1/swimlines/{SWIMLINE_ID}").mock(
-        return_value=httpx.Response(204)
-    )
-    mock_backend.post(f"/api/v1/projects/{PROJECT_ID}/edit-lock/acquire").mock(
-        return_value=httpx.Response(200, json={})
-    )
-    mock_backend.post(f"/api/v1/projects/{PROJECT_ID}/edit-lock/release").mock(
-        return_value=httpx.Response(200, json={})
-    )
-    result = await delete_swimline(swimline_id=SWIMLINE_ID, project_id=PROJECT_ID, ctx=mock_ctx)
-    assert result == {}
 
 
 async def test_reorder_swimlines_sends_order_list(mock_backend, mock_ctx, patch_get_http_request):

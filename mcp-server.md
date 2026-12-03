@@ -457,8 +457,10 @@ async def edit_lock(project_id: str):
 |------|----------|-------------|
 | `create_swimline` | POST /api/v1/pis/{id}/swimlines | Create a swimline |
 | `update_swimline` | PATCH /api/v1/swimlines/{id} | Rename or reindex |
-| `delete_swimline` | DELETE /api/v1/swimlines/{id} | Delete, return features to backlog |
 | `reorder_swimlines` | POST /api/v1/swimlines/{id}/reorder | Bulk reorder all swimlines in a PI |
+
+There is no `delete_swimline`: it sends every feature on the lane back to the backlog, so
+deleting a swimlane stays a human act in the web UI (`spec/teams.md` §8.2.6).
 
 ### Group 4 — Feature & PBI CRUD (lock required)
 
@@ -471,6 +473,14 @@ async def edit_lock(project_id: str):
 | `update_pbi` | PATCH /api/v1/pbis/{id} | Update PBI fields |
 | `place_pbi_in_sprint` | POST /api/v1/pbis/{id}/place | Assign PBI to sprint (implicit group) |
 | `remove_pbi_from_sprint` | DELETE /api/v1/pbis/{id}/place | Remove PBI from sprint |
+| `delete_pbi` | DELETE /api/v1/pbis/{id} | Delete one PBI; a card it leaves empty goes with it |
+| `split_feature` | POST /api/v1/features/{id}/split | Carry chosen PBIs, planned or not, to a later PI |
+| `preview_carry_feature` | GET /api/v1/features/{id}/carry-plan | What carrying would take and what stays (no lock) |
+| `carry_feature_to_pi` | POST /api/v1/features/{id}/carry | Carry the unplanned, unfinished PBIs to a later PI |
+| `cancel_continuation` | POST /api/v1/features/{id}/cancel-continuation | Undo a carry or split |
+
+There is no `delete_feature`: it takes the feature's PBIs, its cards and every continuation in
+later PIs, so deleting a feature stays a human act in the web UI (`spec/teams.md` §8.2.6).
 
 ### Group 5 — Group Management (lock required)
 

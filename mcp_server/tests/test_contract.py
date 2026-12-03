@@ -70,7 +70,6 @@ EXPECTED_PI_EVENTS_TOOLS = {
 EXPECTED_SWIMLINES_TOOLS = {
     "create_swimline",
     "update_swimline",
-    "delete_swimline",
     "reorder_swimlines",
 }
 
@@ -80,11 +79,13 @@ EXPECTED_FEATURES_TOOLS = {
     "move_feature",
     "split_feature",
     "cancel_continuation",
-    "delete_feature",
+    "preview_carry_feature",
+    "carry_feature_to_pi",
     "create_pbi",
     "update_pbi",
     "place_pbi_in_sprint",
     "remove_pbi_from_sprint",
+    "delete_pbi",
 }
 
 EXPECTED_GROUPS_TOOLS = {
@@ -263,6 +264,26 @@ async def test_total_tool_count():
     for server in (read_mcp, projects_mcp, swimlines_mcp, features_mcp, groups_mcp, workflows_mcp, pi_events_mcp, states_mcp, teams_mcp, holidays_mcp):
         all_names |= await _tool_names(server)
     assert len(all_names) >= 50, f"Expected at least 50 tools, found {len(all_names)}: {all_names}"
+
+
+@pytest.mark.asyncio
+async def test_only_leaves_can_be_deleted_by_an_agent():
+    """The whole delete surface of MCP, pinned (spec/teams.md §8.2.6).
+
+    Leaves an agent can retype in one call are deletable; containers are not.
+    delete_feature (its stories, cards and continuations) and delete_swimline
+    (every feature on the lane goes back to the backlog) were withdrawn for that.
+    """
+    names: set[str] = set()
+    for server in (read_mcp, projects_mcp, swimlines_mcp, features_mcp, groups_mcp, workflows_mcp, pi_events_mcp, states_mcp, teams_mcp, holidays_mcp):
+        names |= await _tool_names(server)
+    deletes = {n for n in names if n.startswith("delete_")}
+    assert len([n for n in await _tool_names(mcp) if "delete_" in n]) == len(deletes)
+    assert deletes == {
+        "delete_pi_event", "delete_group", "delete_pbi", "delete_state",
+        "delete_absence", "delete_meeting", "delete_pattern_version", "delete_allocation_version",
+        "delete_holiday_entry",
+    }
 
 
 @pytest.mark.asyncio

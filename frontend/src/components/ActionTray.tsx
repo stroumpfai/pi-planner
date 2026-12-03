@@ -4,7 +4,22 @@ import type { RefObject } from 'react'
 import { useDragStore } from '@/stores/dragStore'
 import { useSettingsStore } from '@/stores/settingsStore'
 
-export type TrayAction = 'return' | 'nextpi' | 'delete'
+export type TrayAction = 'return' | 'backlog' | 'nextpi' | 'delete'
+
+/** What is being dragged: a story or group card, a feature card, or a PBI from a feature zone. */
+export type TrayItem = 'group' | 'feature' | 'pbi'
+
+/**
+ * The targets each dragged item gets (ADR 0021). A card returns to its feature
+ * zone, a feature to the backlog; a PBI from the zone is already there.
+ */
+export const TRAY_TARGETS: Record<TrayItem, readonly TrayAction[]> = {
+  group: ['return', 'nextpi', 'delete'],
+  feature: ['backlog', 'nextpi', 'delete'],
+  pbi: ['nextpi', 'delete'],
+}
+
+const isTrayItem = (t: string | null): t is TrayItem => t === 'group' || t === 'feature' || t === 'pbi'
 
 export interface TrayDropData {
   type: 'tray'
@@ -23,6 +38,7 @@ interface Props {
 
 const LABELS: Record<TrayAction, string> = {
   return: 'Return to feature zone',
+  backlog: 'Backlog',
   nextpi: 'Next PI…',
   delete: 'Delete…',
 }
@@ -55,7 +71,7 @@ function DeleteIcon() {
   )
 }
 
-const ICONS: Record<TrayAction, () => JSX.Element> = { return: ReturnIcon, nextpi: NextIcon, delete: DeleteIcon }
+const ICONS: Record<TrayAction, () => JSX.Element> = { return: ReturnIcon, backlog: ReturnIcon, nextpi: NextIcon, delete: DeleteIcon }
 
 function Target({ action, compact, disabled }: { readonly action: TrayAction; readonly compact: boolean; readonly disabled?: boolean }) {
   const { setNodeRef, isOver } = useDroppable({
@@ -97,7 +113,7 @@ function Target({ action, compact, disabled }: { readonly action: TrayAction; re
       ref={setNodeRef}
       data-tray-target={action}
       className={`flex items-center justify-center gap-2 h-10 rounded-xl border-2 text-sm font-semibold ${tone} ${
-        action === 'return' ? 'flex-[2]' : action === 'nextpi' ? 'flex-[1.2]' : 'flex-[0.8]'
+        action === 'return' || action === 'backlog' ? 'flex-[2]' : action === 'nextpi' ? 'flex-[1.2]' : 'flex-[0.8]'
       }`}
     >
       <Icon />
@@ -106,17 +122,33 @@ function Target({ action, compact, disabled }: { readonly action: TrayAction; re
   )
 }
 
+/** One target, with the divider that sets Delete apart from the moves. */
+function TargetSlot({ action, compact, nextPiAvailable }: { readonly action: TrayAction; readonly compact: boolean; readonly nextPiAvailable: boolean }) {
+  const target = <Target action={action} compact={compact} disabled={action === 'nextpi' && !nextPiAvailable} />
+  if (action !== 'delete') return target
+  return (
+    <>
+      <span
+        className={compact ? 'w-px h-4 bg-gray-200 dark:bg-gray-700' : 'w-px self-stretch my-3 bg-gray-200 dark:bg-gray-700'}
+        aria-hidden="true"
+      />
+      {target}
+    </>
+  )
+}
+
 /**
- * Drop targets for a story or group card: return it, carry it to a later PI, or
- * delete it. Off by default, the tray rises only while a card is dragged into
- * the bottom band of the board; with "Keep action rail visible" a slim rail
+ * Drop targets for what is dragged on the board (TRAY_TARGETS): a story or group
+ * card, a feature card, or a PBI from a feature zone. Off by default, the tray
+ * rises only while one is dragged into the bottom band of the board; with "Keep action rail visible" a slim rail
  * stays docked and opens the same way. Keyboard drags get the tray at once,
  * since there is no pointer to bring near the edge.
  */
 export function ActionTray({ viewportRef, nextPiAvailable }: Props) {
   const keepRail = useSettingsStore((s) => s.keepActionRail)
   const setKeepRail = useSettingsStore((s) => s.setKeepActionRail)
-  const draggingCard = useDragStore((s) => s.draggingType === 'group')
+  const dragged = useDragStore((s) => s.draggingType)
+  const item: TrayItem | null = isTrayItem(dragged) ? dragged : null
   const [nearEdge, setNearEdge] = useState(false)
   const [keyboardDrag, setKeyboardDrag] = useState(false)
 
@@ -142,20 +174,22 @@ export function ActionTray({ viewportRef, nextPiAvailable }: Props) {
 
   // The board keeps bottom padding deeper than the band, so the last swimlane can
   // always be scrolled above it and stays usable for sprint moves.
-  const open = draggingCard && (keyboardDrag || nearEdge)
+  const open = item !== null && (keyboardDrag || nearEdge)
+  // Idle, the docked rail shows a card's targets: the drag it is mostly used for.
+  const targets = TRAY_TARGETS[item ?? 'group']
+  const label = item === 'feature' ? 'Feature actions' : item === 'pbi' ? 'Story actions' : 'Card actions'
 
   if (open) {
     return (
       <div
         role="region"
-        aria-label="Card actions"
+        aria-label={label}
         className="absolute inset-x-0 bottom-0 z-20 flex items-center gap-2 px-3 h-16 bg-white/95 dark:bg-gray-900/95 border-t border-gray-300 dark:border-gray-700 shadow-[0_-6px_16px_rgba(15,23,42,0.08)]"
       >
         <span className="text-xs text-gray-500 dark:text-gray-400 whitespace-nowrap">Drop to</span>
-        <Target action="return" compact={false} />
-        <Target action="nextpi" compact={false} disabled={!nextPiAvailable} />
-        <span className="w-px self-stretch my-3 bg-gray-200 dark:bg-gray-700" aria-hidden="true" />
-        <Target action="delete" compact={false} />
+        {targets.map((action) => (
+          <TargetSlot key={action} action={action} compact={false} nextPiAvailable={nextPiAvailable} />
+        ))}
       </div>
     )
   }
@@ -165,13 +199,12 @@ export function ActionTray({ viewportRef, nextPiAvailable }: Props) {
   return (
     <div
       role="region"
-      aria-label="Card actions"
+      aria-label={label}
       className="absolute inset-x-0 bottom-0 z-20 flex items-center gap-1 px-3 h-[30px] bg-white dark:bg-gray-900 border-t border-gray-200 dark:border-gray-700"
     >
-      <Target action="return" compact />
-      <Target action="nextpi" compact disabled={!nextPiAvailable} />
-      <span className="w-px h-4 bg-gray-200 dark:bg-gray-700" aria-hidden="true" />
-      <Target action="delete" compact />
+      {targets.map((action) => (
+        <TargetSlot key={action} action={action} compact nextPiAvailable={nextPiAvailable} />
+      ))}
       <button
         type="button"
         onClick={() => setKeepRail(false)}
