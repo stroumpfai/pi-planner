@@ -89,7 +89,8 @@ export function CarryFeatureModal({ feature, projectId, onClose }: Props) {
   function summary(): string {
     if (going === 0) return 'Tick the stories to carry.'
     if (wholeMove) return `The whole feature moves to ${targetPi}.`
-    return `${plural(going, 'story', 'stories')} go to a continuation in ${targetPi}; ${plural(staying, 'story', 'stories')} stay in ${thisPi}.`
+    const verb = (n: number, one: string, many: string) => (n === 1 ? one : many)
+    return `${plural(going, 'story', 'stories')} ${verb(going, 'goes', 'go')} to a continuation in ${targetPi}; ${plural(staying, 'story', 'stories')} ${verb(staying, 'stays', 'stay')} in ${thisPi}.`
   }
 
   return (

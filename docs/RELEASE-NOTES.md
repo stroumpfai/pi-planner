@@ -47,6 +47,10 @@
 - Drag a story or group back onto its feature to return it to the feature zone
 - Drag a card to the bottom of the board for an action tray: return it, carry it to a later PI, or delete it
 - "Keep action rail visible" in the user menu keeps a slim version of the tray docked
+- The tray also takes a feature card: send it to the backlog, carry it to a later PI, or delete it
+- Next PI for a feature lists its stories: unfinished ones are ticked, a done one can be added, and stories planned in a sprint stay where they are
+- Deleting a feature from the tray lists everything that goes with it, and warns when it continues in a later PI
+- A story or bug in the feature zone can be dragged to the tray to carry it to a later PI or delete it
 - Stories show a progress icon from their State: not started, in progress or done ("Show progress icon" turns it off)
 - Dragging a story or group no longer scrolls the board up and down, and the other swimlanes fade while you drag
 - Move to PI now preselects the next PI and the swimline with the same name, and no longer offers closed or earlier PIs
@@ -58,6 +62,12 @@
 - The sprint pencil only appears when you point at the sprint header
 - Cards and events stay under their sprint header at any window width; below about 1024 px the board scrolls sideways instead of squeezing
 - Ungroup now sends stories back to the feature zone, the same as Unplace
+
+### MCP
+
+- New tools carry a feature's unfinished, unplanned stories to a later PI and show first what goes and what stays (preview_carry_feature, carry_feature_to_pi)
+- delete_pbi deletes a single story or bug
+- delete_feature and delete_swimline are gone: deleting a feature or a swimlane is now done in the app only
 
 ### PI Events
 

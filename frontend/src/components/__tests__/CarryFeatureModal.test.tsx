@@ -104,6 +104,7 @@ describe('CarryFeatureModal', () => {
   it('cannot carry nothing', async () => {
     const dialog = renderModal()
     await userEvent.click(dialog.getByRole('checkbox', { name: /\[205\]/ }))
+    expect(dialog.getByText('1 story goes to a continuation in Q3; 4 stories stay in Q2.')).toBeInTheDocument()
     await userEvent.click(dialog.getByRole('checkbox', { name: /\[311\]/ }))
     expect(dialog.getByText('Tick the stories to carry.')).toBeInTheDocument()
     expect(dialog.getByRole('button', { name: /^Carry/ })).toBeDisabled()
