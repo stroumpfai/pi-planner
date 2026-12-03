@@ -66,6 +66,8 @@ const hooks = vi.hoisted(() => ({
   reorderSwimlanes: vi.fn(),
   returnCard: vi.fn(),
   deleteCard: vi.fn(),
+  deleteFeature: vi.fn(),
+  deletePBI: vi.fn(),
 }))
 
 // The drops' cache patching, rollback and error toasts are useBoardDrops' own spec;
@@ -101,9 +103,18 @@ vi.mock('@/hooks/useSwimlinesAndGroups', () => ({
 vi.mock('@/hooks/useSprints', () => ({ useSprints: () => ({ data: [], isLoading: false }) }))
 vi.mock('@/hooks/useHolidays', () => ({ usePIHolidays: () => ({ data: undefined }) }))
 vi.mock('@/hooks/useFeatures', () => ({
-  useFeatures: () => ({ data: [{ system_id: 'f-1', id: 101, title: 'Auth', location: 'pi' }] }),
+  useFeatures: () => ({ data: [{ system_id: 'f-1', id: 101, title: 'Auth', location: 'pi', pi_id: 'pi-1', swimlane_id: 'sw-1' }] }),
   useSplitFeature: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useCarryFeature: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useCarryPlan: () => ({ data: { feature_system_id: 'f-1', pi_id: 'pi-1', stories: [] }, isLoading: false }),
+  useDeleteFeature: () => ({ mutate: hooks.deleteFeature, isPending: false }),
+  useDeletionPreview: () => ({
+    data: { features: [{ system_id: 'f-1', id: 101, title: 'Auth', pi_id: 'pi-1', pi_name: 'Q1', is_continuation: false, stories: [] }], story_count: 0, group_count: 0 },
+    isLoading: false,
+    isError: false,
+  }),
 }))
+vi.mock('@/hooks/usePBIs', () => ({ useDeletePBI: () => ({ mutate: hooks.deletePBI }) }))
 vi.mock('@/hooks/useProjects', () => ({
   useEffortUnit: () => 'pts',
   useProject: () => ({ data: { name: 'Demo' } }),
@@ -375,6 +386,56 @@ describe('PIBoardPage drag handling', () => {
       storyId: 'pbi-1', isImplicit: true, label: 'Login', storyCount: 1, stories: [{ id: 'pbi-1', label: '[9] Login' }],
     }), tray('delete'))))
     expect(within(await screen.findByRole('dialog')).getByText('Delete [9] Login?')).toBeInTheDocument()
+  })
+
+  // ── Feature card / feature-zone PBI → the action tray (ADR 0021) ────────────
+
+  it('Backlog on the tray sends a board feature back to the backlog', () => {
+    renderBoard()
+    captured.onDragEnd!(feature(tray('backlog')))
+    expect(hooks.moveFeature).toHaveBeenCalledWith({ featureId: 'f-1', to: 'backlog' })
+  })
+
+  it('Next PI on a feature opens the carry dialog', async () => {
+    renderBoard()
+    act(() => captured.onDragEnd!(feature(tray('nextpi'))))
+    expect(within(await screen.findByRole('dialog')).getByText('Carry [101] Auth to a later PI')).toBeInTheDocument()
+  })
+
+  it('Delete on a feature asks first, then deletes it', async () => {
+    renderBoard()
+    act(() => captured.onDragEnd!(feature(tray('delete'))))
+    const dialog = await screen.findByRole('dialog')
+    expect(within(dialog).getByText('Delete [101] Auth and its 0 stories?')).toBeInTheDocument()
+    expect(hooks.deleteFeature).not.toHaveBeenCalled()
+
+    await act(async () => within(dialog).getByRole('button', { name: 'Delete feature' }).click())
+    expect(hooks.deleteFeature).toHaveBeenCalledWith('f-1')
+  })
+
+  it('a backlog feature never reaches the tray', () => {
+    renderBoard()
+    captured.onDragEnd!(feature(tray('delete'), { fromLocation: 'backlog' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  const zonePbi = { type: 'pbi', pbiId: 'pbi-7', pbiLabel: 'Login', featureId: 'f-1', swimlaneId: 'sw-1' }
+
+  it('Next PI on a PBI from the feature zone moves just that PBI', async () => {
+    renderBoard()
+    act(() => captured.onDragEnd!(drag(zonePbi, tray('nextpi'))))
+    expect(within(await screen.findByRole('dialog')).getByText(/1 PBI will move/)).toBeInTheDocument()
+  })
+
+  it('Delete on a PBI from the feature zone asks first, then deletes it', async () => {
+    renderBoard()
+    act(() => captured.onDragEnd!(drag(zonePbi, tray('delete'))))
+    const dialog = await screen.findByRole('dialog')
+    expect(within(dialog).getByText('Delete Login?')).toBeInTheDocument()
+    expect(hooks.deletePBI).not.toHaveBeenCalled()
+
+    await act(async () => within(dialog).getByRole('button', { name: 'Delete story' }).click())
+    expect(hooks.deletePBI).toHaveBeenCalledWith('pbi-7')
   })
 
   // ── Auto-scroll ────────────────────────────────────────────────────────────

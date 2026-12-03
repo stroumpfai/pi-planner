@@ -65,6 +65,10 @@ vi.mock('@/hooks/usePIEvents', () => ({
 vi.mock('@/hooks/useFeatures', () => ({
   useFeatures: () => ({ data: [] }),
   useUpdateFeature: () => ({ mutate: vi.fn() }),
+  useDeleteFeature: () => ({ mutate: vi.fn(), isPending: false }),
+  useDeletionPreview: () => ({ data: undefined, isLoading: false, isError: false }),
+  useCarryPlan: () => ({ data: undefined, isLoading: false }),
+  useCarryFeature: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }))
 vi.mock('@/hooks/useProjects', () => ({
   useEffortUnit: () => 'pts',

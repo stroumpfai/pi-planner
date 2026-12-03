@@ -43,25 +43,24 @@ export function moveTargets<T extends PIDates>(pis: readonly T[], currentPiId: s
 
 const sameName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase()
 
-export function SplitFeatureModal({ open, projectId, featureId, currentPiId, currentSwimlaneId, pbiIds, onClose }: Props) {
+/**
+ * The target PI and swimline for moving stories, as the move dialogs pick them:
+ * the soonest later PI, then its swimline named like the one the stories leave.
+ */
+export function useMoveTarget(open: boolean, projectId: string, currentPiId: string | null, currentSwimlaneId?: string | null) {
   const [targetPiId, setTargetPiId] = useState('')
   const [targetSwimlineId, setTargetSwimlineId] = useState('')
-  const [error, setError] = useState<string | null>(null)
 
   const { data: pis = [] } = usePIs(projectId)
   const { data: swimlines = [] } = useSwimlinesForPI(targetPiId)
   const { data: currentSwimlines = [] } = useSwimlinesForPI(currentPiId ?? '')
-  const split = useSplitFeature(projectId)
 
   const { candidates: candidatePIs, defaultPiId } = moveTargets(pis, currentPiId)
   const sourceName = currentSwimlines.find((sl) => sl.system_id === currentSwimlaneId)?.name ?? null
   const swimlineIds = swimlines.map((sl) => sl.system_id).join(',')
 
   useEffect(() => {
-    if (open) {
-      setTargetPiId(defaultPiId)
-      setError(null)
-    }
+    if (open) setTargetPiId(defaultPiId)
     // Reseed only when the modal opens; defaultPiId changing under an open modal must not undo a choice.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open])
@@ -72,6 +71,72 @@ export function SplitFeatureModal({ open, projectId, featureId, currentPiId, cur
     setTargetSwimlineId(match?.system_id ?? '')
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [targetPiId, swimlineIds, sourceName])
+
+  return { candidatePIs, swimlines, targetPiId, setTargetPiId, targetSwimlineId, setTargetSwimlineId }
+}
+
+export const moveInputClass = 'w-full border border-gray-300 dark:border-gray-600 rounded px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white dark:bg-gray-800 dark:text-gray-100'
+
+/** The Target PI and Target Swimline selects; `idPrefix` keeps two dialogs' ids apart. */
+export function MoveTargetFields({ target, idPrefix }: { readonly target: ReturnType<typeof useMoveTarget>; readonly idPrefix: string }) {
+  return (
+    <>
+      <div>
+        <label htmlFor={`${idPrefix}-target-pi`} className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+          Target PI <span className="text-red-500">*</span>
+        </label>
+        <select
+          id={`${idPrefix}-target-pi`}
+          value={target.targetPiId}
+          onChange={(e) => target.setTargetPiId(e.target.value)}
+          required
+          autoFocus
+          className={moveInputClass}
+        >
+          <option value="" disabled>Select a PI…</option>
+          {target.candidatePIs.map((pi) => (
+            <option key={pi.system_id} value={pi.system_id}>{pi.name}</option>
+          ))}
+        </select>
+      </div>
+
+      <div>
+        <label htmlFor={`${idPrefix}-target-swimline`} className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+          Target Swimline <span className="text-red-500">*</span>
+        </label>
+        <select
+          id={`${idPrefix}-target-swimline`}
+          value={target.targetSwimlineId}
+          onChange={(e) => target.setTargetSwimlineId(e.target.value)}
+          required
+          disabled={!target.targetPiId}
+          className={moveInputClass}
+        >
+          <option value="" disabled>Select a swimline…</option>
+          {target.swimlines.map((sl) => (
+            <option key={sl.system_id} value={sl.system_id}>{sl.name}</option>
+          ))}
+        </select>
+      </div>
+    </>
+  )
+}
+
+/** A server error's message, or *fallback*. */
+export function errorMessage(err: unknown, fallback: string): string {
+  const msg = (err as { response?: { data?: { detail?: { message?: string } } } })?.response?.data?.detail?.message
+  return msg ?? fallback
+}
+
+export function SplitFeatureModal({ open, projectId, featureId, currentPiId, currentSwimlaneId, pbiIds, onClose }: Props) {
+  const [error, setError] = useState<string | null>(null)
+  const split = useSplitFeature(projectId)
+  const target = useMoveTarget(open, projectId, currentPiId, currentSwimlaneId)
+  const { targetPiId, targetSwimlineId } = target
+
+  useEffect(() => {
+    if (open) setError(null)
+  }, [open])
 
   function handleClose() {
     onClose()
@@ -87,13 +152,9 @@ export function SplitFeatureModal({ open, projectId, featureId, currentPiId, cur
       })
       handleClose()
     } catch (err: unknown) {
-      const msg = (err as { response?: { data?: { detail?: { message?: string } } } })
-        ?.response?.data?.detail?.message
-      setError(msg ?? 'Failed to move PBIs')
+      setError(errorMessage(err, 'Failed to move PBIs'))
     }
   }
-
-  const inputClass = 'w-full border border-gray-300 dark:border-gray-600 rounded px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white dark:bg-gray-800 dark:text-gray-100'
 
   return (
     <Dialog.Root open={open} onOpenChange={(o) => { if (!o) handleClose() }}>
@@ -108,43 +169,7 @@ export function SplitFeatureModal({ open, projectId, featureId, currentPiId, cur
           </Dialog.Description>
 
           <form onSubmit={handleSubmit} className="space-y-4">
-            <div>
-              <label htmlFor="split-target-pi" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                Target PI <span className="text-red-500">*</span>
-              </label>
-              <select
-                id="split-target-pi"
-                value={targetPiId}
-                onChange={(e) => setTargetPiId(e.target.value)}
-                required
-                autoFocus
-                className={inputClass}
-              >
-                <option value="" disabled>Select a PI…</option>
-                {candidatePIs.map((pi) => (
-                  <option key={pi.system_id} value={pi.system_id}>{pi.name}</option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label htmlFor="split-target-swimline" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                Target Swimline <span className="text-red-500">*</span>
-              </label>
-              <select
-                id="split-target-swimline"
-                value={targetSwimlineId}
-                onChange={(e) => setTargetSwimlineId(e.target.value)}
-                required
-                disabled={!targetPiId}
-                className={inputClass}
-              >
-                <option value="" disabled>Select a swimline…</option>
-                {swimlines.map((sl) => (
-                  <option key={sl.system_id} value={sl.system_id}>{sl.name}</option>
-                ))}
-              </select>
-            </div>
+            <MoveTargetFields target={target} idPrefix="split" />
 
             {error && (
               <p className="text-xs text-red-600 bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800 rounded px-3 py-2">{error}</p>

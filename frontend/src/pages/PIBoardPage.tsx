@@ -21,7 +21,8 @@ import { useDeleteCard, useMoveFeature, useMoveGroup, usePlaceStory, useReorderS
 import { useSprints } from '@/hooks/useSprints'
 import { usePIHolidays } from '@/hooks/useHolidays'
 import { statusFor, useTeamCapacityStatus } from '@/hooks/useTeamPush'
-import { useFeatures } from '@/hooks/useFeatures'
+import { useDeleteFeature, useFeatures } from '@/hooks/useFeatures'
+import { useDeletePBI } from '@/hooks/usePBIs'
 import { useAuthStore } from '@/stores/authStore'
 import { useSettingsStore } from '@/stores/settingsStore'
 import { useSwimlaneCollapseStore } from '@/stores/swimlaneCollapseStore'
@@ -52,6 +53,8 @@ import { ExportPNGModal } from '@/components/ExportPNGModal'
 import { ReportsModal } from '@/components/ReportsModal'
 import { ActionTray, type TrayDropData } from '@/components/ActionTray'
 import { DeleteCardDialog } from '@/components/DeleteCardDialog'
+import { DeleteFeatureDialog } from '@/components/DeleteFeatureDialog'
+import { CarryFeatureModal } from '@/components/CarryFeatureModal'
 import { SplitFeatureModal, moveTargets } from '@/components/SplitFeatureModal'
 import type { FeatureDragData } from '@/components/BacklogPanel'
 import type { GroupDragData } from '@/components/GroupCard'
@@ -216,14 +219,21 @@ export function PIBoardPage({ projectId, piId }: Props) {
   const returnToFeatureZone = useReturnToFeatureZone(projectId)
   const boardViewportRef = useRef<HTMLDivElement>(null)
   const nextPiAvailable = moveTargets(pis ?? [], piId).candidates.length > 0
-  const [moveToPi, setMoveToPi] = useState<GroupDragData | null>(null)
+  // Stories bound for Next PI…: a card's, or one PBI from a feature zone.
+  const [moveToPi, setMoveToPi] = useState<{ featureId: string; swimlaneId: string; pbiIds: string[] } | null>(null)
   const [pendingDelete, setPendingDelete] = useState<GroupDragData | null>(null)
+  // A feature card dropped on the tray (ADR 0021).
+  const [carryFeature, setCarryFeature] = useState<Feature | null>(null)
+  const [pendingFeatureDelete, setPendingFeatureDelete] = useState<Feature | null>(null)
+  const [pendingStoryDelete, setPendingStoryDelete] = useState<PBIDragData | null>(null)
 
   const deleteCardMutation = useDeleteCard(projectId)
   function deleteCard(gd: GroupDragData) {
     setPendingDelete(null)
     deleteCardMutation.mutate({ groupId: gd.groupId, swimlaneId: gd.swimlaneId })
   }
+  const deleteFeature = useDeleteFeature(projectId)
+  const deletePBI = useDeletePBI(projectId)
 
   const sensors = useSensors(
     // 6 px of travel makes a drag; less is a click (see usePressToOpen).
@@ -236,6 +246,8 @@ export function PIBoardPage({ projectId, piId }: Props) {
     if (data?.type === 'feature') {
       const feature = features?.find((f) => f.system_id === data.featureId)
       setActiveDrag({ type: 'feature', label: feature ? getFeatureLabel(feature) : 'Feature' })
+      // Only a feature on the board gets the tray; one from the backlog has no PI to leave.
+      if ((data as FeatureDragData).fromLocation === 'pi') setDragging(data.featureId, 'feature')
     } else if (data?.type === 'swimlane') {
       const swimlane = swimlines?.find((s) => s.system_id === data.swimlaneId)
       setActiveDrag({ type: 'swimlane', label: swimlane?.name ?? 'Swimlane' })
@@ -265,6 +277,25 @@ export function PIBoardPage({ projectId, piId }: Props) {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const overData = over.data.current as Record<string, any> | undefined
 
+    if (activeData.type === 'feature' && overData?.type === 'tray') {
+      const fd = activeData as FeatureDragData
+      const feature = features?.find((f) => f.system_id === fd.featureId)
+      const action = (overData as TrayDropData).action
+      if (!feature || fd.fromLocation !== 'pi') return
+      if (action === 'backlog') moveFeature.mutate({ featureId: feature.system_id, to: 'backlog' })
+      else if (action === 'nextpi') setCarryFeature(feature)
+      else if (action === 'delete') setPendingFeatureDelete(feature)
+      return
+    }
+
+    if (activeData.type === 'pbi' && overData?.type === 'tray') {
+      const pd = activeData as PBIDragData
+      const action = (overData as TrayDropData).action
+      if (action === 'nextpi') setMoveToPi({ featureId: pd.featureId, swimlaneId: pd.swimlaneId, pbiIds: [pd.pbiId] })
+      else if (action === 'delete') setPendingStoryDelete(pd)
+      return
+    }
+
     if (activeData.type === 'feature') {
       applyFeatureDrop(
         activeData as FeatureDragData,
@@ -291,7 +322,7 @@ export function PIBoardPage({ projectId, piId }: Props) {
       const gd = activeData as GroupDragData
       const action = (overData as TrayDropData).action
       if (action === 'return') returnToFeatureZone.request(gd)
-      else if (action === 'nextpi') setMoveToPi(gd)
+      else if (action === 'nextpi') setMoveToPi({ featureId: gd.featureId, swimlaneId: gd.swimlaneId, pbiIds: gd.stories.map((st) => st.id) })
       else setPendingDelete(gd)
       return
     }
@@ -503,7 +534,7 @@ export function PIBoardPage({ projectId, piId }: Props) {
           featureId={moveToPi.featureId}
           currentPiId={piId}
           currentSwimlaneId={moveToPi.swimlaneId}
-          pbiIds={moveToPi.stories.map((st) => st.id)}
+          pbiIds={moveToPi.pbiIds}
           onClose={() => setMoveToPi(null)}
         />
       )}
@@ -516,6 +547,27 @@ export function PIBoardPage({ projectId, piId }: Props) {
         }}
         onConfirm={() => { if (pendingDelete) deleteCard(pendingDelete) }}
         onCancel={() => setPendingDelete(null)}
+      />
+
+      <DeleteCardDialog
+        target={pendingStoryDelete && { label: pendingStoryDelete.pbiLabel, isGroup: false, stories: [] }}
+        onConfirm={() => {
+          if (pendingStoryDelete) deletePBI.mutate(pendingStoryDelete.pbiId)
+          setPendingStoryDelete(null)
+        }}
+        onCancel={() => setPendingStoryDelete(null)}
+      />
+
+      <CarryFeatureModal feature={carryFeature} projectId={projectId} onClose={() => setCarryFeature(null)} />
+
+      <DeleteFeatureDialog
+        feature={pendingFeatureDelete}
+        pending={deleteFeature.isPending}
+        onConfirm={() => {
+          if (pendingFeatureDelete) deleteFeature.mutate(pendingFeatureDelete.system_id)
+          setPendingFeatureDelete(null)
+        }}
+        onCancel={() => setPendingFeatureDelete(null)}
       />
 
       <CreateSwimlaneModal
