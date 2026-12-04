@@ -3,10197 +3,12320 @@
  * Do not make direct changes to the file.
  */
 
-
 export interface paths {
-  "/api/v1/auth/login": {
-    /** Login */
-    post: operations["login_api_v1_auth_login_post"];
-  };
-  "/api/v1/auth/logout": {
-    /** Logout */
-    post: operations["logout_api_v1_auth_logout_post"];
-  };
-  "/api/v1/auth/me": {
-    /** Me */
-    get: operations["me_api_v1_auth_me_get"];
-  };
-  "/api/v1/auth/change-password": {
-    /** Change Password */
-    post: operations["change_password_api_v1_auth_change_password_post"];
-  };
-  "/api/v1/users/": {
-    /** List Users */
-    get: operations["list_users_api_v1_users__get"];
-    /** Create User */
-    post: operations["create_user_api_v1_users__post"];
-  };
-  "/api/v1/users/{username}": {
-    /** Update User */
-    put: operations["update_user_api_v1_users__username__put"];
-    /** Delete User */
-    delete: operations["delete_user_api_v1_users__username__delete"];
-  };
-  "/api/v1/users/{username}/reset-password": {
-    /** Reset Password */
-    post: operations["reset_password_api_v1_users__username__reset_password_post"];
-  };
-  "/api/v1/projects/": {
-    /** List Projects */
-    get: operations["list_projects_api_v1_projects__get"];
-    /** Create Project */
-    post: operations["create_project_api_v1_projects__post"];
-  };
-  "/api/v1/projects/{project_id}": {
-    /** Get Project */
-    get: operations["get_project_api_v1_projects__project_id__get"];
-    /** Delete Project */
-    delete: operations["delete_project_api_v1_projects__project_id__delete"];
-    /** Update Project */
-    patch: operations["update_project_api_v1_projects__project_id__patch"];
-  };
-  "/api/v1/projects/import": {
-    /** Import Project */
-    post: operations["import_project_api_v1_projects_import_post"];
-  };
-  "/api/v1/projects/{project_id}/export": {
-    /** Export Project */
-    get: operations["export_project_api_v1_projects__project_id__export_get"];
-  };
-  "/api/v1/projects/{project_id}/features": {
-    /** List Features */
-    get: operations["list_features_api_v1_projects__project_id__features_get"];
-    /** Create Feature */
-    post: operations["create_feature_api_v1_projects__project_id__features_post"];
-    /** Clear All Features */
-    delete: operations["clear_all_features_api_v1_projects__project_id__features_delete"];
-  };
-  "/api/v1/features/{feature_id}": {
-    /** Get Feature */
-    get: operations["get_feature_api_v1_features__feature_id__get"];
-    /** Delete Feature */
-    delete: operations["delete_feature_api_v1_features__feature_id__delete"];
-    /** Update Feature */
-    patch: operations["update_feature_api_v1_features__feature_id__patch"];
-  };
-  "/api/v1/features/{feature_id}/split": {
-    /** Split Feature */
-    post: operations["split_feature_api_v1_features__feature_id__split_post"];
-  };
-  "/api/v1/features/{feature_id}/carry-plan": {
-    /**
-     * Get Carry Plan
-     * @description Which of the feature's stories carrying it to a later PI would take.
-     *
-     * Planned stories (on a card in this PI) stay; the unfinished rest is preselected.
-     */
-    get: operations["get_carry_plan_api_v1_features__feature_id__carry_plan_get"];
-  };
-  "/api/v1/features/{feature_id}/carry": {
-    /**
-     * Carry Feature
-     * @description Carry a feature's unplanned stories to a later PI.
-     *
-     * Planned stories stay, so this makes a continuation unless every story goes,
-     * in which case the feature itself moves. Unlike ``split``, which also carries
-     * a card's planned stories, a planned story here is refused.
-     */
-    post: operations["carry_feature_api_v1_features__feature_id__carry_post"];
-  };
-  "/api/v1/features/{feature_id}/deletion-preview": {
-    /**
-     * Get Deletion Preview
-     * @description Everything deleting the feature would remove, its continuations included (ADR 0004).
-     */
-    get: operations["get_deletion_preview_api_v1_features__feature_id__deletion_preview_get"];
-  };
-  "/api/v1/features/{feature_id}/cancel-continuation": {
-    /** Cancel Continuation */
-    post: operations["cancel_continuation_api_v1_features__feature_id__cancel_continuation_post"];
-  };
-  "/api/v1/projects/{project_id}/backlog": {
-    /** Clear Backlog */
-    delete: operations["clear_backlog_api_v1_projects__project_id__backlog_delete"];
-  };
-  "/api/v1/projects/{project_id}/pbis": {
-    /** List Pbis */
-    get: operations["list_pbis_api_v1_projects__project_id__pbis_get"];
-    /** Create Pbi */
-    post: operations["create_pbi_api_v1_projects__project_id__pbis_post"];
-  };
-  "/api/v1/pbis/{pbi_id}": {
-    /** Get Pbi */
-    get: operations["get_pbi_api_v1_pbis__pbi_id__get"];
-    /** Delete Pbi */
-    delete: operations["delete_pbi_api_v1_pbis__pbi_id__delete"];
-    /** Update Pbi */
-    patch: operations["update_pbi_api_v1_pbis__pbi_id__patch"];
-  };
-  "/api/v1/pbis/{pbi_id}/place": {
-    /** Place Story In Sprint */
-    post: operations["place_story_in_sprint_api_v1_pbis__pbi_id__place_post"];
-    /** Unplace Story */
-    delete: operations["unplace_story_api_v1_pbis__pbi_id__place_delete"];
-  };
-  "/api/v1/pis/{pi_id}/events": {
-    /** List Events */
-    get: operations["list_events_api_v1_pis__pi_id__events_get"];
-    /** Create Event */
-    post: operations["create_event_api_v1_pis__pi_id__events_post"];
-  };
-  "/api/v1/pis/{pi_id}/events/{event_id}": {
-    /** Delete Event */
-    delete: operations["delete_event_api_v1_pis__pi_id__events__event_id__delete"];
-    /** Update Event */
-    patch: operations["update_event_api_v1_pis__pi_id__events__event_id__patch"];
-  };
-  "/api/v1/projects/{project_id}/pis": {
-    /** List Pis */
-    get: operations["list_pis_api_v1_projects__project_id__pis_get"];
-    /** Create Pi */
-    post: operations["create_pi_api_v1_projects__project_id__pis_post"];
-  };
-  "/api/v1/pis/{pi_id}": {
-    /** Get Pi */
-    get: operations["get_pi_api_v1_pis__pi_id__get"];
-    /** Delete Pi */
-    delete: operations["delete_pi_api_v1_pis__pi_id__delete"];
-    /** Update Pi */
-    patch: operations["update_pi_api_v1_pis__pi_id__patch"];
-  };
-  "/api/v1/pis/{pi_id}/iteration-paths": {
-    /**
-     * Set Iteration Paths
-     * @description Set a PI's iteration path and its sprints' paths in one transaction.
-     *
-     * Saving them one row at a time cannot move a path from a sprint to the PI, or
-     * swap two sprints' paths: whichever row saves first collides with the other's
-     * old value. Checking the whole intended set at once also stops two rows of the
-     * same edit both claiming one path, which separate requests can each let past.
-     */
-    put: operations["set_iteration_paths_api_v1_pis__pi_id__iteration_paths_put"];
-  };
-  "/api/v1/pis/{pi_id}/export/csv": {
-    /** Export Pi Csv Endpoint */
-    get: operations["export_pi_csv_endpoint_api_v1_pis__pi_id__export_csv_get"];
-  };
-  "/api/v1/pis/{pi_id}/export/png": {
-    /** Export Pi Png Endpoint */
-    get: operations["export_pi_png_endpoint_api_v1_pis__pi_id__export_png_get"];
-  };
-  "/api/v1/pis/{pi_id}/report": {
-    /** Export Pi Report Endpoint */
-    get: operations["export_pi_report_endpoint_api_v1_pis__pi_id__report_get"];
-  };
-  "/api/v1/pis/{pi_id}/export/html": {
-    /** Export Pi Dashboard Endpoint */
-    get: operations["export_pi_dashboard_endpoint_api_v1_pis__pi_id__export_html_get"];
-  };
-  "/api/v1/pis/{pi_id}/swimlines": {
-    /** List Swimlines */
-    get: operations["list_swimlines_api_v1_pis__pi_id__swimlines_get"];
-    /** Create Swimline */
-    post: operations["create_swimline_api_v1_pis__pi_id__swimlines_post"];
-  };
-  "/api/v1/swimlines/{swimline_id}": {
-    /** Get Swimline */
-    get: operations["get_swimline_api_v1_swimlines__swimline_id__get"];
-    /** Delete Swimline */
-    delete: operations["delete_swimline_api_v1_swimlines__swimline_id__delete"];
-    /** Update Swimline */
-    patch: operations["update_swimline_api_v1_swimlines__swimline_id__patch"];
-  };
-  "/api/v1/swimlines/{swimline_id}/reorder": {
-    /** Reorder Swimlines */
-    post: operations["reorder_swimlines_api_v1_swimlines__swimline_id__reorder_post"];
-  };
-  "/api/v1/swimlines/{swimline_id}/groups": {
-    /** List Groups */
-    get: operations["list_groups_api_v1_swimlines__swimline_id__groups_get"];
-    /** Create Group */
-    post: operations["create_group_api_v1_swimlines__swimline_id__groups_post"];
-  };
-  "/api/v1/groups/{group_id}": {
-    /** Get Group */
-    get: operations["get_group_api_v1_groups__group_id__get"];
-    /**
-     * Delete Group
-     * @description Ungroup (default) or delete the group together with its stories.
-     *
-     * Ungrouping sends every story back to its feature zone, leaving it exactly as
-     * ``DELETE /pbis/{id}/place`` would: no group, no swimlane. ``with_stories``
-     * deletes the stories too, permanently, in the same transaction.
-     */
-    delete: operations["delete_group_api_v1_groups__group_id__delete"];
-    /** Update Group */
-    patch: operations["update_group_api_v1_groups__group_id__patch"];
-  };
-  "/api/v1/pis/{pi_id}/sprints": {
-    /** List Sprints */
-    get: operations["list_sprints_api_v1_pis__pi_id__sprints_get"];
-  };
-  "/api/v1/sprints/{sprint_id}": {
-    /** Update Sprint */
-    patch: operations["update_sprint_api_v1_sprints__sprint_id__patch"];
-  };
-  "/api/v1/projects/{project_id}/edit-lock": {
-    /** Get Edit Lock */
-    get: operations["get_edit_lock_api_v1_projects__project_id__edit_lock_get"];
-  };
-  "/api/v1/projects/{project_id}/edit-lock/acquire": {
-    /** Acquire Edit Lock */
-    post: operations["acquire_edit_lock_api_v1_projects__project_id__edit_lock_acquire_post"];
-  };
-  "/api/v1/projects/{project_id}/edit-lock/release": {
-    /** Release Edit Lock */
-    post: operations["release_edit_lock_api_v1_projects__project_id__edit_lock_release_post"];
-  };
-  "/api/v1/projects/{project_id}/edit-lock/keepalive": {
-    /** Keepalive Edit Lock */
-    post: operations["keepalive_edit_lock_api_v1_projects__project_id__edit_lock_keepalive_post"];
-  };
-  "/api/v1/projects/{project_id}/snapshots/": {
-    /** List Snapshots */
-    get: operations["list_snapshots_api_v1_projects__project_id__snapshots__get"];
-    /** Create Snapshot */
-    post: operations["create_snapshot_api_v1_projects__project_id__snapshots__post"];
-  };
-  "/api/v1/projects/{project_id}/snapshots/diff": {
-    /**
-     * Diff Snapshot
-     * @description Diff the live project against a snapshot (latest when snapshot_id omitted).
-     *
-     * Pass ``pi_id`` to scope the diff to a single PI (including items moved into or
-     * out of it). Returns per-entity added/removed/changed lists, a summary with an
-     * effort delta, and a natural-language narrative.
-     */
-    get: operations["diff_snapshot_api_v1_projects__project_id__snapshots_diff_get"];
-  };
-  "/api/v1/projects/{project_id}/snapshots/diff/html": {
-    /**
-     * Diff Snapshot Html
-     * @description Self-contained HTML rendering of the snapshot diff (twin of /diff).
-     */
-    get: operations["diff_snapshot_html_api_v1_projects__project_id__snapshots_diff_html_get"];
-  };
-  "/api/v1/projects/{project_id}/snapshots/{snapshot_id}": {
-    /** Delete Snapshot */
-    delete: operations["delete_snapshot_api_v1_projects__project_id__snapshots__snapshot_id__delete"];
-  };
-  "/api/v1/projects/{project_id}/snapshots/{snapshot_id}/restore": {
-    /** Restore Snapshot */
-    post: operations["restore_snapshot_api_v1_projects__project_id__snapshots__snapshot_id__restore_post"];
-  };
-  "/api/v1/projects/{project_id}/states/": {
-    /**
-     * List Project States
-     * @description All three State Lists for the project, ordered by item type then position.
-     */
-    get: operations["list_project_states_api_v1_projects__project_id__states__get"];
-    /**
-     * Create Project State
-     * @description Add a State to a list. Refused when the list already holds this value.
-     */
-    post: operations["create_project_state_api_v1_projects__project_id__states__post"];
-  };
-  "/api/v1/projects/{project_id}/states/{state_id}": {
-    /**
-     * Delete Project State
-     * @description Remove a State from its list. Refused while any item still holds it.
-     */
-    delete: operations["delete_project_state_api_v1_projects__project_id__states__state_id__delete"];
-    /**
-     * Rename Project State
-     * @description Rename a State, set its category, or both.
-     *
-     * Items reference a State by id, so a rename carries every one of them with it. A
-     * rename leaves the category alone. ``category`` changes only when the key is in the
-     * body: an explicit null clears it, an absent key keeps it. It is never inferred from
-     * the State's wording (docs/adr/0006).
-     */
-    patch: operations["rename_project_state_api_v1_projects__project_id__states__state_id__patch"];
-  };
-  "/api/v1/projects/{project_id}/states/reorder": {
-    /**
-     * Reorder Project States
-     * @description Set the display order of one list. The other two lists are untouched.
-     */
-    post: operations["reorder_project_states_api_v1_projects__project_id__states_reorder_post"];
-  };
-  "/api/v1/projects/{project_id}/events": {
-    /** Project Events */
-    get: operations["project_events_api_v1_projects__project_id__events_get"];
-  };
-  "/api/v1/teams/{team_id}/events": {
-    /**
-     * Team Events
-     * @description Live team updates.
-     *
-     * Team data is its own aggregate, edited without the project lock, so readers
-     * watch it on its own channel rather than on any project's (teams.md §4).
-     */
-    get: operations["team_events_api_v1_teams__team_id__events_get"];
-  };
-  "/api/v1/holiday-calendar-events": {
-    /**
-     * Holiday Calendar Events
-     * @description Live updates for the Calendars page.
-     *
-     * Calendars belong to no team, so their edits reach the page on one app-wide
-     * channel; teams hear them on their own (public-holidays.md §9.2).
-     */
-    get: operations["holiday_calendar_events_api_v1_holiday_calendar_events_get"];
-  };
-  "/api/v1/projects/{project_id}/import/csv": {
-    /** Import Csv */
-    post: operations["import_csv_api_v1_projects__project_id__import_csv_post"];
-  };
-  "/api/v1/api-keys/my-keys": {
-    /** List My Keys */
-    get: operations["list_my_keys_api_v1_api_keys_my_keys_get"];
-  };
-  "/api/v1/api-keys/my-activities": {
-    /** List My Activities */
-    get: operations["list_my_activities_api_v1_api_keys_my_activities_get"];
-  };
-  "/api/v1/api-keys/admin/keys": {
-    /** Create Key */
-    post: operations["create_key_api_v1_api_keys_admin_keys_post"];
-  };
-  "/api/v1/api-keys/admin/cycle/{key_id}": {
-    /** Cycle Key */
-    post: operations["cycle_key_api_v1_api_keys_admin_cycle__key_id__post"];
-  };
-  "/api/v1/api-keys/admin/keys/{key_id}": {
-    /** Revoke Key */
-    delete: operations["revoke_key_api_v1_api_keys_admin_keys__key_id__delete"];
-  };
-  "/api/v1/api-keys/admin/all-keys": {
-    /** List All Keys */
-    get: operations["list_all_keys_api_v1_api_keys_admin_all_keys_get"];
-  };
-  "/api/v1/api-keys/admin/activities": {
-    /** List All Activities */
-    get: operations["list_all_activities_api_v1_api_keys_admin_activities_get"];
-  };
-  "/api/v1/api-keys/admin/verify": {
-    /**
-     * Verify Key
-     * @description Verify an API key token on behalf of the MCP server.
-     *
-     * Protected by a short-lived HS256 service JWT — not the normal session cookie.
-     * Returns the username and role associated with the key.
-     */
-    post: operations["verify_key_api_v1_api_keys_admin_verify_post"];
-  };
-  "/api/v1/api-keys/admin/check": {
-    /**
-     * Check Key
-     * @description Confirm that a key the MCP server verified earlier is still usable.
-     *
-     * An OAuth grant outlives the consent where its key was pasted, so the MCP
-     * server re-checks the key by id (it never keeps the secret) on every token
-     * use and refresh. Same answer as /admin/verify; 401 once the key is revoked,
-     * expired, or its user deleted.
-     */
-    post: operations["check_key_api_v1_api_keys_admin_check_post"];
-  };
-  "/api/v1/teams": {
-    /** List Teams */
-    get: operations["list_teams_api_v1_teams_get"];
-    /** Create Team */
-    post: operations["create_team_api_v1_teams_post"];
-  };
-  "/api/v1/teams/{team_id}": {
-    /** Get Team */
-    get: operations["get_team_api_v1_teams__team_id__get"];
-    /** Delete Team */
-    delete: operations["delete_team_api_v1_teams__team_id__delete"];
-    /** Update Team */
-    patch: operations["update_team_api_v1_teams__team_id__patch"];
-  };
-  "/api/v1/teams/import": {
-    /** Import Team */
-    post: operations["import_team_api_v1_teams_import_post"];
-  };
-  "/api/v1/teams/{team_id}/export": {
-    /** Export Team */
-    get: operations["export_team_api_v1_teams__team_id__export_get"];
-  };
-  "/api/v1/teams/{team_id}/members": {
-    /** List Members */
-    get: operations["list_members_api_v1_teams__team_id__members_get"];
-    /**
-     * Create Member
-     * @description Create a member together with their first working pattern.
-     *
-     * One transaction, because the two cannot be separated (§3.3). The version's
-     * ``effective_from`` defaults to the member's ``active_from``, or today when
-     * that is blank — the date their contract starts being true.
-     */
-    post: operations["create_member_api_v1_teams__team_id__members_post"];
-  };
-  "/api/v1/teams/{team_id}/members/reorder": {
-    /**
-     * Reorder Members
-     * @description Set the display order from a list of member ids.
-     *
-     * No ``If-Match``: order is not a field anyone edits in a form, and a reorder
-     * carries none of the values a stale write would overwrite. Ids belonging to
-     * another team are ignored rather than rejected — the list is a preference, and
-     * a partial one is still an improvement on the old order.
-     */
-    post: operations["reorder_members_api_v1_teams__team_id__members_reorder_post"];
-  };
-  "/api/v1/teams/{team_id}/members/{member_id}": {
-    /**
-     * Delete Member
-     * @description Delete a member, and with them every absence, attendance and version.
-     *
-     * The cascade is the reason the response carries the counts: the confirm dialog
-     * states what goes before it goes (§10), and setting ``active_to`` is the
-     * non-destructive alternative when someone has merely left.
-     */
-    delete: operations["delete_member_api_v1_teams__team_id__members__member_id__delete"];
-    /** Update Member */
-    patch: operations["update_member_api_v1_teams__team_id__members__member_id__patch"];
-  };
-  "/api/v1/teams/{team_id}/members/{member_id}/working-days": {
-    /**
-     * List Pattern Versions
-     * @description Every version this member owns, ascending.
-     *
-     * Intervals are half-open and derived: each version holds until the day before
-     * the next one's ``effective_from``, and the latest holds indefinitely — which
-     * is why no end date is returned (§3.3).
-     */
-    get: operations["list_pattern_versions_api_v1_teams__team_id__members__member_id__working_days_get"];
-    /**
-     * Create Pattern Version
-     * @description Add a version, or replace the one already on that date.
-     *
-     * Posting onto an existing ``effective_from`` **edits** that version rather than
-     * creating a duplicate (§3.3) — one date, one version, so a gap or an overlap
-     * cannot be expressed. The body carries the whole pattern, so this is a
-     * replacement and not a merge: there is no half of someone else's edit for it to
-     * keep by accident.
-     *
-     * Which makes that branch a full overwrite of a row someone else may have moved,
-     * so it carries the same ``If-Match`` contract as the equivalent ``PATCH``
-     * (§4.2): without the header it is **428**, against a stale one **412**. Only
-     * the create branch may go without, because there is no ETag to quote for a
-     * version that does not exist yet.
-     */
-    post: operations["create_pattern_version_api_v1_teams__team_id__members__member_id__working_days_post"];
-  };
-  "/api/v1/teams/{team_id}/members/{member_id}/working-days/preview": {
-    /**
-     * Preview Pattern Change
-     * @description What adding, re-dating or deleting a version would do — nothing is written.
-     *
-     * The days the change touches, and each sprint whose capacity for this member
-     * moves, before and after, from the team's calendar (ADR 0019, 0020). Refuses
-     * with the same 409s as the write itself, so a change that previews cleanly is
-     * one the write accepts — barring someone else's edit in between, which the
-     * write's If-Match catches. Any signed-in user may preview: it changes nothing.
-     */
-    post: operations["preview_pattern_change_api_v1_teams__team_id__members__member_id__working_days_preview_post"];
-  };
-  "/api/v1/teams/{team_id}/members/{member_id}/working-days/{version_id}": {
-    /**
-     * Delete Pattern Version
-     * @description Delete a version; its interval merges into the preceding one.
-     *
-     * The merge needs no work because intervals are derived — with the row gone, the
-     * version before it simply holds until the next one. The **earliest cannot be
-     * deleted**: something has to define the beginning, and every date before the
-     * first ``effective_from`` resolves to it (§3.3).
-     */
-    delete: operations["delete_pattern_version_api_v1_teams__team_id__members__member_id__working_days__version_id__delete"];
-    /** Update Pattern Version */
-    patch: operations["update_pattern_version_api_v1_teams__team_id__members__member_id__working_days__version_id__patch"];
-  };
-  "/api/v1/teams/{team_id}/absences": {
-    /**
-     * List Absences
-     * @description Every absence rule the team holds, with its occurrences inside the window.
-     *
-     * The rules are always returned in full; only the expansion is windowed. A rule
-     * with no occurrence in view still appears — the minimap's density bars are
-     * drawn from rows the grid is not currently showing (§7.4).
-     */
-    get: operations["list_absences_api_v1_teams__team_id__absences_get"];
-    /**
-     * Create Absences
-     * @description One rule, one record per named member, in one transaction (§3.4).
-     *
-     * Returns them all — the caller selected several people and needs every id
-     * back, not the first. No `If-Match`: a create cannot clobber (§4.2).
-     */
-    post: operations["create_absences_api_v1_teams__team_id__absences_post"];
-  };
-  "/api/v1/teams/{team_id}/absences/{absence_id}": {
-    /**
-     * Delete Absence
-     * @description Delete the whole series — permanently, as everywhere in this app (§10).
-     */
-    delete: operations["delete_absence_api_v1_teams__team_id__absences__absence_id__delete"];
-    /**
-     * Update Absence
-     * @description Edit the **whole series**. There is no per-occurrence exception (§3.4).
-     *
-     * The patch is merged onto the stored row and the result validated as a rule,
-     * so a partial edit cannot leave a weekly entry without a weekday.
-     */
-    patch: operations["update_absence_api_v1_teams__team_id__absences__absence_id__patch"];
-  };
-  "/api/v1/teams/{team_id}/absences/bulk": {
-    /**
-     * Bulk Absences
-     * @description Replace the absences anchored inside a window, in one transaction (§8.2.7).
-     *
-     * The bulk path exists because the planning inputs live on a wiki page read by
-     * a model, not in a CSV: thirteen months for twenty people is thousands of
-     * rows, and a per-row call would be unusable and would half-apply on failure.
-     *
-     * **Replace, not merge.** The page is re-read on a schedule, so appending would
-     * double everything; and only replacement survives an entry being *deleted*
-     * from the page. Membership of the window is decided by `start_date`, so a
-     * recurring rule anchored last year is left alone even though it reaches into
-     * the window.
-     *
-     * Unresolved member names are collected and returned **all at once**, and
-     * nothing is written when there are any: spelling variants arrive in groups,
-     * and members are never created implicitly (§8.2.4).
-     */
-    post: operations["bulk_absences_api_v1_teams__team_id__absences_bulk_post"];
-  };
-  "/api/v1/teams/{team_id}/absences/import/ics": {
-    /**
-     * Import Absence Ics
-     * @description Import absences from a calendar file — preview by default (§7.4.1).
-     *
-     * **Stateless.** The preview and the apply are the same request: the apply
-     * sends the file again with the rows the user ticked, and the server re-reads
-     * it and checks every choice against it. Nothing is held in between.
-     *
-     * **An upsert on the event's UID** (ADR 0011). A moved event updates the row
-     * it created; an identical one writes nothing; an event gone from the file is
-     * proposed for removal, inside the window and for members this import
-     * involves only. Hand-entered absences are never touched.
-     *
-     * No `require_edit_lock` and no `If-Match`, as for the bulk path (§4.1).
-     */
-    post: operations["import_absence_ics_api_v1_teams__team_id__absences_import_ics_post"];
-  };
-  "/api/v1/teams/{team_id}/meetings": {
-    /**
-     * List Meetings
-     * @description Every meeting the team holds, with its occurrences inside the window.
-     *
-     * The rules are always returned in full; only the expansion is windowed. A
-     * meeting with no occurrence in the selected sprint keeps its column and
-     * contributes nothing, rather than disappearing from a matrix whose other
-     * columns are unchanged (§7.5).
-     */
-    get: operations["list_meetings_api_v1_teams__team_id__meetings_get"];
-    /**
-     * Create Meeting
-     * @description One meeting, one row, with its attendees (§3.5).
-     *
-     * The attendee list may be empty — a meeting nobody attends costs nothing, and
-     * entering the schedule first and ticking attendance afterwards in the matrix
-     * is the order people work in. No `If-Match`: a create cannot clobber (§4.2).
-     */
-    post: operations["create_meeting_api_v1_teams__team_id__meetings_post"];
-  };
-  "/api/v1/teams/{team_id}/meetings/reorder": {
-    /**
-     * Reorder Meetings
-     * @description Set the column order from a list of meeting ids (§7.5).
-     *
-     * No `If-Match`, on the same reasoning as the member reorder: order is not a
-     * field anyone edits in a form, and a reorder carries none of the values a stale
-     * write would overwrite. Ids belonging to another team are ignored rather than
-     * rejected — the list is a preference, and a partial one still beats the order
-     * it replaces.
-     */
-    post: operations["reorder_meetings_api_v1_teams__team_id__meetings_reorder_post"];
-  };
-  "/api/v1/teams/{team_id}/meetings/{meeting_id}": {
-    /**
-     * Delete Meeting
-     * @description Delete the meeting and its attendance — permanently, as everywhere (§10).
-     */
-    delete: operations["delete_meeting_api_v1_teams__team_id__meetings__meeting_id__delete"];
-    /**
-     * Update Meeting
-     * @description Edit the **whole series**, and optionally who attends it.
-     *
-     * The patch is merged onto the stored row and the result validated as a rule, so
-     * a partial edit cannot leave a weekly meeting without a weekday. Omitting
-     * `member_ids` leaves attendance alone; sending it replaces the set, which is
-     * how a matrix cell toggle arrives.
-     */
-    patch: operations["update_meeting_api_v1_teams__team_id__meetings__meeting_id__patch"];
-  };
-  "/api/v1/teams/{team_id}/meetings/bulk": {
-    /**
-     * Bulk Meetings
-     * @description Replace the meetings anchored inside a date window, in one transaction.
-     *
-     * The same import path absences use, for the same reason: the meeting calendar
-     * lives on a wiki page read by a model, not in a CSV (§8.2.7).
-     *
-     * **Replace, not merge.** Everything anchored inside `[window_from, window_to]`
-     * is replaced by `entries`, so re-running an unchanged import writes the same
-     * rows and a meeting deleted from the page disappears here too. Membership is
-     * decided by `start_date`, so a stand-up anchored last year survives a window
-     * covering next month — pick a window matching the section you read.
-     *
-     * Unresolved attendee names are collected and returned **all at once**, and
-     * nothing is written when there are any; members are never created implicitly
-     * (§8.2.4).
-     */
-    post: operations["bulk_meetings_api_v1_teams__team_id__meetings_bulk_post"];
-  };
-  "/api/v1/teams/{team_id}/projects": {
-    /**
-     * List Team Projects
-     * @description The projects this team serves, in the order of their periods.
-     *
-     * Each with the allocation in force on ``as_of`` — today when omitted — or,
-     * for a project not served that day, the nearest one inside its period.
-     */
-    get: operations["list_team_projects_api_v1_teams__team_id__projects_get"];
-    /**
-     * Assign Project
-     * @description Serve a project from ``active_from`` to ``active_to``, with a first allocation.
-     *
-     * The first version starts on ``active_from``, or on ``SINCE_EVER`` for a
-     * period without a start (ADR 0020).
-     */
-    post: operations["assign_project_api_v1_teams__team_id__projects_post"];
-  };
-  "/api/v1/teams/{team_id}/projects/{project_id}": {
-    /**
-     * Unassign Project
-     * @description Remove the assignment and its whole history, permanently.
-     *
-     * **Nothing is written to the project** (§6.1): its sprints keep the Available
-     * last pushed, and it is back to a hand-typed budget.
-     */
-    delete: operations["unassign_project_api_v1_teams__team_id__projects__project_id__delete"];
-    /**
-     * Update Assignment
-     * @description Change the Available source, and the allocation version in force on ``as_of``.
-     *
-     * The allocation fields edit that version in place — the Edit dialog's
-     * "correct what holds then". Starting a new version from a date is the
-     * allocation history's ``POST``.
-     */
-    patch: operations["update_assignment_api_v1_teams__team_id__projects__project_id__patch"];
-  };
-  "/api/v1/teams/{team_id}/projects/{project_id}/period": {
-    /**
-     * Change Period
-     * @description Set the days the team serves the project.
-     *
-     * A version starting after the new end would never apply and is deleted; so is
-     * one superseded before the new start, and the version in force on the new
-     * start is moved onto it. The preview lists them first (ADR 0020).
-     */
-    put: operations["change_period_api_v1_teams__team_id__projects__project_id__period_put"];
-  };
-  "/api/v1/teams/{team_id}/projects/{project_id}/end-and-continue": {
-    /**
-     * End And Continue
-     * @description End this project on ``ends_on`` and serve ``project_id`` from ``starts_on``.
-     *
-     * One step for a handover between projects: the ending project's period is cut
-     * (versions after the end deleted, as a period change does), and the next one
-     * is assigned with the allocation given. Returns both assignments.
-     */
-    post: operations["end_and_continue_api_v1_teams__team_id__projects__project_id__end_and_continue_post"];
-  };
-  "/api/v1/teams/{team_id}/projects/{project_id}/allocations": {
-    /**
-     * List Allocation Versions
-     * @description The project's allocation versions, oldest first, each marked if it repeats the one before.
-     */
-    get: operations["list_allocation_versions_api_v1_teams__team_id__projects__project_id__allocations_get"];
-    /**
-     * Create Allocation Version
-     * @description Add a version from a date, or replace the one already starting on it.
-     *
-     * Posting onto a taken date **edits** that version — one date, one version —
-     * and so carries the same ``If-Match`` contract as a ``PATCH`` of it.
-     */
-    post: operations["create_allocation_version_api_v1_teams__team_id__projects__project_id__allocations_post"];
-  };
-  "/api/v1/teams/{team_id}/projects/{project_id}/allocations/preview": {
-    /**
-     * Preview Allocation Change
-     * @description What a change to the allocation history or the period would do — nothing is written.
-     *
-     * The days it touches, the versions it would delete, and every project whose
-     * figure moves in a sprint of the team calendar, before and after (ADR 0020).
-     * Refuses with the same errors as the write itself, so a change that previews
-     * cleanly is one the write accepts. Any signed-in user may preview.
-     */
-    post: operations["preview_allocation_change_api_v1_teams__team_id__projects__project_id__allocations_preview_post"];
-  };
-  "/api/v1/teams/{team_id}/projects/{project_id}/allocations/{version_id}": {
-    /**
-     * Delete Allocation Version
-     * @description Delete a version; its days go back to the one before it. The earliest stays.
-     */
-    delete: operations["delete_allocation_version_api_v1_teams__team_id__projects__project_id__allocations__version_id__delete"];
-    /**
-     * Update Allocation Version
-     * @description Change a version's start date, its values, or both.
-     */
-    patch: operations["update_allocation_version_api_v1_teams__team_id__projects__project_id__allocations__version_id__patch"];
-  };
-  "/api/v1/teams/{team_id}/capacity": {
-    /**
-     * Get Team Capacity
-     * @description Capacity per member, per sprint, over the team calendar.
-     *
-     * A read, and only a read: nothing here writes a sprint. The number reaches a
-     * project through an explicit push (§6.7), which is why this endpoint is
-     * available to anyone who can see the team.
-     */
-    get: operations["get_team_capacity_api_v1_teams__team_id__capacity_get"];
-  };
-  "/api/v1/teams/{team_id}/achievement": {
-    /**
-     * Get Team Achievement
-     * @description Points achieved per sprint, per served project, and the team's PD total.
-     *
-     * A read, and only a read: every figure is computed from item data on request,
-     * nothing is stored or frozen (§5.6).
-     */
-    get: operations["get_team_achievement_api_v1_teams__team_id__achievement_get"];
-  };
-  "/api/v1/teams/{team_id}/projects/{project_id}/velocity": {
-    /**
-     * Get Project Velocity
-     * @description The measured points per person-day for one served project, over closed sprints.
-     *
-     * A suggestion for the assignment editor, never applied by itself: the typed
-     * units_per_pd stays the user's (spec/team-achievement.md §6.3).
-     */
-    get: operations["get_project_velocity_api_v1_teams__team_id__projects__project_id__velocity_get"];
-  };
-  "/api/v1/team-capacity/status": {
-    /**
-     * Team Capacity Status
-     * @description How far each served project has drifted from its team (§6.6).
-     *
-     * One route serves both surfaces — the home page reads them all, the PI board
-     * header reads one — because the answer is the same computation either way and
-     * a second endpoint would only differ in its ``where``.
-     */
-    get: operations["team_capacity_status_api_v1_team_capacity_status_get"];
-  };
-  "/api/v1/projects/{project_id}/team-capacity/preview": {
-    /**
-     * Preview Push
-     * @description What a push would write. Writes nothing.
-     */
-    get: operations["preview_push_api_v1_projects__project_id__team_capacity_preview_get"];
-  };
-  "/api/v1/projects/{project_id}/team-capacity/apply": {
-    /**
-     * Apply Push
-     * @description Write the proposed values. Idempotent — an unchanged push writes nothing.
-     */
-    post: operations["apply_push_api_v1_projects__project_id__team_capacity_apply_post"];
-  };
-  "/api/v1/teams/{team_id}/push": {
-    /**
-     * Push Team
-     * @description Push into every project this team serves — **per project, not atomic**.
-     *
-     * A project someone else is editing fails on its own row and the others still
-     * apply. Projects are independent aggregates; the alignment between them is on
-     * dates (§6.8), which a push never changes, so there is nothing a partial
-     * result can leave inconsistent.
-     */
-    post: operations["push_team_api_v1_teams__team_id__push_post"];
-  };
-  "/api/v1/holiday-calendars": {
-    /** List Calendars */
-    get: operations["list_calendars_api_v1_holiday_calendars_get"];
-    /** Create Calendar */
-    post: operations["create_calendar_api_v1_holiday_calendars_post"];
-  };
-  "/api/v1/holiday-calendars/{calendar_id}": {
-    /** Get Calendar */
-    get: operations["get_calendar_api_v1_holiday_calendars__calendar_id__get"];
-    /**
-     * Delete Calendar
-     * @description Permanent, and removes the calendar from every team using it (§3.6).
-     *
-     * The confirmation names those teams before the call; the cascade is explicit,
-     * since SQLite runs here without foreign-key enforcement.
-     */
-    delete: operations["delete_calendar_api_v1_holiday_calendars__calendar_id__delete"];
-    /** Update Calendar */
-    patch: operations["update_calendar_api_v1_holiday_calendars__calendar_id__patch"];
-  };
-  "/api/v1/holiday-calendars/{calendar_id}/entries": {
-    /**
-     * Replace Entries
-     * @description Replace every entry starting inside the window, in one transaction (§7.3).
-     *
-     * Membership of the window is decided by ``start_date``, as for the absence
-     * bulk import. An exception survives when an entry with the same dates, halves
-     * and label comes back — the usual case, a re-read of an unchanged page — and
-     * is dropped otherwise.
-     */
-    put: operations["replace_entries_api_v1_holiday_calendars__calendar_id__entries_put"];
-    /** Create Entry */
-    post: operations["create_entry_api_v1_holiday_calendars__calendar_id__entries_post"];
-  };
-  "/api/v1/holiday-calendars/{calendar_id}/entries/{entry_id}": {
-    /** Delete Entry */
-    delete: operations["delete_entry_api_v1_holiday_calendars__calendar_id__entries__entry_id__delete"];
-    /**
-     * Update Entry
-     * @description Edit an entry. Exceptions on days it no longer covers are deleted (§3.5).
-     *
-     * The patch is merged onto the stored row and the result validated, so a
-     * partial edit cannot leave an entry ending before it starts.
-     */
-    patch: operations["update_entry_api_v1_holiday_calendars__calendar_id__entries__entry_id__patch"];
-  };
-  "/api/v1/holiday-calendars/{calendar_id}/copy-year": {
-    /**
-     * Preview Copy Year
-     * @description Every entry of ``from_year``, proposed one year later.
-     *
-     * Nothing is inferred about which holidays move: the planner corrects Easter and
-     * its kin in the preview. A proposal landing on a weekend is flagged, never moved.
-     */
-    get: operations["preview_copy_year_api_v1_holiday_calendars__calendar_id__copy_year_get"];
-    /**
-     * Copy Year
-     * @description Create the reviewed entries; exceptions are never copied (§6.3).
-     */
-    post: operations["copy_year_api_v1_holiday_calendars__calendar_id__copy_year_post"];
-  };
-  "/api/v1/holiday-calendars/{calendar_id}/import/ics": {
-    /**
-     * Import Ics
-     * @description Merge an ``.ics`` file into the calendar, skipping duplicates.
-     *
-     * Re-importing the same file changes nothing. Replacing a year is the bulk
-     * path's job (§7.3). The preview is the same request with ``dry_run``.
-     */
-    post: operations["import_ics_api_v1_holiday_calendars__calendar_id__import_ics_post"];
-  };
-  "/api/v1/holiday-calendars/{calendar_id}/export/ics": {
-    /** Export Calendar Ics */
-    get: operations["export_calendar_ics_api_v1_holiday_calendars__calendar_id__export_ics_get"];
-  };
-  "/api/v1/teams/{team_id}/holidays": {
-    /**
-     * Get Team Holidays
-     * @description The enabled calendars' entries in a window, with each one's exceptions.
-     *
-     * One response feeds the strip, the member cells and the calendar panel's ticks,
-     * and it is expanded by the same generator the capacity figure is.
-     */
-    get: operations["get_team_holidays_api_v1_teams__team_id__holidays_get"];
-  };
-  "/api/v1/teams/{team_id}/holiday-calendars/{calendar_id}": {
-    /**
-     * Enable Calendar
-     * @description Enable a calendar for the team. Undated: history moves, and the UI warns (§3.4).
-     */
-    put: operations["enable_calendar_api_v1_teams__team_id__holiday_calendars__calendar_id__put"];
-    /**
-     * Disable Calendar
-     * @description Disable a calendar. Its exceptions stay stored and come back with it (§3.5).
-     */
-    delete: operations["disable_calendar_api_v1_teams__team_id__holiday_calendars__calendar_id__delete"];
-  };
-  "/api/v1/teams/{team_id}/members/{member_id}/holiday-exceptions/{entry_id}/{day}": {
-    /**
-     * Set Exception
-     * @description The member works this day of the holiday.
-     */
-    put: operations["set_exception_api_v1_teams__team_id__members__member_id__holiday_exceptions__entry_id___day__put"];
-    /**
-     * Clear Exception
-     * @description The member is off on this day of the holiday after all.
-     */
-    delete: operations["clear_exception_api_v1_teams__team_id__members__member_id__holiday_exceptions__entry_id___day__delete"];
-  };
-  "/api/v1/teams/{team_id}/holiday-cleanup": {
-    /** List Cleanup */
-    get: operations["list_cleanup_api_v1_teams__team_id__holiday_cleanup_get"];
-    /**
-     * Apply Cleanup
-     * @description Delete the ticked absences — only ones that are still candidates.
-     *
-     * Re-checked here rather than trusted from the client: between the list and the
-     * click, someone may have disabled the calendar that made a copy redundant.
-     */
-    post: operations["apply_cleanup_api_v1_teams__team_id__holiday_cleanup_post"];
-  };
-  "/api/v1/pis/{pi_id}/holidays": {
-    /**
-     * Get Pi Holidays
-     * @description Per sprint of the PI, the holidays that cost the serving team working time.
-     *
-     * An entry counts when it removes at least one contracted half-day from at least
-     * one member who counts towards capacity: a Saturday holiday, or one only
-     * part-timers are off for anyway, is not news to the sprint. Undated sprints get
-     * nothing, never a zero.
-     */
-    get: operations["get_pi_holidays_api_v1_pis__pi_id__holidays_get"];
-  };
-  "/api/v1/release-notes": {
-    /**
-     * Get Release Notes
-     * @description docs/RELEASE-NOTES.md, parsed into shipped versions. Empty when the file is missing.
-     */
-    get: operations["get_release_notes_api_v1_release_notes_get"];
-  };
-  "/health": {
-    /** Health */
-    get: operations["health_health_get"];
-  };
+    "/api/v1/auth/login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Login */
+        post: operations["login_api_v1_auth_login_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/logout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Logout */
+        post: operations["logout_api_v1_auth_logout_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Me */
+        get: operations["me_api_v1_auth_me_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/change-password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Change Password */
+        post: operations["change_password_api_v1_auth_change_password_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/users/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Users */
+        get: operations["list_users_api_v1_users__get"];
+        put?: never;
+        /** Create User */
+        post: operations["create_user_api_v1_users__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/users/{username}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update User */
+        put: operations["update_user_api_v1_users__username__put"];
+        post?: never;
+        /** Delete User */
+        delete: operations["delete_user_api_v1_users__username__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/users/{username}/reset-password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reset Password */
+        post: operations["reset_password_api_v1_users__username__reset_password_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Projects */
+        get: operations["list_projects_api_v1_projects__get"];
+        put?: never;
+        /** Create Project */
+        post: operations["create_project_api_v1_projects__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Project */
+        get: operations["get_project_api_v1_projects__project_id__get"];
+        put?: never;
+        post?: never;
+        /** Delete Project */
+        delete: operations["delete_project_api_v1_projects__project_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Project */
+        patch: operations["update_project_api_v1_projects__project_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/projects/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Import Project */
+        post: operations["import_project_api_v1_projects_import_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Export Project */
+        get: operations["export_project_api_v1_projects__project_id__export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/features": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Features */
+        get: operations["list_features_api_v1_projects__project_id__features_get"];
+        put?: never;
+        /** Create Feature */
+        post: operations["create_feature_api_v1_projects__project_id__features_post"];
+        /** Clear All Features */
+        delete: operations["clear_all_features_api_v1_projects__project_id__features_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/features/{feature_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Feature */
+        get: operations["get_feature_api_v1_features__feature_id__get"];
+        put?: never;
+        post?: never;
+        /** Delete Feature */
+        delete: operations["delete_feature_api_v1_features__feature_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Feature */
+        patch: operations["update_feature_api_v1_features__feature_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/features/{feature_id}/split": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Split Feature */
+        post: operations["split_feature_api_v1_features__feature_id__split_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/features/{feature_id}/carry-plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Carry Plan
+         * @description Which of the feature's stories carrying it to a later PI would take.
+         *
+         *     Planned stories (on a card in this PI) stay; the unfinished rest is preselected.
+         */
+        get: operations["get_carry_plan_api_v1_features__feature_id__carry_plan_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/features/{feature_id}/carry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Carry Feature
+         * @description Carry a feature's unplanned stories to a later PI.
+         *
+         *     Planned stories stay, so this makes a continuation unless every story goes,
+         *     in which case the feature itself moves. Unlike ``split``, which also carries
+         *     a card's planned stories, a planned story here is refused.
+         */
+        post: operations["carry_feature_api_v1_features__feature_id__carry_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/features/{feature_id}/deletion-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Deletion Preview
+         * @description Everything deleting the feature would remove, its continuations included (ADR 0004).
+         */
+        get: operations["get_deletion_preview_api_v1_features__feature_id__deletion_preview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/features/{feature_id}/cancel-continuation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel Continuation */
+        post: operations["cancel_continuation_api_v1_features__feature_id__cancel_continuation_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/backlog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Clear Backlog */
+        delete: operations["clear_backlog_api_v1_projects__project_id__backlog_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/pbis": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Pbis */
+        get: operations["list_pbis_api_v1_projects__project_id__pbis_get"];
+        put?: never;
+        /** Create Pbi */
+        post: operations["create_pbi_api_v1_projects__project_id__pbis_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pbis/{pbi_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Pbi */
+        get: operations["get_pbi_api_v1_pbis__pbi_id__get"];
+        put?: never;
+        post?: never;
+        /** Delete Pbi */
+        delete: operations["delete_pbi_api_v1_pbis__pbi_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Pbi */
+        patch: operations["update_pbi_api_v1_pbis__pbi_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/pbis/{pbi_id}/place": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Place Story In Sprint */
+        post: operations["place_story_in_sprint_api_v1_pbis__pbi_id__place_post"];
+        /** Unplace Story */
+        delete: operations["unplace_story_api_v1_pbis__pbi_id__place_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pis/{pi_id}/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Events */
+        get: operations["list_events_api_v1_pis__pi_id__events_get"];
+        put?: never;
+        /** Create Event */
+        post: operations["create_event_api_v1_pis__pi_id__events_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pis/{pi_id}/events/{event_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Event */
+        delete: operations["delete_event_api_v1_pis__pi_id__events__event_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Event */
+        patch: operations["update_event_api_v1_pis__pi_id__events__event_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/pis": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Pis */
+        get: operations["list_pis_api_v1_projects__project_id__pis_get"];
+        put?: never;
+        /** Create Pi */
+        post: operations["create_pi_api_v1_projects__project_id__pis_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pis/{pi_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Pi */
+        get: operations["get_pi_api_v1_pis__pi_id__get"];
+        put?: never;
+        post?: never;
+        /** Delete Pi */
+        delete: operations["delete_pi_api_v1_pis__pi_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Pi */
+        patch: operations["update_pi_api_v1_pis__pi_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/pis/{pi_id}/iteration-paths": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Iteration Paths
+         * @description Set a PI's iteration path and its sprints' paths in one transaction.
+         *
+         *     Saving them one row at a time cannot move a path from a sprint to the PI, or
+         *     swap two sprints' paths: whichever row saves first collides with the other's
+         *     old value. Checking the whole intended set at once also stops two rows of the
+         *     same edit both claiming one path, which separate requests can each let past.
+         */
+        put: operations["set_iteration_paths_api_v1_pis__pi_id__iteration_paths_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pis/{pi_id}/export/csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Export Pi Csv Endpoint */
+        get: operations["export_pi_csv_endpoint_api_v1_pis__pi_id__export_csv_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pis/{pi_id}/export/png": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Export Pi Png Endpoint */
+        get: operations["export_pi_png_endpoint_api_v1_pis__pi_id__export_png_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pis/{pi_id}/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Export Pi Report Endpoint */
+        get: operations["export_pi_report_endpoint_api_v1_pis__pi_id__report_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pis/{pi_id}/export/html": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Export Pi Dashboard Endpoint */
+        get: operations["export_pi_dashboard_endpoint_api_v1_pis__pi_id__export_html_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pis/{pi_id}/swimlines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Swimlines */
+        get: operations["list_swimlines_api_v1_pis__pi_id__swimlines_get"];
+        put?: never;
+        /** Create Swimline */
+        post: operations["create_swimline_api_v1_pis__pi_id__swimlines_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/swimlines/{swimline_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Swimline */
+        get: operations["get_swimline_api_v1_swimlines__swimline_id__get"];
+        put?: never;
+        post?: never;
+        /** Delete Swimline */
+        delete: operations["delete_swimline_api_v1_swimlines__swimline_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Swimline */
+        patch: operations["update_swimline_api_v1_swimlines__swimline_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/swimlines/{swimline_id}/reorder": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reorder Swimlines */
+        post: operations["reorder_swimlines_api_v1_swimlines__swimline_id__reorder_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/swimlines/{swimline_id}/groups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Groups */
+        get: operations["list_groups_api_v1_swimlines__swimline_id__groups_get"];
+        put?: never;
+        /** Create Group */
+        post: operations["create_group_api_v1_swimlines__swimline_id__groups_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/groups/{group_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Group */
+        get: operations["get_group_api_v1_groups__group_id__get"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete Group
+         * @description Ungroup (default) or delete the group together with its stories.
+         *
+         *     Ungrouping sends every story back to its feature zone, leaving it exactly as
+         *     ``DELETE /pbis/{id}/place`` would: no group, no swimlane. ``with_stories``
+         *     deletes the stories too, permanently, in the same transaction.
+         */
+        delete: operations["delete_group_api_v1_groups__group_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Group */
+        patch: operations["update_group_api_v1_groups__group_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/pis/{pi_id}/sprints": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Sprints */
+        get: operations["list_sprints_api_v1_pis__pi_id__sprints_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sprints/{sprint_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update Sprint */
+        patch: operations["update_sprint_api_v1_sprints__sprint_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/edit-lock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Edit Lock */
+        get: operations["get_edit_lock_api_v1_projects__project_id__edit_lock_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/edit-lock/acquire": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Acquire Edit Lock */
+        post: operations["acquire_edit_lock_api_v1_projects__project_id__edit_lock_acquire_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/edit-lock/release": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Release Edit Lock */
+        post: operations["release_edit_lock_api_v1_projects__project_id__edit_lock_release_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/edit-lock/keepalive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Keepalive Edit Lock */
+        post: operations["keepalive_edit_lock_api_v1_projects__project_id__edit_lock_keepalive_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/snapshots/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Snapshots */
+        get: operations["list_snapshots_api_v1_projects__project_id__snapshots__get"];
+        put?: never;
+        /** Create Snapshot */
+        post: operations["create_snapshot_api_v1_projects__project_id__snapshots__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/snapshots/diff": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Diff Snapshot
+         * @description Diff the live project against a snapshot (latest when snapshot_id omitted).
+         *
+         *     Pass ``pi_id`` to scope the diff to a single PI (including items moved into or
+         *     out of it). Returns per-entity added/removed/changed lists, a summary with an
+         *     effort delta, and a natural-language narrative.
+         */
+        get: operations["diff_snapshot_api_v1_projects__project_id__snapshots_diff_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/snapshots/diff/html": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Diff Snapshot Html
+         * @description Self-contained HTML rendering of the snapshot diff (twin of /diff).
+         */
+        get: operations["diff_snapshot_html_api_v1_projects__project_id__snapshots_diff_html_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/snapshots/{snapshot_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Snapshot */
+        delete: operations["delete_snapshot_api_v1_projects__project_id__snapshots__snapshot_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/snapshots/{snapshot_id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Restore Snapshot */
+        post: operations["restore_snapshot_api_v1_projects__project_id__snapshots__snapshot_id__restore_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/states/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Project States
+         * @description All three State Lists for the project, ordered by item type then position.
+         */
+        get: operations["list_project_states_api_v1_projects__project_id__states__get"];
+        put?: never;
+        /**
+         * Create Project State
+         * @description Add a State to a list. Refused when the list already holds this value.
+         */
+        post: operations["create_project_state_api_v1_projects__project_id__states__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/states/{state_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete Project State
+         * @description Remove a State from its list. Refused while any item still holds it.
+         */
+        delete: operations["delete_project_state_api_v1_projects__project_id__states__state_id__delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Rename Project State
+         * @description Rename a State, set its category, or both.
+         *
+         *     Items reference a State by id, so a rename carries every one of them with it. A
+         *     rename leaves the category alone. ``category`` changes only when the key is in the
+         *     body: an explicit null clears it, an absent key keeps it. It is never inferred from
+         *     the State's wording (docs/adr/0006).
+         */
+        patch: operations["rename_project_state_api_v1_projects__project_id__states__state_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/states/reorder": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reorder Project States
+         * @description Set the display order of one list. The other two lists are untouched.
+         */
+        post: operations["reorder_project_states_api_v1_projects__project_id__states_reorder_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Project Events */
+        get: operations["project_events_api_v1_projects__project_id__events_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teams/{team_id}/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Team Events
+         * @description Live team updates.
+         *
+         *     Team data is its own aggregate, edited without the project lock, so readers
+         *     watch it on its own channel rather than on any project's (teams.md §4).
+         */
+        get: operations["team_events_api_v1_teams__team_id__events_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/holiday-calendar-events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Holiday Calendar Events
+         * @description Live updates for the Calendars page.
+         *
+         *     Calendars belong to no team, so their edits reach the page on one app-wide
+         *     channel; teams hear them on their own (public-holidays.md §9.2).
+         */
+        get: operations["holiday_calendar_events_api_v1_holiday_calendar_events_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/import/csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Import Csv */
+        post: operations["import_csv_api_v1_projects__project_id__import_csv_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/api-keys/my-keys": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List My Keys */
+        get: operations["list_my_keys_api_v1_api_keys_my_keys_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/api-keys/my-activities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List My Activities */
+        get: operations["list_my_activities_api_v1_api_keys_my_activities_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/api-keys/admin/keys": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create Key */
+        post: operations["create_key_api_v1_api_keys_admin_keys_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/api-keys/admin/cycle/{key_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cycle Key */
+        post: operations["cycle_key_api_v1_api_keys_admin_cycle__key_id__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/api-keys/admin/keys/{key_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Revoke Key */
+        delete: operations["revoke_key_api_v1_api_keys_admin_keys__key_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/api-keys/admin/all-keys": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List All Keys */
+        get: operations["list_all_keys_api_v1_api_keys_admin_all_keys_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/api-keys/admin/activities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List All Activities */
+        get: operations["list_all_activities_api_v1_api_keys_admin_activities_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/api-keys/admin/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Verify Key
+         * @description Verify an API key token on behalf of the MCP server.
+         *
+         *     Protected by a short-lived HS256 service JWT — not the normal session cookie.
+         *     Returns the username and role associated with the key.
+         */
+        post: operations["verify_key_api_v1_api_keys_admin_verify_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/api-keys/admin/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check Key
+         * @description Confirm that a key the MCP server verified earlier is still usable.
+         *
+         *     An OAuth grant outlives the consent where its key was pasted, so the MCP
+         *     server re-checks the key by id (it never keeps the secret) on every token
+         *     use and refresh. Same answer as /admin/verify; 401 once the key is revoked,
+         *     expired, or its user deleted.
+         */
+        post: operations["check_key_api_v1_api_keys_admin_check_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teams": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Teams */
+        get: operations["list_teams_api_v1_teams_get"];
+        put?: never;
+        /** Create Team */
+        post: operations["create_team_api_v1_teams_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teams/{team_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Team */
+        get: operations["get_team_api_v1_teams__team_id__get"];
+        put?: never;
+        post?: never;
+        /** Delete Team */
+        delete: operations["delete_team_api_v1_teams__team_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Team */
+        patch: operations["update_team_api_v1_teams__team_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/teams/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Import Team */
+        post: operations["import_team_api_v1_teams_import_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teams/{team_id}/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Export Team */
+        get: operations["export_team_api_v1_teams__team_id__export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teams/{team_id}/members": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Members */
+        get: operations["list_members_api_v1_teams__team_id__members_get"];
+        put?: never;
+        /**
+         * Create Member
+         * @description Create a member together with their first working pattern.
+         *
+         *     One transaction, because the two cannot be separated (§3.3). The version's
+         *     ``effective_from`` defaults to the member's ``active_from``, or today when
+         *     that is blank — the date their contract starts being true.
+         */
+        post: operations["create_member_api_v1_teams__team_id__members_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teams/{team_id}/members/reorder": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reorder Members
+         * @description Set the display order from a list of member ids.
+         *
+         *     No ``If-Match``: order is not a field anyone edits in a form, and a reorder
+         *     carries none of the values a stale write would overwrite. Ids belonging to
+         *     another team are ignored rather than rejected — the list is a preference, and
+         *     a partial one is still an improvement on the old order.
+         */
+        post: operations["reorder_members_api_v1_teams__team_id__members_reorder_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teams/{team_id}/members/{member_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete Member
+         * @description Delete a member, and with them every absence, attendance and version.
+         *
+         *     The cascade is the reason the response carries the counts: the confirm dialog
+         *     states what goes before it goes (§10), and setting ``active_to`` is the
+         *     non-destructive alternative when someone has merely left.
+         */
+        delete: operations["delete_member_api_v1_teams__team_id__members__member_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Member */
+        patch: operations["update_member_api_v1_teams__team_id__members__member_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/teams/{team_id}/members/{member_id}/working-days": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Pattern Versions
+         * @description Every version this member owns, ascending.
+         *
+         *     Intervals are half-open and derived: each version holds until the day before
+         *     the next one's ``effective_from``, and the latest holds indefinitely — which
+         *     is why no end date is returned (§3.3).
+         */
+        get: operations["list_pattern_versions_api_v1_teams__team_id__members__member_id__working_days_get"];
+        put?: never;
+        /**
+         * Create Pattern Version
+         * @description Add a version, or replace the one already on that date.
+         *
+         *     Posting onto an existing ``effective_from`` **edits** that version rather than
+         *     creating a duplicate (§3.3) — one date, one version, so a gap or an overlap
+         *     cannot be expressed. The body carries the whole pattern, so this is a
+         *     replacement and not a merge: there is no half of someone else's edit for it to
+         *     keep by accident.
+         *
+         *     Which makes that branch a full overwrite of a row someone else may have moved,
+         *     so it carries the same ``If-Match`` contract as the equivalent ``PATCH``
+         *     (§4.2): without the header it is **428**, against a stale one **412**. Only
+         *     the create branch may go without, because there is no ETag to quote for a
+         *     version that does not exist yet.
+         */
+        post: operations["create_pattern_version_api_v1_teams__team_id__members__member_id__working_days_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teams/{team_id}/members/{member_id}/working-days/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview Pattern Change
+         * @description What adding, re-dating or deleting a version would do — nothing is written.
+         *
+         *     The days the change touches, and each sprint whose capacity for this member
+         *     moves, before and after, from the team's calendar (ADR 0019, 0020). Refuses
+         *     with the same 409s as the write itself, so a change that previews cleanly is
+         *     one the write accepts — barring someone else's edit in between, which the
+         *     write's If-Match catches. Any signed-in user may preview: it changes nothing.
+         */
+        post: operations["preview_pattern_change_api_v1_teams__team_id__members__member_id__working_days_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teams/{team_id}/members/{member_id}/working-days/{version_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete Pattern Version
+         * @description Delete a version; its interval merges into the preceding one.
+         *
+         *     The merge needs no work because intervals are derived — with the row gone, the
+         *     version before it simply holds until the next one. The **earliest cannot be
+         *     deleted**: something has to define the beginning, and every date before the
+         *     first ``effective_from`` resolves to it (§3.3).
+         */
+        delete: operations["delete_pattern_version_api_v1_teams__team_id__members__member_id__working_days__version_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Pattern Version */
+        patch: operations["update_pattern_version_api_v1_teams__team_id__members__member_id__working_days__version_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/teams/{team_id}/absences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Absences
+         * @description Every absence rule the team holds, with its occurrences inside the window.
+         *
+         *     The rules are always returned in full; only the expansion is windowed. A rule
+         *     with no occurrence in view still appears — the minimap's density bars are
+         *     drawn from rows the grid is not currently showing (§7.4).
+         */
+        get: operations["list_absences_api_v1_teams__team_id__absences_get"];
+        put?: never;
+        /**
+         * Create Absences
+         * @description One rule, one record per named member, in one transaction (§3.4).
+         *
+         *     Returns them all — the caller selected several people and needs every id
+         *     back, not the first. No `If-Match`: a create cannot clobber (§4.2).
+         */
+        post: operations["create_absences_api_v1_teams__team_id__absences_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teams/{team_id}/absences/{absence_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete Absence
+         * @description Delete the whole series — permanently, as everywhere in this app (§10).
+         */
+        delete: operations["delete_absence_api_v1_teams__team_id__absences__absence_id__delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Update Absence
+         * @description Edit the **whole series**. There is no per-occurrence exception (§3.4).
+         *
+         *     The patch is merged onto the stored row and the result validated as a rule,
+         *     so a partial edit cannot leave a weekly entry without a weekday.
+         */
+        patch: operations["update_absence_api_v1_teams__team_id__absences__absence_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/teams/{team_id}/absences/bulk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Bulk Absences
+         * @description Replace the absences anchored inside a window, in one transaction (§8.2.7).
+         *
+         *     The bulk path exists because the planning inputs live on a wiki page read by
+         *     a model, not in a CSV: thirteen months for twenty people is thousands of
+         *     rows, and a per-row call would be unusable and would half-apply on failure.
+         *
+         *     **Replace, not merge.** The page is re-read on a schedule, so appending would
+         *     double everything; and only replacement survives an entry being *deleted*
+         *     from the page. Membership of the window is decided by `start_date`, so a
+         *     recurring rule anchored last year is left alone even though it reaches into
+         *     the window.
+         *
+         *     Unresolved member names are collected and returned **all at once**, and
+         *     nothing is written when there are any: spelling variants arrive in groups,
+         *     and members are never created implicitly (§8.2.4).
+         */
+        post: operations["bulk_absences_api_v1_teams__team_id__absences_bulk_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teams/{team_id}/absences/import/ics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Import Absence Ics
+         * @description Import absences from a calendar file — preview by default (§7.4.1).
+         *
+         *     **Stateless.** The preview and the apply are the same request: the apply
+         *     sends the file again with the rows the user ticked, and the server re-reads
+         *     it and checks every choice against it. Nothing is held in between.
+         *
+         *     **An upsert on the event's UID** (ADR 0011). A moved event updates the row
+         *     it created; an identical one writes nothing; an event gone from the file is
+         *     proposed for removal, inside the window and for members this import
+         *     involves only. Hand-entered absences are never touched.
+         *
+         *     No `require_edit_lock` and no `If-Match`, as for the bulk path (§4.1).
+         */
+        post: operations["import_absence_ics_api_v1_teams__team_id__absences_import_ics_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teams/{team_id}/meetings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Meetings
+         * @description Every meeting the team holds, with its occurrences inside the window.
+         *
+         *     The rules are always returned in full; only the expansion is windowed. A
+         *     meeting with no occurrence in the selected sprint keeps its column and
+         *     contributes nothing, rather than disappearing from a matrix whose other
+         *     columns are unchanged (§7.5).
+         */
+        get: operations["list_meetings_api_v1_teams__team_id__meetings_get"];
+        put?: never;
+        /**
+         * Create Meeting
+         * @description One meeting, one row, with its attendees (§3.5).
+         *
+         *     The attendee list may be empty — a meeting nobody attends costs nothing, and
+         *     entering the schedule first and ticking attendance afterwards in the matrix
+         *     is the order people work in. No `If-Match`: a create cannot clobber (§4.2).
+         */
+        post: operations["create_meeting_api_v1_teams__team_id__meetings_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teams/{team_id}/meetings/reorder": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reorder Meetings
+         * @description Set the column order from a list of meeting ids (§7.5).
+         *
+         *     No `If-Match`, on the same reasoning as the member reorder: order is not a
+         *     field anyone edits in a form, and a reorder carries none of the values a stale
+         *     write would overwrite. Ids belonging to another team are ignored rather than
+         *     rejected — the list is a preference, and a partial one still beats the order
+         *     it replaces.
+         */
+        post: operations["reorder_meetings_api_v1_teams__team_id__meetings_reorder_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teams/{team_id}/meetings/{meeting_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete Meeting
+         * @description Delete the meeting and its attendance — permanently, as everywhere (§10).
+         */
+        delete: operations["delete_meeting_api_v1_teams__team_id__meetings__meeting_id__delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Update Meeting
+         * @description Edit the **whole series**, and optionally who attends it.
+         *
+         *     The patch is merged onto the stored row and the result validated as a rule, so
+         *     a partial edit cannot leave a weekly meeting without a weekday. Omitting
+         *     `member_ids` leaves attendance alone; sending it replaces the set, which is
+         *     how a matrix cell toggle arrives.
+         */
+        patch: operations["update_meeting_api_v1_teams__team_id__meetings__meeting_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/teams/{team_id}/meetings/bulk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Bulk Meetings
+         * @description Replace the meetings anchored inside a date window, in one transaction.
+         *
+         *     The same import path absences use, for the same reason: the meeting calendar
+         *     lives on a wiki page read by a model, not in a CSV (§8.2.7).
+         *
+         *     **Replace, not merge.** Everything anchored inside `[window_from, window_to]`
+         *     is replaced by `entries`, so re-running an unchanged import writes the same
+         *     rows and a meeting deleted from the page disappears here too. Membership is
+         *     decided by `start_date`, so a stand-up anchored last year survives a window
+         *     covering next month — pick a window matching the section you read.
+         *
+         *     Unresolved attendee names are collected and returned **all at once**, and
+         *     nothing is written when there are any; members are never created implicitly
+         *     (§8.2.4).
+         */
+        post: operations["bulk_meetings_api_v1_teams__team_id__meetings_bulk_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teams/{team_id}/projects": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Team Projects
+         * @description The projects this team serves, in the order of their periods.
+         *
+         *     Each with the allocation in force on ``as_of`` — today when omitted — or,
+         *     for a project not served that day, the nearest one inside its period.
+         */
+        get: operations["list_team_projects_api_v1_teams__team_id__projects_get"];
+        put?: never;
+        /**
+         * Assign Project
+         * @description Serve a project from ``active_from`` to ``active_to``, with a first allocation.
+         *
+         *     The first version starts on ``active_from``, or on ``SINCE_EVER`` for a
+         *     period without a start (ADR 0020).
+         */
+        post: operations["assign_project_api_v1_teams__team_id__projects_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teams/{team_id}/projects/{project_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Unassign Project
+         * @description Remove the assignment and its whole history, permanently.
+         *
+         *     **Nothing is written to the project** (§6.1): its sprints keep the Available
+         *     last pushed, and it is back to a hand-typed budget.
+         */
+        delete: operations["unassign_project_api_v1_teams__team_id__projects__project_id__delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Update Assignment
+         * @description Change the Available source, and the allocation version in force on ``as_of``.
+         *
+         *     The allocation fields edit that version in place — the Edit dialog's
+         *     "correct what holds then". Starting a new version from a date is the
+         *     allocation history's ``POST``.
+         */
+        patch: operations["update_assignment_api_v1_teams__team_id__projects__project_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/teams/{team_id}/projects/{project_id}/period": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change Period
+         * @description Set the days the team serves the project.
+         *
+         *     A version starting after the new end would never apply and is deleted; so is
+         *     one superseded before the new start, and the version in force on the new
+         *     start is moved onto it. The preview lists them first (ADR 0020).
+         */
+        put: operations["change_period_api_v1_teams__team_id__projects__project_id__period_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teams/{team_id}/projects/{project_id}/end-and-continue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * End And Continue
+         * @description End this project on ``ends_on`` and serve ``project_id`` from ``starts_on``.
+         *
+         *     One step for a handover between projects: the ending project's period is cut
+         *     (versions after the end deleted, as a period change does), and the next one
+         *     is assigned with the allocation given. Returns both assignments.
+         */
+        post: operations["end_and_continue_api_v1_teams__team_id__projects__project_id__end_and_continue_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teams/{team_id}/projects/{project_id}/allocations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Allocation Versions
+         * @description The project's allocation versions, oldest first, each marked if it repeats the one before.
+         */
+        get: operations["list_allocation_versions_api_v1_teams__team_id__projects__project_id__allocations_get"];
+        put?: never;
+        /**
+         * Create Allocation Version
+         * @description Add a version from a date, or replace the one already starting on it.
+         *
+         *     Posting onto a taken date **edits** that version — one date, one version —
+         *     and so carries the same ``If-Match`` contract as a ``PATCH`` of it.
+         */
+        post: operations["create_allocation_version_api_v1_teams__team_id__projects__project_id__allocations_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teams/{team_id}/projects/{project_id}/allocations/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview Allocation Change
+         * @description What a change to the allocation history or the period would do — nothing is written.
+         *
+         *     The days it touches, the versions it would delete, and every project whose
+         *     figure moves in a sprint of the team calendar, before and after (ADR 0020).
+         *     Refuses with the same errors as the write itself, so a change that previews
+         *     cleanly is one the write accepts. Any signed-in user may preview.
+         */
+        post: operations["preview_allocation_change_api_v1_teams__team_id__projects__project_id__allocations_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teams/{team_id}/projects/{project_id}/allocations/{version_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete Allocation Version
+         * @description Delete a version; its days go back to the one before it. The earliest stays.
+         */
+        delete: operations["delete_allocation_version_api_v1_teams__team_id__projects__project_id__allocations__version_id__delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Update Allocation Version
+         * @description Change a version's start date, its values, or both.
+         */
+        patch: operations["update_allocation_version_api_v1_teams__team_id__projects__project_id__allocations__version_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/teams/{team_id}/capacity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Team Capacity
+         * @description Capacity per member, per sprint, over the team calendar.
+         *
+         *     A read, and only a read: nothing here writes a sprint. The number reaches a
+         *     project through an explicit push (§6.7), which is why this endpoint is
+         *     available to anyone who can see the team.
+         */
+        get: operations["get_team_capacity_api_v1_teams__team_id__capacity_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teams/{team_id}/achievement": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Team Achievement
+         * @description Points achieved per sprint, per served project, and the team's PD total.
+         *
+         *     A read, and only a read: every figure is computed from item data on request,
+         *     nothing is stored or frozen (§5.6).
+         */
+        get: operations["get_team_achievement_api_v1_teams__team_id__achievement_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teams/{team_id}/projects/{project_id}/velocity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Project Velocity
+         * @description The measured points per person-day for one served project, over closed sprints.
+         *
+         *     A suggestion for the assignment editor, never applied by itself: the typed
+         *     units_per_pd stays the user's (spec/team-achievement.md §6.3).
+         */
+        get: operations["get_project_velocity_api_v1_teams__team_id__projects__project_id__velocity_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/team-capacity/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Team Capacity Status
+         * @description How far each served project has drifted from its team (§6.6).
+         *
+         *     One route serves both surfaces — the home page reads them all, the PI board
+         *     header reads one — because the answer is the same computation either way and
+         *     a second endpoint would only differ in its ``where``.
+         */
+        get: operations["team_capacity_status_api_v1_team_capacity_status_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/team-capacity/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Preview Push
+         * @description What a push would write. Writes nothing.
+         */
+        get: operations["preview_push_api_v1_projects__project_id__team_capacity_preview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/team-capacity/apply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Apply Push
+         * @description Write the proposed values. Idempotent — an unchanged push writes nothing.
+         */
+        post: operations["apply_push_api_v1_projects__project_id__team_capacity_apply_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teams/{team_id}/push": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Push Team
+         * @description Push into every project this team serves — **per project, not atomic**.
+         *
+         *     A project someone else is editing fails on its own row and the others still
+         *     apply. Projects are independent aggregates; the alignment between them is on
+         *     dates (§6.8), which a push never changes, so there is nothing a partial
+         *     result can leave inconsistent.
+         */
+        post: operations["push_team_api_v1_teams__team_id__push_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/holiday-calendars": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Calendars */
+        get: operations["list_calendars_api_v1_holiday_calendars_get"];
+        put?: never;
+        /** Create Calendar */
+        post: operations["create_calendar_api_v1_holiday_calendars_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/holiday-calendars/{calendar_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Calendar */
+        get: operations["get_calendar_api_v1_holiday_calendars__calendar_id__get"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete Calendar
+         * @description Permanent, and removes the calendar from every team using it (§3.6).
+         *
+         *     The confirmation names those teams before the call; the cascade is explicit,
+         *     since SQLite runs here without foreign-key enforcement.
+         */
+        delete: operations["delete_calendar_api_v1_holiday_calendars__calendar_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Calendar */
+        patch: operations["update_calendar_api_v1_holiday_calendars__calendar_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/holiday-calendars/{calendar_id}/entries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Replace Entries
+         * @description Replace every entry starting inside the window, in one transaction (§7.3).
+         *
+         *     Membership of the window is decided by ``start_date``, as for the absence
+         *     bulk import. An exception survives when an entry with the same dates, halves
+         *     and label comes back — the usual case, a re-read of an unchanged page — and
+         *     is dropped otherwise.
+         */
+        put: operations["replace_entries_api_v1_holiday_calendars__calendar_id__entries_put"];
+        /** Create Entry */
+        post: operations["create_entry_api_v1_holiday_calendars__calendar_id__entries_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/holiday-calendars/{calendar_id}/entries/{entry_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Entry */
+        delete: operations["delete_entry_api_v1_holiday_calendars__calendar_id__entries__entry_id__delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Update Entry
+         * @description Edit an entry. Exceptions on days it no longer covers are deleted (§3.5).
+         *
+         *     The patch is merged onto the stored row and the result validated, so a
+         *     partial edit cannot leave an entry ending before it starts.
+         */
+        patch: operations["update_entry_api_v1_holiday_calendars__calendar_id__entries__entry_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/holiday-calendars/{calendar_id}/copy-year": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Preview Copy Year
+         * @description Every entry of ``from_year``, proposed one year later.
+         *
+         *     Nothing is inferred about which holidays move: the planner corrects Easter and
+         *     its kin in the preview. A proposal landing on a weekend is flagged, never moved.
+         */
+        get: operations["preview_copy_year_api_v1_holiday_calendars__calendar_id__copy_year_get"];
+        put?: never;
+        /**
+         * Copy Year
+         * @description Create the reviewed entries; exceptions are never copied (§6.3).
+         */
+        post: operations["copy_year_api_v1_holiday_calendars__calendar_id__copy_year_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/holiday-calendars/{calendar_id}/import/ics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Import Ics
+         * @description Merge an ``.ics`` file into the calendar, skipping duplicates.
+         *
+         *     Re-importing the same file changes nothing. Replacing a year is the bulk
+         *     path's job (§7.3). The preview is the same request with ``dry_run``.
+         */
+        post: operations["import_ics_api_v1_holiday_calendars__calendar_id__import_ics_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/holiday-calendars/{calendar_id}/export/ics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Export Calendar Ics */
+        get: operations["export_calendar_ics_api_v1_holiday_calendars__calendar_id__export_ics_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teams/{team_id}/holidays": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Team Holidays
+         * @description The enabled calendars' entries in a window, with each one's exceptions.
+         *
+         *     One response feeds the strip, the member cells and the calendar panel's ticks,
+         *     and it is expanded by the same generator the capacity figure is.
+         */
+        get: operations["get_team_holidays_api_v1_teams__team_id__holidays_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teams/{team_id}/holiday-calendars/{calendar_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Enable Calendar
+         * @description Enable a calendar for the team. Undated: history moves, and the UI warns (§3.4).
+         */
+        put: operations["enable_calendar_api_v1_teams__team_id__holiday_calendars__calendar_id__put"];
+        post?: never;
+        /**
+         * Disable Calendar
+         * @description Disable a calendar. Its exceptions stay stored and come back with it (§3.5).
+         */
+        delete: operations["disable_calendar_api_v1_teams__team_id__holiday_calendars__calendar_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teams/{team_id}/members/{member_id}/holiday-exceptions/{entry_id}/{day}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Exception
+         * @description The member works this day of the holiday.
+         */
+        put: operations["set_exception_api_v1_teams__team_id__members__member_id__holiday_exceptions__entry_id___day__put"];
+        post?: never;
+        /**
+         * Clear Exception
+         * @description The member is off on this day of the holiday after all.
+         */
+        delete: operations["clear_exception_api_v1_teams__team_id__members__member_id__holiday_exceptions__entry_id___day__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teams/{team_id}/holiday-cleanup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Cleanup */
+        get: operations["list_cleanup_api_v1_teams__team_id__holiday_cleanup_get"];
+        put?: never;
+        /**
+         * Apply Cleanup
+         * @description Delete the ticked absences — only ones that are still candidates.
+         *
+         *     Re-checked here rather than trusted from the client: between the list and the
+         *     click, someone may have disabled the calendar that made a copy redundant.
+         */
+        post: operations["apply_cleanup_api_v1_teams__team_id__holiday_cleanup_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pis/{pi_id}/holidays": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Pi Holidays
+         * @description Per sprint of the PI, the holidays that cost the serving team working time.
+         *
+         *     An entry counts when it removes at least one contracted half-day from at least
+         *     one member who counts towards capacity: a Saturday holiday, or one only
+         *     part-timers are off for anyway, is not news to the sprint. Undated sprints get
+         *     nothing, never a zero.
+         */
+        get: operations["get_pi_holidays_api_v1_pis__pi_id__holidays_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/release-notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Release Notes
+         * @description docs/RELEASE-NOTES.md, parsed into shipped versions. Empty when the file is missing.
+         */
+        get: operations["get_release_notes_api_v1_release_notes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/health": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Health */
+        get: operations["health_health_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
-
 export type webhooks = Record<string, never>;
-
 export interface components {
-  schemas: {
-    /** APIKeyCheckRequest */
-    APIKeyCheckRequest: {
-      /** Key Id */
-      key_id: string;
-    };
-    /** APIKeyCreate */
-    APIKeyCreate: {
-      /** Username */
-      username: string;
-      /** Name */
-      name: string;
-      /** Purpose */
-      purpose?: string | null;
-      /** Expires In Days */
-      expires_in_days?: number | null;
-    };
-    /** APIKeyCreateResponse */
-    APIKeyCreateResponse: {
-      /** Id */
-      id: string;
-      /** Full Token */
-      full_token: string;
-      /** Username */
-      username: string;
-      /** Name */
-      name: string;
-      /**
-       * Created At
-       * Format: date-time
-       */
-      created_at: string;
-      /** Expires At */
-      expires_at: string | null;
-    };
-    /** APIKeyResponse */
-    APIKeyResponse: {
-      /** Id */
-      id: string;
-      /** Username */
-      username: string;
-      /** Name */
-      name: string;
-      /** Purpose */
-      purpose: string | null;
-      /**
-       * Created At
-       * Format: date-time
-       */
-      created_at: string;
-      /** Expires At */
-      expires_at: string | null;
-      /** Last Used At */
-      last_used_at: string | null;
-      /** Is Active */
-      is_active: boolean;
-    };
-    /** APIKeyVerifyRequest */
-    APIKeyVerifyRequest: {
-      /** Token */
-      token: string;
-    };
-    /** APIKeyVerifyResponse */
-    APIKeyVerifyResponse: {
-      /** Username */
-      username: string;
-      role: components["schemas"]["Role"];
-      /** Key Id */
-      key_id: string;
-    };
-    /**
-     * AbsenceCreate
-     * @description One rule, applied to one or more members.
-     *
-     * The multi-select is an input convenience, not a shared object: the result is
-     * one record each. Editing "everyone's Christmas" for the one person who is
-     * working that day must not force a delete and recreate (§3.4).
-     */
-    AbsenceCreate: {
-      /**
-       * Kind
-       * @enum {string}
-       */
-      kind: "range" | "weekly" | "interval";
-      /** Label */
-      label?: string | null;
-      /**
-       * Start Date
-       * Format: date
-       */
-      start_date: string;
-      /** End Date */
-      end_date?: string | null;
-      /**
-       * Start Half
-       * @default am
-       * @enum {string}
-       */
-      start_half?: "am" | "pm";
-      /**
-       * End Half
-       * @default pm
-       * @enum {string}
-       */
-      end_half?: "am" | "pm";
-      /** Weekday */
-      weekday?: number | null;
-      /** Halves */
-      halves?: (("am" | "pm")[]) | null;
-      /** Interval Weeks */
-      interval_weeks?: number | null;
-      /** Member Ids */
-      member_ids: string[];
-    };
-    /**
-     * AbsenceIcsImportResult
-     * @description What an import would do (a preview) or did.
-     *
-     * The counts of a preview describe the default ticks; the dialog recounts
-     * from what the user actually ticks.
-     */
-    AbsenceIcsImportResult: {
-      /** Dry Run */
-      dry_run: boolean;
-      /** Window From */
-      window_from: string | null;
-      /** Window To */
-      window_to: string | null;
-      /**
-       * Candidates
-       * @default []
-       */
-      candidates?: components["schemas"]["AbsenceImportCandidate"][];
-      /**
-       * Removals
-       * @default []
-       */
-      removals?: components["schemas"]["AbsenceResponse"][];
-      /**
-       * Skipped
-       * @default []
-       */
-      skipped?: components["schemas"]["IcsSkipped"][];
-      /**
-       * Truncated Labels
-       * @default 0
-       */
-      truncated_labels?: number;
-      /**
-       * Created
-       * @default 0
-       */
-      created?: number;
-      /**
-       * Updated
-       * @default 0
-       */
-      updated?: number;
-      /**
-       * Unchanged
-       * @default 0
-       */
-      unchanged?: number;
-      /**
-       * Deleted
-       * @default 0
-       */
-      deleted?: number;
-    };
-    /**
-     * AbsenceImportCandidate
-     * @description One row the file would write — for one member, or for nobody yet.
-     *
-     * In team mode an event nobody matched still comes back, with no member and
-     * no action, so the preview can offer a member dropdown rather than dropping
-     * it. It starts unticked: a long team file is mostly other people's events,
-     * and the preview hides these behind a filter until someone wants to assign
-     * one. An event naming several members is one candidate per member.
-     */
-    AbsenceImportCandidate: {
-      /** Source Uid */
-      source_uid: string;
-      /** Title */
-      title: string;
-      rule: components["schemas"]["ScheduleFields"];
-      /** Rule Summary */
-      rule_summary: string;
-      /** Member Id */
-      member_id: string | null;
-      /**
-       * Match
-       * @enum {string}
-       */
-      match: "picked" | "attendee" | "title" | "none";
-      /**
-       * Repeats
-       * @enum {string}
-       */
-      repeats: "single" | "weekly" | "yearly";
-      /** Selected By Default */
-      selected_by_default: boolean;
-      /** Hint */
-      hint?: string | null;
-      /** Action */
-      action: ("create" | "update" | "unchanged") | null;
-      previous?: components["schemas"]["AbsenceResponse"] | null;
-    };
-    /**
-     * AbsenceOccurrence
-     * @description One day this absence touches, and which halves of it.
-     *
-     * Expanded by the server inside the requested window so the grid and the
-     * capacity figures are drawn from the same generator (§3.4).
-     */
-    AbsenceOccurrence: {
-      /**
-       * Date
-       * Format: date
-       */
-      date: string;
-      /** Halves */
-      halves: ("am" | "pm")[];
-    };
-    /** AbsenceResponse */
-    AbsenceResponse: {
-      /** System Id */
-      system_id: string;
-      /** Team Id */
-      team_id: string;
-      /** Member Id */
-      member_id: string;
-      /** Label */
-      label: string | null;
-      /** Kind */
-      kind: string;
-      /**
-       * Start Date
-       * Format: date
-       */
-      start_date: string;
-      /** End Date */
-      end_date: string | null;
-      /** Start Half */
-      start_half: string;
-      /** End Half */
-      end_half: string;
-      /** Weekday */
-      weekday: number | null;
-      /** Halves */
-      halves: (("am" | "pm")[]) | null;
-      /** Interval Weeks */
-      interval_weeks: number | null;
-      /**
-       * Summary
-       * @default
-       */
-      summary?: string;
-      /**
-       * Occurrences
-       * @default []
-       */
-      occurrences?: components["schemas"]["AbsenceOccurrence"][];
-      /** Source Uid */
-      source_uid?: string | null;
-      /**
-       * Created At
-       * Format: date-time
-       */
-      created_at: string;
-      /**
-       * Modified At
-       * Format: date-time
-       */
-      modified_at: string;
-      /**
-       * Etag
-       * @default
-       */
-      etag?: string;
-    };
-    /**
-     * AbsenceUpdate
-     * @description A patch. Every field optional; the merged result is validated as a whole.
-     *
-     * ``member_id`` is deliberately absent — moving an absence to another person is
-     * a delete and a create, and letting it slide across in a patch would make the
-     * 412 banner's "yours / theirs" compare two different people's rows.
-     */
-    AbsenceUpdate: {
-      /** Label */
-      label?: string | null;
-      /** Kind */
-      kind?: ("range" | "weekly" | "interval") | null;
-      /** Start Date */
-      start_date?: string | null;
-      /** End Date */
-      end_date?: string | null;
-      /** Start Half */
-      start_half?: ("am" | "pm") | null;
-      /** End Half */
-      end_half?: ("am" | "pm") | null;
-      /** Weekday */
-      weekday?: number | null;
-      /** Halves */
-      halves?: (("am" | "pm")[]) | null;
-      /** Interval Weeks */
-      interval_weeks?: number | null;
-    };
-    /**
-     * AchievedItem
-     * @description A story or bug behind an Achieved cell, for the expanded view (§5.4).
-     */
-    AchievedItem: {
-      /** System Id */
-      system_id: string;
-      /** Id */
-      id: number | null;
-      /** Title */
-      title: string;
-      /**
-       * Item Type
-       * @enum {string}
-       */
-      item_type: "story" | "bug";
-      /** Effort */
-      effort: number | null;
-      /**
-       * Completed On
-       * Format: date
-       */
-      completed_on: string;
-    };
-    /** ActivityLogResponse */
-    ActivityLogResponse: {
-      /** Id */
-      id: number;
-      actor_type: components["schemas"]["ActorType"];
-      /** Actor Username */
-      actor_username: string;
-      /** Api Key Id */
-      api_key_id: string | null;
-      /** Action */
-      action: string;
-      /** Resource Type */
-      resource_type: string | null;
-      /** Resource Id */
-      resource_id: string | null;
-      /** Project Id */
-      project_id: string | null;
-      /** Details */
-      details: {
-        [key: string]: unknown;
-      } | null;
-      /**
-       * Timestamp
-       * Format: date-time
-       */
-      timestamp: string;
-      /** Status */
-      status: string;
-    };
-    /**
-     * ActorType
-     * @enum {string}
-     */
-    ActorType: "human" | "mcp_bot";
-    /** AllocationChangeAdd */
-    AllocationChangeAdd: {
-      /**
-       * Share Pct
-       * @default 100
-       */
-      share_pct?: number;
-      /** Share Days */
-      share_days?: number | null;
-      /**
-       * All Members
-       * @default true
-       */
-      all_members?: boolean;
-      /** Member Ids */
-      member_ids?: string[];
-      /** Member Shares */
-      member_shares?: components["schemas"]["MemberShare"][];
-      /**
-       * Remaining
-       * @default false
-       */
-      remaining?: boolean;
-      /** Note */
-      note?: string | null;
-      /**
-       * Effective From
-       * Format: date
-       */
-      effective_from: string;
-      /**
-       * Action
-       * @constant
-       */
-      action: "add";
-    };
-    /** AllocationChangeContinue */
-    AllocationChangeContinue: {
-      /**
-       * Share Pct
-       * @default 100
-       */
-      share_pct?: number;
-      /** Share Days */
-      share_days?: number | null;
-      /**
-       * All Members
-       * @default true
-       */
-      all_members?: boolean;
-      /** Member Ids */
-      member_ids?: string[];
-      /** Member Shares */
-      member_shares?: components["schemas"]["MemberShare"][];
-      /**
-       * Remaining
-       * @default false
-       */
-      remaining?: boolean;
-      /** Note */
-      note?: string | null;
-      /**
-       * Ends On
-       * Format: date
-       */
-      ends_on: string;
-      /** Project Id */
-      project_id: string;
-      /**
-       * Starts On
-       * Format: date
-       */
-      starts_on: string;
-      /**
-       * Available Source
-       * @default manual
-       * @enum {string}
-       */
-      available_source?: "manual" | "factor";
-      /**
-       * Units Per Pd
-       * @default 1
-       */
-      units_per_pd?: number;
-      /**
-       * Action
-       * @constant
-       */
-      action: "continue";
-    };
-    /** AllocationChangeDelete */
-    AllocationChangeDelete: {
-      /**
-       * Action
-       * @constant
-       */
-      action: "delete";
-      /** Version Id */
-      version_id: string;
-    };
-    /**
-     * AllocationChangeEdit
-     * @description Change a version's values or date — the Edit dialog, or the drawer's date change.
-     */
-    AllocationChangeEdit: {
-      /** Effective From */
-      effective_from?: string | null;
-      /** Share Pct */
-      share_pct?: number | null;
-      /** Share Days */
-      share_days?: number | null;
-      /** All Members */
-      all_members?: boolean | null;
-      /** Member Ids */
-      member_ids?: string[] | null;
-      /** Member Shares */
-      member_shares?: components["schemas"]["MemberShare"][] | null;
-      /** Remaining */
-      remaining?: boolean | null;
-      /** Note */
-      note?: string | null;
-      /**
-       * Action
-       * @constant
-       */
-      action: "edit";
-      /** Version Id */
-      version_id: string;
-    };
-    /** AllocationChangePeriod */
-    AllocationChangePeriod: {
-      /** Active From */
-      active_from?: string | null;
-      /** Active To */
-      active_to?: string | null;
-      /**
-       * Action
-       * @constant
-       */
-      action: "period";
-    };
-    /**
-     * AllocationChangePreview
-     * @description What an allocation or period change would do, written nowhere (ADR 0020).
-     *
-     * ``affected_from`` / ``affected_to`` bound the days whose allocation changes,
-     * inclusive; null: without limit. ``deletes_version_ids`` are the versions a
-     * period change leaves entirely outside the period, which saving deletes.
-     * ``sprints`` lists every project's figure that moves, in the team calendar.
-     */
-    AllocationChangePreview: {
-      /** Changes Anything */
-      changes_anything: boolean;
-      /** Affected From */
-      affected_from?: string | null;
-      /** Affected To */
-      affected_to?: string | null;
-      /** Replaces Version Id */
-      replaces_version_id?: string | null;
-      /**
-       * Deletes Version Ids
-       * @default []
-       */
-      deletes_version_ids?: string[];
-      /** Has Calendar */
-      has_calendar: boolean;
-      /**
-       * Sprints
-       * @default []
-       */
-      sprints?: components["schemas"]["AllocationPreviewSprint"][];
-    };
-    /**
-     * AllocationPreviewSprint
-     * @description One project in one sprint of the team calendar whose figure the change moves.
-     *
-     * A null PD with coverage ``none`` is "not fed by the team": the project is not
-     * served in that sprint, and a push leaves the sprint's Available alone.
-     */
-    AllocationPreviewSprint: {
-      /** Project Id */
-      project_id: string;
-      /** Project Name */
-      project_name: string;
-      /** Sprint Id */
-      sprint_id: string;
-      /** Pi Id */
-      pi_id: string;
-      /** Pi Name */
-      pi_name: string;
-      /** Pi State */
-      pi_state: string;
-      /** Label */
-      label: string;
-      /**
-       * Start Date
-       * Format: date
-       */
-      start_date: string;
-      /**
-       * End Date
-       * Format: date
-       */
-      end_date: string;
-      /** Before Pd */
-      before_pd: number | null;
-      /** After Pd */
-      after_pd: number | null;
-      /**
-       * Before Coverage
-       * @enum {string}
-       */
-      before_coverage: "full" | "part" | "none";
-      /**
-       * After Coverage
-       * @enum {string}
-       */
-      after_coverage: "full" | "part" | "none";
-    };
-    /**
-     * AllocationVersionCreate
-     * @description A new allocation version — or, on a date already taken, the replacement of it.
-     */
-    AllocationVersionCreate: {
-      /**
-       * Share Pct
-       * @default 100
-       */
-      share_pct?: number;
-      /** Share Days */
-      share_days?: number | null;
-      /**
-       * All Members
-       * @default true
-       */
-      all_members?: boolean;
-      /** Member Ids */
-      member_ids?: string[];
-      /** Member Shares */
-      member_shares?: components["schemas"]["MemberShare"][];
-      /**
-       * Remaining
-       * @default false
-       */
-      remaining?: boolean;
-      /** Note */
-      note?: string | null;
-      /**
-       * Effective From
-       * Format: date
-       */
-      effective_from: string;
-    };
-    /** AllocationVersionResponse */
-    AllocationVersionResponse: {
-      /** System Id */
-      system_id: string;
-      /** Team Project Id */
-      team_project_id: string;
-      /**
-       * Effective From
-       * Format: date
-       */
-      effective_from: string;
-      /** Share Pct */
-      share_pct: number;
-      /** Share Days */
-      share_days?: number | null;
-      /**
-       * Remaining
-       * @default false
-       */
-      remaining?: boolean;
-      /**
-       * All Members
-       * @default true
-       */
-      all_members?: boolean;
-      /**
-       * Member Ids
-       * @default []
-       */
-      member_ids?: string[];
-      /**
-       * Member Shares
-       * @default []
-       */
-      member_shares?: components["schemas"]["MemberShare"][];
-      /** Note */
-      note?: string | null;
-      /**
-       * Same As Previous
-       * @default false
-       */
-      same_as_previous?: boolean;
-      /**
-       * Created At
-       * Format: date-time
-       */
-      created_at: string;
-      /**
-       * Modified At
-       * Format: date-time
-       */
-      modified_at: string;
-      /**
-       * Etag
-       * @default
-       */
-      etag?: string;
-    };
-    /**
-     * AllocationVersionUpdate
-     * @description Change a version's start date, its values, or both. Omitted fields are kept.
-     */
-    AllocationVersionUpdate: {
-      /** Effective From */
-      effective_from?: string | null;
-      /** Share Pct */
-      share_pct?: number | null;
-      /** Share Days */
-      share_days?: number | null;
-      /** All Members */
-      all_members?: boolean | null;
-      /** Member Ids */
-      member_ids?: string[] | null;
-      /** Member Shares */
-      member_shares?: components["schemas"]["MemberShare"][] | null;
-      /** Remaining */
-      remaining?: boolean | null;
-      /** Note */
-      note?: string | null;
-    };
-    /**
-     * AssignmentPeriod
-     * @description The days a team serves a project, inclusive; null: since ever / open-ended.
-     */
-    AssignmentPeriod: {
-      /** Active From */
-      active_from?: string | null;
-      /** Active To */
-      active_to?: string | null;
-    };
-    /** Body_import_absence_ics_api_v1_teams__team_id__absences_import_ics_post */
-    Body_import_absence_ics_api_v1_teams__team_id__absences_import_ics_post: {
-      /**
-       * File
-       * @description An iCalendar (.ics) file
-       */
-      file: string;
-      /**
-       * Selections
-       * @description JSON [{"source_uid", "member_id"}]: the rows to write. Omitted: the default ticks.
-       */
-      selections?: string | null;
-      /**
-       * Removals
-       * @description JSON [system_id]: proposed removals to delete. Omitted: all of them.
-       */
-      removals?: string | null;
-    };
-    /** Body_import_ics_api_v1_holiday_calendars__calendar_id__import_ics_post */
-    Body_import_ics_api_v1_holiday_calendars__calendar_id__import_ics_post: {
-      /**
-       * File
-       * @description An iCalendar (.ics) file
-       */
-      file: string;
-    };
-    /** Body_import_project_api_v1_projects_import_post */
-    Body_import_project_api_v1_projects_import_post: {
-      /** File */
-      file: string;
-    };
-    /** Body_import_team_api_v1_teams_import_post */
-    Body_import_team_api_v1_teams_import_post: {
-      /** File */
-      file: string;
-    };
-    /**
-     * BulkAbsenceEntry
-     * @description One line of a bulk import, addressing members **by name**.
-     *
-     * Names rather than ids because the source is a wiki page read by a model, and
-     * it has never seen a UUID. Unknown names are reported, never created (§8.2.4).
-     */
-    BulkAbsenceEntry: {
-      /**
-       * Kind
-       * @enum {string}
-       */
-      kind: "range" | "weekly" | "interval";
-      /** Label */
-      label?: string | null;
-      /**
-       * Start Date
-       * Format: date
-       */
-      start_date: string;
-      /** End Date */
-      end_date?: string | null;
-      /**
-       * Start Half
-       * @default am
-       * @enum {string}
-       */
-      start_half?: "am" | "pm";
-      /**
-       * End Half
-       * @default pm
-       * @enum {string}
-       */
-      end_half?: "am" | "pm";
-      /** Weekday */
-      weekday?: number | null;
-      /** Halves */
-      halves?: (("am" | "pm")[]) | null;
-      /** Interval Weeks */
-      interval_weeks?: number | null;
-      /** Member Names */
-      member_names: string[];
-    };
-    /**
-     * BulkAbsenceRequest
-     * @description Replace this team's absences anchored inside a window (§8.2.7).
-     *
-     * **Replacement, not merge.** The source page is re-read on a schedule, so a
-     * second run must not double every absence — and only replacement survives an
-     * entry being *deleted* from the page, which a merge would keep forever.
-     *
-     * Membership of the window is decided by ``start_date``: an absence anchored
-     * inside it is replaced, one anchored outside is untouched even if it happens
-     * to overlap. Anything else would silently delete a recurring rule that has run
-     * since last year.
-     */
-    BulkAbsenceRequest: {
-      /**
-       * Window From
-       * Format: date
-       */
-      window_from: string;
-      /**
-       * Window To
-       * Format: date
-       */
-      window_to: string;
-      /** Entries */
-      entries?: components["schemas"]["BulkAbsenceEntry"][];
-      /**
-       * Dry Run
-       * @default false
-       */
-      dry_run?: boolean;
-    };
-    /**
-     * BulkAbsenceResult
-     * @description What a bulk write did, or would do.
-     *
-     * ``unresolved_names`` collects **every** unknown name rather than raising on
-     * the first: spelling variants arrive in groups, and a batch that reports one
-     * per round-trip is a batch nobody finishes (§8.2.7).
-     */
-    BulkAbsenceResult: {
-      /** Dry Run */
-      dry_run: boolean;
-      /**
-       * Window From
-       * Format: date
-       */
-      window_from: string;
-      /**
-       * Window To
-       * Format: date
-       */
-      window_to: string;
-      /** Created */
-      created: number;
-      /** Deleted */
-      deleted: number;
-      /**
-       * Unresolved Names
-       * @default []
-       */
-      unresolved_names?: string[];
-      /**
-       * Absences
-       * @default []
-       */
-      absences?: components["schemas"]["AbsenceResponse"][];
-    };
-    /** BulkDeleteResponse */
-    BulkDeleteResponse: {
-      /** Deleted Features */
-      deleted_features: number;
-    };
-    /**
-     * BulkHolidayEntriesRequest
-     * @description Replace every entry whose ``start_date`` lies in the window, in one transaction.
-     *
-     * Replacement, not merge, for the reason the absence bulk import gives: a source
-     * re-read on a schedule would otherwise double everything, and only replacement
-     * survives an entry being deleted at the source.
-     */
-    BulkHolidayEntriesRequest: {
-      /**
-       * Window From
-       * Format: date
-       */
-      window_from: string;
-      /**
-       * Window To
-       * Format: date
-       */
-      window_to: string;
-      /** Entries */
-      entries?: components["schemas"]["HolidayEntryFields"][];
-      /**
-       * Dry Run
-       * @default false
-       */
-      dry_run?: boolean;
-    };
-    /** BulkHolidayEntriesResult */
-    BulkHolidayEntriesResult: {
-      /** Dry Run */
-      dry_run: boolean;
-      /** Created */
-      created: number;
-      /** Deleted */
-      deleted: number;
-      /** Exceptions Kept */
-      exceptions_kept: number;
-      /** Exceptions Dropped */
-      exceptions_dropped: number;
-    };
-    /**
-     * BulkMeetingEntry
-     * @description One line of a bulk import, addressing attendees **by name**.
-     *
-     * Names rather than ids because the source is a wiki page read by a model, and
-     * it has never seen a UUID. Unknown names are reported, never created (§8.2.4).
-     */
-    BulkMeetingEntry: {
-      /** Title */
-      title: string;
-      /**
-       * Kind
-       * @enum {string}
-       */
-      kind: "range" | "weekly" | "interval" | "sprint";
-      /**
-       * Start Date
-       * Format: date
-       */
-      start_date: string;
-      /** End Date */
-      end_date?: string | null;
-      /** Weekday */
-      weekday?: number | null;
-      /** Interval Weeks */
-      interval_weeks?: number | null;
-      /** Sprint Day */
-      sprint_day?: ("first" | "last") | null;
-      /** Sprint Offset */
-      sprint_offset?: number | null;
-      /**
-       * Skip Sprint Days
-       * @default none
-       * @enum {string}
-       */
-      skip_sprint_days?: "none" | "first" | "last" | "both";
-      /**
-       * Half
-       * @default am
-       * @enum {string}
-       */
-      half?: "am" | "pm";
-      /** Duration Minutes */
-      duration_minutes: number;
-      /** Member Names */
-      member_names?: string[];
-      /**
-       * All Members
-       * @default false
-       */
-      all_members?: boolean;
-    };
-    /**
-     * BulkMeetingRequest
-     * @description Replace this team's meetings anchored inside a window (§8.2.7).
-     *
-     * **Replacement, not merge**, on the same rule absences use: membership of the
-     * window is decided by `start_date`, so a stand-up anchored last year survives
-     * a window covering next month even though it occurs inside it.
-     */
-    BulkMeetingRequest: {
-      /**
-       * Window From
-       * Format: date
-       */
-      window_from: string;
-      /**
-       * Window To
-       * Format: date
-       */
-      window_to: string;
-      /** Entries */
-      entries?: components["schemas"]["BulkMeetingEntry"][];
-      /**
-       * Dry Run
-       * @default false
-       */
-      dry_run?: boolean;
-    };
-    /**
-     * BulkMeetingResult
-     * @description What a bulk write did, or would do.
-     *
-     * `unresolved_names` collects **every** unknown attendee rather than raising on
-     * the first: spelling variants arrive in groups (§8.2.7).
-     */
-    BulkMeetingResult: {
-      /** Dry Run */
-      dry_run: boolean;
-      /**
-       * Window From
-       * Format: date
-       */
-      window_from: string;
-      /**
-       * Window To
-       * Format: date
-       */
-      window_to: string;
-      /** Created */
-      created: number;
-      /** Deleted */
-      deleted: number;
-      /**
-       * Unresolved Names
-       * @default []
-       */
-      unresolved_names?: string[];
-      /**
-       * Meetings
-       * @default []
-       */
-      meetings?: components["schemas"]["MeetingResponse"][];
-    };
-    /**
-     * CapacityBreakdown
-     * @description One member's capacity in one sprint, as the §5.4 steps produced it.
-     *
-     * The fields are the steps in order, because that is what an expanded cell
-     * renders: contracted → absences → meetings → focus → ÷ normal_day_hours. The
-     * collapsed cell shows the last two; the chain is what makes a surprising
-     * number traceable to its cause.
-     */
-    CapacityBreakdown: {
-      /** Contracted Half Days */
-      contracted_half_days: number;
-      /** Contracted Hours */
-      contracted_hours: number;
-      /** Absent Half Days */
-      absent_half_days: number;
-      /**
-       * Holiday Half Days
-       * @default 0
-       */
-      holiday_half_days?: number;
-      /**
-       * Holiday Hours
-       * @default 0
-       */
-      holiday_hours?: number;
-      /** Hours After Absences */
-      hours_after_absences: number;
-      /** Meeting Hours */
-      meeting_hours: number;
-      /** Hours After Meetings */
-      hours_after_meetings: number;
-      /** Net Hours */
-      net_hours: number;
-      /** Person Days */
-      person_days: number;
-      /** Present Days */
-      present_days: number;
-    };
-    /**
-     * CapacitySprint
-     * @description A column: one sprint of the team calendar (§7.0.1).
-     *
-     * The calendar is made of the sprints of the projects served at each date —
-     * aligned by §6.8, so it does not matter which project a column comes from.
-     */
-    CapacitySprint: {
-      /** Sprint Id */
-      sprint_id: string;
-      /** Pi Id */
-      pi_id: string;
-      /** Pi Name */
-      pi_name: string;
-      /** Pi State */
-      pi_state: string;
-      /** Sprint Number */
-      sprint_number: number;
-      /** Label */
-      label: string;
-      /** Start Date */
-      start_date: string | null;
-      /** End Date */
-      end_date: string | null;
-      /** Computable */
-      computable: boolean;
-      /** Available */
-      available: number;
-    };
-    /** CarryStory */
-    CarryStory: {
-      /** System Id */
-      system_id: string;
-      /** Id */
-      id?: number | null;
-      /** Title */
-      title: string;
-      /**
-       * Item Type
-       * @enum {string}
-       */
-      item_type: "story" | "bug";
-      /** State */
-      state?: string | null;
-      /** Done */
-      done: boolean;
-      /** Planned */
-      planned: boolean;
-      /** Sprint Index */
-      sprint_index?: number | null;
-      /** Group Name */
-      group_name?: string | null;
-      /** Carry */
-      carry: boolean;
-    };
-    /** ChangePassword */
-    ChangePassword: {
-      /** Old Password */
-      old_password: string;
-      /** New Password */
-      new_password: string;
-    };
-    /**
-     * CleanupGroup
-     * @description Old everyone-absences on dates an enabled calendar already covers (§6.4).
-     */
-    CleanupGroup: {
-      /** Label */
-      label: string | null;
-      /**
-       * Start Date
-       * Format: date
-       */
-      start_date: string;
-      /**
-       * Start Half
-       * @enum {string}
-       */
-      start_half: "am" | "pm";
-      /**
-       * End Date
-       * Format: date
-       */
-      end_date: string;
-      /**
-       * End Half
-       * @enum {string}
-       */
-      end_half: "am" | "pm";
-      /** Members */
-      members: components["schemas"]["CleanupMember"][];
-    };
-    /** CleanupMember */
-    CleanupMember: {
-      /** Member Id */
-      member_id: string;
-      /** Name */
-      name: string;
-      /** Absence Id */
-      absence_id: string;
-    };
-    /** CleanupRequest */
-    CleanupRequest: {
-      /** Absence Ids */
-      absence_ids: string[];
-    };
-    /** CleanupResponse */
-    CleanupResponse: {
-      /** Groups */
-      groups: components["schemas"]["CleanupGroup"][];
-    };
-    /** CleanupResult */
-    CleanupResult: {
-      /** Deleted */
-      deleted: number;
-    };
-    /** CopyYearPreview */
-    CopyYearPreview: {
-      /** From Year */
-      from_year: number;
-      /** To Year */
-      to_year: number;
-      /** Proposals */
-      proposals: components["schemas"]["CopyYearProposal"][];
-    };
-    /** CopyYearProposal */
-    CopyYearProposal: {
-      /** Label */
-      label: string;
-      /**
-       * Start Date
-       * Format: date
-       */
-      start_date: string;
-      /**
-       * Start Half
-       * @default am
-       * @enum {string}
-       */
-      start_half?: "am" | "pm";
-      /** End Date */
-      end_date?: string | null;
-      /**
-       * End Half
-       * @default pm
-       * @enum {string}
-       */
-      end_half?: "am" | "pm";
-      /**
-       * Source Start Date
-       * Format: date
-       */
-      source_start_date: string;
-      /** On Weekend */
-      on_weekend: boolean;
-      /** Duplicate */
-      duplicate: boolean;
-    };
-    /**
-     * CopyYearRequest
-     * @description The reviewed list. Nothing is inferred about which holidays move (§6.3).
-     */
-    CopyYearRequest: {
-      /** Entries */
-      entries: components["schemas"]["HolidayEntryFields"][];
-    };
-    /** CsvImportRequest */
-    CsvImportRequest: {
-      /** Rows */
-      rows: components["schemas"]["CsvRow"][];
-      /**
-       * Removals
-       * @default []
-       */
-      removals?: string[];
-      /**
-       * Has State Column
-       * @default false
-       */
-      has_state_column?: boolean;
-      /**
-       * Has Completion Columns
-       * @default false
-       */
-      has_completion_columns?: boolean;
-      /**
-       * Apply Reparenting
-       * @default false
-       */
-      apply_reparenting?: boolean;
-      /**
-       * Apply Type Changes
-       * @default false
-       */
-      apply_type_changes?: boolean;
-      /**
-       * Has Iteration Column
-       * @default false
-       */
-      has_iteration_column?: boolean;
-      /**
-       * Apply Iterations
-       * @default false
-       */
-      apply_iterations?: boolean;
-      /**
-       * Epic Ids
-       * @default []
-       */
-      epic_ids?: number[];
-      /**
-       * Removed Feature Ids
-       * @default []
-       */
-      removed_feature_ids?: number[];
-      /**
-       * Has Area Path Column
-       * @default false
-       */
-      has_area_path_column?: boolean;
-      /**
-       * Has Committed Column
-       * @default false
-       */
-      has_committed_column?: boolean;
-      /**
-       * Has State Change Date Column
-       * @default false
-       */
-      has_state_change_date_column?: boolean;
-    };
-    /** CsvImportResult */
-    CsvImportResult: {
-      /** Created Features */
-      created_features: number;
-      /** Created Stories */
-      created_stories: number;
-      /** Updated Features */
-      updated_features: number;
-      /** Updated Stories */
-      updated_stories: number;
-      /** Removed Features */
-      removed_features: number;
-      /** Removed Stories */
-      removed_stories: number;
-      /**
-       * Needs Parent
-       * @default []
-       */
-      needs_parent?: components["schemas"]["NeedsParentRow"][];
-      /**
-       * Placeholder Moves
-       * @default 0
-       */
-      placeholder_moves?: number;
-      /**
-       * Placeholders Deleted
-       * @default 0
-       */
-      placeholders_deleted?: number;
-      /**
-       * Stories Parented From Project
-       * @default 0
-       */
-      stories_parented_from_project?: number;
-      /**
-       * Stories Reparented
-       * @default 0
-       */
-      stories_reparented?: number;
-      /**
-       * Stories Reparent Skipped
-       * @default 0
-       */
-      stories_reparent_skipped?: number;
-      /**
-       * Items Retyped
-       * @default 0
-       */
-      items_retyped?: number;
-      /**
-       * Items Retype Skipped
-       * @default 0
-       */
-      items_retype_skipped?: number;
-      /**
-       * Items Retype Blocked
-       * @default 0
-       */
-      items_retype_blocked?: number;
-      /**
-       * Plan
-       * @default []
-       */
-      plan?: components["schemas"]["PlannedChange"][];
-      /**
-       * Plan Truncated
-       * @default false
-       */
-      plan_truncated?: boolean;
-      /**
-       * Created States
-       * @default 0
-       */
-      created_states?: number;
-      /**
-       * Completion Dates Set
-       * @default 0
-       */
-      completion_dates_set?: number;
-      /**
-       * Completion Date Contradiction Rows
-       * @default []
-       */
-      completion_date_contradiction_rows?: number[];
-      /**
-       * Items Placed
-       * @default 0
-       */
-      items_placed?: number;
-      /**
-       * Placements Skipped
-       * @default 0
-       */
-      placements_skipped?: number;
-      /**
-       * Unmatched Iterations
-       * @default []
-       */
-      unmatched_iterations?: components["schemas"]["UnmatchedIteration"][];
-    };
-    /** CsvRow */
-    CsvRow: {
-      /** Row Number */
-      row_number: number;
-      /** Item Type */
-      item_type: string;
-      /** User Id */
-      user_id?: number | null;
-      /** Title */
-      title: string;
-      /** Effort */
-      effort?: number | null;
-      /** Parent Id */
-      parent_id?: number | null;
-      /** State */
-      state?: string | null;
-      /** Completed On */
-      completed_on?: string | null;
-      /** Iteration */
-      iteration?: string | null;
-      /** Area Path */
-      area_path?: string | null;
-      /**
-       * Committed
-       * @default false
-       */
-      committed?: boolean;
-      /** State Changed On */
-      state_changed_on?: string | null;
-      /** Epic Title */
-      epic_title?: string | null;
-    };
-    /**
-     * CurrentPI
-     * @description The PI a project is in today, for the home page's project cards.
-     *
-     * Picked by dates alone (``services/current_pi.py``): the PI whose start and end
-     * dates cover today. ``state`` rides along for display only and decides nothing.
-     */
-    CurrentPI: {
-      /** System Id */
-      system_id: string;
-      /** Name */
-      name: string;
-      /** State */
-      state: string;
-      /**
-       * Start Date
-       * Format: date
-       */
-      start_date: string;
-      /**
-       * End Date
-       * Format: date
-       */
-      end_date: string;
-    };
-    /** DateSpan */
-    DateSpan: {
-      /**
-       * Start Date
-       * Format: date
-       */
-      start_date: string;
-      /**
-       * End Date
-       * Format: date
-       */
-      end_date: string;
-    };
-    /** DeletedFeature */
-    DeletedFeature: {
-      /** System Id */
-      system_id: string;
-      /** Id */
-      id?: number | null;
-      /** Title */
-      title: string;
-      /** Pi Id */
-      pi_id: string | null;
-      /** Pi Name */
-      pi_name: string | null;
-      /** Is Continuation */
-      is_continuation: boolean;
-      /** Stories */
-      stories: components["schemas"]["FeatureStory"][];
-    };
-    /** EditLockResponse */
-    EditLockResponse: {
-      /** Project Id */
-      project_id: string;
-      /** Locked By Username */
-      locked_by_username: string | null;
-      /** Locked At */
-      locked_at: string | null;
-      /** Expires At */
-      expires_at: string | null;
-      /** Is Locked */
-      is_locked: boolean;
-    };
-    /**
-     * EndAndContinue
-     * @description End this project's period and assign the next one from a later day, in one step.
-     *
-     * The new project's allocation is the fields here; the dialog pre-fills them
-     * with the ending project's last allocation. A gap between ``ends_on`` and
-     * ``starts_on`` is allowed: the team then serves neither in between.
-     */
-    EndAndContinue: {
-      /**
-       * Share Pct
-       * @default 100
-       */
-      share_pct?: number;
-      /** Share Days */
-      share_days?: number | null;
-      /**
-       * All Members
-       * @default true
-       */
-      all_members?: boolean;
-      /** Member Ids */
-      member_ids?: string[];
-      /** Member Shares */
-      member_shares?: components["schemas"]["MemberShare"][];
-      /**
-       * Remaining
-       * @default false
-       */
-      remaining?: boolean;
-      /** Note */
-      note?: string | null;
-      /**
-       * Ends On
-       * Format: date
-       */
-      ends_on: string;
-      /** Project Id */
-      project_id: string;
-      /**
-       * Starts On
-       * Format: date
-       */
-      starts_on: string;
-      /**
-       * Available Source
-       * @default manual
-       * @enum {string}
-       */
-      available_source?: "manual" | "factor";
-      /**
-       * Units Per Pd
-       * @default 1
-       */
-      units_per_pd?: number;
-    };
-    /** EntriesCreatedResult */
-    EntriesCreatedResult: {
-      /** Created */
-      created: number;
-      /** Duplicates */
-      duplicates: number;
-    };
-    /**
-     * FeatureCarryPlan
-     * @description What carrying a feature to a later PI would take, and what stays.
-     *
-     * Planned stories always stay; of the rest, the unfinished ones are proposed.
-     */
-    FeatureCarryPlan: {
-      /** Feature System Id */
-      feature_system_id: string;
-      /** Pi Id */
-      pi_id: string | null;
-      /** Stories */
-      stories: components["schemas"]["CarryStory"][];
-    };
-    /** FeatureCarryRequest */
-    FeatureCarryRequest: {
-      /** Target Pi Id */
-      target_pi_id: string;
-      /** Target Swimline Id */
-      target_swimline_id?: string | null;
-      /** Pbi Ids */
-      pbi_ids?: string[] | null;
-    };
-    /** FeatureCreate */
-    FeatureCreate: {
-      /** Title */
-      title: string;
-      /** Description */
-      description?: string | null;
-      /** Id */
-      id?: number | null;
-      /** State Id */
-      state_id?: string | null;
-    };
-    /**
-     * FeatureDeletionPreview
-     * @description Everything deleting a feature removes: the feature first, then each continuation.
-     */
-    FeatureDeletionPreview: {
-      /** Features */
-      features: components["schemas"]["DeletedFeature"][];
-      /** Story Count */
-      story_count: number;
-      /** Group Count */
-      group_count: number;
-    };
-    /** FeatureResponse */
-    FeatureResponse: {
-      /** System Id */
-      system_id: string;
-      /** Id */
-      id?: number | null;
-      /** Title */
-      title: string;
-      /** Description */
-      description: string | null;
-      /**
-       * Effort
-       * @default 0
-       */
-      effort?: number;
-      /** Location */
-      location: string;
-      /** Pi Id */
-      pi_id: string | null;
-      /** Swimlane Id */
-      swimlane_id: string | null;
-      /** Continued From Feature Id */
-      continued_from_feature_id: string | null;
-      /** State Id */
-      state_id?: string | null;
-      /** State */
-      state?: string | null;
-      /** Epic Id */
-      epic_id?: number | null;
-      /** Epic Title */
-      epic_title?: string | null;
-      /** Area Path */
-      area_path?: string | null;
-      /** State Changed On */
-      state_changed_on?: string | null;
-      /**
-       * Is Placeholder
-       * @default false
-       */
-      is_placeholder?: boolean;
-      /** Project Id */
-      project_id: string;
-      /**
-       * Created At
-       * Format: date-time
-       */
-      created_at: string;
-      /**
-       * Modified At
-       * Format: date-time
-       */
-      modified_at: string;
-    };
-    /** FeatureSplitRequest */
-    FeatureSplitRequest: {
-      /** Target Pi Id */
-      target_pi_id: string;
-      /** Target Swimline Id */
-      target_swimline_id: string;
-      /** Pbi Ids */
-      pbi_ids: string[];
-    };
-    /**
-     * FeatureStory
-     * @description One story of a feature, with where it is planned — for the carry plan and
-     * the deletion preview.
-     */
-    FeatureStory: {
-      /** System Id */
-      system_id: string;
-      /** Id */
-      id?: number | null;
-      /** Title */
-      title: string;
-      /**
-       * Item Type
-       * @enum {string}
-       */
-      item_type: "story" | "bug";
-      /** State */
-      state?: string | null;
-      /** Done */
-      done: boolean;
-      /** Planned */
-      planned: boolean;
-      /** Sprint Index */
-      sprint_index?: number | null;
-      /** Group Name */
-      group_name?: string | null;
-    };
-    /** FeatureUpdate */
-    FeatureUpdate: {
-      /** Title */
-      title?: string | null;
-      /** Description */
-      description?: string | null;
-      /** Id */
-      id?: number | null;
-      /** Location */
-      location?: ("backlog" | "pi") | null;
-      /** Pi Id */
-      pi_id?: string | null;
-      /** Swimlane Id */
-      swimlane_id?: string | null;
-      /** State Id */
-      state_id?: string | null;
-    };
-    /**
-     * FirstPatternVersion
-     * @description The version created with the member, in the same transaction.
-     *
-     * ``effective_from`` is optional here alone: it defaults to the member's
-     * ``active_from``, or today when that is blank, which is what the create-member
-     * form does (§3.3).
-     */
-    FirstPatternVersion: {
-      /**
-       * Mon Am
-       * @default true
-       */
-      mon_am?: boolean;
-      /**
-       * Mon Pm
-       * @default true
-       */
-      mon_pm?: boolean;
-      /**
-       * Tue Am
-       * @default true
-       */
-      tue_am?: boolean;
-      /**
-       * Tue Pm
-       * @default true
-       */
-      tue_pm?: boolean;
-      /**
-       * Wed Am
-       * @default true
-       */
-      wed_am?: boolean;
-      /**
-       * Wed Pm
-       * @default true
-       */
-      wed_pm?: boolean;
-      /**
-       * Thu Am
-       * @default true
-       */
-      thu_am?: boolean;
-      /**
-       * Thu Pm
-       * @default true
-       */
-      thu_pm?: boolean;
-      /**
-       * Fri Am
-       * @default true
-       */
-      fri_am?: boolean;
-      /**
-       * Fri Pm
-       * @default true
-       */
-      fri_pm?: boolean;
-      /**
-       * Sat Am
-       * @default false
-       */
-      sat_am?: boolean;
-      /**
-       * Sat Pm
-       * @default false
-       */
-      sat_pm?: boolean;
-      /**
-       * Sun Am
-       * @default false
-       */
-      sun_am?: boolean;
-      /**
-       * Sun Pm
-       * @default false
-       */
-      sun_pm?: boolean;
-      /**
-       * Hours Per Day
-       * @default 8
-       */
-      hours_per_day?: number;
-      /**
-       * Focus
-       * @default 1
-       */
-      focus?: number;
-      /** Note */
-      note?: string | null;
-      /** Effective From */
-      effective_from?: string | null;
-    };
-    /** GroupCreate */
-    GroupCreate: {
-      /** Name */
-      name: string;
-      /** Feature System Id */
-      feature_system_id: string;
-      /** Pbi Ids */
-      pbi_ids?: string[];
-      /** Sprint Index */
-      sprint_index?: number | null;
-      /** Order Index */
-      order_index?: number | null;
-      /**
-       * Is Implicit
-       * @default false
-       */
-      is_implicit?: boolean;
-      /** Story System Id */
-      story_system_id?: string | null;
-    };
-    /** GroupResponse */
-    GroupResponse: {
-      /** System Id */
-      system_id: string;
-      /** Swimline Id */
-      swimline_id: string;
-      /** Feature System Id */
-      feature_system_id: string;
-      /** Name */
-      name: string;
-      /** Sprint Index */
-      sprint_index: number | null;
-      /** Order Index */
-      order_index: number | null;
-      /** Is Implicit */
-      is_implicit: boolean;
-      /** Story System Id */
-      story_system_id: string | null;
-      /**
-       * Created At
-       * Format: date-time
-       */
-      created_at: string;
-      /**
-       * Modified At
-       * Format: date-time
-       */
-      modified_at: string;
-    };
-    /** GroupUpdate */
-    GroupUpdate: {
-      /** Name */
-      name?: string | null;
-      /** Sprint Index */
-      sprint_index?: number | null;
-      /** Order Index */
-      order_index?: number | null;
-    };
-    /** HTTPValidationError */
-    HTTPValidationError: {
-      /** Detail */
-      detail?: components["schemas"]["ValidationError"][];
-    };
-    /** HolidayCalendarCreate */
-    HolidayCalendarCreate: {
-      /** Name */
-      name: string;
-      /** Description */
-      description?: string | null;
-    };
-    /** HolidayCalendarDetail */
-    HolidayCalendarDetail: {
-      /** System Id */
-      system_id: string;
-      /** Name */
-      name: string;
-      /** Description */
-      description: string | null;
-      /** Entry Count */
-      entry_count: number;
-      /** First Year */
-      first_year: number | null;
-      /** Last Year */
-      last_year: number | null;
-      /** Teams */
-      teams: components["schemas"]["TeamRef"][];
-      /**
-       * Created At
-       * Format: date-time
-       */
-      created_at: string;
-      /**
-       * Modified At
-       * Format: date-time
-       */
-      modified_at: string;
-      /**
-       * Etag
-       * @default
-       */
-      etag?: string;
-      /** Entries */
-      entries: components["schemas"]["HolidayEntryResponse"][];
-    };
-    /** HolidayCalendarSummary */
-    HolidayCalendarSummary: {
-      /** System Id */
-      system_id: string;
-      /** Name */
-      name: string;
-      /** Description */
-      description: string | null;
-      /** Entry Count */
-      entry_count: number;
-      /** First Year */
-      first_year: number | null;
-      /** Last Year */
-      last_year: number | null;
-      /** Teams */
-      teams: components["schemas"]["TeamRef"][];
-      /**
-       * Created At
-       * Format: date-time
-       */
-      created_at: string;
-      /**
-       * Modified At
-       * Format: date-time
-       */
-      modified_at: string;
-      /**
-       * Etag
-       * @default
-       */
-      etag?: string;
-    };
-    /** HolidayCalendarUpdate */
-    HolidayCalendarUpdate: {
-      /** Name */
-      name?: string | null;
-      /** Description */
-      description?: string | null;
-    };
-    /** HolidayDay */
-    HolidayDay: {
-      /**
-       * Date
-       * Format: date
-       */
-      date: string;
-      /** Halves */
-      halves: ("am" | "pm")[];
-    };
-    /** HolidayEntryFields */
-    HolidayEntryFields: {
-      /** Label */
-      label: string;
-      /**
-       * Start Date
-       * Format: date
-       */
-      start_date: string;
-      /**
-       * Start Half
-       * @default am
-       * @enum {string}
-       */
-      start_half?: "am" | "pm";
-      /** End Date */
-      end_date?: string | null;
-      /**
-       * End Half
-       * @default pm
-       * @enum {string}
-       */
-      end_half?: "am" | "pm";
-    };
-    /** HolidayEntryResponse */
-    HolidayEntryResponse: {
-      /** System Id */
-      system_id: string;
-      /** Calendar Id */
-      calendar_id: string;
-      /** Label */
-      label: string;
-      /**
-       * Start Date
-       * Format: date
-       */
-      start_date: string;
-      /**
-       * Start Half
-       * @enum {string}
-       */
-      start_half: "am" | "pm";
-      /**
-       * End Date
-       * Format: date
-       */
-      end_date: string;
-      /**
-       * End Half
-       * @enum {string}
-       */
-      end_half: "am" | "pm";
-      /** Exception Days */
-      exception_days?: string[];
-      /**
-       * Created At
-       * Format: date-time
-       */
-      created_at: string;
-      /**
-       * Modified At
-       * Format: date-time
-       */
-      modified_at: string;
-      /**
-       * Etag
-       * @default
-       */
-      etag?: string;
-    };
-    /** HolidayEntryUpdate */
-    HolidayEntryUpdate: {
-      /** Label */
-      label?: string | null;
-      /** Start Date */
-      start_date?: string | null;
-      /** Start Half */
-      start_half?: ("am" | "pm") | null;
-      /** End Date */
-      end_date?: string | null;
-      /** End Half */
-      end_half?: ("am" | "pm") | null;
-    };
-    /** HolidayExceptionRef */
-    HolidayExceptionRef: {
-      /** Member Id */
-      member_id: string;
-      /**
-       * Day
-       * Format: date
-       */
-      day: string;
-    };
-    /** IcsImportResult */
-    IcsImportResult: {
-      /** Dry Run */
-      dry_run: boolean;
-      /** Created */
-      created: number;
-      /** Duplicates */
-      duplicates: number;
-      /** Skipped */
-      skipped: components["schemas"]["IcsSkipped"][];
-      /** Truncated Labels */
-      truncated_labels: number;
-      /** Entries */
-      entries: components["schemas"]["HolidayEntryFields"][];
-    };
-    /**
-     * IcsSkipped
-     * @description A calendar-file event an import did not read, and why — shown in the preview.
-     *
-     * Shared by the holiday and absence importers (public-holidays.md §7.1,
-     * teams.md §7.4.1), which skip for different reasons but report alike.
-     */
-    IcsSkipped: {
-      /** Summary */
-      summary: string;
-      /** Reason */
-      reason: string;
-    };
-    /** LoginRequest */
-    LoginRequest: {
-      /** Username */
-      username: string;
-      /** Password */
-      password: string;
-      /**
-       * Remember Me
-       * @default false
-       */
-      remember_me?: boolean;
-    };
-    /**
-     * MeetingCreate
-     * @description One meeting, with the people who attend it.
-     *
-     * The attendee list may be **empty**: a meeting nobody attends is allowed and
-     * costs nothing (§11). That is what lets the schedule be entered first and
-     * attendance ticked afterwards in the matrix, which is the order people work in.
-     */
-    MeetingCreate: {
-      /** Title */
-      title: string;
-      /**
-       * Kind
-       * @enum {string}
-       */
-      kind: "range" | "weekly" | "interval" | "sprint";
-      /**
-       * Start Date
-       * Format: date
-       */
-      start_date: string;
-      /** End Date */
-      end_date?: string | null;
-      /** Weekday */
-      weekday?: number | null;
-      /** Interval Weeks */
-      interval_weeks?: number | null;
-      /** Sprint Day */
-      sprint_day?: ("first" | "last") | null;
-      /** Sprint Offset */
-      sprint_offset?: number | null;
-      /**
-       * Skip Sprint Days
-       * @default none
-       * @enum {string}
-       */
-      skip_sprint_days?: "none" | "first" | "last" | "both";
-      /**
-       * Half
-       * @default am
-       * @enum {string}
-       */
-      half?: "am" | "pm";
-      /** Duration Minutes */
-      duration_minutes: number;
-      /** Member Ids */
-      member_ids?: string[];
-    };
-    /**
-     * MeetingReorder
-     * @description Column order for the matrix, as a list of meeting ids (§7.5).
-     */
-    MeetingReorder: {
-      /** Order */
-      order: string[];
-    };
-    /** MeetingResponse */
-    MeetingResponse: {
-      /** System Id */
-      system_id: string;
-      /** Team Id */
-      team_id: string;
-      /** Title */
-      title: string;
-      /** Kind */
-      kind: string;
-      /**
-       * Start Date
-       * Format: date
-       */
-      start_date: string;
-      /** End Date */
-      end_date: string | null;
-      /** Weekday */
-      weekday: number | null;
-      /** Interval Weeks */
-      interval_weeks: number | null;
-      /** Sprint Day */
-      sprint_day?: string | null;
-      /** Sprint Offset */
-      sprint_offset?: number | null;
-      /**
-       * Skip Sprint Days
-       * @default none
-       */
-      skip_sprint_days?: string;
-      /** Half */
-      half: string;
-      /** Duration Minutes */
-      duration_minutes: number;
-      /** Order Index */
-      order_index: number;
-      /**
-       * Member Ids
-       * @default []
-       */
-      member_ids?: string[];
-      /**
-       * Summary
-       * @default
-       */
-      summary?: string;
-      /**
-       * Occurrences
-       * @default []
-       */
-      occurrences?: string[];
-      /**
-       * Skipped
-       * @default []
-       */
-      skipped?: string[];
-      /**
-       * Created At
-       * Format: date-time
-       */
-      created_at: string;
-      /**
-       * Modified At
-       * Format: date-time
-       */
-      modified_at: string;
-      /**
-       * Etag
-       * @default
-       */
-      etag?: string;
-    };
-    /**
-     * MeetingUpdate
-     * @description A patch. Every field optional; the merged result is validated as a whole.
-     *
-     * `member_ids` **replaces** the attendee set when present and is left alone when
-     * absent — which is what makes a matrix cell toggle a single ordinary PATCH
-     * rather than a pair of add/remove endpoints.
-     */
-    MeetingUpdate: {
-      /** Title */
-      title?: string | null;
-      /** Kind */
-      kind?: ("range" | "weekly" | "interval" | "sprint") | null;
-      /** Start Date */
-      start_date?: string | null;
-      /** End Date */
-      end_date?: string | null;
-      /** Weekday */
-      weekday?: number | null;
-      /** Interval Weeks */
-      interval_weeks?: number | null;
-      /** Sprint Day */
-      sprint_day?: ("first" | "last") | null;
-      /** Sprint Offset */
-      sprint_offset?: number | null;
-      /** Skip Sprint Days */
-      skip_sprint_days?: ("none" | "first" | "last" | "both") | null;
-      /** Half */
-      half?: ("am" | "pm") | null;
-      /** Duration Minutes */
-      duration_minutes?: number | null;
-      /** Member Ids */
-      member_ids?: string[] | null;
-    };
-    /** MemberCapacityRow */
-    MemberCapacityRow: {
-      /** Member Id */
-      member_id: string;
-      /** Name */
-      name: string;
-      /** Counts Towards Capacity */
-      counts_towards_capacity: boolean;
-      /** Cells */
-      cells: (components["schemas"]["CapacityBreakdown"] | null)[];
-    };
-    /**
-     * MemberCreate
-     * @description A member and their first working pattern, created together.
-     *
-     * They cannot be separated: a member with no version has no contracted
-     * half-days, which computes as zero capacity and reads as a bug rather than as
-     * missing data (§3.3).
-     */
-    MemberCreate: {
-      /** Name */
-      name: string;
-      /** Role */
-      role?: string | null;
-      /** Organisation */
-      organisation?: string | null;
-      /** Active From */
-      active_from?: string | null;
-      /** Active To */
-      active_to?: string | null;
-      /**
-       * Counts Towards Capacity
-       * @default true
-       */
-      counts_towards_capacity?: boolean;
-      pattern?: components["schemas"]["FirstPatternVersion"];
-    };
-    /** MemberLoad */
-    MemberLoad: {
-      /** Member Id */
-      member_id: string;
-      /** Name */
-      name: string;
-      /** Share Pct */
-      share_pct: number;
-      /** Days Per Week */
-      days_per_week: number;
-      /** Contracted Days */
-      contracted_days: number;
-      /**
-       * Remaining Days
-       * @default 0
-       */
-      remaining_days?: number;
-    };
-    /** MemberReorder */
-    MemberReorder: {
-      /** Order */
-      order: string[];
-    };
-    /**
-     * MemberResponse
-     * @description A member as every team view reads them.
-     *
-     * ``effective_version`` is the version in force on the requested ``as_of`` date,
-     * which is what makes one endpoint serve both views: Members shows today's
-     * hours and focus read-only, and Working days shows the same fields for any date
-     * the picker names (§7.2, §7.3).
-     */
-    MemberResponse: {
-      /** System Id */
-      system_id: string;
-      /** Team Id */
-      team_id: string;
-      /** Name */
-      name: string;
-      /** Role */
-      role: string | null;
-      /** Organisation */
-      organisation: string | null;
-      /** Active From */
-      active_from: string | null;
-      /** Active To */
-      active_to: string | null;
-      /** Counts Towards Capacity */
-      counts_towards_capacity: boolean;
-      /** Order Index */
-      order_index: number;
-      /**
-       * Created At
-       * Format: date-time
-       */
-      created_at: string;
-      /**
-       * Modified At
-       * Format: date-time
-       */
-      modified_at: string;
-      /**
-       * Etag
-       * @default
-       */
-      etag?: string;
-      effective_version?: components["schemas"]["PatternVersionResponse"] | null;
-      /**
-       * Version Dates
-       * @default []
-       */
-      version_dates?: string[];
-      /**
-       * Absence Count
-       * @default 0
-       */
-      absence_count?: number;
-      /**
-       * Meeting Count
-       * @default 0
-       */
-      meeting_count?: number;
-    };
-    /**
-     * MemberShare
-     * @description One member's own share of a project, overriding the assignment's (ADR 0010).
-     *
-     * Exactly one of a percentage or days a week.
-     */
-    MemberShare: {
-      /** Member Id */
-      member_id: string;
-      /** Share Pct */
-      share_pct?: number | null;
-      /** Share Days */
-      share_days?: number | null;
-    };
-    /**
-     * MemberUpdate
-     * @description Identity and validity only.
-     *
-     * Hours and focus are absent on purpose: changing them means dating a new
-     * version, not overwriting a field, so they are reachable only through the
-     * working-days endpoints (§3.3, §7.2).
-     */
-    MemberUpdate: {
-      /** Name */
-      name?: string | null;
-      /** Role */
-      role?: string | null;
-      /** Organisation */
-      organisation?: string | null;
-      /** Active From */
-      active_from?: string | null;
-      /** Active To */
-      active_to?: string | null;
-      /** Counts Towards Capacity */
-      counts_towards_capacity?: boolean | null;
-    };
-    /**
-     * NeedsParentRow
-     * @description A row the import set aside because its parent is missing or wrong.
-     *
-     * Nothing is created or updated for it: the fix belongs in Azure DevOps or Jira,
-     * and the next import picks it up.
-     */
-    NeedsParentRow: {
-      /** Row */
-      row: number;
-      /** User Id */
-      user_id: number | null;
-      /** Item Type */
-      item_type: string;
-      /** Title */
-      title: string;
-      /**
-       * Reason
-       * @enum {string}
-       */
-      reason: "no_parent" | "parent_not_found" | "parent_is_epic" | "parent_is_feature" | "parent_is_story" | "parent_removed" | "parent_not_imported" | "no_id";
-      /** Parent Id */
-      parent_id: number | null;
-      /** Current Feature */
-      current_feature?: string | null;
-    };
-    /** PBICreate */
-    PBICreate: {
-      /** Title */
-      title: string;
-      /** Description */
-      description?: string | null;
-      /** Effort */
-      effort?: number | null;
-      /** Id */
-      id?: number | null;
-      /** Parent Feature System Id */
-      parent_feature_system_id: string;
-      /**
-       * Item Type
-       * @default story
-       * @enum {string}
-       */
-      item_type?: "story" | "bug";
-      /** State Id */
-      state_id?: string | null;
-    };
-    /** PBIResponse */
-    PBIResponse: {
-      /** System Id */
-      system_id: string;
-      /** Id */
-      id?: number | null;
-      /** Parent Feature System Id */
-      parent_feature_system_id: string;
-      /** Title */
-      title: string;
-      /** Description */
-      description: string | null;
-      /** Effort */
-      effort: number | null;
-      /**
-       * Item Type
-       * @enum {string}
-       */
-      item_type: "story" | "bug";
-      /** Location */
-      location: string;
-      /** Pi Id */
-      pi_id: string | null;
-      /** Swimlane Id */
-      swimlane_id: string | null;
-      /** Group Id */
-      group_id: string | null;
-      /** State Id */
-      state_id?: string | null;
-      /** State */
-      state?: string | null;
-      /** Completed On */
-      completed_on?: string | null;
-      /** Area Path */
-      area_path?: string | null;
-      /**
-       * Committed
-       * @default false
-       */
-      committed?: boolean;
-      /** State Changed On */
-      state_changed_on?: string | null;
-      /** Project Id */
-      project_id: string;
-      /**
-       * Created At
-       * Format: date-time
-       */
-      created_at: string;
-      /**
-       * Modified At
-       * Format: date-time
-       */
-      modified_at: string;
-    };
-    /** PBIUpdate */
-    PBIUpdate: {
-      /** Title */
-      title?: string | null;
-      /** Description */
-      description?: string | null;
-      /** Effort */
-      effort?: number | null;
-      /** Id */
-      id?: number | null;
-      /** Item Type */
-      item_type?: ("story" | "bug") | null;
-      /** Location */
-      location?: ("backlog" | "pi") | null;
-      /** Pi Id */
-      pi_id?: string | null;
-      /** Swimlane Id */
-      swimlane_id?: string | null;
-      /** Group Id */
-      group_id?: string | null;
-      /** State Id */
-      state_id?: string | null;
-      /** Completed On */
-      completed_on?: string | null;
-    };
-    /** PICreate */
-    PICreate: {
-      /** Name */
-      name: string;
-      /** Description */
-      description?: string | null;
-      /**
-       * State
-       * @default draft
-       * @enum {string}
-       */
-      state?: "draft" | "in_progress" | "closed";
-      /** Start Date */
-      start_date?: string | null;
-      /** End Date */
-      end_date?: string | null;
-      /** Iteration Path */
-      iteration_path?: string | null;
-    };
-    /** PIEventCreate */
-    PIEventCreate: {
-      /** Name */
-      name: string;
-      /**
-       * Event Date
-       * Format: date
-       */
-      event_date: string;
-      /**
-       * Color
-       * @default blue
-       * @enum {string}
-       */
-      color?: "blue" | "green" | "orange" | "red" | "purple" | "gray";
-      /** Description */
-      description?: string | null;
-    };
-    /** PIEventResponse */
-    PIEventResponse: {
-      /** System Id */
-      system_id: string;
-      /** Pi Id */
-      pi_id: string;
-      /** Name */
-      name: string;
-      /**
-       * Event Date
-       * Format: date
-       */
-      event_date: string;
-      /**
-       * Color
-       * @enum {string}
-       */
-      color: "blue" | "green" | "orange" | "red" | "purple" | "gray";
-      /** Description */
-      description: string | null;
-      /**
-       * Created At
-       * Format: date-time
-       */
-      created_at: string;
-      /**
-       * Modified At
-       * Format: date-time
-       */
-      modified_at: string;
-    };
-    /**
-     * PIEventUpdate
-     * @description PATCH: only the fields sent change. ``description`` null or blank clears it.
-     */
-    PIEventUpdate: {
-      /** Name */
-      name?: string | null;
-      /** Event Date */
-      event_date?: string | null;
-      /** Color */
-      color?: ("blue" | "green" | "orange" | "red" | "purple" | "gray") | null;
-      /** Description */
-      description?: string | null;
-    };
-    /**
-     * PIIterationPaths
-     * @description A PI's path and its sprints' paths, written together.
-     *
-     * Sprints left out of ``sprints`` keep the path they have. Uniqueness is checked
-     * over the result as a whole, so a path can move between the PI and its sprints,
-     * or two sprints can swap, in one save.
-     */
-    PIIterationPaths: {
-      /** Iteration Path */
-      iteration_path?: string | null;
-      /** Sprints */
-      sprints?: components["schemas"]["SprintIterationPath"][];
-    };
-    /** PIIterationPathsResponse */
-    PIIterationPathsResponse: {
-      /** Iteration Path */
-      iteration_path: string | null;
-      /** Sprints */
-      sprints: components["schemas"]["SprintIterationPath"][];
-    };
-    /** PIResponse */
-    PIResponse: {
-      /** System Id */
-      system_id: string;
-      /** Project Id */
-      project_id: string;
-      /** Name */
-      name: string;
-      /** Description */
-      description: string | null;
-      /** State */
-      state: string;
-      /** Start Date */
-      start_date: string | null;
-      /** End Date */
-      end_date: string | null;
-      /** Iteration Path */
-      iteration_path?: string | null;
-      /**
-       * Total Effort
-       * @default 0
-       */
-      total_effort?: number;
-      /**
-       * Total Available
-       * @default 0
-       */
-      total_available?: number;
-      /**
-       * Created At
-       * Format: date-time
-       */
-      created_at: string;
-      /**
-       * Modified At
-       * Format: date-time
-       */
-      modified_at: string;
-    };
-    /** PIUpdate */
-    PIUpdate: {
-      /** Name */
-      name?: string | null;
-      /** Description */
-      description?: string | null;
-      /** State */
-      state?: ("draft" | "in_progress" | "closed") | null;
-      /** Start Date */
-      start_date?: string | null;
-      /** End Date */
-      end_date?: string | null;
-      /** Iteration Path */
-      iteration_path?: string | null;
-    };
-    /** PasswordReset */
-    PasswordReset: {
-      /** New Password */
-      new_password: string;
-    };
-    /**
-     * PatternChangeAdd
-     * @description Preview a new version — or, on a date already taken, the replacement of it.
-     */
-    PatternChangeAdd: {
-      /**
-       * Mon Am
-       * @default true
-       */
-      mon_am?: boolean;
-      /**
-       * Mon Pm
-       * @default true
-       */
-      mon_pm?: boolean;
-      /**
-       * Tue Am
-       * @default true
-       */
-      tue_am?: boolean;
-      /**
-       * Tue Pm
-       * @default true
-       */
-      tue_pm?: boolean;
-      /**
-       * Wed Am
-       * @default true
-       */
-      wed_am?: boolean;
-      /**
-       * Wed Pm
-       * @default true
-       */
-      wed_pm?: boolean;
-      /**
-       * Thu Am
-       * @default true
-       */
-      thu_am?: boolean;
-      /**
-       * Thu Pm
-       * @default true
-       */
-      thu_pm?: boolean;
-      /**
-       * Fri Am
-       * @default true
-       */
-      fri_am?: boolean;
-      /**
-       * Fri Pm
-       * @default true
-       */
-      fri_pm?: boolean;
-      /**
-       * Sat Am
-       * @default false
-       */
-      sat_am?: boolean;
-      /**
-       * Sat Pm
-       * @default false
-       */
-      sat_pm?: boolean;
-      /**
-       * Sun Am
-       * @default false
-       */
-      sun_am?: boolean;
-      /**
-       * Sun Pm
-       * @default false
-       */
-      sun_pm?: boolean;
-      /**
-       * Hours Per Day
-       * @default 8
-       */
-      hours_per_day?: number;
-      /**
-       * Focus
-       * @default 1
-       */
-      focus?: number;
-      /** Note */
-      note?: string | null;
-      /**
-       * Action
-       * @constant
-       */
-      action: "add";
-      /**
-       * Effective From
-       * Format: date
-       */
-      effective_from: string;
-    };
-    /**
-     * PatternChangeDelete
-     * @description Preview deleting a version, whose days go back to the one before it.
-     */
-    PatternChangeDelete: {
-      /**
-       * Action
-       * @constant
-       */
-      action: "delete";
-      /** Version Id */
-      version_id: string;
-    };
-    /**
-     * PatternChangePreview
-     * @description What a working-pattern change would do, written nowhere (ADR 0019).
-     *
-     * ``changes_anything`` is False when every day keeps its values — deleting a
-     * version that repeats the one before it, say. Otherwise ``affected_from`` and
-     * ``affected_to`` bound the days it touches, inclusive: ``affected_from`` is
-     * null when the change reaches back without limit (the earliest version
-     * changed), ``affected_to`` when it runs on indefinitely.
-     *
-     * ``sprints`` lists only sprints whose figure moves, from the team's calendar
-     * (§7.0.1); ``has_calendar`` is False for a team with no project, which
-     * has no sprints to show. Sprints of closed PIs are included and named by
-     * ``pi_state``: they are not recomputed, and the drawer says so.
-     */
-    PatternChangePreview: {
-      /** Changes Anything */
-      changes_anything: boolean;
-      /** Affected From */
-      affected_from?: string | null;
-      /** Affected To */
-      affected_to?: string | null;
-      /** Replaces Version Id */
-      replaces_version_id?: string | null;
-      /** Counts Towards Capacity */
-      counts_towards_capacity: boolean;
-      /** Has Calendar */
-      has_calendar: boolean;
-      /**
-       * Sprints
-       * @default []
-       */
-      sprints?: components["schemas"]["PatternPreviewSprint"][];
-    };
-    /**
-     * PatternChangeRedate
-     * @description Preview moving a version to another start date.
-     */
-    PatternChangeRedate: {
-      /**
-       * Action
-       * @constant
-       */
-      action: "redate";
-      /** Version Id */
-      version_id: string;
-      /**
-       * Effective From
-       * Format: date
-       */
-      effective_from: string;
-    };
-    /**
-     * PatternPreviewSprint
-     * @description One sprint whose capacity for this member the change would move.
-     */
-    PatternPreviewSprint: {
-      /** Sprint Id */
-      sprint_id: string;
-      /** Pi Id */
-      pi_id: string;
-      /** Pi Name */
-      pi_name: string;
-      /** Pi State */
-      pi_state: string;
-      /** Label */
-      label: string;
-      /**
-       * Start Date
-       * Format: date
-       */
-      start_date: string;
-      /**
-       * End Date
-       * Format: date
-       */
-      end_date: string;
-      /** Before Pd */
-      before_pd: number;
-      /** After Pd */
-      after_pd: number;
-    };
-    /**
-     * PatternVersionCreate
-     * @description A new version, or an edit of the one already on that date.
-     *
-     * Posting a version whose ``effective_from`` already exists **edits** it rather
-     * than creating a duplicate (§3.3) — one date, one version, and no way to
-     * express a gap or an overlap.
-     */
-    PatternVersionCreate: {
-      /**
-       * Mon Am
-       * @default true
-       */
-      mon_am?: boolean;
-      /**
-       * Mon Pm
-       * @default true
-       */
-      mon_pm?: boolean;
-      /**
-       * Tue Am
-       * @default true
-       */
-      tue_am?: boolean;
-      /**
-       * Tue Pm
-       * @default true
-       */
-      tue_pm?: boolean;
-      /**
-       * Wed Am
-       * @default true
-       */
-      wed_am?: boolean;
-      /**
-       * Wed Pm
-       * @default true
-       */
-      wed_pm?: boolean;
-      /**
-       * Thu Am
-       * @default true
-       */
-      thu_am?: boolean;
-      /**
-       * Thu Pm
-       * @default true
-       */
-      thu_pm?: boolean;
-      /**
-       * Fri Am
-       * @default true
-       */
-      fri_am?: boolean;
-      /**
-       * Fri Pm
-       * @default true
-       */
-      fri_pm?: boolean;
-      /**
-       * Sat Am
-       * @default false
-       */
-      sat_am?: boolean;
-      /**
-       * Sat Pm
-       * @default false
-       */
-      sat_pm?: boolean;
-      /**
-       * Sun Am
-       * @default false
-       */
-      sun_am?: boolean;
-      /**
-       * Sun Pm
-       * @default false
-       */
-      sun_pm?: boolean;
-      /**
-       * Hours Per Day
-       * @default 8
-       */
-      hours_per_day?: number;
-      /**
-       * Focus
-       * @default 1
-       */
-      focus?: number;
-      /** Note */
-      note?: string | null;
-      /**
-       * Effective From
-       * Format: date
-       */
-      effective_from: string;
-    };
-    /**
-     * PatternVersionResponse
-     * @description A stored version.
-     *
-     * The fields are declared here rather than inherited from ``PatternFields``
-     * because a stored row always has all fourteen booleans, a day length and a
-     * focus — none of them optional. Inheriting the defaults would publish them as
-     * optional in the schema, and the generated client would then make every reader
-     * invent a fallback for a value the row is guaranteed to carry.
-     */
-    PatternVersionResponse: {
-      /** System Id */
-      system_id: string;
-      /** Member Id */
-      member_id: string;
-      /**
-       * Effective From
-       * Format: date
-       */
-      effective_from: string;
-      /** Mon Am */
-      mon_am: boolean;
-      /** Mon Pm */
-      mon_pm: boolean;
-      /** Tue Am */
-      tue_am: boolean;
-      /** Tue Pm */
-      tue_pm: boolean;
-      /** Wed Am */
-      wed_am: boolean;
-      /** Wed Pm */
-      wed_pm: boolean;
-      /** Thu Am */
-      thu_am: boolean;
-      /** Thu Pm */
-      thu_pm: boolean;
-      /** Fri Am */
-      fri_am: boolean;
-      /** Fri Pm */
-      fri_pm: boolean;
-      /** Sat Am */
-      sat_am: boolean;
-      /** Sat Pm */
-      sat_pm: boolean;
-      /** Sun Am */
-      sun_am: boolean;
-      /** Sun Pm */
-      sun_pm: boolean;
-      /** Hours Per Day */
-      hours_per_day: number;
-      /** Focus */
-      focus: number;
-      /** Note */
-      note: string | null;
-      /**
-       * Created At
-       * Format: date-time
-       */
-      created_at: string;
-      /**
-       * Modified At
-       * Format: date-time
-       */
-      modified_at: string;
-      /**
-       * Etag
-       * @default
-       */
-      etag?: string;
-      /**
-       * Same As Previous
-       * @default false
-       */
-      same_as_previous?: boolean;
-    };
-    /** PatternVersionUpdate */
-    PatternVersionUpdate: {
-      /** Mon Am */
-      mon_am?: boolean | null;
-      /** Mon Pm */
-      mon_pm?: boolean | null;
-      /** Tue Am */
-      tue_am?: boolean | null;
-      /** Tue Pm */
-      tue_pm?: boolean | null;
-      /** Wed Am */
-      wed_am?: boolean | null;
-      /** Wed Pm */
-      wed_pm?: boolean | null;
-      /** Thu Am */
-      thu_am?: boolean | null;
-      /** Thu Pm */
-      thu_pm?: boolean | null;
-      /** Fri Am */
-      fri_am?: boolean | null;
-      /** Fri Pm */
-      fri_pm?: boolean | null;
-      /** Sat Am */
-      sat_am?: boolean | null;
-      /** Sat Pm */
-      sat_pm?: boolean | null;
-      /** Sun Am */
-      sun_am?: boolean | null;
-      /** Sun Pm */
-      sun_pm?: boolean | null;
-      /** Hours Per Day */
-      hours_per_day?: number | null;
-      /** Focus */
-      focus?: number | null;
-      /** Note */
-      note?: string | null;
-      /** Effective From */
-      effective_from?: string | null;
-    };
-    /** PlaceStoryRequest */
-    PlaceStoryRequest: {
-      /** Sprint Index */
-      sprint_index: number;
-    };
-    /** PlaceStoryResponse */
-    PlaceStoryResponse: {
-      story: components["schemas"]["PBIResponse"];
-      group: components["schemas"]["GroupResponse"];
-    };
-    /**
-     * PlannedChange
-     * @description One thing an import would do, as worked out by actually doing it.
-     *
-     * Produced by the same code path that performs the import, run inside a
-     * transaction that is then rolled back — so this is what will happen, not a
-     * second implementation's opinion of what should.
-     */
-    PlannedChange: {
-      /** Action */
-      action: string;
-      /** Item Type */
-      item_type: string;
-      /** User Id */
-      user_id: number | null;
-      /** Title */
-      title: string;
-      /** Row */
-      row?: number | null;
-      /**
-       * Changes
-       * @default []
-       */
-      changes?: string[];
-      /** Detail */
-      detail?: string | null;
-    };
-    /**
-     * ProjectAchievementRow
-     * @description One served project, in its own unit (§5.3).
-     */
-    ProjectAchievementRow: {
-      /** Project Id */
-      project_id: string;
-      /** Name */
-      name: string;
-      /** Effort Unit */
-      effort_unit: string;
-      /** Share Pct */
-      share_pct: number;
-      /** Share Days */
-      share_days?: number | null;
-      /**
-       * Remaining
-       * @default false
-       */
-      remaining?: boolean;
-      /** Available Source */
-      available_source: string;
-      /** Units Per Pd */
-      units_per_pd: number;
-      /** In Pd Total */
-      in_pd_total: boolean;
-      /** Committed */
-      committed: (number | null)[];
-      /** Achieved */
-      achieved: (number | null)[];
-      /** Pd Given */
-      pd_given: (number | null)[];
-      /** Velocity */
-      velocity: (number | null)[];
-      /** Achieved Items */
-      achieved_items: components["schemas"]["AchievedItem"][][];
-      /** Outside Calendar Points */
-      outside_calendar_points: number;
-      /** Done Undated Count */
-      done_undated_count: number;
-      /** Item Types Without Done State */
-      item_types_without_done_state: ("story" | "bug")[];
-    };
-    /**
-     * ProjectCapacityRow
-     * @description A served project: the team's PD after its share, in the project's own unit.
-     */
-    ProjectCapacityRow: {
-      /** Project Id */
-      project_id: string;
-      /** Name */
-      name: string;
-      /** Effort Unit */
-      effort_unit: string;
-      /** Share Pct */
-      share_pct: number;
-      /** Share Days */
-      share_days?: number | null;
-      /**
-       * Remaining
-       * @default false
-       */
-      remaining?: boolean;
-      /** Available Source */
-      available_source: string;
-      /** Units Per Pd */
-      units_per_pd: number;
-      /**
-       * All Members
-       * @default true
-       */
-      all_members?: boolean;
-      /**
-       * Member Ids
-       * @default []
-       */
-      member_ids?: string[];
-      /**
-       * Member Shares
-       * @default []
-       */
-      member_shares?: components["schemas"]["MemberShare"][];
-      /** Active From */
-      active_from?: string | null;
-      /** Active To */
-      active_to?: string | null;
-      /**
-       * Coverage
-       * @default []
-       */
-      coverage?: ("full" | "part" | "none")[];
-      /**
-       * Allocation Counts
-       * @default []
-       */
-      allocation_counts?: number[];
-      /** Person Days */
-      person_days: (number | null)[];
-      /** Units */
-      units: (number | null)[];
-      /** Proposed Available */
-      proposed_available: (number | null)[];
-    };
-    /** ProjectCreate */
-    ProjectCreate: {
-      /** Name */
-      name: string;
-      /** Description */
-      description?: string | null;
-      /** Azure Devops Url */
-      azure_devops_url?: string | null;
-      /** Work Item Path Template */
-      work_item_path_template?: string | null;
-    };
-    /** ProjectHolidaysResponse */
-    ProjectHolidaysResponse: {
-      /** Project Id */
-      project_id: string;
-      /** Team Id */
-      team_id: string | null;
-      /** Sprints */
-      sprints: components["schemas"]["SprintHolidays"][];
-    };
-    /**
-     * ProjectPushResult
-     * @description One row of the per-project result list (§6.7).
-     *
-     * ``status`` is one of ``updated`` · ``no_change`` · ``locked`` · ``manual`` ·
-     * ``no_team`` · ``error``. A locked row carries the holder and the expiry so the
-     * dialog can offer *Retry this one* against a real time.
-     */
-    ProjectPushResult: {
-      /** Project Id */
-      project_id: string;
-      /** Project Name */
-      project_name: string;
-      /** Status */
-      status: string;
-      /** Updated Sprints */
-      updated_sprints: number;
-      /** Total Delta */
-      total_delta: number;
-      /** Message */
-      message?: string | null;
-      /** Locked By */
-      locked_by?: string | null;
-      /** Locked Until */
-      locked_until?: string | null;
-    };
-    /**
-     * ProjectPushStatus
-     * @description Whether one project's sprints still agree with its team (§6.6).
-     *
-     * A `manual` project is never stale — nothing is meant to flow into it — and
-     * reports ``stale_sprints`` 0 with the source that says why.
-     */
-    ProjectPushStatus: {
-      /** Project Id */
-      project_id: string;
-      /** Project Name */
-      project_name: string;
-      /** Team Id */
-      team_id: string;
-      /** Team Name */
-      team_name: string;
-      /** Share Pct */
-      share_pct: number;
-      /** Share Days */
-      share_days?: number | null;
-      /**
-       * Remaining
-       * @default false
-       */
-      remaining?: boolean;
-      /** Available Source */
-      available_source: string;
-      /** Stale Sprints */
-      stale_sprints: number;
-      /** Last Pushed At */
-      last_pushed_at: string | null;
-    };
-    /** ProjectResponse */
-    ProjectResponse: {
-      /** System Id */
-      system_id: string;
-      /** Name */
-      name: string;
-      /** Description */
-      description: string | null;
-      /** Azure Devops Url */
-      azure_devops_url: string | null;
-      /** Work Item Path Template */
-      work_item_path_template: string | null;
-      /** Effort Unit */
-      effort_unit: string;
-      /**
-       * Created At
-       * Format: date-time
-       */
-      created_at: string;
-      /**
-       * Modified At
-       * Format: date-time
-       */
-      modified_at: string;
-      current_pi?: components["schemas"]["CurrentPI"] | null;
-    };
-    /** ProjectStateCreate */
-    ProjectStateCreate: {
-      /**
-       * Item Type
-       * @enum {string}
-       */
-      item_type: "feature" | "story" | "bug";
-      /** Value */
-      value: string;
-      /** Category */
-      category?: ("not_started" | "in_progress" | "done") | null;
-    };
-    /**
-     * ProjectStateReorder
-     * @description The new order of one list. The three lists are ordered independently.
-     */
-    ProjectStateReorder: {
-      /**
-       * Item Type
-       * @enum {string}
-       */
-      item_type: "feature" | "story" | "bug";
-      /**
-       * Order
-       * @description Ordered list of State system_ids
-       */
-      order: string[];
-    };
-    /** ProjectStateResponse */
-    ProjectStateResponse: {
-      /** System Id */
-      system_id: string;
-      /** Project Id */
-      project_id: string;
-      /**
-       * Item Type
-       * @enum {string}
-       */
-      item_type: "feature" | "story" | "bug";
-      /** Value */
-      value: string;
-      /** Position */
-      position: number;
-      /** Category */
-      category?: ("not_started" | "in_progress" | "done") | null;
-      /**
-       * Created At
-       * Format: date-time
-       */
-      created_at: string;
-    };
-    /**
-     * ProjectStateUpdate
-     * @description Rename an entry, (re)categorise it, or both.
-     *
-     * Items reference States by id, so a rename carries every item with it. For
-     * ``category`` an explicit null clears it and an absent key leaves it alone — the
-     * route reads ``model_fields_set`` to tell the two apart.
-     */
-    ProjectStateUpdate: {
-      /** Value */
-      value?: string | null;
-      /** Category */
-      category?: ("not_started" | "in_progress" | "done") | null;
-    };
-    /** ProjectUpdate */
-    ProjectUpdate: {
-      /** Name */
-      name?: string | null;
-      /** Description */
-      description?: string | null;
-      /** Azure Devops Url */
-      azure_devops_url?: string | null;
-      /** Work Item Path Template */
-      work_item_path_template?: string | null;
-      /** Effort Unit */
-      effort_unit?: string | null;
-    };
-    /**
-     * ProjectVelocityResponse
-     * @description The measured units_per_pd, offered beside the typed one (spec §6.3).
-     *
-     * A suggestion only: nothing here writes the assignment or pushes a sprint. Only
-     * sprints whose PI is ``closed`` count, since an open sprint's Achieved figure is
-     * still growing and would drag the average down every time anyone looked.
-     */
-    ProjectVelocityResponse: {
-      /** Project Id */
-      project_id: string;
-      /** Effort Unit */
-      effort_unit: string;
-      /** Units Per Pd */
-      units_per_pd: number;
-      /** Sprints Requested */
-      sprints_requested: number;
-      /** Sprints */
-      sprints: components["schemas"]["VelocitySprint"][];
-      /** Velocity */
-      velocity: number | null;
-    };
-    /**
-     * PushPreview
-     * @description Everything a push into one project would do. Writes nothing.
-     */
-    PushPreview: {
-      /** Project Id */
-      project_id: string;
-      /** Project Name */
-      project_name: string;
-      /** Effort Unit */
-      effort_unit: string;
-      /** Team Id */
-      team_id: string;
-      /** Team Name */
-      team_name: string;
-      /** Share Pct */
-      share_pct: number;
-      /** Share Days */
-      share_days?: number | null;
-      /**
-       * Remaining
-       * @default false
-       */
-      remaining?: boolean;
-      /**
-       * All Members
-       * @default true
-       */
-      all_members?: boolean;
-      /**
-       * Member Names
-       * @default []
-       */
-      member_names?: string[];
-      /** Available Source */
-      available_source: string;
-      /** Units Per Pd */
-      units_per_pd: number;
-      /** Sprints */
-      sprints: components["schemas"]["PushSprintRow"][];
-      /** Changed Count */
-      changed_count: number;
-      /** Total Delta */
-      total_delta: number;
-    };
-    /**
-     * PushSprintRow
-     * @description One sprint's line in the review table: current · proposed · Δ · behind it.
-     */
-    PushSprintRow: {
-      /** Sprint Id */
-      sprint_id: string;
-      /** Pi Id */
-      pi_id: string;
-      /** Pi Name */
-      pi_name: string;
-      /** Pi State */
-      pi_state: string;
-      /** Sprint Number */
-      sprint_number: number;
-      /** Label */
-      label: string;
-      /** Start Date */
-      start_date: string | null;
-      /** End Date */
-      end_date: string | null;
-      /** Current Available */
-      current_available: number;
-      /** Proposed Available */
-      proposed_available: number | null;
-      /** Delta */
-      delta: number | null;
-      /** Team Person Days */
-      team_person_days: number | null;
-      /** Share Adjusted Person Days */
-      share_adjusted_person_days: number | null;
-      /** In Project Units */
-      in_project_units: number | null;
-      /** Available Pushed At */
-      available_pushed_at: string | null;
-      /**
-       * Coverage
-       * @default full
-       * @enum {string}
-       */
-      coverage?: "full" | "part";
-    };
-    /**
-     * ReleaseNoteEntry
-     * @description One '# ' section of docs/RELEASE-NOTES.md: a shipped version, or 'Unreleased'.
-     */
-    ReleaseNoteEntry: {
-      /** Version */
-      version: string;
-      /** Date */
-      date: string | null;
-      /** Groups */
-      groups: components["schemas"]["ReleaseNoteGroup"][];
-    };
-    /**
-     * ReleaseNoteGroup
-     * @description The bullets under one '### ' subheading. `title` is None for bullets before any.
-     */
-    ReleaseNoteGroup: {
-      /** Title */
-      title: string | null;
-      /** Items */
-      items: components["schemas"]["ReleaseNoteItem"][];
-    };
-    /**
-     * ReleaseNoteItem
-     * @description One bullet; indented bullets beneath it are its children, to any depth.
-     */
-    ReleaseNoteItem: {
-      /** Text */
-      text: string;
-      /** Children */
-      children?: components["schemas"]["ReleaseNoteItem"][];
-    };
-    /** ReleaseNotesResponse */
-    ReleaseNotesResponse: {
-      /** Entries */
-      entries: components["schemas"]["ReleaseNoteEntry"][];
-    };
-    /**
-     * Role
-     * @enum {string}
-     */
-    Role: "admin" | "editor" | "reader";
-    /**
-     * ScheduleFields
-     * @description The schedule rule shared by absences and meetings (§3.4).
-     *
-     * Every kind uses `start_date`, and it means something different in each: the
-     * first day of a `range`, and the **anchor** of a recurrence — the date that
-     * decides which alternate weeks are hit. Nothing here is validated against the
-     * other kinds' fields being absent; they are simply ignored, so switching kind
-     * in a form need not clear them.
-     */
-    ScheduleFields: {
-      /**
-       * Kind
-       * @enum {string}
-       */
-      kind: "range" | "weekly" | "interval";
-      /** Label */
-      label?: string | null;
-      /**
-       * Start Date
-       * Format: date
-       */
-      start_date: string;
-      /** End Date */
-      end_date?: string | null;
-      /**
-       * Start Half
-       * @default am
-       * @enum {string}
-       */
-      start_half?: "am" | "pm";
-      /**
-       * End Half
-       * @default pm
-       * @enum {string}
-       */
-      end_half?: "am" | "pm";
-      /** Weekday */
-      weekday?: number | null;
-      /** Halves */
-      halves?: (("am" | "pm")[]) | null;
-      /** Interval Weeks */
-      interval_weeks?: number | null;
-    };
-    /** SnapshotCreate */
-    SnapshotCreate: {
-      /** Name */
-      name: string;
-    };
-    /**
-     * SnapshotDiffResponse
-     * @description Structured diff of the live project against a baseline snapshot.
-     *
-     * ``changes`` holds per-entity-type ``{added, removed, changed}`` lists;
-     * ``summary`` holds the matching counts plus a ``total_effort`` delta;
-     * ``labels`` maps id references (pi/swimline) to names for rendering; and
-     * ``narrative`` is a compact human/LLM-readable summary. See
-     * ``app.services.snapshot_diff`` for the exact shapes.
-     */
-    SnapshotDiffResponse: {
-      /** Baseline Snapshot */
-      baseline_snapshot: {
-        [key: string]: unknown;
-      };
-      /** Compared At */
-      compared_at: string;
-      /** Scope */
-      scope: {
-        [key: string]: unknown;
-      };
-      /** Summary */
-      summary: {
-        [key: string]: unknown;
-      };
-      /** Changes */
-      changes: {
-        [key: string]: unknown;
-      };
-      /** Labels */
-      labels: {
-        [key: string]: unknown;
-      };
-      /** Narrative */
-      narrative: string;
-    };
-    /** SnapshotResponse */
-    SnapshotResponse: {
-      /** System Id */
-      system_id: string;
-      /** Name */
-      name: string;
-      /**
-       * Created At
-       * Format: date-time
-       */
-      created_at: string;
-      /** Created By */
-      created_by: string | null;
-    };
-    /** SprintHoliday */
-    SprintHoliday: {
-      /** Label */
-      label: string;
-      /** Calendar Name */
-      calendar_name: string;
-      /**
-       * Start Date
-       * Format: date
-       */
-      start_date: string;
-      /**
-       * Start Half
-       * @enum {string}
-       */
-      start_half: "am" | "pm";
-      /**
-       * End Date
-       * Format: date
-       */
-      end_date: string;
-      /**
-       * End Half
-       * @enum {string}
-       */
-      end_half: "am" | "pm";
-    };
-    /** SprintHolidays */
-    SprintHolidays: {
-      /** Sprint Id */
-      sprint_id: string;
-      /** Holidays */
-      holidays: components["schemas"]["SprintHoliday"][];
-    };
-    /** SprintIterationPath */
-    SprintIterationPath: {
-      /** System Id */
-      system_id: string;
-      /** Iteration Path */
-      iteration_path?: string | null;
-    };
-    /** SprintResponse */
-    SprintResponse: {
-      /** System Id */
-      system_id: string;
-      /** Pi Id */
-      pi_id: string;
-      /** Sprint Index */
-      sprint_index: number | null;
-      /** Available */
-      available: number;
-      /** Available Pushed At */
-      available_pushed_at?: string | null;
-      /**
-       * Effort
-       * @default 0
-       */
-      effort?: number;
-      /** Start Date */
-      start_date: string | null;
-      /** End Date */
-      end_date: string | null;
-      /** Iteration Path */
-      iteration_path?: string | null;
-      /**
-       * Created At
-       * Format: date-time
-       */
-      created_at: string;
-      /**
-       * Modified At
-       * Format: date-time
-       */
-      modified_at: string;
-    };
-    /** SprintUpdate */
-    SprintUpdate: {
-      /** Available */
-      available?: number | null;
-      /** Start Date */
-      start_date?: string | null;
-      /** End Date */
-      end_date?: string | null;
-      /** Iteration Path */
-      iteration_path?: string | null;
-    };
-    /** SwimlineCreate */
-    SwimlineCreate: {
-      /** Name */
-      name: string;
-      /** Order Index */
-      order_index?: number | null;
-    };
-    /** SwimlineReorder */
-    SwimlineReorder: {
-      /**
-       * Order
-       * @description Ordered list of swimline system_ids
-       */
-      order: string[];
-    };
-    /** SwimlineResponse */
-    SwimlineResponse: {
-      /** System Id */
-      system_id: string;
-      /** Pi Id */
-      pi_id: string;
-      /** Name */
-      name: string;
-      /** Order Index */
-      order_index: number | null;
-      /**
-       * Effort
-       * @default 0
-       */
-      effort?: number;
-      /**
-       * Available
-       * @default 0
-       */
-      available?: number;
-      /**
-       * Created At
-       * Format: date-time
-       */
-      created_at: string;
-      /**
-       * Modified At
-       * Format: date-time
-       */
-      modified_at: string;
-    };
-    /** SwimlineUpdate */
-    SwimlineUpdate: {
-      /** Name */
-      name?: string | null;
-      /** Order Index */
-      order_index?: number | null;
-    };
-    /** TeamAchievementResponse */
-    TeamAchievementResponse: {
-      /** Team Id */
-      team_id: string;
-      /** Has Projects */
-      has_projects: boolean;
-      /** Sprints */
-      sprints: components["schemas"]["CapacitySprint"][];
-      /** Projects */
-      projects: components["schemas"]["ProjectAchievementRow"][];
-      team: components["schemas"]["TeamAchievementTotals"];
-    };
-    /**
-     * TeamAchievementTotals
-     * @description The team row, over projects with in_pd_total only (§5.3).
-     */
-    TeamAchievementTotals: {
-      /** Achieved Pd */
-      achieved_pd: (number | null)[];
-      /** Available Pd */
-      available_pd: (number | null)[];
-      /** Realised */
-      realised: (number | null)[];
-    };
-    /** TeamCapacityResponse */
-    TeamCapacityResponse: {
-      /** Team Id */
-      team_id: string;
-      /** Normal Day Hours */
-      normal_day_hours: number;
-      /** Has Projects */
-      has_projects: boolean;
-      /**
-       * Unserved
-       * @default []
-       */
-      unserved?: components["schemas"]["DateSpan"][];
-      /** Sprints */
-      sprints: components["schemas"]["CapacitySprint"][];
-      /** Members */
-      members: components["schemas"]["MemberCapacityRow"][];
-      /** Team */
-      team: (components["schemas"]["CapacityBreakdown"] | null)[];
-      /** Projects */
-      projects: components["schemas"]["ProjectCapacityRow"][];
-    };
-    /** TeamCreate */
-    TeamCreate: {
-      /** Name */
-      name: string;
-      /** Description */
-      description?: string | null;
-      /**
-       * Normal Day Hours
-       * @default 8
-       */
-      normal_day_hours?: number;
-      /** Color */
-      color?: ("indigo" | "teal" | "pink" | "amber" | "sky" | "violet" | "lime" | "rose") | null;
-    };
-    /** TeamHolidayEntry */
-    TeamHolidayEntry: {
-      /** System Id */
-      system_id: string;
-      /** Calendar Id */
-      calendar_id: string;
-      /** Calendar Name */
-      calendar_name: string;
-      /** Label */
-      label: string;
-      /**
-       * Start Date
-       * Format: date
-       */
-      start_date: string;
-      /**
-       * Start Half
-       * @enum {string}
-       */
-      start_half: "am" | "pm";
-      /**
-       * End Date
-       * Format: date
-       */
-      end_date: string;
-      /**
-       * End Half
-       * @enum {string}
-       */
-      end_half: "am" | "pm";
-      /** Days */
-      days: components["schemas"]["HolidayDay"][];
-      /** Exceptions */
-      exceptions: components["schemas"]["HolidayExceptionRef"][];
-    };
-    /** TeamHolidaysResponse */
-    TeamHolidaysResponse: {
-      /** Team Id */
-      team_id: string;
-      /** Enabled Calendar Ids */
-      enabled_calendar_ids: string[];
-      /** Entries */
-      entries: components["schemas"]["TeamHolidayEntry"][];
-    };
-    /**
-     * TeamImportResponse
-     * @description The imported team, plus what the import could not apply as written.
-     *
-     * Holiday calendars are shared, so an import reuses an existing calendar rather
-     * than editing it, and says so here (public-holidays.md §8.2).
-     */
-    TeamImportResponse: {
-      /** System Id */
-      system_id: string;
-      /** Name */
-      name: string;
-      /** Description */
-      description: string | null;
-      /** Normal Day Hours */
-      normal_day_hours: number;
-      /**
-       * Color
-       * @enum {string}
-       */
-      color: "indigo" | "teal" | "pink" | "amber" | "sky" | "violet" | "lime" | "rose";
-      /**
-       * Member Count
-       * @default 0
-       */
-      member_count?: number;
-      /**
-       * Project Ids
-       * @default []
-       */
-      project_ids?: string[];
-      /**
-       * Project Shares
-       * @default {}
-       */
-      project_shares?: {
-        [key: string]: number;
-      };
-      /**
-       * Project Share Days
-       * @default {}
-       */
-      project_share_days?: {
-        [key: string]: number;
-      };
-      /** Remaining Project Id */
-      remaining_project_id?: string | null;
-      /**
-       * Member Loads
-       * @default []
-       */
-      member_loads?: components["schemas"]["MemberLoad"][];
-      /**
-       * Upcoming Overloads
-       * @default []
-       */
-      upcoming_overloads?: components["schemas"]["UpcomingOverload"][];
-      /**
-       * Created At
-       * Format: date-time
-       */
-      created_at: string;
-      /**
-       * Modified At
-       * Format: date-time
-       */
-      modified_at: string;
-      /**
-       * Import Notes
-       * @default []
-       */
-      import_notes?: string[];
-    };
-    /**
-     * TeamProjectCreate
-     * @description Assign a project: its period, its first allocation and its Available source.
-     */
-    TeamProjectCreate: {
-      /** Active From */
-      active_from?: string | null;
-      /** Active To */
-      active_to?: string | null;
-      /**
-       * Share Pct
-       * @default 100
-       */
-      share_pct?: number;
-      /** Share Days */
-      share_days?: number | null;
-      /**
-       * All Members
-       * @default true
-       */
-      all_members?: boolean;
-      /** Member Ids */
-      member_ids?: string[];
-      /** Member Shares */
-      member_shares?: components["schemas"]["MemberShare"][];
-      /**
-       * Remaining
-       * @default false
-       */
-      remaining?: boolean;
-      /** Note */
-      note?: string | null;
-      /** Project Id */
-      project_id: string;
-      /**
-       * Available Source
-       * @default manual
-       * @enum {string}
-       */
-      available_source?: "manual" | "factor";
-      /**
-       * Units Per Pd
-       * @default 1
-       */
-      units_per_pd?: number;
-    };
-    /**
-     * TeamProjectResponse
-     * @description One project this team serves: its period, and its allocation on ``as_of``.
-     */
-    TeamProjectResponse: {
-      /** System Id */
-      system_id: string;
-      /** Team Id */
-      team_id: string;
-      /** Project Id */
-      project_id: string;
-      /** Project Name */
-      project_name: string;
-      /** Effort Unit */
-      effort_unit: string;
-      /** Active From */
-      active_from?: string | null;
-      /** Active To */
-      active_to?: string | null;
-      /**
-       * As Of
-       * Format: date
-       */
-      as_of: string;
-      /** Allocation Id */
-      allocation_id: string;
-      /**
-       * Allocation From
-       * Format: date
-       */
-      allocation_from: string;
-      /**
-       * Allocation Count
-       * @default 1
-       */
-      allocation_count?: number;
-      /** Share Pct */
-      share_pct: number;
-      /** Share Days */
-      share_days?: number | null;
-      /** Available Source */
-      available_source: string;
-      /** Units Per Pd */
-      units_per_pd: number;
-      /**
-       * All Members
-       * @default true
-       */
-      all_members?: boolean;
-      /**
-       * Member Ids
-       * @default []
-       */
-      member_ids?: string[];
-      /**
-       * Member Shares
-       * @default []
-       */
-      member_shares?: components["schemas"]["MemberShare"][];
-      /**
-       * Remaining
-       * @default false
-       */
-      remaining?: boolean;
-      /** Note */
-      note?: string | null;
-      /**
-       * Created At
-       * Format: date-time
-       */
-      created_at: string;
-      /**
-       * Modified At
-       * Format: date-time
-       */
-      modified_at: string;
-      /**
-       * Etag
-       * @default
-       */
-      etag?: string;
-    };
-    /**
-     * TeamProjectUpdate
-     * @description Change the Available source, or the allocation version in force on ``as_of``.
-     *
-     * The allocation fields edit the version in force on ``as_of`` (today when
-     * omitted; clamped into the assignment's period) — what the Edit dialog shows.
-     * To start a new version from a date, use the allocation history instead.
-     */
-    TeamProjectUpdate: {
-      /** As Of */
-      as_of?: string | null;
-      /** Share Pct */
-      share_pct?: number | null;
-      /** Share Days */
-      share_days?: number | null;
-      /** Available Source */
-      available_source?: ("manual" | "factor") | null;
-      /** Units Per Pd */
-      units_per_pd?: number | null;
-      /** All Members */
-      all_members?: boolean | null;
-      /** Member Ids */
-      member_ids?: string[] | null;
-      /** Member Shares */
-      member_shares?: components["schemas"]["MemberShare"][] | null;
-      /** Remaining */
-      remaining?: boolean | null;
-    };
-    /** TeamPushResponse */
-    TeamPushResponse: {
-      /** Team Id */
-      team_id: string;
-      /** Results */
-      results: components["schemas"]["ProjectPushResult"][];
-    };
-    /** TeamRef */
-    TeamRef: {
-      /** System Id */
-      system_id: string;
-      /** Name */
-      name: string;
-    };
-    /**
-     * TeamResponse
-     * @description A team, with the two counts the landing page reads.
-     *
-     * Teams are not planning items: the dual-ID system does not apply, so there is
-     * no ``id`` beside ``system_id`` here (§3.1).
-     */
-    TeamResponse: {
-      /** System Id */
-      system_id: string;
-      /** Name */
-      name: string;
-      /** Description */
-      description: string | null;
-      /** Normal Day Hours */
-      normal_day_hours: number;
-      /**
-       * Color
-       * @enum {string}
-       */
-      color: "indigo" | "teal" | "pink" | "amber" | "sky" | "violet" | "lime" | "rose";
-      /**
-       * Member Count
-       * @default 0
-       */
-      member_count?: number;
-      /**
-       * Project Ids
-       * @default []
-       */
-      project_ids?: string[];
-      /**
-       * Project Shares
-       * @default {}
-       */
-      project_shares?: {
-        [key: string]: number;
-      };
-      /**
-       * Project Share Days
-       * @default {}
-       */
-      project_share_days?: {
-        [key: string]: number;
-      };
-      /** Remaining Project Id */
-      remaining_project_id?: string | null;
-      /**
-       * Member Loads
-       * @default []
-       */
-      member_loads?: components["schemas"]["MemberLoad"][];
-      /**
-       * Upcoming Overloads
-       * @default []
-       */
-      upcoming_overloads?: components["schemas"]["UpcomingOverload"][];
-      /**
-       * Created At
-       * Format: date-time
-       */
-      created_at: string;
-      /**
-       * Modified At
-       * Format: date-time
-       */
-      modified_at: string;
-    };
-    /** TeamUpdate */
-    TeamUpdate: {
-      /** Name */
-      name?: string | null;
-      /** Description */
-      description?: string | null;
-      /** Normal Day Hours */
-      normal_day_hours?: number | null;
-      /** Color */
-      color?: ("indigo" | "teal" | "pink" | "amber" | "sky" | "violet" | "lime" | "rose") | null;
-    };
-    /** TokenResponse */
-    TokenResponse: {
-      user: components["schemas"]["UserResponse"];
-    };
-    /**
-     * UnmatchedIteration
-     * @description An Iteration Path value that matched no PI or sprint, and how many rows had it.
-     */
-    UnmatchedIteration: {
-      /** Path */
-      path: string;
-      /** Rows */
-      rows: number;
-    };
-    /**
-     * UpcomingOverload
-     * @description A member who will be over 100% from a later date, though not today (ADR 0020).
-     */
-    UpcomingOverload: {
-      /** Member Id */
-      member_id: string;
-      /** Name */
-      name: string;
-      /**
-       * From Date
-       * Format: date
-       */
-      from_date: string;
-      /** Share Pct */
-      share_pct: number;
-    };
-    /** UserCreate */
-    UserCreate: {
-      /** Username */
-      username: string;
-      /** Display Name */
-      display_name?: string | null;
-      role: components["schemas"]["Role"];
-      /** Password */
-      password: string;
-    };
-    /** UserResponse */
-    UserResponse: {
-      /** Username */
-      username: string;
-      /** Display Name */
-      display_name: string | null;
-      /**
-       * Role
-       * @enum {string}
-       */
-      role: "admin" | "editor" | "reader";
-      /**
-       * Created At
-       * Format: date-time
-       */
-      created_at: string;
-      /** Last Login At */
-      last_login_at: string | null;
-      /** Password Changed At */
-      password_changed_at: string | null;
-    };
-    /** UserUpdate */
-    UserUpdate: {
-      /** Display Name */
-      display_name?: string | null;
-      role?: components["schemas"]["Role"] | null;
-    };
-    /** ValidationError */
-    ValidationError: {
-      /** Location */
-      loc: (string | number)[];
-      /** Message */
-      msg: string;
-      /** Error Type */
-      type: string;
-      /** Input */
-      input?: unknown;
-      /** Context */
-      ctx?: Record<string, never>;
-    };
-    /**
-     * VelocitySprint
-     * @description One closed sprint the suggestion is measured over.
-     */
-    VelocitySprint: {
-      /** Label */
-      label: string;
-      /**
-       * Start Date
-       * Format: date
-       */
-      start_date: string;
-      /**
-       * End Date
-       * Format: date
-       */
-      end_date: string;
-      /** Achieved */
-      achieved: number;
-      /** Pd Given */
-      pd_given: number;
-    };
-  };
-  responses: never;
-  parameters: never;
-  requestBodies: never;
-  headers: never;
-  pathItems: never;
+    schemas: {
+        /** APIKeyCheckRequest */
+        APIKeyCheckRequest: {
+            /** Key Id */
+            key_id: string;
+        };
+        /** APIKeyCreate */
+        APIKeyCreate: {
+            /** Username */
+            username: string;
+            /** Name */
+            name: string;
+            /** Purpose */
+            purpose?: string | null;
+            /** Expires In Days */
+            expires_in_days?: number | null;
+        };
+        /** APIKeyCreateResponse */
+        APIKeyCreateResponse: {
+            /** Id */
+            id: string;
+            /** Full Token */
+            full_token: string;
+            /** Username */
+            username: string;
+            /** Name */
+            name: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Expires At */
+            expires_at: string | null;
+        };
+        /** APIKeyResponse */
+        APIKeyResponse: {
+            /** Id */
+            id: string;
+            /** Username */
+            username: string;
+            /** Name */
+            name: string;
+            /** Purpose */
+            purpose: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Expires At */
+            expires_at: string | null;
+            /** Last Used At */
+            last_used_at: string | null;
+            /** Is Active */
+            is_active: boolean;
+        };
+        /** APIKeyVerifyRequest */
+        APIKeyVerifyRequest: {
+            /** Token */
+            token: string;
+        };
+        /** APIKeyVerifyResponse */
+        APIKeyVerifyResponse: {
+            /** Username */
+            username: string;
+            role: components["schemas"]["Role"];
+            /** Key Id */
+            key_id: string;
+        };
+        /**
+         * AbsenceCreate
+         * @description One rule, applied to one or more members.
+         *
+         *     The multi-select is an input convenience, not a shared object: the result is
+         *     one record each. Editing "everyone's Christmas" for the one person who is
+         *     working that day must not force a delete and recreate (§3.4).
+         */
+        AbsenceCreate: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "range" | "weekly" | "interval";
+            /** Label */
+            label?: string | null;
+            /**
+             * Start Date
+             * Format: date
+             */
+            start_date: string;
+            /** End Date */
+            end_date?: string | null;
+            /**
+             * Start Half
+             * @default am
+             * @enum {string}
+             */
+            start_half?: "am" | "pm";
+            /**
+             * End Half
+             * @default pm
+             * @enum {string}
+             */
+            end_half?: "am" | "pm";
+            /** Weekday */
+            weekday?: number | null;
+            /** Halves */
+            halves?: ("am" | "pm")[] | null;
+            /** Interval Weeks */
+            interval_weeks?: number | null;
+            /** Member Ids */
+            member_ids: string[];
+        };
+        /**
+         * AbsenceIcsImportResult
+         * @description What an import would do (a preview) or did.
+         *
+         *     The counts of a preview describe the default ticks; the dialog recounts
+         *     from what the user actually ticks.
+         */
+        AbsenceIcsImportResult: {
+            /** Dry Run */
+            dry_run: boolean;
+            /** Window From */
+            window_from: string | null;
+            /** Window To */
+            window_to: string | null;
+            /**
+             * Candidates
+             * @default []
+             */
+            candidates?: components["schemas"]["AbsenceImportCandidate"][];
+            /**
+             * Removals
+             * @default []
+             */
+            removals?: components["schemas"]["AbsenceResponse"][];
+            /**
+             * Skipped
+             * @default []
+             */
+            skipped?: components["schemas"]["IcsSkipped"][];
+            /**
+             * Truncated Labels
+             * @default 0
+             */
+            truncated_labels?: number;
+            /**
+             * Created
+             * @default 0
+             */
+            created?: number;
+            /**
+             * Updated
+             * @default 0
+             */
+            updated?: number;
+            /**
+             * Unchanged
+             * @default 0
+             */
+            unchanged?: number;
+            /**
+             * Deleted
+             * @default 0
+             */
+            deleted?: number;
+        };
+        /**
+         * AbsenceImportCandidate
+         * @description One row the file would write — for one member, or for nobody yet.
+         *
+         *     In team mode an event nobody matched still comes back, with no member and
+         *     no action, so the preview can offer a member dropdown rather than dropping
+         *     it. It starts unticked: a long team file is mostly other people's events,
+         *     and the preview hides these behind a filter until someone wants to assign
+         *     one. An event naming several members is one candidate per member.
+         */
+        AbsenceImportCandidate: {
+            /** Source Uid */
+            source_uid: string;
+            /** Title */
+            title: string;
+            rule: components["schemas"]["ScheduleFields"];
+            /** Rule Summary */
+            rule_summary: string;
+            /** Member Id */
+            member_id: string | null;
+            /**
+             * Match
+             * @enum {string}
+             */
+            match: "picked" | "attendee" | "title" | "none";
+            /**
+             * Repeats
+             * @enum {string}
+             */
+            repeats: "single" | "weekly" | "yearly";
+            /** Selected By Default */
+            selected_by_default: boolean;
+            /** Hint */
+            hint?: string | null;
+            /** Action */
+            action: ("create" | "update" | "unchanged") | null;
+            previous?: components["schemas"]["AbsenceResponse"] | null;
+        };
+        /**
+         * AbsenceOccurrence
+         * @description One day this absence touches, and which halves of it.
+         *
+         *     Expanded by the server inside the requested window so the grid and the
+         *     capacity figures are drawn from the same generator (§3.4).
+         */
+        AbsenceOccurrence: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Halves */
+            halves: ("am" | "pm")[];
+        };
+        /** AbsenceResponse */
+        AbsenceResponse: {
+            /** System Id */
+            system_id: string;
+            /** Team Id */
+            team_id: string;
+            /** Member Id */
+            member_id: string;
+            /** Label */
+            label: string | null;
+            /** Kind */
+            kind: string;
+            /**
+             * Start Date
+             * Format: date
+             */
+            start_date: string;
+            /** End Date */
+            end_date: string | null;
+            /** Start Half */
+            start_half: string;
+            /** End Half */
+            end_half: string;
+            /** Weekday */
+            weekday: number | null;
+            /** Halves */
+            halves: ("am" | "pm")[] | null;
+            /** Interval Weeks */
+            interval_weeks: number | null;
+            /**
+             * Summary
+             * @default
+             */
+            summary?: string;
+            /**
+             * Occurrences
+             * @default []
+             */
+            occurrences?: components["schemas"]["AbsenceOccurrence"][];
+            /** Source Uid */
+            source_uid?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Modified At
+             * Format: date-time
+             */
+            modified_at: string;
+            /**
+             * Etag
+             * @default
+             */
+            etag?: string;
+        };
+        /**
+         * AbsenceUpdate
+         * @description A patch. Every field optional; the merged result is validated as a whole.
+         *
+         *     ``member_id`` is deliberately absent — moving an absence to another person is
+         *     a delete and a create, and letting it slide across in a patch would make the
+         *     412 banner's "yours / theirs" compare two different people's rows.
+         */
+        AbsenceUpdate: {
+            /** Label */
+            label?: string | null;
+            /** Kind */
+            kind?: ("range" | "weekly" | "interval") | null;
+            /** Start Date */
+            start_date?: string | null;
+            /** End Date */
+            end_date?: string | null;
+            /** Start Half */
+            start_half?: ("am" | "pm") | null;
+            /** End Half */
+            end_half?: ("am" | "pm") | null;
+            /** Weekday */
+            weekday?: number | null;
+            /** Halves */
+            halves?: ("am" | "pm")[] | null;
+            /** Interval Weeks */
+            interval_weeks?: number | null;
+        };
+        /**
+         * AchievedItem
+         * @description A story or bug behind an Achieved cell, for the expanded view (§5.4).
+         */
+        AchievedItem: {
+            /** System Id */
+            system_id: string;
+            /** Id */
+            id: number | null;
+            /** Title */
+            title: string;
+            /**
+             * Item Type
+             * @enum {string}
+             */
+            item_type: "story" | "bug";
+            /** Effort */
+            effort: number | null;
+            /**
+             * Completed On
+             * Format: date
+             */
+            completed_on: string;
+        };
+        /** ActivityLogResponse */
+        ActivityLogResponse: {
+            /** Id */
+            id: number;
+            actor_type: components["schemas"]["ActorType"];
+            /** Actor Username */
+            actor_username: string;
+            /** Api Key Id */
+            api_key_id: string | null;
+            /** Action */
+            action: string;
+            /** Resource Type */
+            resource_type: string | null;
+            /** Resource Id */
+            resource_id: string | null;
+            /** Project Id */
+            project_id: string | null;
+            /** Details */
+            details: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * Timestamp
+             * Format: date-time
+             */
+            timestamp: string;
+            /** Status */
+            status: string;
+        };
+        /**
+         * ActorType
+         * @enum {string}
+         */
+        ActorType: "human" | "mcp_bot";
+        /** AllocationChangeAdd */
+        AllocationChangeAdd: {
+            /**
+             * Share Pct
+             * @default 100
+             */
+            share_pct?: number;
+            /** Share Days */
+            share_days?: number | null;
+            /**
+             * All Members
+             * @default true
+             */
+            all_members?: boolean;
+            /** Member Ids */
+            member_ids?: string[];
+            /** Member Shares */
+            member_shares?: components["schemas"]["MemberShare"][];
+            /**
+             * Remaining
+             * @default false
+             */
+            remaining?: boolean;
+            /** Note */
+            note?: string | null;
+            /**
+             * Effective From
+             * Format: date
+             */
+            effective_from: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            action: "add";
+        };
+        /** AllocationChangeContinue */
+        AllocationChangeContinue: {
+            /**
+             * Share Pct
+             * @default 100
+             */
+            share_pct?: number;
+            /** Share Days */
+            share_days?: number | null;
+            /**
+             * All Members
+             * @default true
+             */
+            all_members?: boolean;
+            /** Member Ids */
+            member_ids?: string[];
+            /** Member Shares */
+            member_shares?: components["schemas"]["MemberShare"][];
+            /**
+             * Remaining
+             * @default false
+             */
+            remaining?: boolean;
+            /** Note */
+            note?: string | null;
+            /**
+             * Ends On
+             * Format: date
+             */
+            ends_on: string;
+            /** Project Id */
+            project_id: string;
+            /**
+             * Starts On
+             * Format: date
+             */
+            starts_on: string;
+            /**
+             * Available Source
+             * @default manual
+             * @enum {string}
+             */
+            available_source?: "manual" | "factor";
+            /**
+             * Units Per Pd
+             * @default 1
+             */
+            units_per_pd?: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            action: "continue";
+        };
+        /** AllocationChangeDelete */
+        AllocationChangeDelete: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            action: "delete";
+            /** Version Id */
+            version_id: string;
+        };
+        /**
+         * AllocationChangeEdit
+         * @description Change a version's values or date — the Edit dialog, or the drawer's date change.
+         */
+        AllocationChangeEdit: {
+            /** Effective From */
+            effective_from?: string | null;
+            /** Share Pct */
+            share_pct?: number | null;
+            /** Share Days */
+            share_days?: number | null;
+            /** All Members */
+            all_members?: boolean | null;
+            /** Member Ids */
+            member_ids?: string[] | null;
+            /** Member Shares */
+            member_shares?: components["schemas"]["MemberShare"][] | null;
+            /** Remaining */
+            remaining?: boolean | null;
+            /** Note */
+            note?: string | null;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            action: "edit";
+            /** Version Id */
+            version_id: string;
+        };
+        /** AllocationChangePeriod */
+        AllocationChangePeriod: {
+            /** Active From */
+            active_from?: string | null;
+            /** Active To */
+            active_to?: string | null;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            action: "period";
+        };
+        /**
+         * AllocationChangePreview
+         * @description What an allocation or period change would do, written nowhere (ADR 0020).
+         *
+         *     ``affected_from`` / ``affected_to`` bound the days whose allocation changes,
+         *     inclusive; null: without limit. ``deletes_version_ids`` are the versions a
+         *     period change leaves entirely outside the period, which saving deletes.
+         *     ``sprints`` lists every project's figure that moves, in the team calendar.
+         */
+        AllocationChangePreview: {
+            /** Changes Anything */
+            changes_anything: boolean;
+            /** Affected From */
+            affected_from?: string | null;
+            /** Affected To */
+            affected_to?: string | null;
+            /** Replaces Version Id */
+            replaces_version_id?: string | null;
+            /**
+             * Deletes Version Ids
+             * @default []
+             */
+            deletes_version_ids?: string[];
+            /** Has Calendar */
+            has_calendar: boolean;
+            /**
+             * Sprints
+             * @default []
+             */
+            sprints?: components["schemas"]["AllocationPreviewSprint"][];
+        };
+        /**
+         * AllocationPreviewSprint
+         * @description One project in one sprint of the team calendar whose figure the change moves.
+         *
+         *     A null PD with coverage ``none`` is "not fed by the team": the project is not
+         *     served in that sprint, and a push leaves the sprint's Available alone.
+         */
+        AllocationPreviewSprint: {
+            /** Project Id */
+            project_id: string;
+            /** Project Name */
+            project_name: string;
+            /** Sprint Id */
+            sprint_id: string;
+            /** Pi Id */
+            pi_id: string;
+            /** Pi Name */
+            pi_name: string;
+            /** Pi State */
+            pi_state: string;
+            /** Label */
+            label: string;
+            /**
+             * Start Date
+             * Format: date
+             */
+            start_date: string;
+            /**
+             * End Date
+             * Format: date
+             */
+            end_date: string;
+            /** Before Pd */
+            before_pd: number | null;
+            /** After Pd */
+            after_pd: number | null;
+            /**
+             * Before Coverage
+             * @enum {string}
+             */
+            before_coverage: "full" | "part" | "none";
+            /**
+             * After Coverage
+             * @enum {string}
+             */
+            after_coverage: "full" | "part" | "none";
+        };
+        /**
+         * AllocationVersionCreate
+         * @description A new allocation version — or, on a date already taken, the replacement of it.
+         */
+        AllocationVersionCreate: {
+            /**
+             * Share Pct
+             * @default 100
+             */
+            share_pct?: number;
+            /** Share Days */
+            share_days?: number | null;
+            /**
+             * All Members
+             * @default true
+             */
+            all_members?: boolean;
+            /** Member Ids */
+            member_ids?: string[];
+            /** Member Shares */
+            member_shares?: components["schemas"]["MemberShare"][];
+            /**
+             * Remaining
+             * @default false
+             */
+            remaining?: boolean;
+            /** Note */
+            note?: string | null;
+            /**
+             * Effective From
+             * Format: date
+             */
+            effective_from: string;
+        };
+        /** AllocationVersionResponse */
+        AllocationVersionResponse: {
+            /** System Id */
+            system_id: string;
+            /** Team Project Id */
+            team_project_id: string;
+            /**
+             * Effective From
+             * Format: date
+             */
+            effective_from: string;
+            /** Share Pct */
+            share_pct: number;
+            /** Share Days */
+            share_days?: number | null;
+            /**
+             * Remaining
+             * @default false
+             */
+            remaining?: boolean;
+            /**
+             * All Members
+             * @default true
+             */
+            all_members?: boolean;
+            /**
+             * Member Ids
+             * @default []
+             */
+            member_ids?: string[];
+            /**
+             * Member Shares
+             * @default []
+             */
+            member_shares?: components["schemas"]["MemberShare"][];
+            /** Note */
+            note?: string | null;
+            /**
+             * Same As Previous
+             * @default false
+             */
+            same_as_previous?: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Modified At
+             * Format: date-time
+             */
+            modified_at: string;
+            /**
+             * Etag
+             * @default
+             */
+            etag?: string;
+        };
+        /**
+         * AllocationVersionUpdate
+         * @description Change a version's start date, its values, or both. Omitted fields are kept.
+         */
+        AllocationVersionUpdate: {
+            /** Effective From */
+            effective_from?: string | null;
+            /** Share Pct */
+            share_pct?: number | null;
+            /** Share Days */
+            share_days?: number | null;
+            /** All Members */
+            all_members?: boolean | null;
+            /** Member Ids */
+            member_ids?: string[] | null;
+            /** Member Shares */
+            member_shares?: components["schemas"]["MemberShare"][] | null;
+            /** Remaining */
+            remaining?: boolean | null;
+            /** Note */
+            note?: string | null;
+        };
+        /**
+         * AssignmentPeriod
+         * @description The days a team serves a project, inclusive; null: since ever / open-ended.
+         */
+        AssignmentPeriod: {
+            /** Active From */
+            active_from?: string | null;
+            /** Active To */
+            active_to?: string | null;
+        };
+        /** Body_import_absence_ics_api_v1_teams__team_id__absences_import_ics_post */
+        Body_import_absence_ics_api_v1_teams__team_id__absences_import_ics_post: {
+            /**
+             * File
+             * @description An iCalendar (.ics) file
+             */
+            file: string;
+            /**
+             * Selections
+             * @description JSON [{"source_uid", "member_id"}]: the rows to write. Omitted: the default ticks.
+             */
+            selections?: string | null;
+            /**
+             * Removals
+             * @description JSON [system_id]: proposed removals to delete. Omitted: all of them.
+             */
+            removals?: string | null;
+        };
+        /** Body_import_ics_api_v1_holiday_calendars__calendar_id__import_ics_post */
+        Body_import_ics_api_v1_holiday_calendars__calendar_id__import_ics_post: {
+            /**
+             * File
+             * @description An iCalendar (.ics) file
+             */
+            file: string;
+        };
+        /** Body_import_project_api_v1_projects_import_post */
+        Body_import_project_api_v1_projects_import_post: {
+            /** File */
+            file: string;
+        };
+        /** Body_import_team_api_v1_teams_import_post */
+        Body_import_team_api_v1_teams_import_post: {
+            /** File */
+            file: string;
+        };
+        /**
+         * BulkAbsenceEntry
+         * @description One line of a bulk import, addressing members **by name**.
+         *
+         *     Names rather than ids because the source is a wiki page read by a model, and
+         *     it has never seen a UUID. Unknown names are reported, never created (§8.2.4).
+         */
+        BulkAbsenceEntry: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "range" | "weekly" | "interval";
+            /** Label */
+            label?: string | null;
+            /**
+             * Start Date
+             * Format: date
+             */
+            start_date: string;
+            /** End Date */
+            end_date?: string | null;
+            /**
+             * Start Half
+             * @default am
+             * @enum {string}
+             */
+            start_half?: "am" | "pm";
+            /**
+             * End Half
+             * @default pm
+             * @enum {string}
+             */
+            end_half?: "am" | "pm";
+            /** Weekday */
+            weekday?: number | null;
+            /** Halves */
+            halves?: ("am" | "pm")[] | null;
+            /** Interval Weeks */
+            interval_weeks?: number | null;
+            /** Member Names */
+            member_names: string[];
+        };
+        /**
+         * BulkAbsenceRequest
+         * @description Replace this team's absences anchored inside a window (§8.2.7).
+         *
+         *     **Replacement, not merge.** The source page is re-read on a schedule, so a
+         *     second run must not double every absence — and only replacement survives an
+         *     entry being *deleted* from the page, which a merge would keep forever.
+         *
+         *     Membership of the window is decided by ``start_date``: an absence anchored
+         *     inside it is replaced, one anchored outside is untouched even if it happens
+         *     to overlap. Anything else would silently delete a recurring rule that has run
+         *     since last year.
+         */
+        BulkAbsenceRequest: {
+            /**
+             * Window From
+             * Format: date
+             */
+            window_from: string;
+            /**
+             * Window To
+             * Format: date
+             */
+            window_to: string;
+            /** Entries */
+            entries?: components["schemas"]["BulkAbsenceEntry"][];
+            /**
+             * Dry Run
+             * @default false
+             */
+            dry_run?: boolean;
+        };
+        /**
+         * BulkAbsenceResult
+         * @description What a bulk write did, or would do.
+         *
+         *     ``unresolved_names`` collects **every** unknown name rather than raising on
+         *     the first: spelling variants arrive in groups, and a batch that reports one
+         *     per round-trip is a batch nobody finishes (§8.2.7).
+         */
+        BulkAbsenceResult: {
+            /** Dry Run */
+            dry_run: boolean;
+            /**
+             * Window From
+             * Format: date
+             */
+            window_from: string;
+            /**
+             * Window To
+             * Format: date
+             */
+            window_to: string;
+            /** Created */
+            created: number;
+            /** Deleted */
+            deleted: number;
+            /**
+             * Unresolved Names
+             * @default []
+             */
+            unresolved_names?: string[];
+            /**
+             * Absences
+             * @default []
+             */
+            absences?: components["schemas"]["AbsenceResponse"][];
+        };
+        /** BulkDeleteResponse */
+        BulkDeleteResponse: {
+            /** Deleted Features */
+            deleted_features: number;
+        };
+        /**
+         * BulkHolidayEntriesRequest
+         * @description Replace every entry whose ``start_date`` lies in the window, in one transaction.
+         *
+         *     Replacement, not merge, for the reason the absence bulk import gives: a source
+         *     re-read on a schedule would otherwise double everything, and only replacement
+         *     survives an entry being deleted at the source.
+         */
+        BulkHolidayEntriesRequest: {
+            /**
+             * Window From
+             * Format: date
+             */
+            window_from: string;
+            /**
+             * Window To
+             * Format: date
+             */
+            window_to: string;
+            /** Entries */
+            entries?: components["schemas"]["HolidayEntryFields"][];
+            /**
+             * Dry Run
+             * @default false
+             */
+            dry_run?: boolean;
+        };
+        /** BulkHolidayEntriesResult */
+        BulkHolidayEntriesResult: {
+            /** Dry Run */
+            dry_run: boolean;
+            /** Created */
+            created: number;
+            /** Deleted */
+            deleted: number;
+            /** Exceptions Kept */
+            exceptions_kept: number;
+            /** Exceptions Dropped */
+            exceptions_dropped: number;
+        };
+        /**
+         * BulkMeetingEntry
+         * @description One line of a bulk import, addressing attendees **by name**.
+         *
+         *     Names rather than ids because the source is a wiki page read by a model, and
+         *     it has never seen a UUID. Unknown names are reported, never created (§8.2.4).
+         */
+        BulkMeetingEntry: {
+            /** Title */
+            title: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "range" | "weekly" | "interval" | "sprint";
+            /**
+             * Start Date
+             * Format: date
+             */
+            start_date: string;
+            /** End Date */
+            end_date?: string | null;
+            /** Weekday */
+            weekday?: number | null;
+            /** Interval Weeks */
+            interval_weeks?: number | null;
+            /** Sprint Day */
+            sprint_day?: ("first" | "last") | null;
+            /** Sprint Offset */
+            sprint_offset?: number | null;
+            /**
+             * Skip Sprint Days
+             * @default none
+             * @enum {string}
+             */
+            skip_sprint_days?: "none" | "first" | "last" | "both";
+            /**
+             * Half
+             * @default am
+             * @enum {string}
+             */
+            half?: "am" | "pm";
+            /** Duration Minutes */
+            duration_minutes: number;
+            /** Member Names */
+            member_names?: string[];
+            /**
+             * All Members
+             * @default false
+             */
+            all_members?: boolean;
+        };
+        /**
+         * BulkMeetingRequest
+         * @description Replace this team's meetings anchored inside a window (§8.2.7).
+         *
+         *     **Replacement, not merge**, on the same rule absences use: membership of the
+         *     window is decided by `start_date`, so a stand-up anchored last year survives
+         *     a window covering next month even though it occurs inside it.
+         */
+        BulkMeetingRequest: {
+            /**
+             * Window From
+             * Format: date
+             */
+            window_from: string;
+            /**
+             * Window To
+             * Format: date
+             */
+            window_to: string;
+            /** Entries */
+            entries?: components["schemas"]["BulkMeetingEntry"][];
+            /**
+             * Dry Run
+             * @default false
+             */
+            dry_run?: boolean;
+        };
+        /**
+         * BulkMeetingResult
+         * @description What a bulk write did, or would do.
+         *
+         *     `unresolved_names` collects **every** unknown attendee rather than raising on
+         *     the first: spelling variants arrive in groups (§8.2.7).
+         */
+        BulkMeetingResult: {
+            /** Dry Run */
+            dry_run: boolean;
+            /**
+             * Window From
+             * Format: date
+             */
+            window_from: string;
+            /**
+             * Window To
+             * Format: date
+             */
+            window_to: string;
+            /** Created */
+            created: number;
+            /** Deleted */
+            deleted: number;
+            /**
+             * Unresolved Names
+             * @default []
+             */
+            unresolved_names?: string[];
+            /**
+             * Meetings
+             * @default []
+             */
+            meetings?: components["schemas"]["MeetingResponse"][];
+        };
+        /**
+         * CapacityBreakdown
+         * @description One member's capacity in one sprint, as the §5.4 steps produced it.
+         *
+         *     The fields are the steps in order, because that is what an expanded cell
+         *     renders: contracted → absences → meetings → focus → ÷ normal_day_hours. The
+         *     collapsed cell shows the last two; the chain is what makes a surprising
+         *     number traceable to its cause.
+         */
+        CapacityBreakdown: {
+            /** Contracted Half Days */
+            contracted_half_days: number;
+            /** Contracted Hours */
+            contracted_hours: number;
+            /** Absent Half Days */
+            absent_half_days: number;
+            /**
+             * Holiday Half Days
+             * @default 0
+             */
+            holiday_half_days?: number;
+            /**
+             * Holiday Hours
+             * @default 0
+             */
+            holiday_hours?: number;
+            /** Hours After Absences */
+            hours_after_absences: number;
+            /** Meeting Hours */
+            meeting_hours: number;
+            /** Hours After Meetings */
+            hours_after_meetings: number;
+            /** Net Hours */
+            net_hours: number;
+            /** Person Days */
+            person_days: number;
+            /** Present Days */
+            present_days: number;
+        };
+        /**
+         * CapacitySprint
+         * @description A column: one sprint of the team calendar (§7.0.1).
+         *
+         *     The calendar is made of the sprints of the projects served at each date —
+         *     aligned by §6.8, so it does not matter which project a column comes from.
+         */
+        CapacitySprint: {
+            /** Sprint Id */
+            sprint_id: string;
+            /** Pi Id */
+            pi_id: string;
+            /** Pi Name */
+            pi_name: string;
+            /** Pi State */
+            pi_state: string;
+            /** Sprint Number */
+            sprint_number: number;
+            /** Label */
+            label: string;
+            /** Start Date */
+            start_date: string | null;
+            /** End Date */
+            end_date: string | null;
+            /** Computable */
+            computable: boolean;
+            /** Available */
+            available: number;
+        };
+        /** CarryStory */
+        CarryStory: {
+            /** System Id */
+            system_id: string;
+            /** Id */
+            id?: number | null;
+            /** Title */
+            title: string;
+            /**
+             * Item Type
+             * @enum {string}
+             */
+            item_type: "story" | "bug";
+            /** State */
+            state?: string | null;
+            /** Done */
+            done: boolean;
+            /** Planned */
+            planned: boolean;
+            /** Sprint Index */
+            sprint_index?: number | null;
+            /** Group Name */
+            group_name?: string | null;
+            /** Carry */
+            carry: boolean;
+        };
+        /** ChangePassword */
+        ChangePassword: {
+            /** Old Password */
+            old_password: string;
+            /** New Password */
+            new_password: string;
+        };
+        /**
+         * CleanupGroup
+         * @description Old everyone-absences on dates an enabled calendar already covers (§6.4).
+         */
+        CleanupGroup: {
+            /** Label */
+            label: string | null;
+            /**
+             * Start Date
+             * Format: date
+             */
+            start_date: string;
+            /**
+             * Start Half
+             * @enum {string}
+             */
+            start_half: "am" | "pm";
+            /**
+             * End Date
+             * Format: date
+             */
+            end_date: string;
+            /**
+             * End Half
+             * @enum {string}
+             */
+            end_half: "am" | "pm";
+            /** Members */
+            members: components["schemas"]["CleanupMember"][];
+        };
+        /** CleanupMember */
+        CleanupMember: {
+            /** Member Id */
+            member_id: string;
+            /** Name */
+            name: string;
+            /** Absence Id */
+            absence_id: string;
+        };
+        /** CleanupRequest */
+        CleanupRequest: {
+            /** Absence Ids */
+            absence_ids: string[];
+        };
+        /** CleanupResponse */
+        CleanupResponse: {
+            /** Groups */
+            groups: components["schemas"]["CleanupGroup"][];
+        };
+        /** CleanupResult */
+        CleanupResult: {
+            /** Deleted */
+            deleted: number;
+        };
+        /** CopyYearPreview */
+        CopyYearPreview: {
+            /** From Year */
+            from_year: number;
+            /** To Year */
+            to_year: number;
+            /** Proposals */
+            proposals: components["schemas"]["CopyYearProposal"][];
+        };
+        /** CopyYearProposal */
+        CopyYearProposal: {
+            /** Label */
+            label: string;
+            /**
+             * Start Date
+             * Format: date
+             */
+            start_date: string;
+            /**
+             * Start Half
+             * @default am
+             * @enum {string}
+             */
+            start_half?: "am" | "pm";
+            /** End Date */
+            end_date?: string | null;
+            /**
+             * End Half
+             * @default pm
+             * @enum {string}
+             */
+            end_half?: "am" | "pm";
+            /**
+             * Source Start Date
+             * Format: date
+             */
+            source_start_date: string;
+            /** On Weekend */
+            on_weekend: boolean;
+            /** Duplicate */
+            duplicate: boolean;
+        };
+        /**
+         * CopyYearRequest
+         * @description The reviewed list. Nothing is inferred about which holidays move (§6.3).
+         */
+        CopyYearRequest: {
+            /** Entries */
+            entries: components["schemas"]["HolidayEntryFields"][];
+        };
+        /** CsvImportRequest */
+        CsvImportRequest: {
+            /** Rows */
+            rows: components["schemas"]["CsvRow"][];
+            /**
+             * Removals
+             * @default []
+             */
+            removals?: string[];
+            /**
+             * Has State Column
+             * @default false
+             */
+            has_state_column?: boolean;
+            /**
+             * Has Completion Columns
+             * @default false
+             */
+            has_completion_columns?: boolean;
+            /**
+             * Apply Reparenting
+             * @default false
+             */
+            apply_reparenting?: boolean;
+            /**
+             * Apply Type Changes
+             * @default false
+             */
+            apply_type_changes?: boolean;
+            /**
+             * Has Iteration Column
+             * @default false
+             */
+            has_iteration_column?: boolean;
+            /**
+             * Apply Iterations
+             * @default false
+             */
+            apply_iterations?: boolean;
+            /**
+             * Epic Ids
+             * @default []
+             */
+            epic_ids?: number[];
+            /**
+             * Removed Feature Ids
+             * @default []
+             */
+            removed_feature_ids?: number[];
+            /**
+             * Has Area Path Column
+             * @default false
+             */
+            has_area_path_column?: boolean;
+            /**
+             * Has Committed Column
+             * @default false
+             */
+            has_committed_column?: boolean;
+            /**
+             * Has State Change Date Column
+             * @default false
+             */
+            has_state_change_date_column?: boolean;
+        };
+        /** CsvImportResult */
+        CsvImportResult: {
+            /** Created Features */
+            created_features: number;
+            /** Created Stories */
+            created_stories: number;
+            /** Updated Features */
+            updated_features: number;
+            /** Updated Stories */
+            updated_stories: number;
+            /** Removed Features */
+            removed_features: number;
+            /** Removed Stories */
+            removed_stories: number;
+            /**
+             * Needs Parent
+             * @default []
+             */
+            needs_parent?: components["schemas"]["NeedsParentRow"][];
+            /**
+             * Placeholder Moves
+             * @default 0
+             */
+            placeholder_moves?: number;
+            /**
+             * Placeholders Deleted
+             * @default 0
+             */
+            placeholders_deleted?: number;
+            /**
+             * Stories Parented From Project
+             * @default 0
+             */
+            stories_parented_from_project?: number;
+            /**
+             * Stories Reparented
+             * @default 0
+             */
+            stories_reparented?: number;
+            /**
+             * Stories Reparent Skipped
+             * @default 0
+             */
+            stories_reparent_skipped?: number;
+            /**
+             * Items Retyped
+             * @default 0
+             */
+            items_retyped?: number;
+            /**
+             * Items Retype Skipped
+             * @default 0
+             */
+            items_retype_skipped?: number;
+            /**
+             * Items Retype Blocked
+             * @default 0
+             */
+            items_retype_blocked?: number;
+            /**
+             * Plan
+             * @default []
+             */
+            plan?: components["schemas"]["PlannedChange"][];
+            /**
+             * Plan Truncated
+             * @default false
+             */
+            plan_truncated?: boolean;
+            /**
+             * Created States
+             * @default 0
+             */
+            created_states?: number;
+            /**
+             * Completion Dates Set
+             * @default 0
+             */
+            completion_dates_set?: number;
+            /**
+             * Completion Date Contradiction Rows
+             * @default []
+             */
+            completion_date_contradiction_rows?: number[];
+            /**
+             * Items Placed
+             * @default 0
+             */
+            items_placed?: number;
+            /**
+             * Placements Skipped
+             * @default 0
+             */
+            placements_skipped?: number;
+            /**
+             * Unmatched Iterations
+             * @default []
+             */
+            unmatched_iterations?: components["schemas"]["UnmatchedIteration"][];
+        };
+        /** CsvRow */
+        CsvRow: {
+            /** Row Number */
+            row_number: number;
+            /** Item Type */
+            item_type: string;
+            /** User Id */
+            user_id?: number | null;
+            /** Title */
+            title: string;
+            /** Effort */
+            effort?: number | null;
+            /** Parent Id */
+            parent_id?: number | null;
+            /** State */
+            state?: string | null;
+            /** Completed On */
+            completed_on?: string | null;
+            /** Iteration */
+            iteration?: string | null;
+            /** Area Path */
+            area_path?: string | null;
+            /**
+             * Committed
+             * @default false
+             */
+            committed?: boolean;
+            /** State Changed On */
+            state_changed_on?: string | null;
+            /** Epic Title */
+            epic_title?: string | null;
+        };
+        /**
+         * CurrentPI
+         * @description The PI a project is in today, for the home page's project cards.
+         *
+         *     Picked by dates alone (``services/current_pi.py``): the PI whose start and end
+         *     dates cover today. ``state`` rides along for display only and decides nothing.
+         */
+        CurrentPI: {
+            /** System Id */
+            system_id: string;
+            /** Name */
+            name: string;
+            /** State */
+            state: string;
+            /**
+             * Start Date
+             * Format: date
+             */
+            start_date: string;
+            /**
+             * End Date
+             * Format: date
+             */
+            end_date: string;
+        };
+        /** DateSpan */
+        DateSpan: {
+            /**
+             * Start Date
+             * Format: date
+             */
+            start_date: string;
+            /**
+             * End Date
+             * Format: date
+             */
+            end_date: string;
+        };
+        /** DeletedFeature */
+        DeletedFeature: {
+            /** System Id */
+            system_id: string;
+            /** Id */
+            id?: number | null;
+            /** Title */
+            title: string;
+            /** Pi Id */
+            pi_id: string | null;
+            /** Pi Name */
+            pi_name: string | null;
+            /** Is Continuation */
+            is_continuation: boolean;
+            /** Stories */
+            stories: components["schemas"]["FeatureStory"][];
+        };
+        /** EditLockResponse */
+        EditLockResponse: {
+            /** Project Id */
+            project_id: string;
+            /** Locked By Username */
+            locked_by_username: string | null;
+            /** Locked At */
+            locked_at: string | null;
+            /** Expires At */
+            expires_at: string | null;
+            /** Is Locked */
+            is_locked: boolean;
+        };
+        /**
+         * EndAndContinue
+         * @description End this project's period and assign the next one from a later day, in one step.
+         *
+         *     The new project's allocation is the fields here; the dialog pre-fills them
+         *     with the ending project's last allocation. A gap between ``ends_on`` and
+         *     ``starts_on`` is allowed: the team then serves neither in between.
+         */
+        EndAndContinue: {
+            /**
+             * Share Pct
+             * @default 100
+             */
+            share_pct?: number;
+            /** Share Days */
+            share_days?: number | null;
+            /**
+             * All Members
+             * @default true
+             */
+            all_members?: boolean;
+            /** Member Ids */
+            member_ids?: string[];
+            /** Member Shares */
+            member_shares?: components["schemas"]["MemberShare"][];
+            /**
+             * Remaining
+             * @default false
+             */
+            remaining?: boolean;
+            /** Note */
+            note?: string | null;
+            /**
+             * Ends On
+             * Format: date
+             */
+            ends_on: string;
+            /** Project Id */
+            project_id: string;
+            /**
+             * Starts On
+             * Format: date
+             */
+            starts_on: string;
+            /**
+             * Available Source
+             * @default manual
+             * @enum {string}
+             */
+            available_source?: "manual" | "factor";
+            /**
+             * Units Per Pd
+             * @default 1
+             */
+            units_per_pd?: number;
+        };
+        /** EntriesCreatedResult */
+        EntriesCreatedResult: {
+            /** Created */
+            created: number;
+            /** Duplicates */
+            duplicates: number;
+        };
+        /**
+         * FeatureCarryPlan
+         * @description What carrying a feature to a later PI would take, and what stays.
+         *
+         *     Planned stories always stay; of the rest, the unfinished ones are proposed.
+         */
+        FeatureCarryPlan: {
+            /** Feature System Id */
+            feature_system_id: string;
+            /** Pi Id */
+            pi_id: string | null;
+            /** Stories */
+            stories: components["schemas"]["CarryStory"][];
+        };
+        /** FeatureCarryRequest */
+        FeatureCarryRequest: {
+            /** Target Pi Id */
+            target_pi_id: string;
+            /** Target Swimline Id */
+            target_swimline_id?: string | null;
+            /** Pbi Ids */
+            pbi_ids?: string[] | null;
+        };
+        /** FeatureCreate */
+        FeatureCreate: {
+            /** Title */
+            title: string;
+            /** Description */
+            description?: string | null;
+            /** Id */
+            id?: number | null;
+            /** State Id */
+            state_id?: string | null;
+        };
+        /**
+         * FeatureDeletionPreview
+         * @description Everything deleting a feature removes: the feature first, then each continuation.
+         */
+        FeatureDeletionPreview: {
+            /** Features */
+            features: components["schemas"]["DeletedFeature"][];
+            /** Story Count */
+            story_count: number;
+            /** Group Count */
+            group_count: number;
+        };
+        /** FeatureResponse */
+        FeatureResponse: {
+            /** System Id */
+            system_id: string;
+            /** Id */
+            id?: number | null;
+            /** Title */
+            title: string;
+            /** Description */
+            description: string | null;
+            /**
+             * Effort
+             * @default 0
+             */
+            effort?: number;
+            /** Location */
+            location: string;
+            /** Pi Id */
+            pi_id: string | null;
+            /** Swimlane Id */
+            swimlane_id: string | null;
+            /** Continued From Feature Id */
+            continued_from_feature_id: string | null;
+            /** State Id */
+            state_id?: string | null;
+            /** State */
+            state?: string | null;
+            /** Epic Id */
+            epic_id?: number | null;
+            /** Epic Title */
+            epic_title?: string | null;
+            /** Area Path */
+            area_path?: string | null;
+            /** State Changed On */
+            state_changed_on?: string | null;
+            /**
+             * Is Placeholder
+             * @default false
+             */
+            is_placeholder?: boolean;
+            /** Project Id */
+            project_id: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Modified At
+             * Format: date-time
+             */
+            modified_at: string;
+        };
+        /** FeatureSplitRequest */
+        FeatureSplitRequest: {
+            /** Target Pi Id */
+            target_pi_id: string;
+            /** Target Swimline Id */
+            target_swimline_id: string;
+            /** Pbi Ids */
+            pbi_ids: string[];
+        };
+        /**
+         * FeatureStory
+         * @description One story of a feature, with where it is planned — for the carry plan and
+         *     the deletion preview.
+         */
+        FeatureStory: {
+            /** System Id */
+            system_id: string;
+            /** Id */
+            id?: number | null;
+            /** Title */
+            title: string;
+            /**
+             * Item Type
+             * @enum {string}
+             */
+            item_type: "story" | "bug";
+            /** State */
+            state?: string | null;
+            /** Done */
+            done: boolean;
+            /** Planned */
+            planned: boolean;
+            /** Sprint Index */
+            sprint_index?: number | null;
+            /** Group Name */
+            group_name?: string | null;
+        };
+        /** FeatureUpdate */
+        FeatureUpdate: {
+            /** Title */
+            title?: string | null;
+            /** Description */
+            description?: string | null;
+            /** Id */
+            id?: number | null;
+            /** Location */
+            location?: ("backlog" | "pi") | null;
+            /** Pi Id */
+            pi_id?: string | null;
+            /** Swimlane Id */
+            swimlane_id?: string | null;
+            /** State Id */
+            state_id?: string | null;
+        };
+        /**
+         * FirstPatternVersion
+         * @description The version created with the member, in the same transaction.
+         *
+         *     ``effective_from`` is optional here alone: it defaults to the member's
+         *     ``active_from``, or today when that is blank, which is what the create-member
+         *     form does (§3.3).
+         */
+        FirstPatternVersion: {
+            /**
+             * Mon Am
+             * @default true
+             */
+            mon_am?: boolean;
+            /**
+             * Mon Pm
+             * @default true
+             */
+            mon_pm?: boolean;
+            /**
+             * Tue Am
+             * @default true
+             */
+            tue_am?: boolean;
+            /**
+             * Tue Pm
+             * @default true
+             */
+            tue_pm?: boolean;
+            /**
+             * Wed Am
+             * @default true
+             */
+            wed_am?: boolean;
+            /**
+             * Wed Pm
+             * @default true
+             */
+            wed_pm?: boolean;
+            /**
+             * Thu Am
+             * @default true
+             */
+            thu_am?: boolean;
+            /**
+             * Thu Pm
+             * @default true
+             */
+            thu_pm?: boolean;
+            /**
+             * Fri Am
+             * @default true
+             */
+            fri_am?: boolean;
+            /**
+             * Fri Pm
+             * @default true
+             */
+            fri_pm?: boolean;
+            /**
+             * Sat Am
+             * @default false
+             */
+            sat_am?: boolean;
+            /**
+             * Sat Pm
+             * @default false
+             */
+            sat_pm?: boolean;
+            /**
+             * Sun Am
+             * @default false
+             */
+            sun_am?: boolean;
+            /**
+             * Sun Pm
+             * @default false
+             */
+            sun_pm?: boolean;
+            /**
+             * Hours Per Day
+             * @default 8
+             */
+            hours_per_day?: number;
+            /**
+             * Focus
+             * @default 1
+             */
+            focus?: number;
+            /** Note */
+            note?: string | null;
+            /** Effective From */
+            effective_from?: string | null;
+        };
+        /** GroupCreate */
+        GroupCreate: {
+            /** Name */
+            name: string;
+            /** Feature System Id */
+            feature_system_id: string;
+            /** Pbi Ids */
+            pbi_ids?: string[];
+            /** Sprint Index */
+            sprint_index?: number | null;
+            /** Order Index */
+            order_index?: number | null;
+            /**
+             * Is Implicit
+             * @default false
+             */
+            is_implicit?: boolean;
+            /** Story System Id */
+            story_system_id?: string | null;
+        };
+        /** GroupResponse */
+        GroupResponse: {
+            /** System Id */
+            system_id: string;
+            /** Swimline Id */
+            swimline_id: string;
+            /** Feature System Id */
+            feature_system_id: string;
+            /** Name */
+            name: string;
+            /** Sprint Index */
+            sprint_index: number | null;
+            /** Order Index */
+            order_index: number | null;
+            /** Is Implicit */
+            is_implicit: boolean;
+            /** Story System Id */
+            story_system_id: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Modified At
+             * Format: date-time
+             */
+            modified_at: string;
+        };
+        /** GroupUpdate */
+        GroupUpdate: {
+            /** Name */
+            name?: string | null;
+            /** Sprint Index */
+            sprint_index?: number | null;
+            /** Order Index */
+            order_index?: number | null;
+        };
+        /** HTTPValidationError */
+        HTTPValidationError: {
+            /** Detail */
+            detail?: components["schemas"]["ValidationError"][];
+        };
+        /** HolidayCalendarCreate */
+        HolidayCalendarCreate: {
+            /** Name */
+            name: string;
+            /** Description */
+            description?: string | null;
+        };
+        /** HolidayCalendarDetail */
+        HolidayCalendarDetail: {
+            /** System Id */
+            system_id: string;
+            /** Name */
+            name: string;
+            /** Description */
+            description: string | null;
+            /** Entry Count */
+            entry_count: number;
+            /** First Year */
+            first_year: number | null;
+            /** Last Year */
+            last_year: number | null;
+            /** Teams */
+            teams: components["schemas"]["TeamRef"][];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Modified At
+             * Format: date-time
+             */
+            modified_at: string;
+            /**
+             * Etag
+             * @default
+             */
+            etag?: string;
+            /** Entries */
+            entries: components["schemas"]["HolidayEntryResponse"][];
+        };
+        /** HolidayCalendarSummary */
+        HolidayCalendarSummary: {
+            /** System Id */
+            system_id: string;
+            /** Name */
+            name: string;
+            /** Description */
+            description: string | null;
+            /** Entry Count */
+            entry_count: number;
+            /** First Year */
+            first_year: number | null;
+            /** Last Year */
+            last_year: number | null;
+            /** Teams */
+            teams: components["schemas"]["TeamRef"][];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Modified At
+             * Format: date-time
+             */
+            modified_at: string;
+            /**
+             * Etag
+             * @default
+             */
+            etag?: string;
+        };
+        /** HolidayCalendarUpdate */
+        HolidayCalendarUpdate: {
+            /** Name */
+            name?: string | null;
+            /** Description */
+            description?: string | null;
+        };
+        /** HolidayDay */
+        HolidayDay: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Halves */
+            halves: ("am" | "pm")[];
+        };
+        /** HolidayEntryFields */
+        HolidayEntryFields: {
+            /** Label */
+            label: string;
+            /**
+             * Start Date
+             * Format: date
+             */
+            start_date: string;
+            /**
+             * Start Half
+             * @default am
+             * @enum {string}
+             */
+            start_half?: "am" | "pm";
+            /** End Date */
+            end_date?: string | null;
+            /**
+             * End Half
+             * @default pm
+             * @enum {string}
+             */
+            end_half?: "am" | "pm";
+        };
+        /** HolidayEntryResponse */
+        HolidayEntryResponse: {
+            /** System Id */
+            system_id: string;
+            /** Calendar Id */
+            calendar_id: string;
+            /** Label */
+            label: string;
+            /**
+             * Start Date
+             * Format: date
+             */
+            start_date: string;
+            /**
+             * Start Half
+             * @enum {string}
+             */
+            start_half: "am" | "pm";
+            /**
+             * End Date
+             * Format: date
+             */
+            end_date: string;
+            /**
+             * End Half
+             * @enum {string}
+             */
+            end_half: "am" | "pm";
+            /** Exception Days */
+            exception_days?: string[];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Modified At
+             * Format: date-time
+             */
+            modified_at: string;
+            /**
+             * Etag
+             * @default
+             */
+            etag?: string;
+        };
+        /** HolidayEntryUpdate */
+        HolidayEntryUpdate: {
+            /** Label */
+            label?: string | null;
+            /** Start Date */
+            start_date?: string | null;
+            /** Start Half */
+            start_half?: ("am" | "pm") | null;
+            /** End Date */
+            end_date?: string | null;
+            /** End Half */
+            end_half?: ("am" | "pm") | null;
+        };
+        /** HolidayExceptionRef */
+        HolidayExceptionRef: {
+            /** Member Id */
+            member_id: string;
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+        };
+        /** IcsImportResult */
+        IcsImportResult: {
+            /** Dry Run */
+            dry_run: boolean;
+            /** Created */
+            created: number;
+            /** Duplicates */
+            duplicates: number;
+            /** Skipped */
+            skipped: components["schemas"]["IcsSkipped"][];
+            /** Truncated Labels */
+            truncated_labels: number;
+            /** Entries */
+            entries: components["schemas"]["HolidayEntryFields"][];
+        };
+        /**
+         * IcsSkipped
+         * @description A calendar-file event an import did not read, and why — shown in the preview.
+         *
+         *     Shared by the holiday and absence importers (public-holidays.md §7.1,
+         *     teams.md §7.4.1), which skip for different reasons but report alike.
+         */
+        IcsSkipped: {
+            /** Summary */
+            summary: string;
+            /** Reason */
+            reason: string;
+        };
+        /** LoginRequest */
+        LoginRequest: {
+            /** Username */
+            username: string;
+            /** Password */
+            password: string;
+            /**
+             * Remember Me
+             * @default false
+             */
+            remember_me?: boolean;
+        };
+        /**
+         * MeetingCreate
+         * @description One meeting, with the people who attend it.
+         *
+         *     The attendee list may be **empty**: a meeting nobody attends is allowed and
+         *     costs nothing (§11). That is what lets the schedule be entered first and
+         *     attendance ticked afterwards in the matrix, which is the order people work in.
+         */
+        MeetingCreate: {
+            /** Title */
+            title: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "range" | "weekly" | "interval" | "sprint";
+            /**
+             * Start Date
+             * Format: date
+             */
+            start_date: string;
+            /** End Date */
+            end_date?: string | null;
+            /** Weekday */
+            weekday?: number | null;
+            /** Interval Weeks */
+            interval_weeks?: number | null;
+            /** Sprint Day */
+            sprint_day?: ("first" | "last") | null;
+            /** Sprint Offset */
+            sprint_offset?: number | null;
+            /**
+             * Skip Sprint Days
+             * @default none
+             * @enum {string}
+             */
+            skip_sprint_days?: "none" | "first" | "last" | "both";
+            /**
+             * Half
+             * @default am
+             * @enum {string}
+             */
+            half?: "am" | "pm";
+            /** Duration Minutes */
+            duration_minutes: number;
+            /** Member Ids */
+            member_ids?: string[];
+        };
+        /**
+         * MeetingReorder
+         * @description Column order for the matrix, as a list of meeting ids (§7.5).
+         */
+        MeetingReorder: {
+            /** Order */
+            order: string[];
+        };
+        /** MeetingResponse */
+        MeetingResponse: {
+            /** System Id */
+            system_id: string;
+            /** Team Id */
+            team_id: string;
+            /** Title */
+            title: string;
+            /** Kind */
+            kind: string;
+            /**
+             * Start Date
+             * Format: date
+             */
+            start_date: string;
+            /** End Date */
+            end_date: string | null;
+            /** Weekday */
+            weekday: number | null;
+            /** Interval Weeks */
+            interval_weeks: number | null;
+            /** Sprint Day */
+            sprint_day?: string | null;
+            /** Sprint Offset */
+            sprint_offset?: number | null;
+            /**
+             * Skip Sprint Days
+             * @default none
+             */
+            skip_sprint_days?: string;
+            /** Half */
+            half: string;
+            /** Duration Minutes */
+            duration_minutes: number;
+            /** Order Index */
+            order_index: number;
+            /**
+             * Member Ids
+             * @default []
+             */
+            member_ids?: string[];
+            /**
+             * Summary
+             * @default
+             */
+            summary?: string;
+            /**
+             * Occurrences
+             * @default []
+             */
+            occurrences?: string[];
+            /**
+             * Skipped
+             * @default []
+             */
+            skipped?: string[];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Modified At
+             * Format: date-time
+             */
+            modified_at: string;
+            /**
+             * Etag
+             * @default
+             */
+            etag?: string;
+        };
+        /**
+         * MeetingUpdate
+         * @description A patch. Every field optional; the merged result is validated as a whole.
+         *
+         *     `member_ids` **replaces** the attendee set when present and is left alone when
+         *     absent — which is what makes a matrix cell toggle a single ordinary PATCH
+         *     rather than a pair of add/remove endpoints.
+         */
+        MeetingUpdate: {
+            /** Title */
+            title?: string | null;
+            /** Kind */
+            kind?: ("range" | "weekly" | "interval" | "sprint") | null;
+            /** Start Date */
+            start_date?: string | null;
+            /** End Date */
+            end_date?: string | null;
+            /** Weekday */
+            weekday?: number | null;
+            /** Interval Weeks */
+            interval_weeks?: number | null;
+            /** Sprint Day */
+            sprint_day?: ("first" | "last") | null;
+            /** Sprint Offset */
+            sprint_offset?: number | null;
+            /** Skip Sprint Days */
+            skip_sprint_days?: ("none" | "first" | "last" | "both") | null;
+            /** Half */
+            half?: ("am" | "pm") | null;
+            /** Duration Minutes */
+            duration_minutes?: number | null;
+            /** Member Ids */
+            member_ids?: string[] | null;
+        };
+        /** MemberCapacityRow */
+        MemberCapacityRow: {
+            /** Member Id */
+            member_id: string;
+            /** Name */
+            name: string;
+            /** Counts Towards Capacity */
+            counts_towards_capacity: boolean;
+            /** Cells */
+            cells: (components["schemas"]["CapacityBreakdown"] | null)[];
+        };
+        /**
+         * MemberCreate
+         * @description A member and their first working pattern, created together.
+         *
+         *     They cannot be separated: a member with no version has no contracted
+         *     half-days, which computes as zero capacity and reads as a bug rather than as
+         *     missing data (§3.3).
+         */
+        MemberCreate: {
+            /** Name */
+            name: string;
+            /** Role */
+            role?: string | null;
+            /** Organisation */
+            organisation?: string | null;
+            /** Active From */
+            active_from?: string | null;
+            /** Active To */
+            active_to?: string | null;
+            /**
+             * Counts Towards Capacity
+             * @default true
+             */
+            counts_towards_capacity?: boolean;
+            pattern?: components["schemas"]["FirstPatternVersion"];
+        };
+        /** MemberLoad */
+        MemberLoad: {
+            /** Member Id */
+            member_id: string;
+            /** Name */
+            name: string;
+            /** Share Pct */
+            share_pct: number;
+            /** Days Per Week */
+            days_per_week: number;
+            /** Contracted Days */
+            contracted_days: number;
+            /**
+             * Remaining Days
+             * @default 0
+             */
+            remaining_days?: number;
+        };
+        /** MemberReorder */
+        MemberReorder: {
+            /** Order */
+            order: string[];
+        };
+        /**
+         * MemberResponse
+         * @description A member as every team view reads them.
+         *
+         *     ``effective_version`` is the version in force on the requested ``as_of`` date,
+         *     which is what makes one endpoint serve both views: Members shows today's
+         *     hours and focus read-only, and Working days shows the same fields for any date
+         *     the picker names (§7.2, §7.3).
+         */
+        MemberResponse: {
+            /** System Id */
+            system_id: string;
+            /** Team Id */
+            team_id: string;
+            /** Name */
+            name: string;
+            /** Role */
+            role: string | null;
+            /** Organisation */
+            organisation: string | null;
+            /** Active From */
+            active_from: string | null;
+            /** Active To */
+            active_to: string | null;
+            /** Counts Towards Capacity */
+            counts_towards_capacity: boolean;
+            /** Order Index */
+            order_index: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Modified At
+             * Format: date-time
+             */
+            modified_at: string;
+            /**
+             * Etag
+             * @default
+             */
+            etag?: string;
+            effective_version?: components["schemas"]["PatternVersionResponse"] | null;
+            /**
+             * Version Dates
+             * @default []
+             */
+            version_dates?: string[];
+            /**
+             * Absence Count
+             * @default 0
+             */
+            absence_count?: number;
+            /**
+             * Meeting Count
+             * @default 0
+             */
+            meeting_count?: number;
+        };
+        /**
+         * MemberShare
+         * @description One member's own share of a project, overriding the assignment's (ADR 0010).
+         *
+         *     Exactly one of a percentage or days a week.
+         */
+        MemberShare: {
+            /** Member Id */
+            member_id: string;
+            /** Share Pct */
+            share_pct?: number | null;
+            /** Share Days */
+            share_days?: number | null;
+        };
+        /**
+         * MemberUpdate
+         * @description Identity and validity only.
+         *
+         *     Hours and focus are absent on purpose: changing them means dating a new
+         *     version, not overwriting a field, so they are reachable only through the
+         *     working-days endpoints (§3.3, §7.2).
+         */
+        MemberUpdate: {
+            /** Name */
+            name?: string | null;
+            /** Role */
+            role?: string | null;
+            /** Organisation */
+            organisation?: string | null;
+            /** Active From */
+            active_from?: string | null;
+            /** Active To */
+            active_to?: string | null;
+            /** Counts Towards Capacity */
+            counts_towards_capacity?: boolean | null;
+        };
+        /**
+         * NeedsParentRow
+         * @description A row the import set aside because its parent is missing or wrong.
+         *
+         *     Nothing is created or updated for it: the fix belongs in Azure DevOps or Jira,
+         *     and the next import picks it up.
+         */
+        NeedsParentRow: {
+            /** Row */
+            row: number;
+            /** User Id */
+            user_id: number | null;
+            /** Item Type */
+            item_type: string;
+            /** Title */
+            title: string;
+            /**
+             * Reason
+             * @enum {string}
+             */
+            reason: "no_parent" | "parent_not_found" | "parent_is_epic" | "parent_is_feature" | "parent_is_story" | "parent_removed" | "parent_not_imported" | "no_id";
+            /** Parent Id */
+            parent_id: number | null;
+            /** Current Feature */
+            current_feature?: string | null;
+        };
+        /** PBICreate */
+        PBICreate: {
+            /** Title */
+            title: string;
+            /** Description */
+            description?: string | null;
+            /** Effort */
+            effort?: number | null;
+            /** Id */
+            id?: number | null;
+            /** Parent Feature System Id */
+            parent_feature_system_id: string;
+            /**
+             * Item Type
+             * @default story
+             * @enum {string}
+             */
+            item_type?: "story" | "bug";
+            /** State Id */
+            state_id?: string | null;
+        };
+        /** PBIResponse */
+        PBIResponse: {
+            /** System Id */
+            system_id: string;
+            /** Id */
+            id?: number | null;
+            /** Parent Feature System Id */
+            parent_feature_system_id: string;
+            /** Title */
+            title: string;
+            /** Description */
+            description: string | null;
+            /** Effort */
+            effort: number | null;
+            /**
+             * Item Type
+             * @enum {string}
+             */
+            item_type: "story" | "bug";
+            /** Location */
+            location: string;
+            /** Pi Id */
+            pi_id: string | null;
+            /** Swimlane Id */
+            swimlane_id: string | null;
+            /** Group Id */
+            group_id: string | null;
+            /** State Id */
+            state_id?: string | null;
+            /** State */
+            state?: string | null;
+            /** Completed On */
+            completed_on?: string | null;
+            /** Area Path */
+            area_path?: string | null;
+            /**
+             * Committed
+             * @default false
+             */
+            committed?: boolean;
+            /** State Changed On */
+            state_changed_on?: string | null;
+            /** Project Id */
+            project_id: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Modified At
+             * Format: date-time
+             */
+            modified_at: string;
+        };
+        /** PBIUpdate */
+        PBIUpdate: {
+            /** Title */
+            title?: string | null;
+            /** Description */
+            description?: string | null;
+            /** Effort */
+            effort?: number | null;
+            /** Id */
+            id?: number | null;
+            /** Item Type */
+            item_type?: ("story" | "bug") | null;
+            /** Location */
+            location?: ("backlog" | "pi") | null;
+            /** Pi Id */
+            pi_id?: string | null;
+            /** Swimlane Id */
+            swimlane_id?: string | null;
+            /** Group Id */
+            group_id?: string | null;
+            /** State Id */
+            state_id?: string | null;
+            /** Completed On */
+            completed_on?: string | null;
+        };
+        /** PICreate */
+        PICreate: {
+            /** Name */
+            name: string;
+            /** Description */
+            description?: string | null;
+            /**
+             * State
+             * @default draft
+             * @enum {string}
+             */
+            state?: "draft" | "in_progress" | "closed";
+            /** Start Date */
+            start_date?: string | null;
+            /** End Date */
+            end_date?: string | null;
+            /** Iteration Path */
+            iteration_path?: string | null;
+        };
+        /** PIEventCreate */
+        PIEventCreate: {
+            /** Name */
+            name: string;
+            /**
+             * Event Date
+             * Format: date
+             */
+            event_date: string;
+            /**
+             * Color
+             * @default blue
+             * @enum {string}
+             */
+            color?: "blue" | "green" | "orange" | "red" | "purple" | "gray";
+            /** Description */
+            description?: string | null;
+        };
+        /** PIEventResponse */
+        PIEventResponse: {
+            /** System Id */
+            system_id: string;
+            /** Pi Id */
+            pi_id: string;
+            /** Name */
+            name: string;
+            /**
+             * Event Date
+             * Format: date
+             */
+            event_date: string;
+            /**
+             * Color
+             * @enum {string}
+             */
+            color: "blue" | "green" | "orange" | "red" | "purple" | "gray";
+            /** Description */
+            description: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Modified At
+             * Format: date-time
+             */
+            modified_at: string;
+        };
+        /**
+         * PIEventUpdate
+         * @description PATCH: only the fields sent change. ``description`` null or blank clears it.
+         */
+        PIEventUpdate: {
+            /** Name */
+            name?: string | null;
+            /** Event Date */
+            event_date?: string | null;
+            /** Color */
+            color?: ("blue" | "green" | "orange" | "red" | "purple" | "gray") | null;
+            /** Description */
+            description?: string | null;
+        };
+        /**
+         * PIIterationPaths
+         * @description A PI's path and its sprints' paths, written together.
+         *
+         *     Sprints left out of ``sprints`` keep the path they have. Uniqueness is checked
+         *     over the result as a whole, so a path can move between the PI and its sprints,
+         *     or two sprints can swap, in one save.
+         */
+        PIIterationPaths: {
+            /** Iteration Path */
+            iteration_path?: string | null;
+            /** Sprints */
+            sprints?: components["schemas"]["SprintIterationPath"][];
+        };
+        /** PIIterationPathsResponse */
+        PIIterationPathsResponse: {
+            /** Iteration Path */
+            iteration_path: string | null;
+            /** Sprints */
+            sprints: components["schemas"]["SprintIterationPath"][];
+        };
+        /** PIResponse */
+        PIResponse: {
+            /** System Id */
+            system_id: string;
+            /** Project Id */
+            project_id: string;
+            /** Name */
+            name: string;
+            /** Description */
+            description: string | null;
+            /** State */
+            state: string;
+            /** Start Date */
+            start_date: string | null;
+            /** End Date */
+            end_date: string | null;
+            /** Iteration Path */
+            iteration_path?: string | null;
+            /**
+             * Total Effort
+             * @default 0
+             */
+            total_effort?: number;
+            /**
+             * Total Available
+             * @default 0
+             */
+            total_available?: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Modified At
+             * Format: date-time
+             */
+            modified_at: string;
+        };
+        /** PIUpdate */
+        PIUpdate: {
+            /** Name */
+            name?: string | null;
+            /** Description */
+            description?: string | null;
+            /** State */
+            state?: ("draft" | "in_progress" | "closed") | null;
+            /** Start Date */
+            start_date?: string | null;
+            /** End Date */
+            end_date?: string | null;
+            /** Iteration Path */
+            iteration_path?: string | null;
+        };
+        /** PasswordReset */
+        PasswordReset: {
+            /** New Password */
+            new_password: string;
+        };
+        /**
+         * PatternChangeAdd
+         * @description Preview a new version — or, on a date already taken, the replacement of it.
+         */
+        PatternChangeAdd: {
+            /**
+             * Mon Am
+             * @default true
+             */
+            mon_am?: boolean;
+            /**
+             * Mon Pm
+             * @default true
+             */
+            mon_pm?: boolean;
+            /**
+             * Tue Am
+             * @default true
+             */
+            tue_am?: boolean;
+            /**
+             * Tue Pm
+             * @default true
+             */
+            tue_pm?: boolean;
+            /**
+             * Wed Am
+             * @default true
+             */
+            wed_am?: boolean;
+            /**
+             * Wed Pm
+             * @default true
+             */
+            wed_pm?: boolean;
+            /**
+             * Thu Am
+             * @default true
+             */
+            thu_am?: boolean;
+            /**
+             * Thu Pm
+             * @default true
+             */
+            thu_pm?: boolean;
+            /**
+             * Fri Am
+             * @default true
+             */
+            fri_am?: boolean;
+            /**
+             * Fri Pm
+             * @default true
+             */
+            fri_pm?: boolean;
+            /**
+             * Sat Am
+             * @default false
+             */
+            sat_am?: boolean;
+            /**
+             * Sat Pm
+             * @default false
+             */
+            sat_pm?: boolean;
+            /**
+             * Sun Am
+             * @default false
+             */
+            sun_am?: boolean;
+            /**
+             * Sun Pm
+             * @default false
+             */
+            sun_pm?: boolean;
+            /**
+             * Hours Per Day
+             * @default 8
+             */
+            hours_per_day?: number;
+            /**
+             * Focus
+             * @default 1
+             */
+            focus?: number;
+            /** Note */
+            note?: string | null;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            action: "add";
+            /**
+             * Effective From
+             * Format: date
+             */
+            effective_from: string;
+        };
+        /**
+         * PatternChangeDelete
+         * @description Preview deleting a version, whose days go back to the one before it.
+         */
+        PatternChangeDelete: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            action: "delete";
+            /** Version Id */
+            version_id: string;
+        };
+        /**
+         * PatternChangePreview
+         * @description What a working-pattern change would do, written nowhere (ADR 0019).
+         *
+         *     ``changes_anything`` is False when every day keeps its values — deleting a
+         *     version that repeats the one before it, say. Otherwise ``affected_from`` and
+         *     ``affected_to`` bound the days it touches, inclusive: ``affected_from`` is
+         *     null when the change reaches back without limit (the earliest version
+         *     changed), ``affected_to`` when it runs on indefinitely.
+         *
+         *     ``sprints`` lists only sprints whose figure moves, from the team's calendar
+         *     (§7.0.1); ``has_calendar`` is False for a team with no project, which
+         *     has no sprints to show. Sprints of closed PIs are included and named by
+         *     ``pi_state``: they are not recomputed, and the drawer says so.
+         */
+        PatternChangePreview: {
+            /** Changes Anything */
+            changes_anything: boolean;
+            /** Affected From */
+            affected_from?: string | null;
+            /** Affected To */
+            affected_to?: string | null;
+            /** Replaces Version Id */
+            replaces_version_id?: string | null;
+            /** Counts Towards Capacity */
+            counts_towards_capacity: boolean;
+            /** Has Calendar */
+            has_calendar: boolean;
+            /**
+             * Sprints
+             * @default []
+             */
+            sprints?: components["schemas"]["PatternPreviewSprint"][];
+        };
+        /**
+         * PatternChangeRedate
+         * @description Preview moving a version to another start date.
+         */
+        PatternChangeRedate: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            action: "redate";
+            /** Version Id */
+            version_id: string;
+            /**
+             * Effective From
+             * Format: date
+             */
+            effective_from: string;
+        };
+        /**
+         * PatternPreviewSprint
+         * @description One sprint whose capacity for this member the change would move.
+         */
+        PatternPreviewSprint: {
+            /** Sprint Id */
+            sprint_id: string;
+            /** Pi Id */
+            pi_id: string;
+            /** Pi Name */
+            pi_name: string;
+            /** Pi State */
+            pi_state: string;
+            /** Label */
+            label: string;
+            /**
+             * Start Date
+             * Format: date
+             */
+            start_date: string;
+            /**
+             * End Date
+             * Format: date
+             */
+            end_date: string;
+            /** Before Pd */
+            before_pd: number;
+            /** After Pd */
+            after_pd: number;
+        };
+        /**
+         * PatternVersionCreate
+         * @description A new version, or an edit of the one already on that date.
+         *
+         *     Posting a version whose ``effective_from`` already exists **edits** it rather
+         *     than creating a duplicate (§3.3) — one date, one version, and no way to
+         *     express a gap or an overlap.
+         */
+        PatternVersionCreate: {
+            /**
+             * Mon Am
+             * @default true
+             */
+            mon_am?: boolean;
+            /**
+             * Mon Pm
+             * @default true
+             */
+            mon_pm?: boolean;
+            /**
+             * Tue Am
+             * @default true
+             */
+            tue_am?: boolean;
+            /**
+             * Tue Pm
+             * @default true
+             */
+            tue_pm?: boolean;
+            /**
+             * Wed Am
+             * @default true
+             */
+            wed_am?: boolean;
+            /**
+             * Wed Pm
+             * @default true
+             */
+            wed_pm?: boolean;
+            /**
+             * Thu Am
+             * @default true
+             */
+            thu_am?: boolean;
+            /**
+             * Thu Pm
+             * @default true
+             */
+            thu_pm?: boolean;
+            /**
+             * Fri Am
+             * @default true
+             */
+            fri_am?: boolean;
+            /**
+             * Fri Pm
+             * @default true
+             */
+            fri_pm?: boolean;
+            /**
+             * Sat Am
+             * @default false
+             */
+            sat_am?: boolean;
+            /**
+             * Sat Pm
+             * @default false
+             */
+            sat_pm?: boolean;
+            /**
+             * Sun Am
+             * @default false
+             */
+            sun_am?: boolean;
+            /**
+             * Sun Pm
+             * @default false
+             */
+            sun_pm?: boolean;
+            /**
+             * Hours Per Day
+             * @default 8
+             */
+            hours_per_day?: number;
+            /**
+             * Focus
+             * @default 1
+             */
+            focus?: number;
+            /** Note */
+            note?: string | null;
+            /**
+             * Effective From
+             * Format: date
+             */
+            effective_from: string;
+        };
+        /**
+         * PatternVersionResponse
+         * @description A stored version.
+         *
+         *     The fields are declared here rather than inherited from ``PatternFields``
+         *     because a stored row always has all fourteen booleans, a day length and a
+         *     focus — none of them optional. Inheriting the defaults would publish them as
+         *     optional in the schema, and the generated client would then make every reader
+         *     invent a fallback for a value the row is guaranteed to carry.
+         */
+        PatternVersionResponse: {
+            /** System Id */
+            system_id: string;
+            /** Member Id */
+            member_id: string;
+            /**
+             * Effective From
+             * Format: date
+             */
+            effective_from: string;
+            /** Mon Am */
+            mon_am: boolean;
+            /** Mon Pm */
+            mon_pm: boolean;
+            /** Tue Am */
+            tue_am: boolean;
+            /** Tue Pm */
+            tue_pm: boolean;
+            /** Wed Am */
+            wed_am: boolean;
+            /** Wed Pm */
+            wed_pm: boolean;
+            /** Thu Am */
+            thu_am: boolean;
+            /** Thu Pm */
+            thu_pm: boolean;
+            /** Fri Am */
+            fri_am: boolean;
+            /** Fri Pm */
+            fri_pm: boolean;
+            /** Sat Am */
+            sat_am: boolean;
+            /** Sat Pm */
+            sat_pm: boolean;
+            /** Sun Am */
+            sun_am: boolean;
+            /** Sun Pm */
+            sun_pm: boolean;
+            /** Hours Per Day */
+            hours_per_day: number;
+            /** Focus */
+            focus: number;
+            /** Note */
+            note: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Modified At
+             * Format: date-time
+             */
+            modified_at: string;
+            /**
+             * Etag
+             * @default
+             */
+            etag?: string;
+            /**
+             * Same As Previous
+             * @default false
+             */
+            same_as_previous?: boolean;
+        };
+        /** PatternVersionUpdate */
+        PatternVersionUpdate: {
+            /** Mon Am */
+            mon_am?: boolean | null;
+            /** Mon Pm */
+            mon_pm?: boolean | null;
+            /** Tue Am */
+            tue_am?: boolean | null;
+            /** Tue Pm */
+            tue_pm?: boolean | null;
+            /** Wed Am */
+            wed_am?: boolean | null;
+            /** Wed Pm */
+            wed_pm?: boolean | null;
+            /** Thu Am */
+            thu_am?: boolean | null;
+            /** Thu Pm */
+            thu_pm?: boolean | null;
+            /** Fri Am */
+            fri_am?: boolean | null;
+            /** Fri Pm */
+            fri_pm?: boolean | null;
+            /** Sat Am */
+            sat_am?: boolean | null;
+            /** Sat Pm */
+            sat_pm?: boolean | null;
+            /** Sun Am */
+            sun_am?: boolean | null;
+            /** Sun Pm */
+            sun_pm?: boolean | null;
+            /** Hours Per Day */
+            hours_per_day?: number | null;
+            /** Focus */
+            focus?: number | null;
+            /** Note */
+            note?: string | null;
+            /** Effective From */
+            effective_from?: string | null;
+        };
+        /** PlaceStoryRequest */
+        PlaceStoryRequest: {
+            /** Sprint Index */
+            sprint_index: number;
+        };
+        /** PlaceStoryResponse */
+        PlaceStoryResponse: {
+            story: components["schemas"]["PBIResponse"];
+            group: components["schemas"]["GroupResponse"];
+        };
+        /**
+         * PlannedChange
+         * @description One thing an import would do, as worked out by actually doing it.
+         *
+         *     Produced by the same code path that performs the import, run inside a
+         *     transaction that is then rolled back — so this is what will happen, not a
+         *     second implementation's opinion of what should.
+         */
+        PlannedChange: {
+            /** Action */
+            action: string;
+            /** Item Type */
+            item_type: string;
+            /** User Id */
+            user_id: number | null;
+            /** Title */
+            title: string;
+            /** Row */
+            row?: number | null;
+            /**
+             * Changes
+             * @default []
+             */
+            changes?: string[];
+            /** Detail */
+            detail?: string | null;
+        };
+        /**
+         * ProjectAchievementRow
+         * @description One served project, in its own unit (§5.3).
+         */
+        ProjectAchievementRow: {
+            /** Project Id */
+            project_id: string;
+            /** Name */
+            name: string;
+            /** Effort Unit */
+            effort_unit: string;
+            /** Share Pct */
+            share_pct: number;
+            /** Share Days */
+            share_days?: number | null;
+            /**
+             * Remaining
+             * @default false
+             */
+            remaining?: boolean;
+            /** Available Source */
+            available_source: string;
+            /** Units Per Pd */
+            units_per_pd: number;
+            /** In Pd Total */
+            in_pd_total: boolean;
+            /** Committed */
+            committed: (number | null)[];
+            /** Achieved */
+            achieved: (number | null)[];
+            /** Pd Given */
+            pd_given: (number | null)[];
+            /** Velocity */
+            velocity: (number | null)[];
+            /** Achieved Items */
+            achieved_items: components["schemas"]["AchievedItem"][][];
+            /** Outside Calendar Points */
+            outside_calendar_points: number;
+            /** Done Undated Count */
+            done_undated_count: number;
+            /** Item Types Without Done State */
+            item_types_without_done_state: ("story" | "bug")[];
+        };
+        /**
+         * ProjectCapacityRow
+         * @description A served project: the team's PD after its share, in the project's own unit.
+         */
+        ProjectCapacityRow: {
+            /** Project Id */
+            project_id: string;
+            /** Name */
+            name: string;
+            /** Effort Unit */
+            effort_unit: string;
+            /** Share Pct */
+            share_pct: number;
+            /** Share Days */
+            share_days?: number | null;
+            /**
+             * Remaining
+             * @default false
+             */
+            remaining?: boolean;
+            /** Available Source */
+            available_source: string;
+            /** Units Per Pd */
+            units_per_pd: number;
+            /**
+             * All Members
+             * @default true
+             */
+            all_members?: boolean;
+            /**
+             * Member Ids
+             * @default []
+             */
+            member_ids?: string[];
+            /**
+             * Member Shares
+             * @default []
+             */
+            member_shares?: components["schemas"]["MemberShare"][];
+            /** Active From */
+            active_from?: string | null;
+            /** Active To */
+            active_to?: string | null;
+            /**
+             * Coverage
+             * @default []
+             */
+            coverage?: ("full" | "part" | "none")[];
+            /**
+             * Allocation Counts
+             * @default []
+             */
+            allocation_counts?: number[];
+            /** Person Days */
+            person_days: (number | null)[];
+            /** Units */
+            units: (number | null)[];
+            /** Proposed Available */
+            proposed_available: (number | null)[];
+        };
+        /** ProjectCreate */
+        ProjectCreate: {
+            /** Name */
+            name: string;
+            /** Description */
+            description?: string | null;
+            /** Azure Devops Url */
+            azure_devops_url?: string | null;
+            /** Work Item Path Template */
+            work_item_path_template?: string | null;
+        };
+        /** ProjectHolidaysResponse */
+        ProjectHolidaysResponse: {
+            /** Project Id */
+            project_id: string;
+            /** Team Id */
+            team_id: string | null;
+            /** Sprints */
+            sprints: components["schemas"]["SprintHolidays"][];
+        };
+        /**
+         * ProjectPushResult
+         * @description One row of the per-project result list (§6.7).
+         *
+         *     ``status`` is one of ``updated`` · ``no_change`` · ``locked`` · ``manual`` ·
+         *     ``no_team`` · ``error``. A locked row carries the holder and the expiry so the
+         *     dialog can offer *Retry this one* against a real time.
+         */
+        ProjectPushResult: {
+            /** Project Id */
+            project_id: string;
+            /** Project Name */
+            project_name: string;
+            /** Status */
+            status: string;
+            /** Updated Sprints */
+            updated_sprints: number;
+            /** Total Delta */
+            total_delta: number;
+            /** Message */
+            message?: string | null;
+            /** Locked By */
+            locked_by?: string | null;
+            /** Locked Until */
+            locked_until?: string | null;
+        };
+        /**
+         * ProjectPushStatus
+         * @description Whether one project's sprints still agree with its team (§6.6).
+         *
+         *     A `manual` project is never stale — nothing is meant to flow into it — and
+         *     reports ``stale_sprints`` 0 with the source that says why.
+         */
+        ProjectPushStatus: {
+            /** Project Id */
+            project_id: string;
+            /** Project Name */
+            project_name: string;
+            /** Team Id */
+            team_id: string;
+            /** Team Name */
+            team_name: string;
+            /** Share Pct */
+            share_pct: number;
+            /** Share Days */
+            share_days?: number | null;
+            /**
+             * Remaining
+             * @default false
+             */
+            remaining?: boolean;
+            /** Available Source */
+            available_source: string;
+            /** Stale Sprints */
+            stale_sprints: number;
+            /** Last Pushed At */
+            last_pushed_at: string | null;
+        };
+        /** ProjectResponse */
+        ProjectResponse: {
+            /** System Id */
+            system_id: string;
+            /** Name */
+            name: string;
+            /** Description */
+            description: string | null;
+            /** Azure Devops Url */
+            azure_devops_url: string | null;
+            /** Work Item Path Template */
+            work_item_path_template: string | null;
+            /** Effort Unit */
+            effort_unit: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Modified At
+             * Format: date-time
+             */
+            modified_at: string;
+            current_pi?: components["schemas"]["CurrentPI"] | null;
+        };
+        /** ProjectStateCreate */
+        ProjectStateCreate: {
+            /**
+             * Item Type
+             * @enum {string}
+             */
+            item_type: "feature" | "story" | "bug";
+            /** Value */
+            value: string;
+            /** Category */
+            category?: ("not_started" | "in_progress" | "done") | null;
+        };
+        /**
+         * ProjectStateReorder
+         * @description The new order of one list. The three lists are ordered independently.
+         */
+        ProjectStateReorder: {
+            /**
+             * Item Type
+             * @enum {string}
+             */
+            item_type: "feature" | "story" | "bug";
+            /**
+             * Order
+             * @description Ordered list of State system_ids
+             */
+            order: string[];
+        };
+        /** ProjectStateResponse */
+        ProjectStateResponse: {
+            /** System Id */
+            system_id: string;
+            /** Project Id */
+            project_id: string;
+            /**
+             * Item Type
+             * @enum {string}
+             */
+            item_type: "feature" | "story" | "bug";
+            /** Value */
+            value: string;
+            /** Position */
+            position: number;
+            /** Category */
+            category?: ("not_started" | "in_progress" | "done") | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /**
+         * ProjectStateUpdate
+         * @description Rename an entry, (re)categorise it, or both.
+         *
+         *     Items reference States by id, so a rename carries every item with it. For
+         *     ``category`` an explicit null clears it and an absent key leaves it alone — the
+         *     route reads ``model_fields_set`` to tell the two apart.
+         */
+        ProjectStateUpdate: {
+            /** Value */
+            value?: string | null;
+            /** Category */
+            category?: ("not_started" | "in_progress" | "done") | null;
+        };
+        /** ProjectUpdate */
+        ProjectUpdate: {
+            /** Name */
+            name?: string | null;
+            /** Description */
+            description?: string | null;
+            /** Azure Devops Url */
+            azure_devops_url?: string | null;
+            /** Work Item Path Template */
+            work_item_path_template?: string | null;
+            /** Effort Unit */
+            effort_unit?: string | null;
+        };
+        /**
+         * ProjectVelocityResponse
+         * @description The measured units_per_pd, offered beside the typed one (spec §6.3).
+         *
+         *     A suggestion only: nothing here writes the assignment or pushes a sprint. Only
+         *     sprints whose PI is ``closed`` count, since an open sprint's Achieved figure is
+         *     still growing and would drag the average down every time anyone looked.
+         */
+        ProjectVelocityResponse: {
+            /** Project Id */
+            project_id: string;
+            /** Effort Unit */
+            effort_unit: string;
+            /** Units Per Pd */
+            units_per_pd: number;
+            /** Sprints Requested */
+            sprints_requested: number;
+            /** Sprints */
+            sprints: components["schemas"]["VelocitySprint"][];
+            /** Velocity */
+            velocity: number | null;
+        };
+        /**
+         * PushPreview
+         * @description Everything a push into one project would do. Writes nothing.
+         */
+        PushPreview: {
+            /** Project Id */
+            project_id: string;
+            /** Project Name */
+            project_name: string;
+            /** Effort Unit */
+            effort_unit: string;
+            /** Team Id */
+            team_id: string;
+            /** Team Name */
+            team_name: string;
+            /** Share Pct */
+            share_pct: number;
+            /** Share Days */
+            share_days?: number | null;
+            /**
+             * Remaining
+             * @default false
+             */
+            remaining?: boolean;
+            /**
+             * All Members
+             * @default true
+             */
+            all_members?: boolean;
+            /**
+             * Member Names
+             * @default []
+             */
+            member_names?: string[];
+            /** Available Source */
+            available_source: string;
+            /** Units Per Pd */
+            units_per_pd: number;
+            /** Sprints */
+            sprints: components["schemas"]["PushSprintRow"][];
+            /** Changed Count */
+            changed_count: number;
+            /** Total Delta */
+            total_delta: number;
+        };
+        /**
+         * PushSprintRow
+         * @description One sprint's line in the review table: current · proposed · Δ · behind it.
+         */
+        PushSprintRow: {
+            /** Sprint Id */
+            sprint_id: string;
+            /** Pi Id */
+            pi_id: string;
+            /** Pi Name */
+            pi_name: string;
+            /** Pi State */
+            pi_state: string;
+            /** Sprint Number */
+            sprint_number: number;
+            /** Label */
+            label: string;
+            /** Start Date */
+            start_date: string | null;
+            /** End Date */
+            end_date: string | null;
+            /** Current Available */
+            current_available: number;
+            /** Proposed Available */
+            proposed_available: number | null;
+            /** Delta */
+            delta: number | null;
+            /** Team Person Days */
+            team_person_days: number | null;
+            /** Share Adjusted Person Days */
+            share_adjusted_person_days: number | null;
+            /** In Project Units */
+            in_project_units: number | null;
+            /** Available Pushed At */
+            available_pushed_at: string | null;
+            /**
+             * Coverage
+             * @default full
+             * @enum {string}
+             */
+            coverage?: "full" | "part";
+        };
+        /**
+         * ReleaseNoteEntry
+         * @description One '# ' section of docs/RELEASE-NOTES.md: a shipped version, or 'Unreleased'.
+         */
+        ReleaseNoteEntry: {
+            /** Version */
+            version: string;
+            /** Date */
+            date: string | null;
+            /** Groups */
+            groups: components["schemas"]["ReleaseNoteGroup"][];
+        };
+        /**
+         * ReleaseNoteGroup
+         * @description The bullets under one '### ' subheading. `title` is None for bullets before any.
+         */
+        ReleaseNoteGroup: {
+            /** Title */
+            title: string | null;
+            /** Items */
+            items: components["schemas"]["ReleaseNoteItem"][];
+        };
+        /**
+         * ReleaseNoteItem
+         * @description One bullet; indented bullets beneath it are its children, to any depth.
+         */
+        ReleaseNoteItem: {
+            /** Text */
+            text: string;
+            /** Children */
+            children?: components["schemas"]["ReleaseNoteItem"][];
+        };
+        /** ReleaseNotesResponse */
+        ReleaseNotesResponse: {
+            /** Entries */
+            entries: components["schemas"]["ReleaseNoteEntry"][];
+        };
+        /**
+         * Role
+         * @enum {string}
+         */
+        Role: "admin" | "editor" | "reader";
+        /**
+         * ScheduleFields
+         * @description The schedule rule shared by absences and meetings (§3.4).
+         *
+         *     Every kind uses `start_date`, and it means something different in each: the
+         *     first day of a `range`, and the **anchor** of a recurrence — the date that
+         *     decides which alternate weeks are hit. Nothing here is validated against the
+         *     other kinds' fields being absent; they are simply ignored, so switching kind
+         *     in a form need not clear them.
+         */
+        ScheduleFields: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "range" | "weekly" | "interval";
+            /** Label */
+            label?: string | null;
+            /**
+             * Start Date
+             * Format: date
+             */
+            start_date: string;
+            /** End Date */
+            end_date?: string | null;
+            /**
+             * Start Half
+             * @default am
+             * @enum {string}
+             */
+            start_half?: "am" | "pm";
+            /**
+             * End Half
+             * @default pm
+             * @enum {string}
+             */
+            end_half?: "am" | "pm";
+            /** Weekday */
+            weekday?: number | null;
+            /** Halves */
+            halves?: ("am" | "pm")[] | null;
+            /** Interval Weeks */
+            interval_weeks?: number | null;
+        };
+        /** SnapshotCreate */
+        SnapshotCreate: {
+            /** Name */
+            name: string;
+        };
+        /**
+         * SnapshotDiffResponse
+         * @description Structured diff of the live project against a baseline snapshot.
+         *
+         *     ``changes`` holds per-entity-type ``{added, removed, changed}`` lists;
+         *     ``summary`` holds the matching counts plus a ``total_effort`` delta;
+         *     ``labels`` maps id references (pi/swimline) to names for rendering; and
+         *     ``narrative`` is a compact human/LLM-readable summary. See
+         *     ``app.services.snapshot_diff`` for the exact shapes.
+         */
+        SnapshotDiffResponse: {
+            /** Baseline Snapshot */
+            baseline_snapshot: {
+                [key: string]: unknown;
+            };
+            /** Compared At */
+            compared_at: string;
+            /** Scope */
+            scope: {
+                [key: string]: unknown;
+            };
+            /** Summary */
+            summary: {
+                [key: string]: unknown;
+            };
+            /** Changes */
+            changes: {
+                [key: string]: unknown;
+            };
+            /** Labels */
+            labels: {
+                [key: string]: unknown;
+            };
+            /** Narrative */
+            narrative: string;
+        };
+        /** SnapshotResponse */
+        SnapshotResponse: {
+            /** System Id */
+            system_id: string;
+            /** Name */
+            name: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created By */
+            created_by: string | null;
+        };
+        /** SprintHoliday */
+        SprintHoliday: {
+            /** Label */
+            label: string;
+            /** Calendar Name */
+            calendar_name: string;
+            /**
+             * Start Date
+             * Format: date
+             */
+            start_date: string;
+            /**
+             * Start Half
+             * @enum {string}
+             */
+            start_half: "am" | "pm";
+            /**
+             * End Date
+             * Format: date
+             */
+            end_date: string;
+            /**
+             * End Half
+             * @enum {string}
+             */
+            end_half: "am" | "pm";
+        };
+        /** SprintHolidays */
+        SprintHolidays: {
+            /** Sprint Id */
+            sprint_id: string;
+            /** Holidays */
+            holidays: components["schemas"]["SprintHoliday"][];
+        };
+        /** SprintIterationPath */
+        SprintIterationPath: {
+            /** System Id */
+            system_id: string;
+            /** Iteration Path */
+            iteration_path?: string | null;
+        };
+        /** SprintResponse */
+        SprintResponse: {
+            /** System Id */
+            system_id: string;
+            /** Pi Id */
+            pi_id: string;
+            /** Sprint Index */
+            sprint_index: number | null;
+            /** Available */
+            available: number;
+            /** Available Pushed At */
+            available_pushed_at?: string | null;
+            /**
+             * Effort
+             * @default 0
+             */
+            effort?: number;
+            /** Start Date */
+            start_date: string | null;
+            /** End Date */
+            end_date: string | null;
+            /** Iteration Path */
+            iteration_path?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Modified At
+             * Format: date-time
+             */
+            modified_at: string;
+        };
+        /** SprintUpdate */
+        SprintUpdate: {
+            /** Available */
+            available?: number | null;
+            /** Start Date */
+            start_date?: string | null;
+            /** End Date */
+            end_date?: string | null;
+            /** Iteration Path */
+            iteration_path?: string | null;
+        };
+        /** SwimlineCreate */
+        SwimlineCreate: {
+            /** Name */
+            name: string;
+            /** Order Index */
+            order_index?: number | null;
+        };
+        /** SwimlineReorder */
+        SwimlineReorder: {
+            /**
+             * Order
+             * @description Ordered list of swimline system_ids
+             */
+            order: string[];
+        };
+        /** SwimlineResponse */
+        SwimlineResponse: {
+            /** System Id */
+            system_id: string;
+            /** Pi Id */
+            pi_id: string;
+            /** Name */
+            name: string;
+            /** Order Index */
+            order_index: number | null;
+            /**
+             * Effort
+             * @default 0
+             */
+            effort?: number;
+            /**
+             * Available
+             * @default 0
+             */
+            available?: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Modified At
+             * Format: date-time
+             */
+            modified_at: string;
+        };
+        /** SwimlineUpdate */
+        SwimlineUpdate: {
+            /** Name */
+            name?: string | null;
+            /** Order Index */
+            order_index?: number | null;
+        };
+        /** TeamAchievementResponse */
+        TeamAchievementResponse: {
+            /** Team Id */
+            team_id: string;
+            /** Has Projects */
+            has_projects: boolean;
+            /** Sprints */
+            sprints: components["schemas"]["CapacitySprint"][];
+            /** Projects */
+            projects: components["schemas"]["ProjectAchievementRow"][];
+            team: components["schemas"]["TeamAchievementTotals"];
+        };
+        /**
+         * TeamAchievementTotals
+         * @description The team row, over projects with in_pd_total only (§5.3).
+         */
+        TeamAchievementTotals: {
+            /** Achieved Pd */
+            achieved_pd: (number | null)[];
+            /** Available Pd */
+            available_pd: (number | null)[];
+            /** Realised */
+            realised: (number | null)[];
+        };
+        /** TeamCapacityResponse */
+        TeamCapacityResponse: {
+            /** Team Id */
+            team_id: string;
+            /** Normal Day Hours */
+            normal_day_hours: number;
+            /** Has Projects */
+            has_projects: boolean;
+            /**
+             * Unserved
+             * @default []
+             */
+            unserved?: components["schemas"]["DateSpan"][];
+            /** Sprints */
+            sprints: components["schemas"]["CapacitySprint"][];
+            /** Members */
+            members: components["schemas"]["MemberCapacityRow"][];
+            /** Team */
+            team: (components["schemas"]["CapacityBreakdown"] | null)[];
+            /** Projects */
+            projects: components["schemas"]["ProjectCapacityRow"][];
+        };
+        /** TeamCreate */
+        TeamCreate: {
+            /** Name */
+            name: string;
+            /** Description */
+            description?: string | null;
+            /**
+             * Normal Day Hours
+             * @default 8
+             */
+            normal_day_hours?: number;
+            /** Color */
+            color?: ("indigo" | "teal" | "pink" | "amber" | "sky" | "violet" | "lime" | "rose") | null;
+        };
+        /** TeamHolidayEntry */
+        TeamHolidayEntry: {
+            /** System Id */
+            system_id: string;
+            /** Calendar Id */
+            calendar_id: string;
+            /** Calendar Name */
+            calendar_name: string;
+            /** Label */
+            label: string;
+            /**
+             * Start Date
+             * Format: date
+             */
+            start_date: string;
+            /**
+             * Start Half
+             * @enum {string}
+             */
+            start_half: "am" | "pm";
+            /**
+             * End Date
+             * Format: date
+             */
+            end_date: string;
+            /**
+             * End Half
+             * @enum {string}
+             */
+            end_half: "am" | "pm";
+            /** Days */
+            days: components["schemas"]["HolidayDay"][];
+            /** Exceptions */
+            exceptions: components["schemas"]["HolidayExceptionRef"][];
+        };
+        /** TeamHolidaysResponse */
+        TeamHolidaysResponse: {
+            /** Team Id */
+            team_id: string;
+            /** Enabled Calendar Ids */
+            enabled_calendar_ids: string[];
+            /** Entries */
+            entries: components["schemas"]["TeamHolidayEntry"][];
+        };
+        /**
+         * TeamImportResponse
+         * @description The imported team, plus what the import could not apply as written.
+         *
+         *     Holiday calendars are shared, so an import reuses an existing calendar rather
+         *     than editing it, and says so here (public-holidays.md §8.2).
+         */
+        TeamImportResponse: {
+            /** System Id */
+            system_id: string;
+            /** Name */
+            name: string;
+            /** Description */
+            description: string | null;
+            /** Normal Day Hours */
+            normal_day_hours: number;
+            /**
+             * Color
+             * @enum {string}
+             */
+            color: "indigo" | "teal" | "pink" | "amber" | "sky" | "violet" | "lime" | "rose";
+            /**
+             * Member Count
+             * @default 0
+             */
+            member_count?: number;
+            /**
+             * Project Ids
+             * @default []
+             */
+            project_ids?: string[];
+            /**
+             * Project Shares
+             * @default {}
+             */
+            project_shares?: {
+                [key: string]: number;
+            };
+            /**
+             * Project Share Days
+             * @default {}
+             */
+            project_share_days?: {
+                [key: string]: number;
+            };
+            /** Remaining Project Id */
+            remaining_project_id?: string | null;
+            /**
+             * Member Loads
+             * @default []
+             */
+            member_loads?: components["schemas"]["MemberLoad"][];
+            /**
+             * Upcoming Overloads
+             * @default []
+             */
+            upcoming_overloads?: components["schemas"]["UpcomingOverload"][];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Modified At
+             * Format: date-time
+             */
+            modified_at: string;
+            /**
+             * Import Notes
+             * @default []
+             */
+            import_notes?: string[];
+        };
+        /**
+         * TeamProjectCreate
+         * @description Assign a project: its period, its first allocation and its Available source.
+         */
+        TeamProjectCreate: {
+            /** Active From */
+            active_from?: string | null;
+            /** Active To */
+            active_to?: string | null;
+            /**
+             * Share Pct
+             * @default 100
+             */
+            share_pct?: number;
+            /** Share Days */
+            share_days?: number | null;
+            /**
+             * All Members
+             * @default true
+             */
+            all_members?: boolean;
+            /** Member Ids */
+            member_ids?: string[];
+            /** Member Shares */
+            member_shares?: components["schemas"]["MemberShare"][];
+            /**
+             * Remaining
+             * @default false
+             */
+            remaining?: boolean;
+            /** Note */
+            note?: string | null;
+            /** Project Id */
+            project_id: string;
+            /**
+             * Available Source
+             * @default manual
+             * @enum {string}
+             */
+            available_source?: "manual" | "factor";
+            /**
+             * Units Per Pd
+             * @default 1
+             */
+            units_per_pd?: number;
+        };
+        /**
+         * TeamProjectResponse
+         * @description One project this team serves: its period, and its allocation on ``as_of``.
+         */
+        TeamProjectResponse: {
+            /** System Id */
+            system_id: string;
+            /** Team Id */
+            team_id: string;
+            /** Project Id */
+            project_id: string;
+            /** Project Name */
+            project_name: string;
+            /** Effort Unit */
+            effort_unit: string;
+            /** Active From */
+            active_from?: string | null;
+            /** Active To */
+            active_to?: string | null;
+            /**
+             * As Of
+             * Format: date
+             */
+            as_of: string;
+            /** Allocation Id */
+            allocation_id: string;
+            /**
+             * Allocation From
+             * Format: date
+             */
+            allocation_from: string;
+            /**
+             * Allocation Count
+             * @default 1
+             */
+            allocation_count?: number;
+            /** Share Pct */
+            share_pct: number;
+            /** Share Days */
+            share_days?: number | null;
+            /** Available Source */
+            available_source: string;
+            /** Units Per Pd */
+            units_per_pd: number;
+            /**
+             * All Members
+             * @default true
+             */
+            all_members?: boolean;
+            /**
+             * Member Ids
+             * @default []
+             */
+            member_ids?: string[];
+            /**
+             * Member Shares
+             * @default []
+             */
+            member_shares?: components["schemas"]["MemberShare"][];
+            /**
+             * Remaining
+             * @default false
+             */
+            remaining?: boolean;
+            /** Note */
+            note?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Modified At
+             * Format: date-time
+             */
+            modified_at: string;
+            /**
+             * Etag
+             * @default
+             */
+            etag?: string;
+        };
+        /**
+         * TeamProjectUpdate
+         * @description Change the Available source, or the allocation version in force on ``as_of``.
+         *
+         *     The allocation fields edit the version in force on ``as_of`` (today when
+         *     omitted; clamped into the assignment's period) — what the Edit dialog shows.
+         *     To start a new version from a date, use the allocation history instead.
+         */
+        TeamProjectUpdate: {
+            /** As Of */
+            as_of?: string | null;
+            /** Share Pct */
+            share_pct?: number | null;
+            /** Share Days */
+            share_days?: number | null;
+            /** Available Source */
+            available_source?: ("manual" | "factor") | null;
+            /** Units Per Pd */
+            units_per_pd?: number | null;
+            /** All Members */
+            all_members?: boolean | null;
+            /** Member Ids */
+            member_ids?: string[] | null;
+            /** Member Shares */
+            member_shares?: components["schemas"]["MemberShare"][] | null;
+            /** Remaining */
+            remaining?: boolean | null;
+        };
+        /** TeamPushResponse */
+        TeamPushResponse: {
+            /** Team Id */
+            team_id: string;
+            /** Results */
+            results: components["schemas"]["ProjectPushResult"][];
+        };
+        /** TeamRef */
+        TeamRef: {
+            /** System Id */
+            system_id: string;
+            /** Name */
+            name: string;
+        };
+        /**
+         * TeamResponse
+         * @description A team, with the two counts the landing page reads.
+         *
+         *     Teams are not planning items: the dual-ID system does not apply, so there is
+         *     no ``id`` beside ``system_id`` here (§3.1).
+         */
+        TeamResponse: {
+            /** System Id */
+            system_id: string;
+            /** Name */
+            name: string;
+            /** Description */
+            description: string | null;
+            /** Normal Day Hours */
+            normal_day_hours: number;
+            /**
+             * Color
+             * @enum {string}
+             */
+            color: "indigo" | "teal" | "pink" | "amber" | "sky" | "violet" | "lime" | "rose";
+            /**
+             * Member Count
+             * @default 0
+             */
+            member_count?: number;
+            /**
+             * Project Ids
+             * @default []
+             */
+            project_ids?: string[];
+            /**
+             * Project Shares
+             * @default {}
+             */
+            project_shares?: {
+                [key: string]: number;
+            };
+            /**
+             * Project Share Days
+             * @default {}
+             */
+            project_share_days?: {
+                [key: string]: number;
+            };
+            /** Remaining Project Id */
+            remaining_project_id?: string | null;
+            /**
+             * Member Loads
+             * @default []
+             */
+            member_loads?: components["schemas"]["MemberLoad"][];
+            /**
+             * Upcoming Overloads
+             * @default []
+             */
+            upcoming_overloads?: components["schemas"]["UpcomingOverload"][];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Modified At
+             * Format: date-time
+             */
+            modified_at: string;
+        };
+        /** TeamUpdate */
+        TeamUpdate: {
+            /** Name */
+            name?: string | null;
+            /** Description */
+            description?: string | null;
+            /** Normal Day Hours */
+            normal_day_hours?: number | null;
+            /** Color */
+            color?: ("indigo" | "teal" | "pink" | "amber" | "sky" | "violet" | "lime" | "rose") | null;
+        };
+        /** TokenResponse */
+        TokenResponse: {
+            user: components["schemas"]["UserResponse"];
+        };
+        /**
+         * UnmatchedIteration
+         * @description An Iteration Path value that matched no PI or sprint, and how many rows had it.
+         */
+        UnmatchedIteration: {
+            /** Path */
+            path: string;
+            /** Rows */
+            rows: number;
+        };
+        /**
+         * UpcomingOverload
+         * @description A member who will be over 100% from a later date, though not today (ADR 0020).
+         */
+        UpcomingOverload: {
+            /** Member Id */
+            member_id: string;
+            /** Name */
+            name: string;
+            /**
+             * From Date
+             * Format: date
+             */
+            from_date: string;
+            /** Share Pct */
+            share_pct: number;
+        };
+        /** UserCreate */
+        UserCreate: {
+            /** Username */
+            username: string;
+            /** Display Name */
+            display_name?: string | null;
+            role: components["schemas"]["Role"];
+            /** Password */
+            password: string;
+        };
+        /** UserResponse */
+        UserResponse: {
+            /** Username */
+            username: string;
+            /** Display Name */
+            display_name: string | null;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "admin" | "editor" | "reader";
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Last Login At */
+            last_login_at: string | null;
+            /** Password Changed At */
+            password_changed_at: string | null;
+        };
+        /** UserUpdate */
+        UserUpdate: {
+            /** Display Name */
+            display_name?: string | null;
+            role?: components["schemas"]["Role"] | null;
+        };
+        /** ValidationError */
+        ValidationError: {
+            /** Location */
+            loc: (string | number)[];
+            /** Message */
+            msg: string;
+            /** Error Type */
+            type: string;
+            /** Input */
+            input?: unknown;
+            /** Context */
+            ctx?: Record<string, never>;
+        };
+        /**
+         * VelocitySprint
+         * @description One closed sprint the suggestion is measured over.
+         */
+        VelocitySprint: {
+            /** Label */
+            label: string;
+            /**
+             * Start Date
+             * Format: date
+             */
+            start_date: string;
+            /**
+             * End Date
+             * Format: date
+             */
+            end_date: string;
+            /** Achieved */
+            achieved: number;
+            /** Pd Given */
+            pd_given: number;
+        };
+    };
+    responses: never;
+    parameters: never;
+    requestBodies: never;
+    headers: never;
+    pathItems: never;
 }
-
 export type $defs = Record<string, never>;
-
-export type external = Record<string, never>;
-
 export interface operations {
-
-  /** Login */
-  login_api_v1_auth_login_post: {
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["LoginRequest"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["TokenResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Logout */
-  logout_api_v1_auth_logout_post: {
-    parameters: {
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      204: {
-        content: never;
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Me */
-  me_api_v1_auth_me_get: {
-    parameters: {
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["UserResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Change Password */
-  change_password_api_v1_auth_change_password_post: {
-    parameters: {
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["ChangePassword"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      204: {
-        content: never;
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** List Users */
-  list_users_api_v1_users__get: {
-    parameters: {
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["UserResponse"][];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Create User */
-  create_user_api_v1_users__post: {
-    parameters: {
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["UserCreate"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      201: {
-        content: {
-          "application/json": components["schemas"]["UserResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Update User */
-  update_user_api_v1_users__username__put: {
-    parameters: {
-      path: {
-        username: string;
-      };
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["UserUpdate"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["UserResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Delete User */
-  delete_user_api_v1_users__username__delete: {
-    parameters: {
-      path: {
-        username: string;
-      };
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      204: {
-        content: never;
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Reset Password */
-  reset_password_api_v1_users__username__reset_password_post: {
-    parameters: {
-      path: {
-        username: string;
-      };
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["PasswordReset"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      204: {
-        content: never;
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** List Projects */
-  list_projects_api_v1_projects__get: {
-    parameters: {
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["ProjectResponse"][];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Create Project */
-  create_project_api_v1_projects__post: {
-    parameters: {
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["ProjectCreate"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      201: {
-        content: {
-          "application/json": components["schemas"]["ProjectResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Get Project */
-  get_project_api_v1_projects__project_id__get: {
-    parameters: {
-      path: {
-        project_id: string;
-      };
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["ProjectResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Delete Project */
-  delete_project_api_v1_projects__project_id__delete: {
-    parameters: {
-      path: {
-        project_id: string;
-      };
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      204: {
-        content: never;
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Update Project */
-  update_project_api_v1_projects__project_id__patch: {
-    parameters: {
-      path: {
-        project_id: string;
-      };
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["ProjectUpdate"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["ProjectResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Import Project */
-  import_project_api_v1_projects_import_post: {
-    parameters: {
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    requestBody: {
-      content: {
-        "multipart/form-data": components["schemas"]["Body_import_project_api_v1_projects_import_post"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      201: {
-        content: {
-          "application/json": components["schemas"]["ProjectResponse"];
-        };
-      };
-      /** @description Invalid or malformed import payload */
-      422: {
-        content: never;
-      };
-    };
-  };
-  /** Export Project */
-  export_project_api_v1_projects__project_id__export_get: {
-    parameters: {
-      path: {
-        project_id: string;
-      };
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": unknown;
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** List Features */
-  list_features_api_v1_projects__project_id__features_get: {
-    parameters: {
-      query?: {
-        sort?: string;
-      };
-      path: {
-        project_id: string;
-      };
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["FeatureResponse"][];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Create Feature */
-  create_feature_api_v1_projects__project_id__features_post: {
-    parameters: {
-      path: {
-        project_id: string;
-      };
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["FeatureCreate"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      201: {
-        content: {
-          "application/json": components["schemas"]["FeatureResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Clear All Features */
-  clear_all_features_api_v1_projects__project_id__features_delete: {
-    parameters: {
-      path: {
-        project_id: string;
-      };
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["BulkDeleteResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Get Feature */
-  get_feature_api_v1_features__feature_id__get: {
-    parameters: {
-      path: {
-        feature_id: string;
-      };
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["FeatureResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Delete Feature */
-  delete_feature_api_v1_features__feature_id__delete: {
-    parameters: {
-      path: {
-        feature_id: string;
-      };
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      204: {
-        content: never;
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Update Feature */
-  update_feature_api_v1_features__feature_id__patch: {
-    parameters: {
-      path: {
-        feature_id: string;
-      };
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["FeatureUpdate"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["FeatureResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Split Feature */
-  split_feature_api_v1_features__feature_id__split_post: {
-    parameters: {
-      path: {
-        feature_id: string;
-      };
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["FeatureSplitRequest"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["FeatureResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
-   * Get Carry Plan
-   * @description Which of the feature's stories carrying it to a later PI would take.
-   *
-   * Planned stories (on a card in this PI) stay; the unfinished rest is preselected.
-   */
-  get_carry_plan_api_v1_features__feature_id__carry_plan_get: {
-    parameters: {
-      path: {
-        feature_id: string;
-      };
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["FeatureCarryPlan"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
-   * Carry Feature
-   * @description Carry a feature's unplanned stories to a later PI.
-   *
-   * Planned stories stay, so this makes a continuation unless every story goes,
-   * in which case the feature itself moves. Unlike ``split``, which also carries
-   * a card's planned stories, a planned story here is refused.
-   */
-  carry_feature_api_v1_features__feature_id__carry_post: {
-    parameters: {
-      path: {
-        feature_id: string;
-      };
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["FeatureCarryRequest"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["FeatureResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
-   * Get Deletion Preview
-   * @description Everything deleting the feature would remove, its continuations included (ADR 0004).
-   */
-  get_deletion_preview_api_v1_features__feature_id__deletion_preview_get: {
-    parameters: {
-      path: {
-        feature_id: string;
-      };
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["FeatureDeletionPreview"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Cancel Continuation */
-  cancel_continuation_api_v1_features__feature_id__cancel_continuation_post: {
-    parameters: {
-      path: {
-        feature_id: string;
-      };
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["FeatureResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Clear Backlog */
-  clear_backlog_api_v1_projects__project_id__backlog_delete: {
-    parameters: {
-      path: {
-        project_id: string;
-      };
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["BulkDeleteResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** List Pbis */
-  list_pbis_api_v1_projects__project_id__pbis_get: {
-    parameters: {
-      query?: {
-        feature_id?: string | null;
-      };
-      path: {
-        project_id: string;
-      };
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["PBIResponse"][];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Create Pbi */
-  create_pbi_api_v1_projects__project_id__pbis_post: {
-    parameters: {
-      path: {
-        project_id: string;
-      };
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["PBICreate"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      201: {
-        content: {
-          "application/json": components["schemas"]["PBIResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Get Pbi */
-  get_pbi_api_v1_pbis__pbi_id__get: {
-    parameters: {
-      path: {
-        pbi_id: string;
-      };
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["PBIResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Delete Pbi */
-  delete_pbi_api_v1_pbis__pbi_id__delete: {
-    parameters: {
-      path: {
-        pbi_id: string;
-      };
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      204: {
-        content: never;
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Update Pbi */
-  update_pbi_api_v1_pbis__pbi_id__patch: {
-    parameters: {
-      path: {
-        pbi_id: string;
-      };
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["PBIUpdate"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["PBIResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Place Story In Sprint */
-  place_story_in_sprint_api_v1_pbis__pbi_id__place_post: {
-    parameters: {
-      path: {
-        pbi_id: string;
-      };
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["PlaceStoryRequest"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["PlaceStoryResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Unplace Story */
-  unplace_story_api_v1_pbis__pbi_id__place_delete: {
-    parameters: {
-      path: {
-        pbi_id: string;
-      };
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      204: {
-        content: never;
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** List Events */
-  list_events_api_v1_pis__pi_id__events_get: {
-    parameters: {
-      path: {
-        pi_id: string;
-      };
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["PIEventResponse"][];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Create Event */
-  create_event_api_v1_pis__pi_id__events_post: {
-    parameters: {
-      path: {
-        pi_id: string;
-      };
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["PIEventCreate"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      201: {
-        content: {
-          "application/json": components["schemas"]["PIEventResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Delete Event */
-  delete_event_api_v1_pis__pi_id__events__event_id__delete: {
-    parameters: {
-      path: {
-        pi_id: string;
-        event_id: string;
-      };
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      204: {
-        content: never;
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Update Event */
-  update_event_api_v1_pis__pi_id__events__event_id__patch: {
-    parameters: {
-      path: {
-        pi_id: string;
-        event_id: string;
-      };
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["PIEventUpdate"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["PIEventResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** List Pis */
-  list_pis_api_v1_projects__project_id__pis_get: {
-    parameters: {
-      path: {
-        project_id: string;
-      };
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["PIResponse"][];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Create Pi */
-  create_pi_api_v1_projects__project_id__pis_post: {
-    parameters: {
-      path: {
-        project_id: string;
-      };
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["PICreate"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      201: {
-        content: {
-          "application/json": components["schemas"]["PIResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Get Pi */
-  get_pi_api_v1_pis__pi_id__get: {
-    parameters: {
-      path: {
-        pi_id: string;
-      };
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["PIResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Delete Pi */
-  delete_pi_api_v1_pis__pi_id__delete: {
-    parameters: {
-      path: {
-        pi_id: string;
-      };
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      204: {
-        content: never;
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Update Pi */
-  update_pi_api_v1_pis__pi_id__patch: {
-    parameters: {
-      path: {
-        pi_id: string;
-      };
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["PIUpdate"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["PIResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
-   * Set Iteration Paths
-   * @description Set a PI's iteration path and its sprints' paths in one transaction.
-   *
-   * Saving them one row at a time cannot move a path from a sprint to the PI, or
-   * swap two sprints' paths: whichever row saves first collides with the other's
-   * old value. Checking the whole intended set at once also stops two rows of the
-   * same edit both claiming one path, which separate requests can each let past.
-   */
-  set_iteration_paths_api_v1_pis__pi_id__iteration_paths_put: {
-    parameters: {
-      path: {
-        pi_id: string;
-      };
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["PIIterationPaths"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["PIIterationPathsResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Export Pi Csv Endpoint */
-  export_pi_csv_endpoint_api_v1_pis__pi_id__export_csv_get: {
-    parameters: {
-      path: {
-        pi_id: string;
-      };
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": unknown;
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Export Pi Png Endpoint */
-  export_pi_png_endpoint_api_v1_pis__pi_id__export_png_get: {
-    parameters: {
-      query?: {
-        layout?: string;
-        show_pi_effort?: boolean;
-        show_sprint_effort?: boolean;
-        show_swimlane_effort?: boolean;
-        show_events?: boolean;
-        show_event_lines?: boolean;
-        swimlane_text_center?: boolean;
-        show_export_date?: boolean;
-        split_by_swimline?: boolean;
-        show_id?: boolean;
-      };
-      path: {
-        pi_id: string;
-      };
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": unknown;
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Export Pi Report Endpoint */
-  export_pi_report_endpoint_api_v1_pis__pi_id__report_get: {
-    parameters: {
-      query?: {
-        report_type?: string;
-        fmt?: string;
-        show_ids?: boolean;
-        show_states?: boolean;
-        include_unplaced?: boolean;
-      };
-      path: {
-        pi_id: string;
-      };
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": unknown;
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Export Pi Dashboard Endpoint */
-  export_pi_dashboard_endpoint_api_v1_pis__pi_id__export_html_get: {
-    parameters: {
-      query?: {
-        refresh_seconds?: number;
-        show_ids?: boolean;
-      };
-      path: {
-        pi_id: string;
-      };
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": unknown;
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** List Swimlines */
-  list_swimlines_api_v1_pis__pi_id__swimlines_get: {
-    parameters: {
-      path: {
-        pi_id: string;
-      };
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["SwimlineResponse"][];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Create Swimline */
-  create_swimline_api_v1_pis__pi_id__swimlines_post: {
-    parameters: {
-      path: {
-        pi_id: string;
-      };
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["SwimlineCreate"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      201: {
-        content: {
-          "application/json": components["schemas"]["SwimlineResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Get Swimline */
-  get_swimline_api_v1_swimlines__swimline_id__get: {
-    parameters: {
-      path: {
-        swimline_id: string;
-      };
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["SwimlineResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Delete Swimline */
-  delete_swimline_api_v1_swimlines__swimline_id__delete: {
-    parameters: {
-      path: {
-        swimline_id: string;
-      };
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      204: {
-        content: never;
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Update Swimline */
-  update_swimline_api_v1_swimlines__swimline_id__patch: {
-    parameters: {
-      path: {
-        swimline_id: string;
-      };
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["SwimlineUpdate"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["SwimlineResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Reorder Swimlines */
-  reorder_swimlines_api_v1_swimlines__swimline_id__reorder_post: {
-    parameters: {
-      path: {
-        swimline_id: string;
-      };
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["SwimlineReorder"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["SwimlineResponse"][];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** List Groups */
-  list_groups_api_v1_swimlines__swimline_id__groups_get: {
-    parameters: {
-      path: {
-        swimline_id: string;
-      };
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["GroupResponse"][];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Create Group */
-  create_group_api_v1_swimlines__swimline_id__groups_post: {
-    parameters: {
-      path: {
-        swimline_id: string;
-      };
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["GroupCreate"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      201: {
-        content: {
-          "application/json": components["schemas"]["GroupResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Get Group */
-  get_group_api_v1_groups__group_id__get: {
-    parameters: {
-      path: {
-        group_id: string;
-      };
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["GroupResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
-   * Delete Group
-   * @description Ungroup (default) or delete the group together with its stories.
-   *
-   * Ungrouping sends every story back to its feature zone, leaving it exactly as
-   * ``DELETE /pbis/{id}/place`` would: no group, no swimlane. ``with_stories``
-   * deletes the stories too, permanently, in the same transaction.
-   */
-  delete_group_api_v1_groups__group_id__delete: {
-    parameters: {
-      query?: {
-        with_stories?: boolean;
-      };
-      path: {
-        group_id: string;
-      };
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      204: {
-        content: never;
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Update Group */
-  update_group_api_v1_groups__group_id__patch: {
-    parameters: {
-      path: {
-        group_id: string;
-      };
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["GroupUpdate"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["GroupResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** List Sprints */
-  list_sprints_api_v1_pis__pi_id__sprints_get: {
-    parameters: {
-      path: {
-        pi_id: string;
-      };
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["SprintResponse"][];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Update Sprint */
-  update_sprint_api_v1_sprints__sprint_id__patch: {
-    parameters: {
-      path: {
-        sprint_id: string;
-      };
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["SprintUpdate"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["SprintResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Get Edit Lock */
-  get_edit_lock_api_v1_projects__project_id__edit_lock_get: {
-    parameters: {
-      path: {
-        project_id: string;
-      };
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["EditLockResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Acquire Edit Lock */
-  acquire_edit_lock_api_v1_projects__project_id__edit_lock_acquire_post: {
-    parameters: {
-      path: {
-        project_id: string;
-      };
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["EditLockResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Release Edit Lock */
-  release_edit_lock_api_v1_projects__project_id__edit_lock_release_post: {
-    parameters: {
-      path: {
-        project_id: string;
-      };
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      204: {
-        content: never;
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Keepalive Edit Lock */
-  keepalive_edit_lock_api_v1_projects__project_id__edit_lock_keepalive_post: {
-    parameters: {
-      path: {
-        project_id: string;
-      };
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["EditLockResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** List Snapshots */
-  list_snapshots_api_v1_projects__project_id__snapshots__get: {
-    parameters: {
-      path: {
-        project_id: string;
-      };
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["SnapshotResponse"][];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Create Snapshot */
-  create_snapshot_api_v1_projects__project_id__snapshots__post: {
-    parameters: {
-      path: {
-        project_id: string;
-      };
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["SnapshotCreate"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      201: {
-        content: {
-          "application/json": components["schemas"]["SnapshotResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
-   * Diff Snapshot
-   * @description Diff the live project against a snapshot (latest when snapshot_id omitted).
-   *
-   * Pass ``pi_id`` to scope the diff to a single PI (including items moved into or
-   * out of it). Returns per-entity added/removed/changed lists, a summary with an
-   * effort delta, and a natural-language narrative.
-   */
-  diff_snapshot_api_v1_projects__project_id__snapshots_diff_get: {
-    parameters: {
-      query?: {
-        snapshot_id?: string | null;
-        pi_id?: string | null;
-      };
-      path: {
-        project_id: string;
-      };
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["SnapshotDiffResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
-   * Diff Snapshot Html
-   * @description Self-contained HTML rendering of the snapshot diff (twin of /diff).
-   */
-  diff_snapshot_html_api_v1_projects__project_id__snapshots_diff_html_get: {
-    parameters: {
-      query?: {
-        snapshot_id?: string | null;
-        pi_id?: string | null;
-        refresh_seconds?: number;
-      };
-      path: {
-        project_id: string;
-      };
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "text/html": string;
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Delete Snapshot */
-  delete_snapshot_api_v1_projects__project_id__snapshots__snapshot_id__delete: {
-    parameters: {
-      path: {
-        project_id: string;
-        snapshot_id: string;
-      };
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      204: {
-        content: never;
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Restore Snapshot */
-  restore_snapshot_api_v1_projects__project_id__snapshots__snapshot_id__restore_post: {
-    parameters: {
-      path: {
-        project_id: string;
-        snapshot_id: string;
-      };
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["ProjectResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
-   * List Project States
-   * @description All three State Lists for the project, ordered by item type then position.
-   */
-  list_project_states_api_v1_projects__project_id__states__get: {
-    parameters: {
-      path: {
-        project_id: string;
-      };
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["ProjectStateResponse"][];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
-   * Create Project State
-   * @description Add a State to a list. Refused when the list already holds this value.
-   */
-  create_project_state_api_v1_projects__project_id__states__post: {
-    parameters: {
-      path: {
-        project_id: string;
-      };
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["ProjectStateCreate"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      201: {
-        content: {
-          "application/json": components["schemas"]["ProjectStateResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
-   * Delete Project State
-   * @description Remove a State from its list. Refused while any item still holds it.
-   */
-  delete_project_state_api_v1_projects__project_id__states__state_id__delete: {
-    parameters: {
-      path: {
-        project_id: string;
-        state_id: string;
-      };
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      204: {
-        content: never;
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
-   * Rename Project State
-   * @description Rename a State, set its category, or both.
-   *
-   * Items reference a State by id, so a rename carries every one of them with it. A
-   * rename leaves the category alone. ``category`` changes only when the key is in the
-   * body: an explicit null clears it, an absent key keeps it. It is never inferred from
-   * the State's wording (docs/adr/0006).
-   */
-  rename_project_state_api_v1_projects__project_id__states__state_id__patch: {
-    parameters: {
-      path: {
-        project_id: string;
-        state_id: string;
-      };
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["ProjectStateUpdate"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["ProjectStateResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
-   * Reorder Project States
-   * @description Set the display order of one list. The other two lists are untouched.
-   */
-  reorder_project_states_api_v1_projects__project_id__states_reorder_post: {
-    parameters: {
-      path: {
-        project_id: string;
-      };
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["ProjectStateReorder"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["ProjectStateResponse"][];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Project Events */
-  project_events_api_v1_projects__project_id__events_get: {
-    parameters: {
-      path: {
-        project_id: string;
-      };
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": unknown;
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
-   * Team Events
-   * @description Live team updates.
-   *
-   * Team data is its own aggregate, edited without the project lock, so readers
-   * watch it on its own channel rather than on any project's (teams.md §4).
-   */
-  team_events_api_v1_teams__team_id__events_get: {
-    parameters: {
-      path: {
-        team_id: string;
-      };
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": unknown;
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
-   * Holiday Calendar Events
-   * @description Live updates for the Calendars page.
-   *
-   * Calendars belong to no team, so their edits reach the page on one app-wide
-   * channel; teams hear them on their own (public-holidays.md §9.2).
-   */
-  holiday_calendar_events_api_v1_holiday_calendar_events_get: {
-    parameters: {
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": unknown;
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Import Csv */
-  import_csv_api_v1_projects__project_id__import_csv_post: {
-    parameters: {
-      query?: {
-        /** @description Run the import and roll it back, returning the plan it would carry out. */
-        dry_run?: boolean;
-      };
-      path: {
-        project_id: string;
-      };
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["CsvImportRequest"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["CsvImportResult"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** List My Keys */
-  list_my_keys_api_v1_api_keys_my_keys_get: {
-    parameters: {
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["APIKeyResponse"][];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** List My Activities */
-  list_my_activities_api_v1_api_keys_my_activities_get: {
-    parameters: {
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["ActivityLogResponse"][];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Create Key */
-  create_key_api_v1_api_keys_admin_keys_post: {
-    parameters: {
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["APIKeyCreate"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      201: {
-        content: {
-          "application/json": components["schemas"]["APIKeyCreateResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Cycle Key */
-  cycle_key_api_v1_api_keys_admin_cycle__key_id__post: {
-    parameters: {
-      path: {
-        key_id: string;
-      };
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      201: {
-        content: {
-          "application/json": components["schemas"]["APIKeyCreateResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Revoke Key */
-  revoke_key_api_v1_api_keys_admin_keys__key_id__delete: {
-    parameters: {
-      path: {
-        key_id: string;
-      };
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      204: {
-        content: never;
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** List All Keys */
-  list_all_keys_api_v1_api_keys_admin_all_keys_get: {
-    parameters: {
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["APIKeyResponse"][];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** List All Activities */
-  list_all_activities_api_v1_api_keys_admin_activities_get: {
-    parameters: {
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["ActivityLogResponse"][];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
-   * Verify Key
-   * @description Verify an API key token on behalf of the MCP server.
-   *
-   * Protected by a short-lived HS256 service JWT — not the normal session cookie.
-   * Returns the username and role associated with the key.
-   */
-  verify_key_api_v1_api_keys_admin_verify_post: {
-    parameters: {
-      header?: {
-        authorization?: string | null;
-      };
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["APIKeyVerifyRequest"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["APIKeyVerifyResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
-   * Check Key
-   * @description Confirm that a key the MCP server verified earlier is still usable.
-   *
-   * An OAuth grant outlives the consent where its key was pasted, so the MCP
-   * server re-checks the key by id (it never keeps the secret) on every token
-   * use and refresh. Same answer as /admin/verify; 401 once the key is revoked,
-   * expired, or its user deleted.
-   */
-  check_key_api_v1_api_keys_admin_check_post: {
-    parameters: {
-      header?: {
-        authorization?: string | null;
-      };
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["APIKeyCheckRequest"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["APIKeyVerifyResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** List Teams */
-  list_teams_api_v1_teams_get: {
-    parameters: {
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["TeamResponse"][];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Create Team */
-  create_team_api_v1_teams_post: {
-    parameters: {
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["TeamCreate"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      201: {
-        content: {
-          "application/json": components["schemas"]["TeamResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Get Team */
-  get_team_api_v1_teams__team_id__get: {
-    parameters: {
-      query?: {
-        /** @description The date the member loads and shares describe; today when omitted */
-        as_of?: string | null;
-      };
-      path: {
-        team_id: string;
-      };
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["TeamResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Delete Team */
-  delete_team_api_v1_teams__team_id__delete: {
-    parameters: {
-      header?: {
-        "If-Match"?: string | null;
-      };
-      path: {
-        team_id: string;
-      };
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      204: {
-        content: never;
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Update Team */
-  update_team_api_v1_teams__team_id__patch: {
-    parameters: {
-      header?: {
-        "If-Match"?: string | null;
-      };
-      path: {
-        team_id: string;
-      };
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["TeamUpdate"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["TeamResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Import Team */
-  import_team_api_v1_teams_import_post: {
-    parameters: {
-      query?: {
-        /** @description Create holiday calendars the file names that don't exist here */
-        create_missing_calendars?: boolean;
-      };
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    requestBody: {
-      content: {
-        "multipart/form-data": components["schemas"]["Body_import_team_api_v1_teams_import_post"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      201: {
-        content: {
-          "application/json": components["schemas"]["TeamImportResponse"];
-        };
-      };
-      /** @description Invalid or malformed import payload */
-      422: {
-        content: never;
-      };
-    };
-  };
-  /** Export Team */
-  export_team_api_v1_teams__team_id__export_get: {
-    parameters: {
-      path: {
-        team_id: string;
-      };
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": unknown;
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** List Members */
-  list_members_api_v1_teams__team_id__members_get: {
-    parameters: {
-      query?: {
-        /** @description Show the pattern version in force on this date. Defaults to today. */
-        as_of?: string | null;
-      };
-      path: {
-        team_id: string;
-      };
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["MemberResponse"][];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
-   * Create Member
-   * @description Create a member together with their first working pattern.
-   *
-   * One transaction, because the two cannot be separated (§3.3). The version's
-   * ``effective_from`` defaults to the member's ``active_from``, or today when
-   * that is blank — the date their contract starts being true.
-   */
-  create_member_api_v1_teams__team_id__members_post: {
-    parameters: {
-      path: {
-        team_id: string;
-      };
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["MemberCreate"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      201: {
-        content: {
-          "application/json": components["schemas"]["MemberResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
-   * Reorder Members
-   * @description Set the display order from a list of member ids.
-   *
-   * No ``If-Match``: order is not a field anyone edits in a form, and a reorder
-   * carries none of the values a stale write would overwrite. Ids belonging to
-   * another team are ignored rather than rejected — the list is a preference, and
-   * a partial one is still an improvement on the old order.
-   */
-  reorder_members_api_v1_teams__team_id__members_reorder_post: {
-    parameters: {
-      path: {
-        team_id: string;
-      };
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["MemberReorder"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["MemberResponse"][];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
-   * Delete Member
-   * @description Delete a member, and with them every absence, attendance and version.
-   *
-   * The cascade is the reason the response carries the counts: the confirm dialog
-   * states what goes before it goes (§10), and setting ``active_to`` is the
-   * non-destructive alternative when someone has merely left.
-   */
-  delete_member_api_v1_teams__team_id__members__member_id__delete: {
-    parameters: {
-      header?: {
-        "If-Match"?: string | null;
-      };
-      path: {
-        team_id: string;
-        member_id: string;
-      };
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      204: {
-        content: never;
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Update Member */
-  update_member_api_v1_teams__team_id__members__member_id__patch: {
-    parameters: {
-      header?: {
-        "If-Match"?: string | null;
-      };
-      path: {
-        team_id: string;
-        member_id: string;
-      };
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["MemberUpdate"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["MemberResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
-   * List Pattern Versions
-   * @description Every version this member owns, ascending.
-   *
-   * Intervals are half-open and derived: each version holds until the day before
-   * the next one's ``effective_from``, and the latest holds indefinitely — which
-   * is why no end date is returned (§3.3).
-   */
-  list_pattern_versions_api_v1_teams__team_id__members__member_id__working_days_get: {
-    parameters: {
-      path: {
-        team_id: string;
-        member_id: string;
-      };
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["PatternVersionResponse"][];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
-   * Create Pattern Version
-   * @description Add a version, or replace the one already on that date.
-   *
-   * Posting onto an existing ``effective_from`` **edits** that version rather than
-   * creating a duplicate (§3.3) — one date, one version, so a gap or an overlap
-   * cannot be expressed. The body carries the whole pattern, so this is a
-   * replacement and not a merge: there is no half of someone else's edit for it to
-   * keep by accident.
-   *
-   * Which makes that branch a full overwrite of a row someone else may have moved,
-   * so it carries the same ``If-Match`` contract as the equivalent ``PATCH``
-   * (§4.2): without the header it is **428**, against a stale one **412**. Only
-   * the create branch may go without, because there is no ETag to quote for a
-   * version that does not exist yet.
-   */
-  create_pattern_version_api_v1_teams__team_id__members__member_id__working_days_post: {
-    parameters: {
-      header?: {
-        "If-Match"?: string | null;
-      };
-      path: {
-        team_id: string;
-        member_id: string;
-      };
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["PatternVersionCreate"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      201: {
-        content: {
-          "application/json": components["schemas"]["PatternVersionResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
-   * Preview Pattern Change
-   * @description What adding, re-dating or deleting a version would do — nothing is written.
-   *
-   * The days the change touches, and each sprint whose capacity for this member
-   * moves, before and after, from the team's calendar (ADR 0019, 0020). Refuses
-   * with the same 409s as the write itself, so a change that previews cleanly is
-   * one the write accepts — barring someone else's edit in between, which the
-   * write's If-Match catches. Any signed-in user may preview: it changes nothing.
-   */
-  preview_pattern_change_api_v1_teams__team_id__members__member_id__working_days_preview_post: {
-    parameters: {
-      path: {
-        team_id: string;
-        member_id: string;
-      };
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["PatternChangeAdd"] | components["schemas"]["PatternChangeRedate"] | components["schemas"]["PatternChangeDelete"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["PatternChangePreview"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
-   * Delete Pattern Version
-   * @description Delete a version; its interval merges into the preceding one.
-   *
-   * The merge needs no work because intervals are derived — with the row gone, the
-   * version before it simply holds until the next one. The **earliest cannot be
-   * deleted**: something has to define the beginning, and every date before the
-   * first ``effective_from`` resolves to it (§3.3).
-   */
-  delete_pattern_version_api_v1_teams__team_id__members__member_id__working_days__version_id__delete: {
-    parameters: {
-      header?: {
-        "If-Match"?: string | null;
-      };
-      path: {
-        team_id: string;
-        member_id: string;
-        version_id: string;
-      };
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      204: {
-        content: never;
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Update Pattern Version */
-  update_pattern_version_api_v1_teams__team_id__members__member_id__working_days__version_id__patch: {
-    parameters: {
-      header?: {
-        "If-Match"?: string | null;
-      };
-      path: {
-        team_id: string;
-        member_id: string;
-        version_id: string;
-      };
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["PatternVersionUpdate"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["PatternVersionResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
-   * List Absences
-   * @description Every absence rule the team holds, with its occurrences inside the window.
-   *
-   * The rules are always returned in full; only the expansion is windowed. A rule
-   * with no occurrence in view still appears — the minimap's density bars are
-   * drawn from rows the grid is not currently showing (§7.4).
-   */
-  list_absences_api_v1_teams__team_id__absences_get: {
-    parameters: {
-      query?: {
-        /** @description Expand occurrences from this date */
-        from?: string | null;
-        /** @description Expand occurrences up to this date */
-        to?: string | null;
-        /** @description Only this member's absences */
-        member_id?: string | null;
-      };
-      path: {
-        team_id: string;
-      };
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["AbsenceResponse"][];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
-   * Create Absences
-   * @description One rule, one record per named member, in one transaction (§3.4).
-   *
-   * Returns them all — the caller selected several people and needs every id
-   * back, not the first. No `If-Match`: a create cannot clobber (§4.2).
-   */
-  create_absences_api_v1_teams__team_id__absences_post: {
-    parameters: {
-      query?: {
-        /** @description Expand occurrences from this date */
-        from?: string | null;
-        /** @description Expand occurrences up to this date */
-        to?: string | null;
-      };
-      path: {
-        team_id: string;
-      };
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["AbsenceCreate"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      201: {
-        content: {
-          "application/json": components["schemas"]["AbsenceResponse"][];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
-   * Delete Absence
-   * @description Delete the whole series — permanently, as everywhere in this app (§10).
-   */
-  delete_absence_api_v1_teams__team_id__absences__absence_id__delete: {
-    parameters: {
-      header?: {
-        "If-Match"?: string | null;
-      };
-      path: {
-        team_id: string;
-        absence_id: string;
-      };
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      204: {
-        content: never;
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
-   * Update Absence
-   * @description Edit the **whole series**. There is no per-occurrence exception (§3.4).
-   *
-   * The patch is merged onto the stored row and the result validated as a rule,
-   * so a partial edit cannot leave a weekly entry without a weekday.
-   */
-  update_absence_api_v1_teams__team_id__absences__absence_id__patch: {
-    parameters: {
-      query?: {
-        /** @description Expand occurrences from this date */
-        from?: string | null;
-        /** @description Expand occurrences up to this date */
-        to?: string | null;
-      };
-      header?: {
-        "If-Match"?: string | null;
-      };
-      path: {
-        team_id: string;
-        absence_id: string;
-      };
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["AbsenceUpdate"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["AbsenceResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
-   * Bulk Absences
-   * @description Replace the absences anchored inside a window, in one transaction (§8.2.7).
-   *
-   * The bulk path exists because the planning inputs live on a wiki page read by
-   * a model, not in a CSV: thirteen months for twenty people is thousands of
-   * rows, and a per-row call would be unusable and would half-apply on failure.
-   *
-   * **Replace, not merge.** The page is re-read on a schedule, so appending would
-   * double everything; and only replacement survives an entry being *deleted*
-   * from the page. Membership of the window is decided by `start_date`, so a
-   * recurring rule anchored last year is left alone even though it reaches into
-   * the window.
-   *
-   * Unresolved member names are collected and returned **all at once**, and
-   * nothing is written when there are any: spelling variants arrive in groups,
-   * and members are never created implicitly (§8.2.4).
-   */
-  bulk_absences_api_v1_teams__team_id__absences_bulk_post: {
-    parameters: {
-      path: {
-        team_id: string;
-      };
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["BulkAbsenceRequest"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["BulkAbsenceResult"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
-   * Import Absence Ics
-   * @description Import absences from a calendar file — preview by default (§7.4.1).
-   *
-   * **Stateless.** The preview and the apply are the same request: the apply
-   * sends the file again with the rows the user ticked, and the server re-reads
-   * it and checks every choice against it. Nothing is held in between.
-   *
-   * **An upsert on the event's UID** (ADR 0011). A moved event updates the row
-   * it created; an identical one writes nothing; an event gone from the file is
-   * proposed for removal, inside the window and for members this import
-   * involves only. Hand-entered absences are never touched.
-   *
-   * No `require_edit_lock` and no `If-Match`, as for the bulk path (§4.1).
-   */
-  import_absence_ics_api_v1_teams__team_id__absences_import_ics_post: {
-    parameters: {
-      query?: {
-        dry_run?: boolean;
-        /** @description The member a personal file belongs to; omit to match events by name */
-        member_id?: string | null;
-        /** @description First day an imported absence may be removed from; defaults to the file's span */
-        window_from?: string | null;
-        /** @description Last day of that window */
-        window_to?: string | null;
-      };
-      path: {
-        team_id: string;
-      };
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    requestBody: {
-      content: {
-        "multipart/form-data": components["schemas"]["Body_import_absence_ics_api_v1_teams__team_id__absences_import_ics_post"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["AbsenceIcsImportResult"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
-   * List Meetings
-   * @description Every meeting the team holds, with its occurrences inside the window.
-   *
-   * The rules are always returned in full; only the expansion is windowed. A
-   * meeting with no occurrence in the selected sprint keeps its column and
-   * contributes nothing, rather than disappearing from a matrix whose other
-   * columns are unchanged (§7.5).
-   */
-  list_meetings_api_v1_teams__team_id__meetings_get: {
-    parameters: {
-      query?: {
-        /** @description Expand occurrences from this date */
-        from?: string | null;
-        /** @description Expand occurrences up to this date */
-        to?: string | null;
-      };
-      path: {
-        team_id: string;
-      };
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["MeetingResponse"][];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
-   * Create Meeting
-   * @description One meeting, one row, with its attendees (§3.5).
-   *
-   * The attendee list may be empty — a meeting nobody attends costs nothing, and
-   * entering the schedule first and ticking attendance afterwards in the matrix
-   * is the order people work in. No `If-Match`: a create cannot clobber (§4.2).
-   */
-  create_meeting_api_v1_teams__team_id__meetings_post: {
-    parameters: {
-      query?: {
-        /** @description Expand occurrences from this date */
-        from?: string | null;
-        /** @description Expand occurrences up to this date */
-        to?: string | null;
-      };
-      path: {
-        team_id: string;
-      };
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["MeetingCreate"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      201: {
-        content: {
-          "application/json": components["schemas"]["MeetingResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
-   * Reorder Meetings
-   * @description Set the column order from a list of meeting ids (§7.5).
-   *
-   * No `If-Match`, on the same reasoning as the member reorder: order is not a
-   * field anyone edits in a form, and a reorder carries none of the values a stale
-   * write would overwrite. Ids belonging to another team are ignored rather than
-   * rejected — the list is a preference, and a partial one still beats the order
-   * it replaces.
-   */
-  reorder_meetings_api_v1_teams__team_id__meetings_reorder_post: {
-    parameters: {
-      query?: {
-        /** @description Expand occurrences from this date */
-        from?: string | null;
-        /** @description Expand occurrences up to this date */
-        to?: string | null;
-      };
-      path: {
-        team_id: string;
-      };
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["MeetingReorder"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["MeetingResponse"][];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
-   * Delete Meeting
-   * @description Delete the meeting and its attendance — permanently, as everywhere (§10).
-   */
-  delete_meeting_api_v1_teams__team_id__meetings__meeting_id__delete: {
-    parameters: {
-      header?: {
-        "If-Match"?: string | null;
-      };
-      path: {
-        team_id: string;
-        meeting_id: string;
-      };
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      204: {
-        content: never;
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
-   * Update Meeting
-   * @description Edit the **whole series**, and optionally who attends it.
-   *
-   * The patch is merged onto the stored row and the result validated as a rule, so
-   * a partial edit cannot leave a weekly meeting without a weekday. Omitting
-   * `member_ids` leaves attendance alone; sending it replaces the set, which is
-   * how a matrix cell toggle arrives.
-   */
-  update_meeting_api_v1_teams__team_id__meetings__meeting_id__patch: {
-    parameters: {
-      query?: {
-        /** @description Expand occurrences from this date */
-        from?: string | null;
-        /** @description Expand occurrences up to this date */
-        to?: string | null;
-      };
-      header?: {
-        "If-Match"?: string | null;
-      };
-      path: {
-        team_id: string;
-        meeting_id: string;
-      };
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["MeetingUpdate"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["MeetingResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
-   * Bulk Meetings
-   * @description Replace the meetings anchored inside a date window, in one transaction.
-   *
-   * The same import path absences use, for the same reason: the meeting calendar
-   * lives on a wiki page read by a model, not in a CSV (§8.2.7).
-   *
-   * **Replace, not merge.** Everything anchored inside `[window_from, window_to]`
-   * is replaced by `entries`, so re-running an unchanged import writes the same
-   * rows and a meeting deleted from the page disappears here too. Membership is
-   * decided by `start_date`, so a stand-up anchored last year survives a window
-   * covering next month — pick a window matching the section you read.
-   *
-   * Unresolved attendee names are collected and returned **all at once**, and
-   * nothing is written when there are any; members are never created implicitly
-   * (§8.2.4).
-   */
-  bulk_meetings_api_v1_teams__team_id__meetings_bulk_post: {
-    parameters: {
-      path: {
-        team_id: string;
-      };
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["BulkMeetingRequest"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["BulkMeetingResult"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
-   * List Team Projects
-   * @description The projects this team serves, in the order of their periods.
-   *
-   * Each with the allocation in force on ``as_of`` — today when omitted — or,
-   * for a project not served that day, the nearest one inside its period.
-   */
-  list_team_projects_api_v1_teams__team_id__projects_get: {
-    parameters: {
-      query?: {
-        /** @description The date the allocation fields describe; today when omitted */
-        as_of?: string | null;
-      };
-      path: {
-        team_id: string;
-      };
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["TeamProjectResponse"][];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
-   * Assign Project
-   * @description Serve a project from ``active_from`` to ``active_to``, with a first allocation.
-   *
-   * The first version starts on ``active_from``, or on ``SINCE_EVER`` for a
-   * period without a start (ADR 0020).
-   */
-  assign_project_api_v1_teams__team_id__projects_post: {
-    parameters: {
-      path: {
-        team_id: string;
-      };
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["TeamProjectCreate"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      201: {
-        content: {
-          "application/json": components["schemas"]["TeamProjectResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
-   * Unassign Project
-   * @description Remove the assignment and its whole history, permanently.
-   *
-   * **Nothing is written to the project** (§6.1): its sprints keep the Available
-   * last pushed, and it is back to a hand-typed budget.
-   */
-  unassign_project_api_v1_teams__team_id__projects__project_id__delete: {
-    parameters: {
-      header?: {
-        "If-Match"?: string | null;
-      };
-      path: {
-        team_id: string;
-        project_id: string;
-      };
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      204: {
-        content: never;
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
-   * Update Assignment
-   * @description Change the Available source, and the allocation version in force on ``as_of``.
-   *
-   * The allocation fields edit that version in place — the Edit dialog's
-   * "correct what holds then". Starting a new version from a date is the
-   * allocation history's ``POST``.
-   */
-  update_assignment_api_v1_teams__team_id__projects__project_id__patch: {
-    parameters: {
-      header?: {
-        "If-Match"?: string | null;
-      };
-      path: {
-        team_id: string;
-        project_id: string;
-      };
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["TeamProjectUpdate"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["TeamProjectResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
-   * Change Period
-   * @description Set the days the team serves the project.
-   *
-   * A version starting after the new end would never apply and is deleted; so is
-   * one superseded before the new start, and the version in force on the new
-   * start is moved onto it. The preview lists them first (ADR 0020).
-   */
-  change_period_api_v1_teams__team_id__projects__project_id__period_put: {
-    parameters: {
-      header?: {
-        "If-Match"?: string | null;
-      };
-      path: {
-        team_id: string;
-        project_id: string;
-      };
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["AssignmentPeriod"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["TeamProjectResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
-   * End And Continue
-   * @description End this project on ``ends_on`` and serve ``project_id`` from ``starts_on``.
-   *
-   * One step for a handover between projects: the ending project's period is cut
-   * (versions after the end deleted, as a period change does), and the next one
-   * is assigned with the allocation given. Returns both assignments.
-   */
-  end_and_continue_api_v1_teams__team_id__projects__project_id__end_and_continue_post: {
-    parameters: {
-      header?: {
-        "If-Match"?: string | null;
-      };
-      path: {
-        team_id: string;
-        project_id: string;
-      };
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["EndAndContinue"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      201: {
-        content: {
-          "application/json": components["schemas"]["TeamProjectResponse"][];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
-   * List Allocation Versions
-   * @description The project's allocation versions, oldest first, each marked if it repeats the one before.
-   */
-  list_allocation_versions_api_v1_teams__team_id__projects__project_id__allocations_get: {
-    parameters: {
-      path: {
-        team_id: string;
-        project_id: string;
-      };
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["AllocationVersionResponse"][];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
-   * Create Allocation Version
-   * @description Add a version from a date, or replace the one already starting on it.
-   *
-   * Posting onto a taken date **edits** that version — one date, one version —
-   * and so carries the same ``If-Match`` contract as a ``PATCH`` of it.
-   */
-  create_allocation_version_api_v1_teams__team_id__projects__project_id__allocations_post: {
-    parameters: {
-      header?: {
-        "If-Match"?: string | null;
-      };
-      path: {
-        team_id: string;
-        project_id: string;
-      };
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["AllocationVersionCreate"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      201: {
-        content: {
-          "application/json": components["schemas"]["AllocationVersionResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
-   * Preview Allocation Change
-   * @description What a change to the allocation history or the period would do — nothing is written.
-   *
-   * The days it touches, the versions it would delete, and every project whose
-   * figure moves in a sprint of the team calendar, before and after (ADR 0020).
-   * Refuses with the same errors as the write itself, so a change that previews
-   * cleanly is one the write accepts. Any signed-in user may preview.
-   */
-  preview_allocation_change_api_v1_teams__team_id__projects__project_id__allocations_preview_post: {
-    parameters: {
-      path: {
-        team_id: string;
-        project_id: string;
-      };
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["AllocationChangeAdd"] | components["schemas"]["AllocationChangeEdit"] | components["schemas"]["AllocationChangeDelete"] | components["schemas"]["AllocationChangePeriod"] | components["schemas"]["AllocationChangeContinue"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["AllocationChangePreview"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
-   * Delete Allocation Version
-   * @description Delete a version; its days go back to the one before it. The earliest stays.
-   */
-  delete_allocation_version_api_v1_teams__team_id__projects__project_id__allocations__version_id__delete: {
-    parameters: {
-      header?: {
-        "If-Match"?: string | null;
-      };
-      path: {
-        team_id: string;
-        project_id: string;
-        version_id: string;
-      };
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      204: {
-        content: never;
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
-   * Update Allocation Version
-   * @description Change a version's start date, its values, or both.
-   */
-  update_allocation_version_api_v1_teams__team_id__projects__project_id__allocations__version_id__patch: {
-    parameters: {
-      header?: {
-        "If-Match"?: string | null;
-      };
-      path: {
-        team_id: string;
-        project_id: string;
-        version_id: string;
-      };
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["AllocationVersionUpdate"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["AllocationVersionResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
-   * Get Team Capacity
-   * @description Capacity per member, per sprint, over the team calendar.
-   *
-   * A read, and only a read: nothing here writes a sprint. The number reaches a
-   * project through an explicit push (§6.7), which is why this endpoint is
-   * available to anyone who can see the team.
-   */
-  get_team_capacity_api_v1_teams__team_id__capacity_get: {
-    parameters: {
-      query?: {
-        /** @description Only sprints ending on or after this date */
-        from?: string | null;
-        /** @description Only sprints starting on or before this date */
-        to?: string | null;
-      };
-      path: {
-        team_id: string;
-      };
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["TeamCapacityResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
-   * Get Team Achievement
-   * @description Points achieved per sprint, per served project, and the team's PD total.
-   *
-   * A read, and only a read: every figure is computed from item data on request,
-   * nothing is stored or frozen (§5.6).
-   */
-  get_team_achievement_api_v1_teams__team_id__achievement_get: {
-    parameters: {
-      query?: {
-        /** @description Only sprints ending on or after this date */
-        from?: string | null;
-        /** @description Only sprints starting on or before this date */
-        to?: string | null;
-      };
-      path: {
-        team_id: string;
-      };
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["TeamAchievementResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
-   * Get Project Velocity
-   * @description The measured points per person-day for one served project, over closed sprints.
-   *
-   * A suggestion for the assignment editor, never applied by itself: the typed
-   * units_per_pd stays the user's (spec/team-achievement.md §6.3).
-   */
-  get_project_velocity_api_v1_teams__team_id__projects__project_id__velocity_get: {
-    parameters: {
-      query?: {
-        /** @description How many of the latest closed sprints to measure over */
-        sprints?: number;
-      };
-      path: {
-        team_id: string;
-        project_id: string;
-      };
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["ProjectVelocityResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
-   * Team Capacity Status
-   * @description How far each served project has drifted from its team (§6.6).
-   *
-   * One route serves both surfaces — the home page reads them all, the PI board
-   * header reads one — because the answer is the same computation either way and
-   * a second endpoint would only differ in its ``where``.
-   */
-  team_capacity_status_api_v1_team_capacity_status_get: {
-    parameters: {
-      query?: {
-        /** @description Limit to one project; omit for every served project */
-        project_id?: string | null;
-      };
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["ProjectPushStatus"][];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
-   * Preview Push
-   * @description What a push would write. Writes nothing.
-   */
-  preview_push_api_v1_projects__project_id__team_capacity_preview_get: {
-    parameters: {
-      query?: {
-        /** @description Only sprints ending on or after this date */
-        from?: string | null;
-        /** @description Only sprints starting on or before this date */
-        to?: string | null;
-      };
-      path: {
-        project_id: string;
-      };
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["PushPreview"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
-   * Apply Push
-   * @description Write the proposed values. Idempotent — an unchanged push writes nothing.
-   */
-  apply_push_api_v1_projects__project_id__team_capacity_apply_post: {
-    parameters: {
-      query?: {
-        /** @description Only sprints ending on or after this date */
-        from?: string | null;
-        /** @description Only sprints starting on or before this date */
-        to?: string | null;
-      };
-      path: {
-        project_id: string;
-      };
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["ProjectPushResult"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
-   * Push Team
-   * @description Push into every project this team serves — **per project, not atomic**.
-   *
-   * A project someone else is editing fails on its own row and the others still
-   * apply. Projects are independent aggregates; the alignment between them is on
-   * dates (§6.8), which a push never changes, so there is nothing a partial
-   * result can leave inconsistent.
-   */
-  push_team_api_v1_teams__team_id__push_post: {
-    parameters: {
-      query?: {
-        /** @description Only sprints ending on or after this date */
-        from?: string | null;
-        /** @description Only sprints starting on or before this date */
-        to?: string | null;
-      };
-      path: {
-        team_id: string;
-      };
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["TeamPushResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** List Calendars */
-  list_calendars_api_v1_holiday_calendars_get: {
-    parameters: {
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["HolidayCalendarSummary"][];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Create Calendar */
-  create_calendar_api_v1_holiday_calendars_post: {
-    parameters: {
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["HolidayCalendarCreate"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      201: {
-        content: {
-          "application/json": components["schemas"]["HolidayCalendarDetail"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Get Calendar */
-  get_calendar_api_v1_holiday_calendars__calendar_id__get: {
-    parameters: {
-      query?: {
-        /** @description Only entries touching this year */
-        year?: number | null;
-      };
-      path: {
-        calendar_id: string;
-      };
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["HolidayCalendarDetail"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
-   * Delete Calendar
-   * @description Permanent, and removes the calendar from every team using it (§3.6).
-   *
-   * The confirmation names those teams before the call; the cascade is explicit,
-   * since SQLite runs here without foreign-key enforcement.
-   */
-  delete_calendar_api_v1_holiday_calendars__calendar_id__delete: {
-    parameters: {
-      header?: {
-        "If-Match"?: string | null;
-      };
-      path: {
-        calendar_id: string;
-      };
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      204: {
-        content: never;
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Update Calendar */
-  update_calendar_api_v1_holiday_calendars__calendar_id__patch: {
-    parameters: {
-      header?: {
-        "If-Match"?: string | null;
-      };
-      path: {
-        calendar_id: string;
-      };
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["HolidayCalendarUpdate"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["HolidayCalendarDetail"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
-   * Replace Entries
-   * @description Replace every entry starting inside the window, in one transaction (§7.3).
-   *
-   * Membership of the window is decided by ``start_date``, as for the absence
-   * bulk import. An exception survives when an entry with the same dates, halves
-   * and label comes back — the usual case, a re-read of an unchanged page — and
-   * is dropped otherwise.
-   */
-  replace_entries_api_v1_holiday_calendars__calendar_id__entries_put: {
-    parameters: {
-      path: {
-        calendar_id: string;
-      };
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["BulkHolidayEntriesRequest"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["BulkHolidayEntriesResult"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Create Entry */
-  create_entry_api_v1_holiday_calendars__calendar_id__entries_post: {
-    parameters: {
-      path: {
-        calendar_id: string;
-      };
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["HolidayEntryFields"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      201: {
-        content: {
-          "application/json": components["schemas"]["HolidayEntryResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Delete Entry */
-  delete_entry_api_v1_holiday_calendars__calendar_id__entries__entry_id__delete: {
-    parameters: {
-      header?: {
-        "If-Match"?: string | null;
-      };
-      path: {
-        calendar_id: string;
-        entry_id: string;
-      };
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      204: {
-        content: never;
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
-   * Update Entry
-   * @description Edit an entry. Exceptions on days it no longer covers are deleted (§3.5).
-   *
-   * The patch is merged onto the stored row and the result validated, so a
-   * partial edit cannot leave an entry ending before it starts.
-   */
-  update_entry_api_v1_holiday_calendars__calendar_id__entries__entry_id__patch: {
-    parameters: {
-      header?: {
-        "If-Match"?: string | null;
-      };
-      path: {
-        calendar_id: string;
-        entry_id: string;
-      };
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["HolidayEntryUpdate"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["HolidayEntryResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
-   * Preview Copy Year
-   * @description Every entry of ``from_year``, proposed one year later.
-   *
-   * Nothing is inferred about which holidays move: the planner corrects Easter and
-   * its kin in the preview. A proposal landing on a weekend is flagged, never moved.
-   */
-  preview_copy_year_api_v1_holiday_calendars__calendar_id__copy_year_get: {
-    parameters: {
-      query: {
-        from_year: number;
-      };
-      path: {
-        calendar_id: string;
-      };
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["CopyYearPreview"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
-   * Copy Year
-   * @description Create the reviewed entries; exceptions are never copied (§6.3).
-   */
-  copy_year_api_v1_holiday_calendars__calendar_id__copy_year_post: {
-    parameters: {
-      path: {
-        calendar_id: string;
-      };
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["CopyYearRequest"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["EntriesCreatedResult"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
-   * Import Ics
-   * @description Merge an ``.ics`` file into the calendar, skipping duplicates.
-   *
-   * Re-importing the same file changes nothing. Replacing a year is the bulk
-   * path's job (§7.3). The preview is the same request with ``dry_run``.
-   */
-  import_ics_api_v1_holiday_calendars__calendar_id__import_ics_post: {
-    parameters: {
-      query?: {
-        dry_run?: boolean;
-        /** @description First year to expand yearly events into */
-        from_year?: number | null;
-        /** @description Last year to expand yearly events into */
-        to_year?: number | null;
-      };
-      path: {
-        calendar_id: string;
-      };
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    requestBody: {
-      content: {
-        "multipart/form-data": components["schemas"]["Body_import_ics_api_v1_holiday_calendars__calendar_id__import_ics_post"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["IcsImportResult"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Export Calendar Ics */
-  export_calendar_ics_api_v1_holiday_calendars__calendar_id__export_ics_get: {
-    parameters: {
-      path: {
-        calendar_id: string;
-      };
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "text/plain": string;
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
-   * Get Team Holidays
-   * @description The enabled calendars' entries in a window, with each one's exceptions.
-   *
-   * One response feeds the strip, the member cells and the calendar panel's ticks,
-   * and it is expanded by the same generator the capacity figure is.
-   */
-  get_team_holidays_api_v1_teams__team_id__holidays_get: {
-    parameters: {
-      query?: {
-        from?: string | null;
-        to?: string | null;
-      };
-      path: {
-        team_id: string;
-      };
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["TeamHolidaysResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
-   * Enable Calendar
-   * @description Enable a calendar for the team. Undated: history moves, and the UI warns (§3.4).
-   */
-  enable_calendar_api_v1_teams__team_id__holiday_calendars__calendar_id__put: {
-    parameters: {
-      path: {
-        team_id: string;
-        calendar_id: string;
-      };
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      204: {
-        content: never;
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
-   * Disable Calendar
-   * @description Disable a calendar. Its exceptions stay stored and come back with it (§3.5).
-   */
-  disable_calendar_api_v1_teams__team_id__holiday_calendars__calendar_id__delete: {
-    parameters: {
-      path: {
-        team_id: string;
-        calendar_id: string;
-      };
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      204: {
-        content: never;
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
-   * Set Exception
-   * @description The member works this day of the holiday.
-   */
-  set_exception_api_v1_teams__team_id__members__member_id__holiday_exceptions__entry_id___day__put: {
-    parameters: {
-      path: {
-        team_id: string;
-        member_id: string;
-        entry_id: string;
-        day: string;
-      };
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      204: {
-        content: never;
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
-   * Clear Exception
-   * @description The member is off on this day of the holiday after all.
-   */
-  clear_exception_api_v1_teams__team_id__members__member_id__holiday_exceptions__entry_id___day__delete: {
-    parameters: {
-      path: {
-        team_id: string;
-        member_id: string;
-        entry_id: string;
-        day: string;
-      };
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      204: {
-        content: never;
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** List Cleanup */
-  list_cleanup_api_v1_teams__team_id__holiday_cleanup_get: {
-    parameters: {
-      path: {
-        team_id: string;
-      };
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["CleanupResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
-   * Apply Cleanup
-   * @description Delete the ticked absences — only ones that are still candidates.
-   *
-   * Re-checked here rather than trusted from the client: between the list and the
-   * click, someone may have disabled the calendar that made a copy redundant.
-   */
-  apply_cleanup_api_v1_teams__team_id__holiday_cleanup_post: {
-    parameters: {
-      path: {
-        team_id: string;
-      };
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["CleanupRequest"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["CleanupResult"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
-   * Get Pi Holidays
-   * @description Per sprint of the PI, the holidays that cost the serving team working time.
-   *
-   * An entry counts when it removes at least one contracted half-day from at least
-   * one member who counts towards capacity: a Saturday holiday, or one only
-   * part-timers are off for anyway, is not news to the sprint. Undated sprints get
-   * nothing, never a zero.
-   */
-  get_pi_holidays_api_v1_pis__pi_id__holidays_get: {
-    parameters: {
-      path: {
-        pi_id: string;
-      };
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["ProjectHolidaysResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
-   * Get Release Notes
-   * @description docs/RELEASE-NOTES.md, parsed into shipped versions. Empty when the file is missing.
-   */
-  get_release_notes_api_v1_release_notes_get: {
-    parameters: {
-      cookie?: {
-        pi_session?: string | null;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["ReleaseNotesResponse"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Health */
-  health_health_get: {
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": {
-            [key: string]: unknown;
-          };
-        };
-      };
-    };
-  };
+    login_api_v1_auth_login_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LoginRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TokenResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    logout_api_v1_auth_logout_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    me_api_v1_auth_me_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    change_password_api_v1_auth_change_password_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangePassword"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_users_api_v1_users__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserResponse"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_user_api_v1_users__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UserCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_user_api_v1_users__username__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                username: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UserUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_user_api_v1_users__username__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                username: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reset_password_api_v1_users__username__reset_password_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                username: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PasswordReset"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_projects_api_v1_projects__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectResponse"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_project_api_v1_projects__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProjectCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_project_api_v1_projects__project_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_project_api_v1_projects__project_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_project_api_v1_projects__project_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProjectUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    import_project_api_v1_projects_import_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_import_project_api_v1_projects_import_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectResponse"];
+                };
+            };
+            /** @description Invalid or malformed import payload */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    export_project_api_v1_projects__project_id__export_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_features_api_v1_projects__project_id__features_get: {
+        parameters: {
+            query?: {
+                sort?: string;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeatureResponse"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_feature_api_v1_projects__project_id__features_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FeatureCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeatureResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    clear_all_features_api_v1_projects__project_id__features_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BulkDeleteResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_feature_api_v1_features__feature_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                feature_id: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeatureResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_feature_api_v1_features__feature_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                feature_id: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_feature_api_v1_features__feature_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                feature_id: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FeatureUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeatureResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    split_feature_api_v1_features__feature_id__split_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                feature_id: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FeatureSplitRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeatureResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_carry_plan_api_v1_features__feature_id__carry_plan_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                feature_id: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeatureCarryPlan"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    carry_feature_api_v1_features__feature_id__carry_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                feature_id: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FeatureCarryRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeatureResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_deletion_preview_api_v1_features__feature_id__deletion_preview_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                feature_id: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeatureDeletionPreview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cancel_continuation_api_v1_features__feature_id__cancel_continuation_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                feature_id: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeatureResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    clear_backlog_api_v1_projects__project_id__backlog_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BulkDeleteResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_pbis_api_v1_projects__project_id__pbis_get: {
+        parameters: {
+            query?: {
+                feature_id?: string | null;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PBIResponse"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_pbi_api_v1_projects__project_id__pbis_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PBICreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PBIResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_pbi_api_v1_pbis__pbi_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pbi_id: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PBIResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_pbi_api_v1_pbis__pbi_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pbi_id: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_pbi_api_v1_pbis__pbi_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pbi_id: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PBIUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PBIResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    place_story_in_sprint_api_v1_pbis__pbi_id__place_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pbi_id: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlaceStoryRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlaceStoryResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    unplace_story_api_v1_pbis__pbi_id__place_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pbi_id: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_events_api_v1_pis__pi_id__events_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pi_id: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PIEventResponse"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_event_api_v1_pis__pi_id__events_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pi_id: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PIEventCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PIEventResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_event_api_v1_pis__pi_id__events__event_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pi_id: string;
+                event_id: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_event_api_v1_pis__pi_id__events__event_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pi_id: string;
+                event_id: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PIEventUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PIEventResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_pis_api_v1_projects__project_id__pis_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PIResponse"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_pi_api_v1_projects__project_id__pis_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PICreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PIResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_pi_api_v1_pis__pi_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pi_id: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PIResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_pi_api_v1_pis__pi_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pi_id: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_pi_api_v1_pis__pi_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pi_id: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PIUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PIResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_iteration_paths_api_v1_pis__pi_id__iteration_paths_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pi_id: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PIIterationPaths"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PIIterationPathsResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_pi_csv_endpoint_api_v1_pis__pi_id__export_csv_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pi_id: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_pi_png_endpoint_api_v1_pis__pi_id__export_png_get: {
+        parameters: {
+            query?: {
+                layout?: string;
+                show_pi_effort?: boolean;
+                show_sprint_effort?: boolean;
+                show_swimlane_effort?: boolean;
+                show_events?: boolean;
+                show_event_lines?: boolean;
+                swimlane_text_center?: boolean;
+                show_export_date?: boolean;
+                split_by_swimline?: boolean;
+                show_id?: boolean;
+            };
+            header?: never;
+            path: {
+                pi_id: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_pi_report_endpoint_api_v1_pis__pi_id__report_get: {
+        parameters: {
+            query?: {
+                report_type?: string;
+                fmt?: string;
+                show_ids?: boolean;
+                show_states?: boolean;
+                include_unplaced?: boolean;
+            };
+            header?: never;
+            path: {
+                pi_id: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_pi_dashboard_endpoint_api_v1_pis__pi_id__export_html_get: {
+        parameters: {
+            query?: {
+                refresh_seconds?: number;
+                show_ids?: boolean;
+            };
+            header?: never;
+            path: {
+                pi_id: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_swimlines_api_v1_pis__pi_id__swimlines_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pi_id: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SwimlineResponse"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_swimline_api_v1_pis__pi_id__swimlines_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pi_id: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SwimlineCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SwimlineResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_swimline_api_v1_swimlines__swimline_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                swimline_id: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SwimlineResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_swimline_api_v1_swimlines__swimline_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                swimline_id: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_swimline_api_v1_swimlines__swimline_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                swimline_id: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SwimlineUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SwimlineResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reorder_swimlines_api_v1_swimlines__swimline_id__reorder_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                swimline_id: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SwimlineReorder"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SwimlineResponse"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_groups_api_v1_swimlines__swimline_id__groups_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                swimline_id: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GroupResponse"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_group_api_v1_swimlines__swimline_id__groups_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                swimline_id: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GroupCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GroupResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_group_api_v1_groups__group_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                group_id: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GroupResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_group_api_v1_groups__group_id__delete: {
+        parameters: {
+            query?: {
+                with_stories?: boolean;
+            };
+            header?: never;
+            path: {
+                group_id: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_group_api_v1_groups__group_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                group_id: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GroupUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GroupResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_sprints_api_v1_pis__pi_id__sprints_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pi_id: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SprintResponse"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_sprint_api_v1_sprints__sprint_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sprint_id: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SprintUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SprintResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_edit_lock_api_v1_projects__project_id__edit_lock_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EditLockResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    acquire_edit_lock_api_v1_projects__project_id__edit_lock_acquire_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EditLockResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    release_edit_lock_api_v1_projects__project_id__edit_lock_release_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    keepalive_edit_lock_api_v1_projects__project_id__edit_lock_keepalive_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EditLockResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_snapshots_api_v1_projects__project_id__snapshots__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SnapshotResponse"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_snapshot_api_v1_projects__project_id__snapshots__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SnapshotCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SnapshotResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    diff_snapshot_api_v1_projects__project_id__snapshots_diff_get: {
+        parameters: {
+            query?: {
+                snapshot_id?: string | null;
+                pi_id?: string | null;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SnapshotDiffResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    diff_snapshot_html_api_v1_projects__project_id__snapshots_diff_html_get: {
+        parameters: {
+            query?: {
+                snapshot_id?: string | null;
+                pi_id?: string | null;
+                refresh_seconds?: number;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/html": string;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_snapshot_api_v1_projects__project_id__snapshots__snapshot_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                snapshot_id: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    restore_snapshot_api_v1_projects__project_id__snapshots__snapshot_id__restore_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                snapshot_id: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_project_states_api_v1_projects__project_id__states__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectStateResponse"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_project_state_api_v1_projects__project_id__states__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProjectStateCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectStateResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_project_state_api_v1_projects__project_id__states__state_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                state_id: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rename_project_state_api_v1_projects__project_id__states__state_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                state_id: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProjectStateUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectStateResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reorder_project_states_api_v1_projects__project_id__states_reorder_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProjectStateReorder"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectStateResponse"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    project_events_api_v1_projects__project_id__events_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    team_events_api_v1_teams__team_id__events_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                team_id: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    holiday_calendar_events_api_v1_holiday_calendar_events_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    import_csv_api_v1_projects__project_id__import_csv_post: {
+        parameters: {
+            query?: {
+                /** @description Run the import and roll it back, returning the plan it would carry out. */
+                dry_run?: boolean;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CsvImportRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CsvImportResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_my_keys_api_v1_api_keys_my_keys_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["APIKeyResponse"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_my_activities_api_v1_api_keys_my_activities_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActivityLogResponse"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_key_api_v1_api_keys_admin_keys_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["APIKeyCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["APIKeyCreateResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cycle_key_api_v1_api_keys_admin_cycle__key_id__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key_id: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["APIKeyCreateResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    revoke_key_api_v1_api_keys_admin_keys__key_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key_id: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_all_keys_api_v1_api_keys_admin_all_keys_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["APIKeyResponse"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_all_activities_api_v1_api_keys_admin_activities_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActivityLogResponse"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    verify_key_api_v1_api_keys_admin_verify_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["APIKeyVerifyRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["APIKeyVerifyResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    check_key_api_v1_api_keys_admin_check_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["APIKeyCheckRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["APIKeyVerifyResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_teams_api_v1_teams_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamResponse"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_team_api_v1_teams_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TeamCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_team_api_v1_teams__team_id__get: {
+        parameters: {
+            query?: {
+                /** @description The date the member loads and shares describe; today when omitted */
+                as_of?: string | null;
+            };
+            header?: never;
+            path: {
+                team_id: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_team_api_v1_teams__team_id__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string | null;
+            };
+            path: {
+                team_id: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_team_api_v1_teams__team_id__patch: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string | null;
+            };
+            path: {
+                team_id: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TeamUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    import_team_api_v1_teams_import_post: {
+        parameters: {
+            query?: {
+                /** @description Create holiday calendars the file names that don't exist here */
+                create_missing_calendars?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_import_team_api_v1_teams_import_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamImportResponse"];
+                };
+            };
+            /** @description Invalid or malformed import payload */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    export_team_api_v1_teams__team_id__export_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                team_id: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_members_api_v1_teams__team_id__members_get: {
+        parameters: {
+            query?: {
+                /** @description Show the pattern version in force on this date. Defaults to today. */
+                as_of?: string | null;
+            };
+            header?: never;
+            path: {
+                team_id: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MemberResponse"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_member_api_v1_teams__team_id__members_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                team_id: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MemberCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MemberResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reorder_members_api_v1_teams__team_id__members_reorder_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                team_id: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MemberReorder"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MemberResponse"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_member_api_v1_teams__team_id__members__member_id__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string | null;
+            };
+            path: {
+                team_id: string;
+                member_id: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_member_api_v1_teams__team_id__members__member_id__patch: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string | null;
+            };
+            path: {
+                team_id: string;
+                member_id: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MemberUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MemberResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_pattern_versions_api_v1_teams__team_id__members__member_id__working_days_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                team_id: string;
+                member_id: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PatternVersionResponse"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_pattern_version_api_v1_teams__team_id__members__member_id__working_days_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string | null;
+            };
+            path: {
+                team_id: string;
+                member_id: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PatternVersionCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PatternVersionResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_pattern_change_api_v1_teams__team_id__members__member_id__working_days_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                team_id: string;
+                member_id: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PatternChangeAdd"] | components["schemas"]["PatternChangeRedate"] | components["schemas"]["PatternChangeDelete"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PatternChangePreview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_pattern_version_api_v1_teams__team_id__members__member_id__working_days__version_id__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string | null;
+            };
+            path: {
+                team_id: string;
+                member_id: string;
+                version_id: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_pattern_version_api_v1_teams__team_id__members__member_id__working_days__version_id__patch: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string | null;
+            };
+            path: {
+                team_id: string;
+                member_id: string;
+                version_id: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PatternVersionUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PatternVersionResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_absences_api_v1_teams__team_id__absences_get: {
+        parameters: {
+            query?: {
+                /** @description Expand occurrences from this date */
+                from?: string | null;
+                /** @description Expand occurrences up to this date */
+                to?: string | null;
+                /** @description Only this member's absences */
+                member_id?: string | null;
+            };
+            header?: never;
+            path: {
+                team_id: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AbsenceResponse"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_absences_api_v1_teams__team_id__absences_post: {
+        parameters: {
+            query?: {
+                /** @description Expand occurrences from this date */
+                from?: string | null;
+                /** @description Expand occurrences up to this date */
+                to?: string | null;
+            };
+            header?: never;
+            path: {
+                team_id: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AbsenceCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AbsenceResponse"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_absence_api_v1_teams__team_id__absences__absence_id__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string | null;
+            };
+            path: {
+                team_id: string;
+                absence_id: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_absence_api_v1_teams__team_id__absences__absence_id__patch: {
+        parameters: {
+            query?: {
+                /** @description Expand occurrences from this date */
+                from?: string | null;
+                /** @description Expand occurrences up to this date */
+                to?: string | null;
+            };
+            header?: {
+                "If-Match"?: string | null;
+            };
+            path: {
+                team_id: string;
+                absence_id: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AbsenceUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AbsenceResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    bulk_absences_api_v1_teams__team_id__absences_bulk_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                team_id: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BulkAbsenceRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BulkAbsenceResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    import_absence_ics_api_v1_teams__team_id__absences_import_ics_post: {
+        parameters: {
+            query?: {
+                dry_run?: boolean;
+                /** @description The member a personal file belongs to; omit to match events by name */
+                member_id?: string | null;
+                /** @description First day an imported absence may be removed from; defaults to the file's span */
+                window_from?: string | null;
+                /** @description Last day of that window */
+                window_to?: string | null;
+            };
+            header?: never;
+            path: {
+                team_id: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_import_absence_ics_api_v1_teams__team_id__absences_import_ics_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AbsenceIcsImportResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_meetings_api_v1_teams__team_id__meetings_get: {
+        parameters: {
+            query?: {
+                /** @description Expand occurrences from this date */
+                from?: string | null;
+                /** @description Expand occurrences up to this date */
+                to?: string | null;
+            };
+            header?: never;
+            path: {
+                team_id: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeetingResponse"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_meeting_api_v1_teams__team_id__meetings_post: {
+        parameters: {
+            query?: {
+                /** @description Expand occurrences from this date */
+                from?: string | null;
+                /** @description Expand occurrences up to this date */
+                to?: string | null;
+            };
+            header?: never;
+            path: {
+                team_id: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MeetingCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeetingResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reorder_meetings_api_v1_teams__team_id__meetings_reorder_post: {
+        parameters: {
+            query?: {
+                /** @description Expand occurrences from this date */
+                from?: string | null;
+                /** @description Expand occurrences up to this date */
+                to?: string | null;
+            };
+            header?: never;
+            path: {
+                team_id: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MeetingReorder"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeetingResponse"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_meeting_api_v1_teams__team_id__meetings__meeting_id__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string | null;
+            };
+            path: {
+                team_id: string;
+                meeting_id: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_meeting_api_v1_teams__team_id__meetings__meeting_id__patch: {
+        parameters: {
+            query?: {
+                /** @description Expand occurrences from this date */
+                from?: string | null;
+                /** @description Expand occurrences up to this date */
+                to?: string | null;
+            };
+            header?: {
+                "If-Match"?: string | null;
+            };
+            path: {
+                team_id: string;
+                meeting_id: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MeetingUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeetingResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    bulk_meetings_api_v1_teams__team_id__meetings_bulk_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                team_id: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BulkMeetingRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BulkMeetingResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_team_projects_api_v1_teams__team_id__projects_get: {
+        parameters: {
+            query?: {
+                /** @description The date the allocation fields describe; today when omitted */
+                as_of?: string | null;
+            };
+            header?: never;
+            path: {
+                team_id: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamProjectResponse"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    assign_project_api_v1_teams__team_id__projects_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                team_id: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TeamProjectCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamProjectResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    unassign_project_api_v1_teams__team_id__projects__project_id__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string | null;
+            };
+            path: {
+                team_id: string;
+                project_id: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_assignment_api_v1_teams__team_id__projects__project_id__patch: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string | null;
+            };
+            path: {
+                team_id: string;
+                project_id: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TeamProjectUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamProjectResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    change_period_api_v1_teams__team_id__projects__project_id__period_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string | null;
+            };
+            path: {
+                team_id: string;
+                project_id: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssignmentPeriod"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamProjectResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    end_and_continue_api_v1_teams__team_id__projects__project_id__end_and_continue_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string | null;
+            };
+            path: {
+                team_id: string;
+                project_id: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EndAndContinue"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamProjectResponse"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_allocation_versions_api_v1_teams__team_id__projects__project_id__allocations_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                team_id: string;
+                project_id: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AllocationVersionResponse"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_allocation_version_api_v1_teams__team_id__projects__project_id__allocations_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string | null;
+            };
+            path: {
+                team_id: string;
+                project_id: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AllocationVersionCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AllocationVersionResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_allocation_change_api_v1_teams__team_id__projects__project_id__allocations_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                team_id: string;
+                project_id: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AllocationChangeAdd"] | components["schemas"]["AllocationChangeEdit"] | components["schemas"]["AllocationChangeDelete"] | components["schemas"]["AllocationChangePeriod"] | components["schemas"]["AllocationChangeContinue"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AllocationChangePreview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_allocation_version_api_v1_teams__team_id__projects__project_id__allocations__version_id__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string | null;
+            };
+            path: {
+                team_id: string;
+                project_id: string;
+                version_id: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_allocation_version_api_v1_teams__team_id__projects__project_id__allocations__version_id__patch: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string | null;
+            };
+            path: {
+                team_id: string;
+                project_id: string;
+                version_id: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AllocationVersionUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AllocationVersionResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_team_capacity_api_v1_teams__team_id__capacity_get: {
+        parameters: {
+            query?: {
+                /** @description Only sprints ending on or after this date */
+                from?: string | null;
+                /** @description Only sprints starting on or before this date */
+                to?: string | null;
+            };
+            header?: never;
+            path: {
+                team_id: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamCapacityResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_team_achievement_api_v1_teams__team_id__achievement_get: {
+        parameters: {
+            query?: {
+                /** @description Only sprints ending on or after this date */
+                from?: string | null;
+                /** @description Only sprints starting on or before this date */
+                to?: string | null;
+            };
+            header?: never;
+            path: {
+                team_id: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamAchievementResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_project_velocity_api_v1_teams__team_id__projects__project_id__velocity_get: {
+        parameters: {
+            query?: {
+                /** @description How many of the latest closed sprints to measure over */
+                sprints?: number;
+            };
+            header?: never;
+            path: {
+                team_id: string;
+                project_id: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectVelocityResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    team_capacity_status_api_v1_team_capacity_status_get: {
+        parameters: {
+            query?: {
+                /** @description Limit to one project; omit for every served project */
+                project_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectPushStatus"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_push_api_v1_projects__project_id__team_capacity_preview_get: {
+        parameters: {
+            query?: {
+                /** @description Only sprints ending on or after this date */
+                from?: string | null;
+                /** @description Only sprints starting on or before this date */
+                to?: string | null;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PushPreview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    apply_push_api_v1_projects__project_id__team_capacity_apply_post: {
+        parameters: {
+            query?: {
+                /** @description Only sprints ending on or after this date */
+                from?: string | null;
+                /** @description Only sprints starting on or before this date */
+                to?: string | null;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectPushResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    push_team_api_v1_teams__team_id__push_post: {
+        parameters: {
+            query?: {
+                /** @description Only sprints ending on or after this date */
+                from?: string | null;
+                /** @description Only sprints starting on or before this date */
+                to?: string | null;
+            };
+            header?: never;
+            path: {
+                team_id: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamPushResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_calendars_api_v1_holiday_calendars_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HolidayCalendarSummary"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_calendar_api_v1_holiday_calendars_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HolidayCalendarCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HolidayCalendarDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_calendar_api_v1_holiday_calendars__calendar_id__get: {
+        parameters: {
+            query?: {
+                /** @description Only entries touching this year */
+                year?: number | null;
+            };
+            header?: never;
+            path: {
+                calendar_id: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HolidayCalendarDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_calendar_api_v1_holiday_calendars__calendar_id__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string | null;
+            };
+            path: {
+                calendar_id: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_calendar_api_v1_holiday_calendars__calendar_id__patch: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string | null;
+            };
+            path: {
+                calendar_id: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HolidayCalendarUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HolidayCalendarDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    replace_entries_api_v1_holiday_calendars__calendar_id__entries_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                calendar_id: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BulkHolidayEntriesRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BulkHolidayEntriesResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_entry_api_v1_holiday_calendars__calendar_id__entries_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                calendar_id: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HolidayEntryFields"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HolidayEntryResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_entry_api_v1_holiday_calendars__calendar_id__entries__entry_id__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string | null;
+            };
+            path: {
+                calendar_id: string;
+                entry_id: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_entry_api_v1_holiday_calendars__calendar_id__entries__entry_id__patch: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string | null;
+            };
+            path: {
+                calendar_id: string;
+                entry_id: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HolidayEntryUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HolidayEntryResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_copy_year_api_v1_holiday_calendars__calendar_id__copy_year_get: {
+        parameters: {
+            query: {
+                from_year: number;
+            };
+            header?: never;
+            path: {
+                calendar_id: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CopyYearPreview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    copy_year_api_v1_holiday_calendars__calendar_id__copy_year_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                calendar_id: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CopyYearRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EntriesCreatedResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    import_ics_api_v1_holiday_calendars__calendar_id__import_ics_post: {
+        parameters: {
+            query?: {
+                dry_run?: boolean;
+                /** @description First year to expand yearly events into */
+                from_year?: number | null;
+                /** @description Last year to expand yearly events into */
+                to_year?: number | null;
+            };
+            header?: never;
+            path: {
+                calendar_id: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_import_ics_api_v1_holiday_calendars__calendar_id__import_ics_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IcsImportResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_calendar_ics_api_v1_holiday_calendars__calendar_id__export_ics_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                calendar_id: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_team_holidays_api_v1_teams__team_id__holidays_get: {
+        parameters: {
+            query?: {
+                from?: string | null;
+                to?: string | null;
+            };
+            header?: never;
+            path: {
+                team_id: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamHolidaysResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    enable_calendar_api_v1_teams__team_id__holiday_calendars__calendar_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                team_id: string;
+                calendar_id: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    disable_calendar_api_v1_teams__team_id__holiday_calendars__calendar_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                team_id: string;
+                calendar_id: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_exception_api_v1_teams__team_id__members__member_id__holiday_exceptions__entry_id___day__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                team_id: string;
+                member_id: string;
+                entry_id: string;
+                day: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    clear_exception_api_v1_teams__team_id__members__member_id__holiday_exceptions__entry_id___day__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                team_id: string;
+                member_id: string;
+                entry_id: string;
+                day: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_cleanup_api_v1_teams__team_id__holiday_cleanup_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                team_id: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CleanupResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    apply_cleanup_api_v1_teams__team_id__holiday_cleanup_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                team_id: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CleanupRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CleanupResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_pi_holidays_api_v1_pis__pi_id__holidays_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pi_id: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectHolidaysResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_release_notes_api_v1_release_notes_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReleaseNotesResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    health_health_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
 }
