@@ -634,7 +634,7 @@ gunicorn app.main:app -w 4 -k uvicorn.workers.UvicornWorker -b 0.0.0.0:8000
 ## 8. Dependencies Maintenance
 
 ### Frontend
-- Peer dependencies: React 19
+- Peer dependencies: React 19 (react-router 8 needs ≥19.2.7 and Node ≥22.22)
 - Major libraries: Update quarterly
 - Type definitions: Use @types/* packages
 
