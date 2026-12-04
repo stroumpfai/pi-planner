@@ -133,7 +133,7 @@
   - Format on save: IDE integration
   - Consistency across team
 - **Linter**: ESLint
-  - Config: `eslintrc.cjs`
+  - Config: `eslint.config.js` (flat config, ESLint 9)
   - Rules: React, React Hooks, TypeScript
   - Pre-commit hook: Prevent committing non-compliant code
 
