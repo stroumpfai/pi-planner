@@ -1,4 +1,8 @@
-import { zxcvbn } from '@zxcvbn-ts/core'
+import { ZxcvbnFactory } from '@zxcvbn-ts/core'
+
+// No dictionaries or translations, as before v4: the bar is a hint, and the
+// password policy (with its common-passwords list) is what actually decides.
+const estimator = new ZxcvbnFactory()
 
 const LABELS = ['Very weak', 'Weak', 'Fair', 'Good', 'Strong']
 const COLORS = ['bg-red-500', 'bg-orange-500', 'bg-yellow-400', 'bg-lime-500', 'bg-green-500']
@@ -10,7 +14,7 @@ interface Props {
 
 export function PasswordStrengthBar({ password }: Props) {
   if (!password) return null
-  const { score, feedback } = zxcvbn(password)
+  const { score, feedback } = estimator.check(password)
   const suggestion = feedback.suggestions[0]
   return (
     <div className="mt-1 space-y-1">
