@@ -1,3 +1,5 @@
+import { glideOnto, glideTo, grab, release } from '../support/drag'
+
 describe('PI planning journey', () => {
   let projectId: string
 
@@ -61,17 +63,10 @@ describe('PI planning journey', () => {
     cy.openPI('Q1-2026')
     cy.wait('@groups')
 
-    cy.get('[data-testid="backlog-list"]').contains<HTMLElement>('Auth Feature').then(($label) => {
-      const l = $label[0].getBoundingClientRect()
-      cy.wrap($label).realMouseDown()
-      cy.get('body').realMouseMove(Math.round(l.left + l.width / 2) + 20, Math.round(l.top + l.height / 2))
-    })
-    cy.contains<HTMLElement>('Drop features here').then(($zone) => {
-      const r = $zone[0].getBoundingClientRect()
-      cy.get('body').realMouseMove(Math.round(r.left + r.width / 2), Math.round(r.top + r.height / 2))
-    })
+    grab(() => cy.get('[data-testid="backlog-list"]').contains<HTMLElement>('Auth Feature'))
+    glideOnto(() => cy.contains<HTMLElement>('Drop features here'))
     cy.contains('Drop here').should('be.visible')
-    cy.get('body').realMouseUp()
+    release()
 
     cy.get('[data-testid="backlog-list"]').should('not.contain', 'Auth Feature')
     cy.contains('Auth Feature').should('be.visible')
@@ -119,6 +114,10 @@ describe('PI planning journey', () => {
     let pbiId: string
 
     beforeEach(() => {
+      // Wide and tall enough that no target sits in the board's auto-scroll band
+      // (the outer 20 % of its viewport): a pointer settling on a target there
+      // scrolls the board, and the target with it, out from under the drop.
+      cy.viewport(1280, 1100)
       cy.request('POST', `/api/v1/projects/${projectId}/features`, { title: 'Payments' }).then((fRes) => {
         featureId = fRes.body.system_id
         cy.request('POST', `/api/v1/projects/${projectId}/pbis`, {
@@ -146,16 +145,10 @@ describe('PI planning journey', () => {
     const cell = (sprintIndex: number) =>
       cy.get(`[data-testid="sprintcell:${swimlaneId}:${featureId}:${sprintIndex}"]`)
 
-    const centre = (el: Element) => {
-      const r = el.getBoundingClientRect()
-      return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) }
-    }
-
     // Drags the given handle onto a sprint cell.
     //
-    // dnd-kit's PointerSensor needs >5px of travel before the drag exists at all;
-    // after that the board resolves the drop from the pointer (boardCollision),
-    // so the pointer goes straight to the target's centre.
+    // The board resolves the drop from the pointer (boardCollision), so the
+    // pointer goes straight to the target's centre; support/drag.ts paces it.
     function dragTo(handle: () => Cypress.Chainable<JQuery<HTMLElement>>, sprintIndex: number) {
       dragOnto(handle, () => cell(sprintIndex), { hovered: (t) => t().should('have.class', 'ring-blue-200') })
     }
@@ -177,22 +170,13 @@ describe('PI planning journey', () => {
         viaBottom?: boolean
       } = {},
     ) {
-      let grab = { x: 0, y: 0 }
-      handle().then(($handle) => {
-        grab = centre($handle[0])
-        cy.wrap($handle).realMouseDown()
-        cy.get('body').realMouseMove(grab.x + 20, grab.y)
+      grab(handle).then((at) => {
+        if (viaBottom) cy.window().then((win) => glideTo({ x: at.x, y: win.innerHeight - 8 }))
       })
-      if (viaBottom) {
-        cy.window().then((win) => cy.get('body').realMouseMove(grab.x + 20, win.innerHeight - 8))
-      }
       // Measured after the drag is live, so any reflow it caused is already applied.
-      target().then(($target) => {
-        const to = centre($target[0])
-        cy.get('body').realMouseMove(to.x, to.y)
-      })
+      glideOnto(target)
       hovered?.(target)
-      cy.get('body').realMouseUp()
+      release()
     }
 
     const placeStory = (sprintIndex: number) =>

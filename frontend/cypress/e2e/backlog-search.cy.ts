@@ -1,3 +1,5 @@
+import { glideOnto, grab, release } from '../support/drag'
+
 describe('Backlog search in the PI view', () => {
   let projectId: string
 
@@ -78,18 +80,12 @@ describe('Backlog search in the PI view', () => {
     openSearch().type('auth')
     backlog().should('contain', 'Auth Feature').and('not.contain', 'Billing Feature')
 
-    // dnd-kit's PointerSensor needs >5px of movement to activate, and the drop zone's
-    // label changes once it is hovered, so resolve its coordinates up front and drive
-    // the pointer over <body> in viewport space.
-    cy.contains<HTMLElement>('Drop features here').then(($zone) => {
-      const rect = $zone[0].getBoundingClientRect()
-      const x = Math.round(rect.left + rect.width / 2)
-      const y = Math.round(rect.top + rect.height / 2)
-      backlog().contains('Auth Feature').realMouseDown()
-      cy.get('body').realMouseMove(x - 150, y)
-      cy.get('body').realMouseMove(x, y)
-      cy.get('body').realMouseUp()
-    })
+    // The zone's label turns to "Drop here" once it is hovered, so it is found by
+    // its resting label while the drag is live, and the drop waits for the hover.
+    grab(() => backlog().contains<HTMLElement>('Auth Feature'))
+    glideOnto(() => cy.contains<HTMLElement>('Drop features here'))
+    cy.contains('Drop here').should('be.visible')
+    release()
 
     // The feature left the backlog but is still on the board, inside the swimlane.
     backlog().should('not.contain', 'Auth Feature')
