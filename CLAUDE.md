@@ -82,7 +82,7 @@ Both paths are handled transparently by `get_current_user` in `backend/app/middl
 
 | Layer | Technology | Key Points |
 |-------|-----------|-----------|
-| **Frontend** | React 18 + Vite + TypeScript | Components in `src/components/`, hooks in `src/hooks/` |
+| **Frontend** | React 19 + Vite + TypeScript | Components in `src/components/`, hooks in `src/hooks/` |
 | **State Mgmt** | React Query + Zustand | Server state (Query), UI state (Zustand) |
 | **UI** | Radix UI + Tailwind CSS | Unstyled components + utility-first styling |
 | **Drag-Drop** | dnd-kit | Feature→Swimlane, Group→Sprint, Swimlane reorder, direct story placement |
