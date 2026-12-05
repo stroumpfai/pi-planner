@@ -105,8 +105,9 @@ def actor_username(token: AccessToken) -> str:
     """The PI Planner username this token acts as.
 
     The single, documented source of truth for X-MCP-Actor: always
-    server-derived from verify_api_key(), never from client-supplied data
-    such as an OAuth client_id (which AccessToken.client_id now carries).
+    server-derived from verify_api_key(), never from AccessToken.client_id:
+    that holds an OAuth client's id, and its format is the framework's to change
+    (fastmcp 4 prefixes it with the auth source).
     """
     return token.claims.get("username", "")
 
