@@ -27,7 +27,7 @@ dnspython==2.9.2
 docstring_parser==0.18.0
 email-validator==2.4.0
 exceptiongroup==1.3.2
-fastmcp==3.4.13
+fastmcp==4.2.6
 fastmcp-slim==3.4.13
 filelock==4.3.3
 griffelib==2.4.1
