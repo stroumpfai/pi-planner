@@ -571,9 +571,9 @@ async def preview_team_capacity(
     """
     params = {}
     if date_from:
-        params["window_from"] = date_from
+        params["from"] = date_from
     if date_to:
-        params["window_to"] = date_to
+        params["to"] = date_to
     preview = await call_backend(
         "GET",
         f"/api/v1/projects/{project_id}/team-capacity/preview",

@@ -882,6 +882,16 @@ async def test_preview_reads_and_writes_nothing(mock_backend, mock_ctx, patch_ge
     assert first["delta"] == 2
 
 
+async def test_preview_passes_the_window_through(mock_backend, mock_ctx, patch_get_http_request):
+    # The backend's names are `from`/`to`; any other name is silently ignored and
+    # the preview lists every sprint, which a push over the same window won't touch.
+    route = _preview_mock(mock_backend)
+    await preview_team_capacity(
+        team_id=TEAM_ID, project_id=PROJECT_ID, date_from="2026-04-06", date_to="2026-05-01", ctx=mock_ctx
+    )
+    assert dict(route.calls.last.request.url.params) == {"from": "2026-04-06", "to": "2026-05-01"}
+
+
 async def test_preview_reads_the_projects_own_sprint_calendar(
     mock_backend, mock_ctx, patch_get_http_request
 ):
@@ -1208,8 +1218,9 @@ async def test_push_passes_a_window_through_as_query_parameters(
         ctx=mock_ctx,
     )
 
-    url = str(route.calls.last.request.url)
-    assert "from=2026-04-06" in url and "to=2026-05-01" in url
+    # Exact names: a substring check would also pass `window_from=…`, which the
+    # backend ignores.
+    assert dict(route.calls.last.request.url.params) == {"from": "2026-04-06", "to": "2026-05-01"}
 
 
 async def test_push_refuses_a_project_the_team_does_not_serve(
