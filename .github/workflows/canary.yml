@@ -1,0 +1,143 @@
+name: Canary
+
+# Does the code still pass with every Python dependency at the newest version
+# pyproject.toml allows, installed together? CI can't tell: it installs the
+# locks (requirements-lock.txt), which keeps it steady and hides the drift.
+# Dependabot can't either: it bumps one pinned line at a time and cannot see a
+# package an update newly pulls in. This answers it weekly, so a breaking
+# release turns up on a Monday instead of in the middle of a push.
+#
+# It blocks nothing and is never a required check. Reading it:
+#   green `latest`      Dependabot's grouped PRs are safe to take.
+#   red `latest`        a release inside our ranges breaks us. The summary names
+#                       what moved; the issue it opens names the failing step.
+#                       Fix on a branch, then scripts/pylock.sh.
+#   red `next-major`    a heads-up only: lifting a `<N` cap (fastmcp 5, say)
+#                       would break us. Nothing to do until we choose to move.
+#
+# The frontend is left to Dependabot's npm entries (.github/dependabot.yml):
+# package-lock.json resolves as one tree, so its PRs are already whole.
+on:
+  schedule:
+    - cron: '0 5 * * 1' # Mondays 05:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: canary
+  cancel-in-progress: true
+
+jobs:
+  latest:
+    name: Newest allowed versions
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      # No `-c requirements-lock.txt` and no pip cache: the newest of everything.
+      - name: Install backend and MCP server, unlocked
+        run: |
+          python -m venv backend/venv
+          backend/venv/bin/pip install --quiet --upgrade pip
+          backend/venv/bin/pip install --quiet -e "backend/.[dev]"
+          python -m venv mcp_server/.venv
+          mcp_server/.venv/bin/pip install --quiet --upgrade pip
+          mcp_server/.venv/bin/pip install --quiet -e "mcp_server/.[dev]"
+
+      - name: Install frontend
+        working-directory: frontend
+        run: npm ci
+
+      - name: What moved
+        run: |
+          { echo '### Installed vs requirements-lock.txt'
+            backend/venv/bin/python scripts/pydrift.py backend/requirements-lock.txt
+            mcp_server/.venv/bin/python scripts/pydrift.py mcp_server/requirements-lock.txt
+          } | tee drift.md >> "$GITHUB_STEP_SUMMARY"
+
+      # Everything but the browser suite: ruff, mypy, the OpenAPI contract,
+      # eslint, tsc, the three test suites and their coverage floors.
+      - name: Run checks
+        run: scripts/check.sh
+
+      # One open issue at most: a later red run comments on it rather than
+      # opening another. Close it when the fix is merged.
+      - name: Report the failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TITLE: 'Canary: newest dependencies break the build'
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          {
+            echo "The [weekly canary]($RUN_URL) failed with every Python dependency at its newest allowed version."
+            echo "CI still installs the locks, so nothing is broken yet: a Dependabot PR or a fresh \`pylock.sh\` would bring this in."
+            echo
+            cat drift.md 2>/dev/null || echo '_The install itself failed: see the run._'
+          } > body.md
+          number="$(gh issue list --state open --search "in:title \"$TITLE\"" --json number --jq '.[0].number')"
+          if [[ -n "$number" ]]; then
+            gh issue comment "$number" --body-file body.md
+          else
+            gh issue create --title "$TITLE" --body-file body.md
+          fi
+
+  next-major:
+    name: Next majors (caps lifted, informational)
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      # `"fastmcp>=4.2.7,<5"` becomes `"fastmcp>=4.2.7"`: each cap marks a major
+      # we chose not to take yet, and this asks what taking it would cost.
+      - name: Lift the major-version caps
+        run: |
+          sed -E -i 's/,[[:space:]]*<[0-9][0-9.]*"/"/' backend/pyproject.toml mcp_server/pyproject.toml
+          { echo '### Caps lifted'; echo '```diff'; git diff -U0 -- '*/pyproject.toml' | grep '^[-+] ' || echo '(no caps today)'; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Install backend and MCP server, unlocked
+        run: |
+          python -m venv backend/venv
+          backend/venv/bin/pip install --quiet --upgrade pip
+          backend/venv/bin/pip install --quiet -e "backend/.[dev]"
+          python -m venv mcp_server/.venv
+          mcp_server/.venv/bin/pip install --quiet --upgrade pip
+          mcp_server/.venv/bin/pip install --quiet -e "mcp_server/.[dev]"
+
+      - name: Install frontend
+        working-directory: frontend
+        run: npm ci
+
+      - name: What moved
+        run: |
+          { echo '### Installed vs requirements-lock.txt'
+            backend/venv/bin/python scripts/pydrift.py backend/requirements-lock.txt
+            mcp_server/.venv/bin/python scripts/pydrift.py mcp_server/requirements-lock.txt
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Run checks
+        run: scripts/check.sh

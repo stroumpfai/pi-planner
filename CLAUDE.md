@@ -268,6 +268,9 @@ takes whatever PyPI has that day, and CI broke that way.
 - **Raising a floor in `pyproject.toml`**: reinstall the venv and rerun `scripts/pylock.sh`,
   or the CI install fails — a lock that contradicts `pyproject.toml` cannot resolve.
 - `scripts/pylock.sh --check` reports whether a venv has drifted from its lock.
+- The **Canary** workflow (`.github/workflows/canary.yml`, Mondays) installs both services
+  *without* the locks and runs `scripts/check.sh`. A red run opens one issue naming what moved
+  (`scripts/pydrift.py`); its `next-major` job also lifts the `<N` caps, as a heads-up only.
 
 ### Database
 - Local dev: `~/.pi-planning/db.sqlite`

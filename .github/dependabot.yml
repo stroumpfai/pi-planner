@@ -30,3 +30,15 @@ updates:
     groups:
       mcp-minor-patch:
         update-types: [minor, patch]
+
+  # Frontend: package-lock.json is resolved as one tree, so a Dependabot npm PR
+  # is already whole. Grouped the same way as pip: minor and patch together
+  # monthly, each major on its own. The canary (.github/workflows/canary.yml)
+  # covers Python only for that reason.
+  - package-ecosystem: npm
+    directory: /frontend
+    schedule:
+      interval: monthly
+    groups:
+      frontend-minor-patch:
+        update-types: [minor, patch]
