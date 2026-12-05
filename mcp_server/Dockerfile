@@ -10,7 +10,8 @@ WORKDIR /code/mcp_server
 
 COPY . .
 
-RUN pip install --no-cache-dir .
+# Held to the versions CI tested — see scripts/pylock.sh
+RUN pip install --no-cache-dir -c requirements-lock.txt .
 
 ENV PYTHONUNBUFFERED=1
 

@@ -10,7 +10,7 @@ A single-tenant, browser-based PI Planning tool for Product Owners and Product M
 ```bash
 cd backend
 python -m venv venv && source venv/bin/activate
-pip install -e ".[dev]"
+pip install -e ".[dev]" -c requirements-lock.txt
 cp .env.example .env   # edit as needed
 alembic upgrade head
 uvicorn app.main:app --reload
@@ -82,7 +82,7 @@ The easiest way to create the file is with the provided script, which prompts in
 
 ```bash
 mkdir -p config data
-cd backend && python -m venv venv && source venv/bin/activate && pip install -e ".[dev]" && cd ..
+cd backend && python -m venv venv && source venv/bin/activate && pip install -e ".[dev]" -c requirements-lock.txt && cd ..
 python scripts/create_admin.py
 ```
 

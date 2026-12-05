@@ -11,3 +11,22 @@ updates:
     groups:
       github-actions:
         patterns: ['*']
+
+  # Python: each service's requirements-lock.txt pins what CI, the images and a
+  # local setup install (scripts/pylock.sh). Minor and patch bumps come as one
+  # PR per service a month; a major gets its own PR, since that is where the
+  # breakage is. CI on the PR is the test — merge only when it is green.
+  - package-ecosystem: pip
+    directory: /backend
+    schedule:
+      interval: monthly
+    groups:
+      backend-minor-patch:
+        update-types: [minor, patch]
+  - package-ecosystem: pip
+    directory: /mcp_server
+    schedule:
+      interval: monthly
+    groups:
+      mcp-minor-patch:
+        update-types: [minor, patch]

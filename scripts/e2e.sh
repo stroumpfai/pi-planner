@@ -120,7 +120,7 @@ done
 PY="$ROOT/backend/venv/bin/python"
 if [[ ! -x "$PY" ]]; then
   echo "error: backend venv not found at $PY" >&2
-  echo "       cd backend && python -m venv venv && source venv/bin/activate && pip install -e '.[dev]'" >&2
+  echo "       cd backend && python -m venv venv && source venv/bin/activate && pip install -e '.[dev]' -c requirements-lock.txt" >&2
   exit 1
 fi
 

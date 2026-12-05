@@ -15,8 +15,10 @@ ENV APP_VERSION=${APP_VERSION}
 
 WORKDIR /app
 
-# Install Python dependencies (separate layer for cache efficiency)
-RUN pip install --no-cache-dir \
+# Install Python dependencies (separate layer for cache efficiency), held to the
+# versions CI tested — see scripts/pylock.sh
+COPY backend/requirements-lock.txt /tmp/requirements-lock.txt
+RUN pip install --no-cache-dir -c /tmp/requirements-lock.txt \
     "fastapi>=0.138.1" \
     "uvicorn>=0.49.0" \
     "sqlalchemy[asyncio]>=2.0.51" \
