@@ -23,7 +23,7 @@ import {
   type YearMonth,
 } from '@/utils/timelineMonths'
 import { todayIso } from '@/utils/workingDays'
-import { formatShare } from '@/utils/shares'
+import { formatSharesShown } from '@/utils/shares'
 
 interface Props {
   readonly teamId: string
@@ -271,6 +271,10 @@ export function AchievementView({ teamId, onOpenProjects }: Props) {
   )
 }
 
+/** "remaining capacity" for a project that only ever takes the rest, "share …" otherwise. */
+const shareLabel = (shares: string): string =>
+  shares === 'remaining' ? 'remaining capacity' : `share ${shares}`
+
 interface ProjectBlockProps {
   readonly project: ProjectAchievementRow
   readonly sprints: readonly CapacitySprint[]
@@ -298,9 +302,7 @@ function ProjectBlock({ project, sprints, indices, expanded, onToggle }: Project
         >
           {project.name}
           <span className="ml-3 text-xs font-normal text-gray-500 dark:text-gray-400">
-            {project.remaining
-              ? 'remaining capacity'
-              : `share ${formatShare(project.share_pct, project.share_days)}`}
+            {shareLabel(formatSharesShown(project.shares_shown, project))}
             {!project.in_pd_total && ' · manual, not in the PD total'}
           </span>
         </th>

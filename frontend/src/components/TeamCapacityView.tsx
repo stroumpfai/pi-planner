@@ -25,7 +25,7 @@ import {
   type YearMonth,
 } from '@/utils/timelineMonths'
 import { todayIso } from '@/utils/workingDays'
-import { describeCounted, formatShare } from '@/utils/shares'
+import { describeCounted, formatSharesShown } from '@/utils/shares'
 import { periodText } from '@/utils/assignmentPeriod'
 import { fmtDayRange } from '@/utils/dates'
 
@@ -442,7 +442,7 @@ function ProjectRow({ project, indices, counted }: ProjectRowProps) {
       <th scope="row" className="px-4 py-2 text-left">
         <span className="block text-xs font-medium text-gray-700 dark:text-gray-200">{project.name}</span>
         <span className="block text-[11px] text-gray-400 dark:text-gray-500">
-          {formatShare(project.share_pct, project.share_days, project.remaining)}
+          {formatSharesShown(project.shares_shown, project)}
           {counted !== null && ` of ${counted}`} ·{' '}
           {derived ? `${project.units_per_pd} ${project.effort_unit}/PD` : 'manual'}
         </span>

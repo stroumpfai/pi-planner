@@ -14,7 +14,7 @@ from datetime import date
 from pydantic import BaseModel
 
 from app.schemas.pbi import PBIItemType
-from app.schemas.team_capacity import CapacitySprint
+from app.schemas.team_capacity import CapacitySprint, ShareShown
 
 
 class AchievedItem(BaseModel):
@@ -38,6 +38,9 @@ class ProjectAchievementRow(BaseModel):
     share_days: float | None = None
     # The team's remaining capacity, not a share (§6.3.4).
     remaining: bool = False
+    # The shares the shown sprints are counted with; the fields above are
+    # today's. As on the Capacity row (ADR 0020).
+    shares_shown: list[ShareShown] = []
     available_source: str
     units_per_pd: float
     # False for a `manual` assignment: its units_per_pd is a default nobody set, so

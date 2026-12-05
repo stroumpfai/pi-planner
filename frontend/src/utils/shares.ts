@@ -1,4 +1,5 @@
-import type { MemberLoad, MemberShare } from '@/types'
+import type { MemberLoad, MemberShare, ShareShown } from '@/types'
+import { fmtDate } from '@/utils/dates'
 
 /**
  * Shares as people say them: a percentage, or days a week (teams.md §6.3.2,
@@ -23,6 +24,25 @@ export function formatShare(
   if (remaining) return 'remaining'
   if (days != null) return `${fmtDays(days)} d/wk`
   return `${pct ?? 100}%`
+}
+
+/**
+ * The share a label beside the shown sprints must name (ADR 0020): the one they
+ * use — "60%" — or each change inside them, "100% → 60% from 01.03.2027". A
+ * row's own share fields are today's, which a later version contradicts, so
+ * they are only the fallback for a window without a dated sprint.
+ */
+export function formatSharesShown(
+  shown: readonly ShareShown[] | null | undefined,
+  today: { share_pct?: number | null; share_days?: number | null; remaining?: boolean | null },
+): string {
+  if (!shown?.length) return formatShare(today.share_pct, today.share_days, today.remaining ?? false)
+  return shown
+    .map((s, i) => {
+      const share = formatShare(s.share_pct, s.share_days, s.remaining)
+      return i === 0 ? share : `${share} from ${fmtDate(s.from_date)}`
+    })
+    .join(' → ')
 }
 
 /** "120% · 6 of 5 d/wk" — the load as a percentage and in days. */

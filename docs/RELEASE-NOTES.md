@@ -58,6 +58,7 @@
 - The team's sprint calendar now follows the projects it serves on each date, instead of the first project assigned. The Capacity view marks sprints a project serves only in part, sprints with several allocations, and spans with no project
 - Remove now deletes an assignment with its whole history; to stop serving a project, change its period
 - MCP agents can do the same: add, change and delete allocation versions, change a period, end and continue, and preview any of these
+- The Capacity and Achievement views label each project with the share its shown sprints are counted with, and name a change inside them ("100% → 60% from 04.01.2027"). They showed today's share before, which contradicted the figures once a later version applied
 
 ### PI Board
 
@@ -91,6 +92,8 @@
 
 - New tools carry a feature's unfinished, unplanned stories to a later PI and show first what goes and what stays (preview_carry_feature, carry_feature_to_pi)
 - delete_pbi deletes a single story or bug
+- preview_team_capacity now keeps to the dates it is given; it listed every sprint before, while the push over the same dates changed only some
+- get_team_capacity names the shares the returned sprints are counted with (shares_shown), beside the share in force today
 - delete_feature and delete_swimline are gone: deleting a feature or a swimlane is now done in the app only
 - The MCP server runs on FastMCP 4 and version 2 of the MCP SDK. The tools are unchanged, and Claude, ChatGPT and Claude Code connections made before the update keep working without connecting again
 

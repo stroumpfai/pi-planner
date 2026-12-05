@@ -17,6 +17,7 @@ from app.services.allocation_timeline import (
     Allocation,
     Assignment,
     Span,
+    allocations_between,
     change_dates,
     changed_span,
     clamp,
@@ -164,3 +165,22 @@ def test_a_plan_can_end_one_project_and_continue_with_the_next():
     assert after[1].project_id == "search" and after[1].active_from == D(2026, 10, 1)
     period = _plan(AllocationChangePeriod(action="period", active_to=D(2026, 6, 30)))
     assert len(period[0].allocations) == 1
+
+
+# ── versions over a window ───────────────────────────────────────────────────
+
+
+def _between(assignment: Assignment, start: date, end: date) -> list[tuple[date, int]]:
+    return [(day, a.share_pct) for day, a in allocations_between(assignment, start, end)]
+
+
+def test_the_versions_in_a_window_start_with_the_one_in_force_on_its_first_day() -> None:
+    assert _between(ISK, D(2026, 6, 1), D(2026, 8, 31)) == [(D(2026, 6, 1), 100), (D(2026, 7, 1), 60)]
+    assert _between(ISK, D(2026, 8, 1), D(2026, 8, 31)) == [(D(2026, 8, 1), 60)]
+
+
+def test_the_versions_in_a_window_stop_at_the_period() -> None:
+    late = _a("late", _v(SINCE_EVER), _v(D(2027, 3, 1), 50), start=D(2027, 2, 1), end=D(2027, 2, 28))
+    # The period starts inside the window, and the March version is outside it.
+    assert _between(late, D(2027, 1, 1), D(2027, 3, 31)) == [(D(2027, 2, 1), 100)]
+    assert _between(late, D(2027, 4, 1), D(2027, 4, 30)) == []

@@ -19095,6 +19095,14 @@
             "title": "Remaining",
             "default": false
           },
+          "shares_shown": {
+            "items": {
+              "$ref": "#/components/schemas/ShareShown"
+            },
+            "type": "array",
+            "title": "Shares Shown",
+            "default": []
+          },
           "available_source": {
             "type": "string",
             "title": "Available Source"
@@ -19320,6 +19328,14 @@
             },
             "type": "array",
             "title": "Allocation Counts",
+            "default": []
+          },
+          "shares_shown": {
+            "items": {
+              "$ref": "#/components/schemas/ShareShown"
+            },
+            "type": "array",
+            "title": "Shares Shown",
             "default": []
           },
           "person_days": {
@@ -20432,6 +20448,42 @@
         ],
         "title": "ScheduleFields",
         "description": "The schedule rule shared by absences and meetings (\u00a73.4).\n\nEvery kind uses `start_date`, and it means something different in each: the\nfirst day of a `range`, and the **anchor** of a recurrence \u2014 the date that\ndecides which alternate weeks are hit. Nothing here is validated against the\nother kinds' fields being absent; they are simply ignored, so switching kind\nin a form need not clear them."
+      },
+      "ShareShown": {
+        "properties": {
+          "from_date": {
+            "type": "string",
+            "format": "date",
+            "title": "From Date"
+          },
+          "share_pct": {
+            "type": "integer",
+            "title": "Share Pct"
+          },
+          "share_days": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Share Days"
+          },
+          "remaining": {
+            "type": "boolean",
+            "title": "Remaining",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "from_date",
+          "share_pct"
+        ],
+        "title": "ShareShown",
+        "description": "A share the shown sprints use, from the first shown day it holds (ADR 0020)."
       },
       "SnapshotCreate": {
         "properties": {

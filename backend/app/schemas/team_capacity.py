@@ -92,6 +92,15 @@ class MemberCapacityRow(BaseModel):
     cells: list[CapacityBreakdown | None]
 
 
+class ShareShown(BaseModel):
+    """A share the shown sprints use, from the first shown day it holds (ADR 0020)."""
+
+    from_date: date
+    share_pct: int
+    share_days: float | None = None
+    remaining: bool = False
+
+
 class ProjectCapacityRow(BaseModel):
     """A served project: the team's PD after its share, in the project's own unit."""
 
@@ -119,6 +128,11 @@ class ProjectCapacityRow(BaseModel):
     # of it or none of it, and how many allocation versions applied (ADR 0020).
     coverage: list[Coverage] = []
     allocation_counts: list[int] = []
+    # The shares the shown (dated) sprints are counted with, in order, a repeat
+    # of the one before left out — what a label beside those sprints must say.
+    # The fields above say today's, which a later version contradicts. Empty
+    # when no shown sprint is dated or the project is served in none of them.
+    shares_shown: list[ShareShown] = []
     # Share-adjusted PD per sprint — each counting member in scope weighted by
     # their own share, or the version's (§6.3.2), summed over the pieces of the
     # sprint the project is served in. Null for a sprint not computable or not

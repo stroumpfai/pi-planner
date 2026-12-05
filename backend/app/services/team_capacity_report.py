@@ -28,12 +28,14 @@ from app.models.team import Team, TeamMember
 from app.schemas.team import Coverage
 from app.schemas.team_capacity import (
     CapacityBreakdown,
+    CapacitySprint,
     MemberCapacityRow,
     ProjectCapacityRow,
+    ShareShown,
     TeamCapacityResponse,
 )
 from app.services.absences import build_lookup, load_absences
-from app.services.allocation_timeline import clamp, project_window
+from app.services.allocation_timeline import Assignment, allocations_between, clamp, project_window
 from app.services.assignment_scope import member_shares_response
 from app.services.clock import utc_today
 from app.services.holidays import holiday_lookup
@@ -169,6 +171,31 @@ class CapacityCache:
             }
             self._memo[(start, end)] = found
         return found
+
+
+def shares_shown(assignment: Assignment, columns: Sequence[CapacitySprint]) -> list[ShareShown]:
+    """The shares *columns* count *assignment* with — the label beside them (ADR 0020).
+
+    Undated columns count nothing, so only the dated ones span the window. A
+    version repeating the share before it is left out: the label names shares,
+    and a scope or note change under the same share does not change it.
+    """
+    dated = [(c.start_date, c.end_date) for c in columns if c.start_date and c.end_date]
+    if not dated:
+        return []
+    shown: list[ShareShown] = []
+    start, end = min(s for s, _ in dated), max(e for _, e in dated)
+    for day, allocation in allocations_between(assignment, start, end):
+        share = ShareShown(
+            from_date=day,
+            share_pct=allocation.share_pct,
+            share_days=allocation.share_days,
+            remaining=allocation.remaining,
+        )
+        if shown and shown[-1].model_dump(exclude={"from_date"}) == share.model_dump(exclude={"from_date"}):
+            continue
+        shown.append(share)
+    return shown
 
 
 async def team_lookups(
@@ -337,6 +364,7 @@ async def build_report(
                 active_to=assignment.active_to,
                 coverage=coverage,
                 allocation_counts=counts,
+                shares_shown=shares_shown(assignment, columns),
                 person_days=person_days,
                 units=units,
                 proposed_available=proposed,

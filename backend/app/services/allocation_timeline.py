@@ -165,6 +165,24 @@ def clamp(assignment: Assignment, day: date) -> date:
     return day
 
 
+def allocations_between(
+    assignment: Assignment, start: date, end: date
+) -> list[tuple[date, Allocation]]:
+    """The versions in force on a served day of ``[start, end]``, in order.
+
+    Each comes with the first such day: the window's (or the period's) start for
+    the version already in force there, its own start for the ones after. Empty
+    when the assignment serves none of the window.
+    """
+    first = start if assignment.active_from is None else max(start, assignment.active_from)
+    last = end if assignment.active_to is None else min(end, assignment.active_to)
+    if first > last:
+        return []
+    found = [(first, assignment.allocation_on(first))]
+    found += [(a.effective_from, a) for a in assignment.allocations if first < a.effective_from <= last]
+    return found
+
+
 # ── shares ───────────────────────────────────────────────────────────────────
 
 

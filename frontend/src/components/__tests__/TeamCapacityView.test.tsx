@@ -206,6 +206,31 @@ describe('TeamCapacityView', () => {
     expect(await screen.findByText('≈ 10.5 pts · manual')).toBeInTheDocument()
   })
 
+  it('labels a project with the shares its shown sprints use, not with today\'s', async () => {
+    // Today's version is 100%; the sprints on screen count 60%, then 50% (ADR 0020).
+    mockApi.get.mockResolvedValue({
+      data: report({
+        projects: [
+          {
+            project_id: 'p-1', name: 'ISK Portal', effort_unit: 'pts', share_pct: 100,
+            available_source: 'manual', units_per_pd: 1,
+            shares_shown: [
+              { from_date: '2027-01-04', share_pct: 60, share_days: null, remaining: false },
+              { from_date: '2027-03-01', share_pct: 50, share_days: null, remaining: false },
+            ],
+            person_days: [6.9], units: [6.9], proposed_available: [null],
+          },
+        ],
+      }),
+      headers: {},
+    })
+    render(<TeamCapacityView teamId="t-1" onOpenProjects={onOpenProjects} />, { wrapper: wrapper() })
+
+    const header = await screen.findByRole('rowheader', { name: /ISK Portal/ })
+    expect(header).toHaveTextContent('60% → 50% from 01.03.2027 · manual')
+    expect(header).not.toHaveTextContent('100%')
+  })
+
   it('names who a project counts when it counts only some members', async () => {
     mockApi.get.mockResolvedValue({
       data: report({

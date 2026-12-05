@@ -491,7 +491,9 @@ async def get_team_capacity(
     of its days — the figure counts those) or "none" (not fed by the team then;
     PD null). An allocation can change on a date, and `allocation_counts` says
     how many versions a sprint's figure is made of. The share fields describe the
-    allocation in force today.
+    allocation in force today; `shares_shown` lists the shares the returned
+    sprints are counted with (each from the first returned day it holds) —
+    quote those when describing the figures, not today's.
 
     Each cell is the chain from spec §5.4 in order: contracted half-days →
     absences → meetings → focus → ÷ normal_day_hours. A person-day is the team's
