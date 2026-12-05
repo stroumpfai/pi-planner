@@ -34,6 +34,9 @@ dev = [
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
+# Every async fixture is function-scoped: say so, rather than leave the loop scope
+# to a default pytest-asyncio has announced it will change.
+asyncio_default_fixture_loop_scope = "function"
 testpaths = ["tests"]
 # Warnings are a gate, like the coverage floor: both suites run clean, so a
 # new one (a deprecation from a dependency bump, an un-awaited coroutine)
