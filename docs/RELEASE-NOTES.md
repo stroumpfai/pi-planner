@@ -1,4 +1,4 @@
-<!-- since: b8a13ef — scripts/release-notes.sh moves this marker.
+<!-- since: f525fb9 — scripts/release-notes.sh moves this marker.
      Format (read by backend/app/services/release_notes.py):
      - "# Unreleased" and "# X.Y.Z — YYYY-MM-DD" are the only level-1 headings.
        "Unreleased" is a working area and is never shown in the app.
@@ -92,6 +92,7 @@
 - New tools carry a feature's unfinished, unplanned stories to a later PI and show first what goes and what stays (preview_carry_feature, carry_feature_to_pi)
 - delete_pbi deletes a single story or bug
 - delete_feature and delete_swimline are gone: deleting a feature or a swimlane is now done in the app only
+- The MCP server runs on FastMCP 4 and version 2 of the MCP SDK. The tools are unchanged, and Claude, ChatGPT and Claude Code connections made before the update keep working without connecting again
 
 ### PI Events
 
