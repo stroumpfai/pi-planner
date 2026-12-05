@@ -1,4 +1,4 @@
-<!-- since: a40ec54 — scripts/release-notes.sh moves this marker.
+<!-- since: b8a13ef — scripts/release-notes.sh moves this marker.
      Format (read by backend/app/services/release_notes.py):
      - "# Unreleased" and "# X.Y.Z — YYYY-MM-DD" are the only level-1 headings.
        "Unreleased" is a working area and is never shown in the app.
@@ -23,6 +23,16 @@
 - Signing in from a link lands on that page; signing out returns to the home page
 - Edit mode follows your edit lock: a new tab or a reload on a project you hold the lock for opens in edit mode, Release in one tab ends it in all of them, and another project opens read-only
 - A lock that times out, or is released elsewhere, can no longer be revived by another tab's heartbeat
+- The browser tab names the page you are on, most specific first, and the header shows where you are as links (Payments › PI 26.1, Teams › Team Blue › Absences): from a board in Focus, that is the way back to the backlog
+
+### Editing together
+
+- An edit lock now lapses after 30 minutes without input, as it always should have; a tab merely left open no longer holds the project. In the last two minutes you get a countdown with Keep editing and Release now
+- "Locked by X · since 14:05" says how long the lock has been held, and its tooltip when it lapses if they stop
+- When the person holding the lock stops editing, an editor waiting on that project is told: "X stopped editing — you can request edit mode now"
+- A form you have typed into asks "Discard your changes?" before Esc, a click beside it or Cancel closes it; saving never asks
+- Every failed save now says so, in the server's words when it gives them, and error messages stay until you dismiss them
+- When live updates drop for more than a few seconds the header says "Reconnecting…", and the page catches up with what it missed once they return
 
 ### CSV import
 
@@ -73,6 +83,9 @@
 - The sprint pencil only appears when you point at the sprint header
 - Cards and events stay under their sprint header at any window width; below about 1024 px the board scrolls sideways instead of squeezing
 - Ungroup now sends stories back to the feature zone, the same as Unplace
+- Find a feature on the board by ID or title from the magnifying glass in the Swimlane / Features header: matches are ringed, the rest dimmed, Enter and Shift+Enter step through them, and a collapsed swimlane opens for its match
+- Drops land at once instead of snapping back until the board refreshes; a drop the server refuses goes back where it came from and says why. Returning or deleting a card from the tray takes it off the board at once too
+- While you drag, only the places the card can actually go light up, and a drop lands where the pointer is
 
 ### MCP
 
@@ -121,6 +134,19 @@
 - Teams: one lane per team, A–Z, with the team's card in its colour, a bar per member (amber when over 100%) and the projects it serves; projects without a team are gathered at the end
 - Project and team cards keep their actions behind a ⋯ menu (Edit, Export, Delete, and Snapshots for projects), and one Import menu takes a project or a team file
 - Every team has a colour, picked automatically for new teams and changeable in the team's edit dialog
+- Click anywhere on a project or team card to open it; middle-click still opens a new tab
+- A project card shows its team on a line of its own, with a short ⚠ count when sprint dates differ from the team's (the full sentence is in its tooltip)
+
+### Working days
+
+- Each member's working days have a Versions button: a side panel lists every version with its dates and notes, where you add a version, move one to another date or delete one (never the first)
+- Every change shows first which days it touches and each sprint's capacity before and after, with a warning for past dates and closed PIs
+
+### Under the hood
+
+- The app, the MCP server and their container images now install the exact dependency versions they were tested with, so a rebuild can no longer pick up an untested release
+- Updated throughout: the web app runs on React 19 and current versions of its libraries, the server on the latest FastAPI and SQLAlchemy
+- Security: the Markdown sanitiser (DOMPurify) is updated for a published advisory; the app did not use the affected option
 
 # 1.14.0 — 2026-10-11
 
