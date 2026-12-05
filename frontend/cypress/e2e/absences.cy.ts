@@ -101,8 +101,8 @@ describe('Absences', () => {
     cy.get('[role="dialog"]').should('not.exist')
 
     // The cell fills for both people, from one form.
-    cell('Marta Lindqvist', '2026-09-09', 'am').should('exist')
-    cell('Rui Domingues', '2026-09-09', 'am').should('exist')
+    cell('Marta Lindqvist', '2026-09-09', 'am').should('have.class', 'bg-blue-500')
+    cell('Rui Domingues', '2026-09-09', 'am').should('have.class', 'bg-blue-500')
 
     teamTab('Capacity').click({ force: true })
     cy.get('button[aria-label*="Marta Lindqvist, PI 7.1"]').should('contain', '4.0 PD')
@@ -119,7 +119,9 @@ describe('Absences', () => {
     absenceDialog().contains('button', /^Save$/).click()
     cy.get('[role="dialog"]').should('not.exist')
 
-    cell('Marta Lindqvist', '2026-09-10', 'am').click()
+    // Every half-day cell exists, filled or not: wait for the refetch to paint
+    // the entry, or the click lands on an empty cell and selects nothing.
+    cell('Marta Lindqvist', '2026-09-10', 'am').should('have.class', 'bg-blue-500').click()
     cy.contains('Summer holiday').should('be.visible')
 
     cy.get('button[aria-label="Delete absence for Marta Lindqvist"]').click()
@@ -193,7 +195,7 @@ describe('Absences', () => {
 
     // One occurrence lands inside the 7–11 September sprint: Friday 11th is not
     // one of them, so only the anchor fortnight shows in the first week.
-    cell('Rui Domingues', '2026-09-18', 'am').click()
+    cell('Rui Domingues', '2026-09-18', 'am').should('have.class', 'bg-blue-400').click()
     cy.contains('every 2nd Friday am').should('be.visible')
   })
 
