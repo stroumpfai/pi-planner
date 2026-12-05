@@ -223,7 +223,7 @@ pi-planner/
 cd backend
 python -m venv venv
 source venv/bin/activate
-pip install -e ".[dev]"
+pip install -e ".[dev]" -c requirements-lock.txt
 cp .env.example .env      # set SECRET_KEY to anything non-default
 alembic upgrade head
 uvicorn app.main:app --reload   # http://localhost:8000/docs
@@ -253,6 +253,21 @@ scripts/openapi.sh --check  # fail if either is stale (no writes)
 
 Skipping this leaves the frontend typed against an API that no longer exists — a new
 query parameter simply won't be visible to `tsc`.
+
+### Python Dependencies
+
+`pyproject.toml` says *what* each service needs (`>=` floors); `backend/requirements-lock.txt`
+and `mcp_server/requirements-lock.txt` say *which version*. Every install — CI, both
+Dockerfiles, local setup — passes the lock as a pip constraint (`-c requirements-lock.txt`),
+so all of them get the versions `scripts/check.sh` passed with. Without it a fresh install
+takes whatever PyPI has that day, and CI broke that way.
+
+- **Upgrading**: `pip install -U <pkg>` in the venv, run `scripts/check.sh`, then
+  `scripts/pylock.sh` to rewrite the locks; commit them together. Dependabot proposes the
+  same bumps monthly as PRs.
+- **Raising a floor in `pyproject.toml`**: reinstall the venv and rerun `scripts/pylock.sh`,
+  or the CI install fails — a lock that contradicts `pyproject.toml` cannot resolve.
+- `scripts/pylock.sh --check` reports whether a venv has drifted from its lock.
 
 ### Database
 - Local dev: `~/.pi-planning/db.sqlite`
