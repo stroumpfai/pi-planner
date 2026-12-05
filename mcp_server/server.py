@@ -186,10 +186,14 @@ HTTP_PATH = "/"
 def http_middleware() -> list[Middleware]:
     """The ASGI middleware around the MCP HTTP app, shared by main() and the tests.
 
-    ScopeHintMiddleware adds scope="admin editor" to WWW-Authenticate headers on
-    401/403 responses so spec-compliant clients know what scopes to request (Finding 6).
+    ScopeHintMiddleware makes every 401/403 name the scope to request (Finding 6).
+    fastmcp 4 now writes scope="editor" (our required_scopes) into the challenges
+    it raises; the middleware fills in the same value on the refusals that carry
+    none, such as /token's, so every challenge a client sees agrees. "editor" is
+    the scope access needs; admins are told apart by role in the backend, not by
+    an MCP scope (plan-mcp-update.md §2.3, decision (a)).
     """
-    return [Middleware(ScopeHintMiddleware, scopes=["admin", "editor"])]
+    return [Middleware(ScopeHintMiddleware, scopes=["editor"])]
 
 
 def main() -> None:

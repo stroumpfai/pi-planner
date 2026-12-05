@@ -155,7 +155,9 @@ class ScopeHintMiddleware:
 
     Placed as the outermost Starlette middleware so it intercepts every error
     response, including those emitted by RequireAuthMiddleware (which wraps
-    individual route handlers and is therefore inside this layer).
+    individual route handlers and is therefore inside this layer). A challenge
+    that already names a scope is left alone: since fastmcp 4 that is every one
+    RequireAuthMiddleware raises, so this fills in the rest.
     """
 
     def __init__(self, app: ASGIApp, scopes: list[str]) -> None:
@@ -581,7 +583,7 @@ class PiPlannerOAuthProvider(OAuthProvider):
 
         Clients that DCR-register without a `scope`, or arrive via CIMD (whose
         document carries no scope), end up with scope=None. Because this server
-        advertises `scopes_supported` and a `WWW-Authenticate: scope="admin editor"`
+        advertises `scopes_supported` and a `WWW-Authenticate: scope="editor"`
         hint, spec-compliant clients (Claude.ai, ChatGPT) then request `scope=editor`
         at /authorize — which the SDK's validate_scope() rejects with invalid_scope
         unless the registered scope covers it, silently killing the consent flow

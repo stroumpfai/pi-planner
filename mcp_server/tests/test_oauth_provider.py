@@ -1009,17 +1009,6 @@ async def test_full_oauth_flow_with_refresh(tmp_path, mock_backend):
 # ---------------------------------------------------------------------------
 
 
-def _source_client_id(token: AccessToken) -> str:
-    """The client_id the auth source issued, before MultiAuth touches it.
-
-    fastmcp 4 rewrites AccessToken.client_id to a source-qualified JSON list and
-    keeps the original in original_client_id; fastmcp 3 has neither. Nothing in
-    the server reads client_id (auth.actor_username), so only the tests care.
-    Drop the getattr once fastmcp 3 is gone (plan-mcp-update.md §2.1).
-    """
-    return getattr(token, "original_client_id", None) or token.client_id
-
-
 async def test_multi_auth_oauth_token_resolves_first(tmp_path):
     """OAuth-issued token is resolved by PiPlannerOAuthProvider (first verifier tried)."""
     provider = _make_provider(tmp_path)
@@ -1031,7 +1020,8 @@ async def test_multi_auth_oauth_token_resolves_first(tmp_path):
 
     result = await multi.verify_token("oauth_tok_xyz")
     assert result is not None
-    assert _source_client_id(result) == "alice"
+    # fastmcp 4 qualifies client_id with its auth source; the issued id is kept here.
+    assert result.original_client_id == "alice"
     assert result.claims["role"] == "editor"
 
 
@@ -1049,7 +1039,7 @@ async def test_multi_auth_direct_api_key_resolves_via_verifier(tmp_path, mock_ba
 
     result = await multi.verify_token("kid_direct.secret")
     assert result is not None
-    assert _source_client_id(result) == "kid_direct"
+    assert result.original_client_id == "kid_direct"
     assert result.claims["username"] == "bob"
 
 

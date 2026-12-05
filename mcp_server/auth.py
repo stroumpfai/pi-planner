@@ -187,7 +187,7 @@ async def _ask_backend(path: str, body: dict[str, str]) -> tuple[str, str, str] 
 
 
 class APIKeyAuthProvider(TokenVerifier):
-    """FastMCP v3 native auth provider that verifies PI Planner API keys.
+    """FastMCP native auth provider that verifies PI Planner API keys.
 
     Integrates with FastMCP's SSE transport correctly (no BaseHTTPMiddleware
     buffering). Records auth failures for the rate limiter.

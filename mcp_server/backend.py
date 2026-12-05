@@ -12,8 +12,9 @@ from mcp_server.jwt_utils import mint_service_jwt
 log = logging.getLogger(__name__)
 
 # Module-level HTTP client set by the server lifespan.
-# FastMCP v3 does not propagate the parent server's lifespan_context to
-# mounted child servers, so we store the shared client here instead.
+# Mounted child servers did not see the parent server's lifespan_context in
+# FastMCP 3, so the shared client lives here; it also keeps the tools independent
+# of how they are mounted.
 _http_client: Optional[httpx.AsyncClient] = None
 
 
@@ -88,8 +89,8 @@ async def call_backend(method: str, path: str, **kwargs) -> dict:
     """
     r = await _make_request(method, path, **kwargs)
     data = r.json() if r.content else {}
-    # FastMCP v3 requires tools to return dicts; wrap list responses so they
-    # are consistent with the dict-only contract.
+    # Tools return dicts (their declared output type, so a structured-output
+    # object); wrap list responses to keep that contract.
     if isinstance(data, list):
         return {"items": data}
     return data
