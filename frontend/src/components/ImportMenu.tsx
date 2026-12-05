@@ -10,7 +10,7 @@ const ITEM =
 interface FileInputProps {
   readonly label: string
   readonly importer: JsonImport
-  readonly inputRef: React.RefObject<HTMLInputElement>
+  readonly inputRef: React.RefObject<HTMLInputElement | null>
 }
 
 /**

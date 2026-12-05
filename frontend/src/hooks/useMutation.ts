@@ -22,16 +22,19 @@ export const useMutation: typeof useQueryMutation = (options, queryClient) => {
   const result = useQueryMutation(options, queryClient)
   const { mutate: rawMutate, mutateAsync: rawMutateAsync } = result
 
+  // The arguments pass through as one rest tuple: React Query types them as
+  // `[variables?, options?]` or `[variables, options?]` depending on TVariables,
+  // which naming them separately can't express.
   const mutate = useCallback<typeof rawMutate>(
-    (variables, mutateOptions) => {
-      rawMutate(variables, mutateOptions)
-      if (mutateOptions?.onError) markNewest(client)
+    (...args) => {
+      rawMutate(...args)
+      if (args[1]?.onError) markNewest(client)
     },
     [rawMutate, client],
   )
   const mutateAsync = useCallback<typeof rawMutateAsync>(
-    (variables, mutateOptions) => {
-      const promise = rawMutateAsync(variables, mutateOptions)
+    (...args) => {
+      const promise = rawMutateAsync(...args)
       markNewest(client)
       return promise
     },

@@ -4,18 +4,12 @@
  * A feature dragged to Next PI… carries its unplanned stories to a continuation,
  * leaving the planned one where it is planned; a feature dragged to Delete… names
  * the continuation that goes with it; a PBI from the feature zone is deleted on
- * its own. pi-planning.cy.ts explains the drag mechanics `dragOnto` relies on.
+ * its own. support/drag.ts explains the drag mechanics.
  */
 
-// A module, so its helpers don't collide with the same names in other specs.
-export {}
+import { glideOnto, glideTo, grab, release } from '../support/drag'
 
 const dialog = () => cy.get('[role="dialog"]')
-
-const centre = (el: Element) => {
-  const r = el.getBoundingClientRect()
-  return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) }
-}
 
 /**
  * Drag *handle* to the tray's *action* target. The tray rises only once the
@@ -24,21 +18,13 @@ const centre = (el: Element) => {
  * (boardCollision), so it goes straight to the target's centre.
  */
 function dragToTray(handle: () => Cypress.Chainable<JQuery<HTMLElement>>, action: 'backlog' | 'nextpi' | 'delete') {
-  let grab = { x: 0, y: 0 }
-  handle().then(($handle) => {
-    grab = centre($handle[0])
-    cy.wrap($handle).realMouseDown()
-    cy.get('body').realMouseMove(grab.x + 20, grab.y)
+  const target = () => cy.get(`[data-tray-target="${action}"]`)
+  grab(handle).then((at) => {
+    cy.window().then((win) => glideTo({ x: at.x, y: win.innerHeight - 8 }))
   })
-  cy.window().then((win) => cy.get('body').realMouseMove(grab.x + 20, win.innerHeight - 8))
-  cy.get(`[data-tray-target="${action}"]`).then(($target) => {
-    const to = centre($target[0])
-    cy.get('body').realMouseMove(to.x, to.y)
-  })
-  cy.get(`[data-tray-target="${action}"]`).should('have.class', 'border-solid')
-  cy.get('body').realMouseUp()
-  // After a drop, dnd-kit swallows clicks for 50 ms; no person clicks that fast.
-  cy.wait(100)
+  glideOnto(target)
+  target().should('have.class', 'border-solid')
+  release()
 }
 
 const featureCard = () => cy.get('span[title="Checkout flow"]')

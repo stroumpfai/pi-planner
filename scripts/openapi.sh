@@ -43,5 +43,8 @@ fi
 dump_spec > "$SPEC"
 echo "==> wrote frontend/openapi.json"
 
+# generate:types passes --default-non-nullable false: openapi-typescript 7 otherwise
+# makes every field with a default required, request bodies included, so a create
+# would have to send what the server defaults (a PI's state, say).
 ( cd "$ROOT/frontend" && npm run --silent generate:types )
 echo "==> wrote frontend/src/types/api.generated.ts"

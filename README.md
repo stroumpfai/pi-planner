@@ -162,7 +162,7 @@ Data is persisted in `./data/db.sqlite` on the host.
 ```
 pi-planner/
 ├── backend/           Python / FastAPI / SQLite
-├── frontend/          React 18 / Vite / TypeScript / Tailwind
+├── frontend/          React 19 / Vite / TypeScript / Tailwind
 ├── mcp_server/        MCP server (Claude integration)
 ├── spec/              Product spec and architecture docs
 ├── Dockerfile         Multi-stage build (frontend + backend)

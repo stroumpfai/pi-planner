@@ -9,7 +9,7 @@
 ## 1. Frontend Stack
 
 ### 1.1 Core Framework
-- **Framework**: React 18+ (TypeScript)
+- **Framework**: React 19 (TypeScript)
 - **Why**: 
   - Mature ecosystem with excellent drag-and-drop libraries
   - Great for complex state management (edit locks, real-time sync)
@@ -133,7 +133,7 @@
   - Format on save: IDE integration
   - Consistency across team
 - **Linter**: ESLint
-  - Config: `eslintrc.cjs`
+  - Config: `eslint.config.js` (flat config, ESLint 9)
   - Rules: React, React Hooks, TypeScript
   - Pre-commit hook: Prevent committing non-compliant code
 
@@ -634,7 +634,7 @@ gunicorn app.main:app -w 4 -k uvicorn.workers.UvicornWorker -b 0.0.0.0:8000
 ## 8. Dependencies Maintenance
 
 ### Frontend
-- Peer dependencies: React 18+
+- Peer dependencies: React 19 (react-router 8 needs ≥19.2.7 and Node ≥22.22)
 - Major libraries: Update quarterly
 - Type definitions: Use @types/* packages
 

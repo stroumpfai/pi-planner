@@ -5,37 +5,22 @@
  * never the nearest centre, and only targets the dragged item can take.
  */
 
-// A module, so its helpers don't collide with the same names in other specs.
-export {}
-
-const centre = (el: Element) => {
-  const r = el.getBoundingClientRect()
-  return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) }
-}
+import { centre, glideOnto, glideTo, grab, release } from '../support/drag'
 
 /**
- * Press on *handle*, move past the 6 px activation distance, bring the pointer to
- * the centre of *target*, run *whileOver* there, release. The pointer decides the
- * drop, so it goes straight to the target.
+ * Press on *handle*, bring the pointer to the centre of *target*, run *whileOver*
+ * there, release. The pointer decides the drop, so it goes straight to the target;
+ * support/drag.ts paces the moves so dnd-kit sees each one.
  */
 function drag(
   handle: () => Cypress.Chainable<JQuery<HTMLElement>>,
   target: () => Cypress.Chainable<JQuery<HTMLElement>>,
   whileOver?: () => void,
 ) {
-  handle().then(($handle) => {
-    const grab = centre($handle[0])
-    cy.wrap($handle).realMouseDown({ scrollBehavior: false })
-    cy.get('body').realMouseMove(grab.x + 20, grab.y)
-  })
-  target().then(($target) => {
-    const to = centre($target[0])
-    cy.get('body').realMouseMove(to.x, to.y)
-  })
+  grab(handle, { scrollBehavior: false })
+  glideOnto(target)
   whileOver?.()
-  cy.get('body').realMouseUp()
-  // After a drop, dnd-kit swallows clicks for 50 ms; no person clicks that fast.
-  cy.wait(100)
+  release()
 }
 
 const laneHeader = (name: string) => cy.contains('span', name).parent()
@@ -107,25 +92,20 @@ describe('Drops on the PI board', () => {
     // Aim so the drag preview's centre lands on the cell as well as the pointer:
     // a centre-based collision measures from the preview, and then reports the
     // cell — which is how a feature drag once lit sprint cells up.
-    let pointer = { x: 0, y: 0 }
-    featureCard('Alpha').then(($title) => {
-      const grab = centre($title[0])
-      pointer = { x: grab.x + 20, y: grab.y }
-      cy.wrap($title).realMouseDown({ scrollBehavior: false })
-      cy.get('body').realMouseMove(pointer.x, pointer.y)
-    })
-    cy.get('div.cursor-grabbing').contains('Alpha').then(($preview) => {
-      const preview = centre($preview[0])
-      cell().then(($cell) => {
-        const to = centre($cell[0])
-        cy.get('body').realMouseMove(to.x + pointer.x - preview.x, to.y + pointer.y - preview.y)
+    grab(() => featureCard('Alpha'), { scrollBehavior: false }).then((pointer) => {
+      cy.get('div.cursor-grabbing').contains('Alpha').then(($preview) => {
+        const preview = centre($preview[0])
+        cell().then(($cell) => {
+          const to = centre($cell[0])
+          glideTo({ x: to.x + pointer.x - preview.x, y: to.y + pointer.y - preview.y })
+        })
       })
     })
     // Let dnd-kit resolve the pointer's position before looking.
     cy.wait(150)
     cell().should('not.have.class', 'ring-blue-200').and('not.contain', 'Drop group here')
-    cy.get('body').realMouseUp()
-    cy.wait(150)
+    release()
+    cy.wait(50)
     cy.get('@moveFeature.all').should('have.length', 0)
     laneOf(alpha).should('eq', laneA)
   })

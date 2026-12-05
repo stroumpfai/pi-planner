@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useDndMonitor, useDroppable } from '@dnd-kit/core'
-import type { RefObject } from 'react'
+import type { JSX, RefObject } from 'react'
 import { useDragStore } from '@/stores/dragStore'
 import { TRAY_TARGETS, type TrayAction, type TrayDropData, type TrayItem } from '@/utils/boardDrop'
 import { useSettingsStore } from '@/stores/settingsStore'
@@ -14,7 +14,7 @@ export const TRAY_BAND_PX = 56
 
 interface Props {
   /** The board's scroll viewport; the band is measured from its bottom edge. */
-  readonly viewportRef: RefObject<HTMLElement>
+  readonly viewportRef: RefObject<HTMLElement | null>
   /** Whether a later open PI exists — without one, "Next PI" cannot take a drop. */
   readonly nextPiAvailable: boolean
 }

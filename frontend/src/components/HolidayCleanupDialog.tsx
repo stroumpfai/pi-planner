@@ -77,9 +77,13 @@ export function HolidayCleanupDialog({ teamId, open, onClose }: Props) {
                         })
                       }
                     />
+                    {/* The spaces between the parts are real text, not CSS: the
+                        checkbox's accessible name is read from this label, and a
+                        name built without styles (a screen reader's fallback, jsdom)
+                        would otherwise run "Christmas· 24.12.2026Anna" together. */}
                     <span>
-                      <span className="font-medium">{group.label || 'Unlabelled absence'}</span>
-                      <span className="text-gray-500 dark:text-gray-400"> · {holidaySpan(group)}</span>
+                      <span className="font-medium">{group.label || 'Unlabelled absence'}</span>{' '}
+                      <span className="text-gray-500 dark:text-gray-400">· {holidaySpan(group)}</span>{' '}
                       <span className="block text-xs text-gray-500 dark:text-gray-400">
                         {group.members.map((m) => m.name).join(', ')}
                       </span>

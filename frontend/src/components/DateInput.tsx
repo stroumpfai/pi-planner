@@ -50,8 +50,10 @@ function openingMonth(value: string, highlight: DateRangeHighlight | undefined):
  *
  * That also relies on the popover and the dialogs sharing one copy of Radix's
  * focus-scope and dismissable-layer: a popover release that nests its own copy
- * (1.3.x against dialog 1.1.x) is invisible to the dialog's trap and closes the
- * moment it opens. Hence the exact pin in package.json.
+ * (once popover 1.3 against dialog 1.1) is invisible to the dialog's trap and
+ * closes the moment it opens. Hence the exact pin in package.json: move it only
+ * together with @radix-ui/react-dialog, and check that
+ * `npm ls @radix-ui/react-focus-scope` still shows a single copy.
  */
 function focusDay(e: Event) {
   e.preventDefault()
