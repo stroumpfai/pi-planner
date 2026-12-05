@@ -12,7 +12,7 @@ Authlib==1.9.10
 beartype==0.23.1
 boolean.py==5.0
 CacheControl==0.14.4
-cachetools==7.2.1
+cachetools==8.0.5
 caio==0.12.9
 certifi==2026.11.20
 cffi==2.1.1
