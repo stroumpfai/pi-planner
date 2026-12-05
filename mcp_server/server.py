@@ -11,11 +11,12 @@ from contextlib import asynccontextmanager
 
 import httpx
 from fastmcp import FastMCP, Context
-from fastmcp.server.auth import MultiAuth
+from fastmcp.server.auth import AuthProvider, MultiAuth
+from starlette.middleware import Middleware
 
 from mcp_server.auth import APIKeyAuthProvider
 from mcp_server.backend import call_backend_raw, get_client, set_http_client
-from mcp_server.config import secret_problem, settings
+from mcp_server.config import Settings, secret_problem, settings
 from mcp_server.oauth_provider import ScopeHintMiddleware
 from mcp_server.tools.read import read_mcp
 from mcp_server.tools.projects import projects_mcp
@@ -63,37 +64,44 @@ async def lifespan(server: FastMCP):
         yield {}
 
 
-_api_key_auth = APIKeyAuthProvider()
+def build_auth(config: Settings) -> AuthProvider:
+    """API-key Bearer auth always; OAuth on top when OAUTH_BASE_URL is set.
 
-if settings.oauth_base_url:
+    The API key verifier serves Claude Code and scripts. OAuth (with the consent
+    page where a user pastes an API key) is what Claude.ai and ChatGPT need.
+    With both, MultiAuth tries the OAuth store first, then the key verifier.
+    """
+    api_key_auth = APIKeyAuthProvider()
+    if not config.oauth_base_url:
+        return api_key_auth
+
     from mcp_server.oauth_provider import PiPlannerOAuthProvider
 
-    _oauth = PiPlannerOAuthProvider(
-        base_url=settings.oauth_base_url,
-        token_storage_path=settings.oauth_token_storage,
-        token_ttl=settings.oauth_token_ttl,
-        refresh_token_ttl=settings.oauth_refresh_token_ttl,
-        grant_max_age=settings.oauth_grant_max_age,
+    oauth = PiPlannerOAuthProvider(
+        base_url=config.oauth_base_url,
+        token_storage_path=config.oauth_token_storage,
+        token_ttl=config.oauth_token_ttl,
+        refresh_token_ttl=config.oauth_refresh_token_ttl,
+        grant_max_age=config.oauth_grant_max_age,
     )
-    _auth = MultiAuth(server=_oauth, verifiers=[_api_key_auth])
-else:
-    _auth = _api_key_auth
+    return MultiAuth(server=oauth, verifiers=[api_key_auth])
+
 
 mcp = FastMCP(
     "pi-planner",
     lifespan=lifespan,
-    auth=_auth,
+    auth=build_auth(settings),
 )
-mcp.mount(read_mcp, "read")
-mcp.mount(projects_mcp, "projects")
-mcp.mount(swimlines_mcp, "swimlines")
-mcp.mount(features_mcp, "features")
-mcp.mount(groups_mcp, "groups")
-mcp.mount(workflows_mcp, "workflows")
-mcp.mount(pi_events_mcp, "pi_events")
-mcp.mount(states_mcp, "states")
-mcp.mount(teams_mcp, "teams")
-mcp.mount(holidays_mcp, "holidays")
+mcp.mount(read_mcp, namespace="read")
+mcp.mount(projects_mcp, namespace="projects")
+mcp.mount(swimlines_mcp, namespace="swimlines")
+mcp.mount(features_mcp, namespace="features")
+mcp.mount(groups_mcp, namespace="groups")
+mcp.mount(workflows_mcp, namespace="workflows")
+mcp.mount(pi_events_mcp, namespace="pi_events")
+mcp.mount(states_mcp, namespace="states")
+mcp.mount(teams_mcp, namespace="teams")
+mcp.mount(holidays_mcp, namespace="holidays")
 
 
 @mcp.resource("health://status")
@@ -170,22 +178,36 @@ async def snapshot_diff(project_id: str, ctx: Context) -> str:
     return r.text
 
 
-if __name__ == "__main__":
-    from starlette.middleware import Middleware as _Middleware
+# path="/" serves the MCP endpoint at root so Claude.ai/ChatGPT can connect
+# using the bare server URL (e.g. https://mcp.example.com) without a /mcp suffix.
+HTTP_PATH = "/"
 
-    # path="/" serves the MCP endpoint at root so Claude.ai/ChatGPT can connect
-    # using the bare server URL (e.g. https://mcp.example.com) without a /mcp suffix.
-    # ScopeHintMiddleware adds scope="admin editor" to WWW-Authenticate headers on
-    # 401/403 responses so spec-compliant clients know what scopes to request (Finding 6).
-    #
-    # NOTE: run this as a SINGLE process. The OAuth token store, pending-consent
-    # sessions, the API-key verification cache, and the auth rate limiter are all
-    # per-process in-memory state. Running multiple uvicorn workers would split
-    # that state across processes and cause intermittent auth/consent failures.
-    # Scale horizontally only after moving this state to a shared backing store.
+
+def http_middleware() -> list[Middleware]:
+    """The ASGI middleware around the MCP HTTP app, shared by main() and the tests.
+
+    ScopeHintMiddleware adds scope="admin editor" to WWW-Authenticate headers on
+    401/403 responses so spec-compliant clients know what scopes to request (Finding 6).
+    """
+    return [Middleware(ScopeHintMiddleware, scopes=["admin", "editor"])]
+
+
+def main() -> None:
+    """Serve MCP over Streamable HTTP.
+
+    NOTE: run this as a SINGLE process. The OAuth token store, pending-consent
+    sessions, the API-key verification cache, and the auth rate limiter are all
+    per-process in-memory state. Running multiple uvicorn workers would split
+    that state across processes and cause intermittent auth/consent failures.
+    Scale horizontally only after moving this state to a shared backing store.
+    """
     mcp.run(
         transport="streamable-http",
         port=settings.port,
-        path="/",
-        middleware=[_Middleware(ScopeHintMiddleware, scopes=["admin", "editor"])],
+        path=HTTP_PATH,
+        middleware=http_middleware(),
     )
+
+
+if __name__ == "__main__":
+    main()

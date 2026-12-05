@@ -33,6 +33,7 @@ FLOORS: dict[str, dict[str, float]] = {
         "auth.py": 90,
         "lock.py": 95,
         "oauth_provider.py": 94,
+        "server.py": 95,  # composes the auth and the HTTP app a client connects to
     },
 }
 
