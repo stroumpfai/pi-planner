@@ -3047,6 +3047,7 @@ export interface components {
         Body_import_absence_ics_api_v1_teams__team_id__absences_import_ics_post: {
             /**
              * File
+             * Format: binary
              * @description An iCalendar (.ics) file
              */
             file: string;
@@ -3065,18 +3066,25 @@ export interface components {
         Body_import_ics_api_v1_holiday_calendars__calendar_id__import_ics_post: {
             /**
              * File
+             * Format: binary
              * @description An iCalendar (.ics) file
              */
             file: string;
         };
         /** Body_import_project_api_v1_projects_import_post */
         Body_import_project_api_v1_projects_import_post: {
-            /** File */
+            /**
+             * File
+             * Format: binary
+             */
             file: string;
         };
         /** Body_import_team_api_v1_teams_import_post */
         Body_import_team_api_v1_teams_import_post: {
-            /** File */
+            /**
+             * File
+             * Format: binary
+             */
             file: string;
         };
         /**

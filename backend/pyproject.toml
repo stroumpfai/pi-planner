@@ -45,11 +45,20 @@ include = ["app*"]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
+# Every async fixture is function-scoped: say so, rather than leave the loop scope
+# to a default pytest-asyncio has announced it will change.
+asyncio_default_fixture_loop_scope = "function"
 testpaths = ["tests"]
 # Warnings are a gate, like the coverage floor: both suites run clean, so a
 # new one (a deprecation from a dependency bump, an un-awaited coroutine)
 # fails here instead of scrolling past in the output.
-filterwarnings = ["error"]
+filterwarnings = [
+    "error",
+    # FastAPI's own telemetry module imports opentelemetry._logs, deprecated in
+    # opentelemetry-api 1.46 — not our code, nothing to change here. Drop this
+    # once a FastAPI release imports opentelemetry.logs instead.
+    "ignore:The opentelemetry._logs module is deprecated:DeprecationWarning",
+]
 addopts = "--cov=app --cov-fail-under=93"
 
 [tool.coverage.run]
