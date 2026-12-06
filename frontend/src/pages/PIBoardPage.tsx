@@ -53,6 +53,7 @@ import { PIEventModal } from '@/components/PIEventModal'
 import { ExportPNGModal } from '@/components/ExportPNGModal'
 import { ReportsModal } from '@/components/ReportsModal'
 import { ActionTray } from '@/components/ActionTray'
+import { BoardScrollSurface } from '@/components/BoardScrollSurface'
 import { DeleteCardDialog } from '@/components/DeleteCardDialog'
 import { DeleteFeatureDialog } from '@/components/DeleteFeatureDialog'
 import { CarryFeatureModal } from '@/components/CarryFeatureModal'
@@ -408,12 +409,12 @@ export function PIBoardPage({ projectId, piId }: Props) {
           />
 
           <div className="relative flex-1 flex flex-col overflow-hidden">
-          <div ref={boardViewportRef} className="flex-1 overflow-auto">
+          <div ref={boardViewportRef} data-board-viewport className="flex-1 overflow-auto">
             {/* Every row is at least this wide, so on a narrow screen the board
                 scrolls sideways rather than squeezing columns out of line.
                 Editors get bottom room deeper than the tray's band, so the last
                 swimlane can always be scrolled clear of it. */}
-            <div style={{ minWidth: boardMinWidth(sprints?.length ?? 0) }} className={canEdit ? 'pb-20' : undefined}>
+            <BoardScrollSurface style={{ minWidth: boardMinWidth(sprints?.length ?? 0) }} className={canEdit ? 'pb-20' : undefined}>
               {/* Sprint headers and the timeline: one sticky block, so the dates stay
                   in view while the swimlanes scroll under them. */}
               <div className="sticky top-0 z-10 bg-canvas border-b border-white/50 dark:border-white/5">
@@ -472,7 +473,7 @@ export function PIBoardPage({ projectId, piId }: Props) {
                 {renderBoardContent()}
                 <BoardTimeOverlay piId={piId} sprints={sprints ?? []} />
               </div>
-            </div>
+            </BoardScrollSurface>
           </div>
           {canEdit && <ActionTray viewportRef={boardViewportRef} nextPiAvailable={nextPiAvailable} />}
           </div>

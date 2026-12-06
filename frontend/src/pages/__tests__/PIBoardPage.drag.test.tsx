@@ -59,6 +59,9 @@ vi.mock('@/components/PITimelineRow', () => ({ PITimelineRow: () => <div>events<
 vi.mock('@/components/BoardTimeOverlay', () => ({ BoardTimeOverlay: () => null }))
 // Listens to dnd-kit's monitor, which the stubbed DndContext doesn't provide; its own spec covers it.
 vi.mock('@/components/ActionTray', () => ({ ActionTray: () => <div>action tray</div> }))
+vi.mock('@/components/BoardScrollSurface', () => ({
+  BoardScrollSurface: ({ children }: { children?: React.ReactNode }) => <div>{children}</div>,
+}))
 
 vi.mock('@/services/groups', () => ({ groupsApi: { update: vi.fn() } }))
 vi.mock('@/services/pbis', () => ({ pbisApi: { place: vi.fn() } }))

@@ -24,6 +24,16 @@ export interface TrayDropData {
   action: TrayAction
 }
 
+/**
+ * The board's whole content, under every other target. It takes no drop: it is
+ * there so that dnd-kit, which auto-scrolls the scroll containers of whatever is
+ * under the pointer (or, with nothing there, of the dragged card), scrolls the
+ * board for a feature dragged from the backlog panel over a spot that refuses it.
+ */
+export interface BoardAreaData {
+  type: 'boardarea'
+}
+
 /** A swimlane being reordered by its handle. */
 export interface SwimlaneDragData {
   type: 'swimlane'
@@ -40,6 +50,7 @@ export type BoardTarget =
   | { type: 'lanehead'; swimlaneId: string; piId: string }
   | { type: 'storyhome'; featureId: string; swimlaneId: string }
   | { type: 'backlog' }
+  | BoardAreaData
   | TrayDropData
   | SwimlaneDragData
 
@@ -52,6 +63,8 @@ const targetOf = (c: DroppableContainer) => c.data.current as BoardTarget | unde
  * nearest, which once let a drag resolve to a zone the pointer was nowhere near.
  * The tray floats over the board's bottom edge, so it wins over the cell beneath
  * it. A keyboard drag has no pointer and steps to the nearest accepted target.
+ * A feature over the board but on no accepted target is over the board area,
+ * which never takes the drop but keeps the board auto-scrolling (BoardAreaData).
  */
 export const boardCollision: CollisionDetection = (args) => {
   const drag = args.active.data.current as BoardDrag | undefined
@@ -66,7 +79,9 @@ export const boardCollision: CollisionDetection = (args) => {
   const hits = pointerWithin(accepted)
   const trayIds = new Set(droppableContainers.filter((c) => targetOf(c)?.type === 'tray').map((c) => c.id))
   const onTray = hits.filter((h) => trayIds.has(h.id))
-  return onTray.length > 0 ? onTray : hits
+  if (onTray.length > 0) return onTray
+  if (hits.length > 0 || drag.type !== 'feature') return hits
+  return pointerWithin({ ...args, droppableContainers: args.droppableContainers.filter((c) => targetOf(c)?.type === 'boardarea') })
 }
 
 /** Whether `drag` may land on `target`. */
@@ -116,4 +131,49 @@ function featureCanDrop(drag: FeatureDragData, target: BoardTarget): boolean {
     default:
       return false
   }
+}
+
+/** Height of the strip above the board's bottom edge where a dragged card opens the tray. */
+export const TRAY_BAND_PX = 56
+
+/** Height of the open tray, which rises past the band. */
+export const TRAY_HEIGHT_PX = 64
+
+/**
+ * How high above the board's bottom edge an open tray stays open: over all of
+ * it, and a little above. Closing at the band, below the tray's top, would let a
+ * pointer touching the tray close it and the band open it again, flickering.
+ */
+export const TRAY_HOLD_PX = TRAY_HEIGHT_PX + 8
+
+/**
+ * Share of the board's width the tray takes, centred. The corners either side
+ * stay board, so a feature dragged down there keeps the board auto-scrolling.
+ */
+export const TRAY_WIDTH_SHARE = 0.6
+
+/** The tray never gets narrower than this, so its targets stay readable. */
+export const TRAY_MIN_WIDTH_PX = 440
+
+/** The tray's width on a board *boardWidth* wide: a narrow board gives it all. */
+export function trayWidth(boardWidth: number): number {
+  return Math.min(boardWidth, Math.max(boardWidth * TRAY_WIDTH_SHARE, TRAY_MIN_WIDTH_PX))
+}
+
+/** The same width as CSS, for the tray and the rail. */
+export const TRAY_WIDTH_CSS = `min(100%, max(${TRAY_WIDTH_SHARE * 100}%, ${TRAY_MIN_WIDTH_PX}px))`
+
+/**
+ * Whether a pointer at *x*, *y* opens the tray: low on the board, and under where
+ * the tray rises. An *open* tray stays open over a taller strip (TRAY_HOLD_PX).
+ */
+export function inTrayZone(
+  x: number,
+  y: number,
+  board: { left: number; right: number; bottom: number },
+  open = false,
+): boolean {
+  if (y < board.bottom - (open ? TRAY_HOLD_PX : TRAY_BAND_PX)) return false
+  const middle = (board.left + board.right) / 2
+  return Math.abs(x - middle) <= trayWidth(board.right - board.left) / 2
 }

@@ -103,6 +103,27 @@ export function glideTo(to: Point, steps = 5): void {
   nextFrames()
 }
 
+/** The PI board's scroll viewport, measured now. */
+function boardRect(): Cypress.Chainable<DOMRect> {
+  return cy.get('[data-board-viewport]', { log: false }).then(($v) => $v[0].getBoundingClientRect())
+}
+
+/**
+ * Bring the pointer down to the board's bottom edge, under its middle: where the
+ * action tray rises (inTrayZone in src/utils/boardDrop.ts).
+ */
+export function glideToTray(): void {
+  boardRect().then((r) => glideTo({ x: Math.round(r.left + r.width / 2), y: Math.round(r.bottom - 8) }))
+}
+
+/**
+ * Bring the pointer down to the board's bottom *side* corner, beside the tray,
+ * where a feature drag auto-scrolls the board down.
+ */
+export function glideToBottomCorner(side: 'left' | 'right'): void {
+  boardRect().then((r) => glideTo({ x: Math.round(side === 'left' ? r.left + 40 : r.right - 40), y: Math.round(r.bottom - 8) }))
+}
+
 /** Glide onto the centre of *target*, measured only now, while the drag is live. */
 export function glideOnto(target: () => Cypress.Chainable<JQuery<HTMLElement>>): void {
   target().then(($target) => glideTo(centre($target[0])))

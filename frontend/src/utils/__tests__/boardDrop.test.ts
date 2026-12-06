@@ -1,5 +1,6 @@
 import type { GroupDragData } from '@/components/GroupCard'
-import { canDrop } from '../boardDrop'
+import type { ClientRect, CollisionDetection, DroppableContainer } from '@dnd-kit/core'
+import { boardCollision, canDrop, inTrayZone, trayWidth, TRAY_BAND_PX, TRAY_HOLD_PX } from '../boardDrop'
 
 // What each drag on the PI board may land on. Everything the board highlights
 // or acts on goes through this rule, so a target it refuses never lights up.
@@ -141,5 +142,74 @@ describe('canDrop — a swimlane', () => {
     expect(canDrop(lane, { type: 'featurezone', swimlaneId: 'sw-2', piId: 'pi-1' })).toBe(false)
     expect(canDrop(lane, { type: 'backlog' })).toBe(false)
     expect(canDrop(lane, tray('delete'))).toBe(false)
+  })
+})
+
+describe('the tray zone', () => {
+  const board = { left: 100, right: 1100, bottom: 800 }
+
+  it('takes 60% of a wide board, the whole of a narrow one, and never less than 440 px', () => {
+    expect(trayWidth(1000)).toBe(600)
+    expect(trayWidth(600)).toBe(440)
+    expect(trayWidth(300)).toBe(300)
+  })
+
+  it('opens under the middle of the bottom band', () => {
+    expect(inTrayZone(600, 800 - TRAY_BAND_PX, board)).toBe(true)
+    expect(inTrayZone(300, 790, board)).toBe(true)
+    expect(inTrayZone(900, 790, board)).toBe(true)
+  })
+
+  it('keeps an open tray open over a taller strip than the band that opens it', () => {
+    expect(inTrayZone(600, 800 - TRAY_BAND_PX - 4, board)).toBe(false)
+    expect(inTrayZone(600, 800 - TRAY_BAND_PX - 4, board, true)).toBe(true)
+    expect(inTrayZone(600, 800 - TRAY_HOLD_PX - 1, board, true)).toBe(false)
+  })
+
+  it('leaves the bottom corners, and everything above the band, to the board', () => {
+    expect(inTrayZone(299, 790, board)).toBe(false)
+    expect(inTrayZone(901, 790, board)).toBe(false)
+    expect(inTrayZone(600, 800 - TRAY_BAND_PX - 1, board)).toBe(false)
+  })
+})
+
+describe('boardCollision — the board area', () => {
+  const rect = (top: number, left: number, height: number, width: number): ClientRect =>
+    ({ top, left, height, width, bottom: top + height, right: left + width })
+
+  const container = (id: string, data: object): DroppableContainer =>
+    ({ id, data: { current: data }, rect: { current: null }, disabled: false, node: { current: null } }) as unknown as DroppableContainer
+
+  const area = container('board-area', { type: 'boardarea' })
+  const zone = container('zone', { type: 'featurezone', swimlaneId: 'sw-2', piId: 'pi-1' })
+  const rects = new Map([
+    ['board-area', rect(0, 0, 2000, 1000)],
+    ['zone', rect(100, 0, 100, 200)],
+  ])
+
+  const collide = (drag: object, x: number, y: number) =>
+    boardCollision({
+      active: { data: { current: drag } },
+      collisionRect: rect(y, x, 1, 1),
+      droppableRects: rects,
+      droppableContainers: [area, zone],
+      pointerCoordinates: { x, y },
+    } as unknown as Parameters<CollisionDetection>[0]).map((c) => c.id)
+
+  it('is what a feature is over where nothing takes it, so the board keeps scrolling', () => {
+    expect(collide(backlogFeature, 500, 1500)).toEqual(['board-area'])
+  })
+
+  it('gives way to any target that takes the feature', () => {
+    expect(collide(backlogFeature, 50, 150)).toEqual(['zone'])
+  })
+
+  it('is never over for a card, which is dragged from the board already', () => {
+    expect(collide({ type: 'group', groupId: 'g-1', swimlaneId: 'sw-1', featureId: 'f-1', fromSprintIndex: 0, label: '', stories: [] }, 500, 1500)).toEqual([])
+  })
+
+  it('takes no drop', () => {
+    expect(canDrop(backlogFeature, { type: 'boardarea' })).toBe(false)
+    expect(canDrop(boardFeature, { type: 'boardarea' })).toBe(false)
   })
 })

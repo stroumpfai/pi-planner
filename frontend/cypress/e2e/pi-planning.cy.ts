@@ -1,4 +1,4 @@
-import { glideOnto, glideTo, grab, release } from '../support/drag'
+import { glideOnto, glideToTray, grab, release } from '../support/drag'
 
 describe('PI planning journey', () => {
   let projectId: string
@@ -155,8 +155,8 @@ describe('PI planning journey', () => {
 
     // The general form: `target` is resolved only once the drag is live, so it may
     // be something the drag itself makes appear (the action tray). `viaBottom`
-    // first brings the pointer to the bottom edge of the window, which is what
-    // raises the tray.
+    // first brings the pointer to the board's bottom edge, under its middle,
+    // which is what raises the tray.
     //
     // A target the drag makes appear also needs `hovered`: dnd-kit measures a
     // droppable a frame or so after it mounts, and a pointer released before then
@@ -170,9 +170,8 @@ describe('PI planning journey', () => {
         viaBottom?: boolean
       } = {},
     ) {
-      grab(handle).then((at) => {
-        if (viaBottom) cy.window().then((win) => glideTo({ x: at.x, y: win.innerHeight - 8 }))
-      })
+      grab(handle)
+      if (viaBottom) glideToTray()
       // Measured after the drag is live, so any reflow it caused is already applied.
       glideOnto(target)
       hovered?.(target)

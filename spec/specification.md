@@ -208,8 +208,12 @@ Every Feature and PBI has two identifiers:
 - Drop target for Features from backlog
 
 #### Action Tray
-Dragging an item to the bottom edge of the board raises a tray of drop targets
-(ADR 0021). Its targets depend on what is dragged:
+Dragging an item to the bottom edge of the board, under its middle, raises a
+tray of drop targets (ADR 0021). The tray (and the rail kept visible by "Keep
+action rail visible") takes the middle 60% of the board's width, never less than
+440 px. The bottom corners either side stay board: a feature dragged there
+auto-scrolls the board down to the lanes below, and they read "Scroll" while it
+is dragged. Its targets depend on what is dragged:
 
 | Dragged | Targets |
 |---|---|

@@ -7,21 +7,20 @@
  * its own. support/drag.ts explains the drag mechanics.
  */
 
-import { glideOnto, glideTo, grab, release } from '../support/drag'
+import { glideOnto, glideToTray, grab, release } from '../support/drag'
 
 const dialog = () => cy.get('[role="dialog"]')
 
 /**
  * Drag *handle* to the tray's *action* target. The tray rises only once the
- * pointer reaches the bottom edge, and dnd-kit measures it a frame later, so the
- * drop waits for the target's hover style. The pointer decides the drop
+ * pointer reaches the board's bottom edge under its middle, and dnd-kit
+ * measures it a frame later, so the drop waits for the target's hover style. The pointer decides the drop
  * (boardCollision), so it goes straight to the target's centre.
  */
 function dragToTray(handle: () => Cypress.Chainable<JQuery<HTMLElement>>, action: 'backlog' | 'nextpi' | 'delete') {
   const target = () => cy.get(`[data-tray-target="${action}"]`)
-  grab(handle).then((at) => {
-    cy.window().then((win) => glideTo({ x: at.x, y: win.innerHeight - 8 }))
-  })
+  grab(handle)
+  glideToTray()
   glideOnto(target)
   target().should('have.class', 'border-solid')
   release()
