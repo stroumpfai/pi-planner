@@ -462,14 +462,15 @@ describe('PIBoardPage export buttons', () => {
     expect(screen.getByText(/10\/20 pts - 50%/)).toBeInTheDocument()
   })
 
-  it('says where the PI stands in time, and marks the current sprint', async () => {
+  it('marks the current sprint by its column, with no status badge beside it', async () => {
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(new Date('2026-01-08T12:00:00'))
     try {
       board.sprints = [fakeSprint, { ...fakeSprint, system_id: 'sp-2', sprint_index: 1, start_date: '2026-01-19', end_date: '2026-01-30' }]
       const { container } = render(<PIBoardPage projectId="proj-1" piId="pi-1" />, { wrapper: makeWrapper() })
 
-      expect(await screen.findByText('Sprint 1 in progress')).toBeInTheDocument()
+      expect(await screen.findByText(/PI capacity/)).toBeInTheDocument()
+      expect(screen.queryByText(/in progress/)).not.toBeInTheDocument()
       const current = container.querySelectorAll('[data-current]')
       expect(current).toHaveLength(1)
       expect(current[0]).toHaveTextContent('Sprint 1')

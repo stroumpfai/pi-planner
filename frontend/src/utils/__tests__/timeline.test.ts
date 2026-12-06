@@ -133,14 +133,14 @@ describe('currentSprintColumn', () => {
 
 describe('piStatusLabel', () => {
   it.each([
-    ['2026-10-02', 'Sprint 3 in progress'],
     ['2026-11-28', 'Ended'],
     ['2026-08-01', 'Not started'],
   ])('on %s reads "%s"', (today, label) => {
     expect(piStatusLabel(today, pi8)).toBe(label)
   })
 
-  it('says nothing between two sprints or when no sprint is dated', () => {
+  it('says nothing while a sprint runs, between two sprints, or when no sprint is dated', () => {
+    expect(piStatusLabel('2026-10-02', pi8)).toBeNull()
     const gap = [sprint(0, '2026-01-01', '2026-01-10'), sprint(1, '2026-01-15', '2026-01-24')]
     expect(piStatusLabel('2026-01-12', gap)).toBeNull()
     expect(piStatusLabel('2026-01-12', [sprint(0, null, null)])).toBeNull()

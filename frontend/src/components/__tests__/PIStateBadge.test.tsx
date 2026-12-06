@@ -13,7 +13,7 @@ describe('PIStateBadge', () => {
     render(<PIStateBadge state="in_progress" />)
     const badge = screen.getByText('In Progress')
     expect(badge).toBeInTheDocument()
-    expect(badge.className).toContain('bg-blue-100')
+    expect(badge.className).toContain('bg-indigo-100')
   })
 
   it('renders Closed with green style', () => {

@@ -10,6 +10,13 @@
 // ended up under the Sprint 3 header. When the board is narrower than all
 // minimums together, it scrolls sideways instead (see boardMinWidth).
 
+/**
+ * Height of the band that heads each panel of a project page: the Views list, the
+ * backlog and the PI board's toolbar sit side by side, so their bottom borders must
+ * meet in one line. A minimum, not a fixed height: the toolbar wraps on a narrow screen.
+ */
+export const PANEL_HEADER_HEIGHT = 'min-h-[49px]'
+
 /** Narrowest a sprint column gets; below it the board scrolls horizontally. */
 export const SPRINT_COLUMN_MIN = '8rem'
 

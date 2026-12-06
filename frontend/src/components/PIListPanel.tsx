@@ -10,6 +10,7 @@ import { CreatePIModal } from './CreatePIModal'
 import { EditPIModal } from './EditPIModal'
 import { ConfirmDialog } from './ConfirmDialog'
 import type { PI } from '@/types'
+import { PANEL_HEADER_HEIGHT } from '@/utils/boardLayout'
 
 interface Props {
   readonly projectId: string
@@ -35,7 +36,7 @@ export function PIListPanel({ projectId, activePIId }: Props) {
 
   return (
     <div className="w-64 border-r border-white/50 dark:border-white/8 bg-canvas flex flex-col h-full">
-      <div className="flex items-center justify-between px-4 py-3 border-b border-white/60 dark:border-white/10 bg-band">
+      <div className={`${PANEL_HEADER_HEIGHT} flex items-center justify-between px-4 py-3 border-b border-white/60 dark:border-white/10 bg-band`}>
         <h2 className="text-base font-bold text-gray-900 dark:text-gray-100">Views</h2>
         <button
           onClick={() => setShowCreate(true)}

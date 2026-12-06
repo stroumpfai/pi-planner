@@ -124,15 +124,15 @@ export function currentSprintColumn(todayIso: string, sprints: readonly Sprint[]
 }
 
 /**
- * The one-line status beside the PI's capacity. Null when there is nothing honest to
- * say: no dated sprint, or today falls in a gap between two sprints.
+ * The one-line status beside the PI's capacity, for a PI today is outside of. Null
+ * while a sprint is running (its column header and tint already say so), in a gap
+ * between two sprints, or when no sprint is dated.
  */
 export function piStatusLabel(todayIso: string, sprints: readonly Sprint[]): string | null {
   const dated = datedColumns(sprints)
   if (dated.length === 0) return null
   const t = dayMs(todayIso)
-  const column = currentSprintColumn(todayIso, sprints)
-  if (column != null) return `Sprint ${(sprints[column].sprint_index ?? column) + 1} in progress`
+  if (currentSprintColumn(todayIso, sprints) != null) return null
   if (t < Math.min(...dated.map((d) => d.start))) return 'Not started'
   if (t > Math.max(...dated.map((d) => d.end))) return 'Ended'
   return null

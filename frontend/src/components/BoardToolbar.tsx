@@ -2,6 +2,7 @@ import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
 import { CapacityBar } from './CapacityBar'
 import { StalenessBadge } from './StalenessBadge'
 import type { PI, ProjectPushStatus } from '@/types'
+import { PANEL_HEADER_HEIGHT } from '@/utils/boardLayout'
 
 interface Props {
   readonly pi: PI | undefined
@@ -26,17 +27,17 @@ interface Props {
 
 function PIStateBadge({ state }: { readonly state: string }) {
   if (state === 'closed') return (
-    <span className="text-xs px-2 py-0.5 rounded-full font-medium bg-green-100 text-green-700">
+    <span className="text-xs px-2 py-0.5 rounded-full font-medium bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300">
       Closed · Read-only
     </span>
   )
   if (state === 'in_progress') return (
-    <span className="text-xs px-2 py-0.5 rounded-full font-medium bg-blue-100 text-blue-700 capitalize">
+    <span className="text-xs px-2 py-0.5 rounded-full font-medium bg-indigo-100 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300 capitalize">
       In progress
     </span>
   )
   return (
-    <span className="text-xs px-2 py-0.5 rounded-full font-medium bg-gray-100 text-gray-500 capitalize">
+    <span className="text-xs px-2 py-0.5 rounded-full font-medium bg-gray-100 text-gray-500 dark:bg-gray-700 dark:text-gray-300 capitalize">
       {state}
     </span>
   )
@@ -66,8 +67,10 @@ export function BoardToolbar({
   exportingCsv, onExportCsv, onExportPng, onReports,
   canEdit, onAddEvent, onAddSwimlane,
 }: Props) {
+  // Its own raised surface, not the canvas the sprint headers sit on: this row
+  // speaks for the whole PI, and must not read as one more row of the grid.
   return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-[9px] border-b border-white/50 dark:border-white/5 bg-canvas flex-shrink-0">
+    <div className={`${PANEL_HEADER_HEIGHT} relative z-20 flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-[9px] border-b border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 shadow-soft-sm flex-shrink-0`}>
       <div className="flex items-center gap-2 flex-shrink-0">
         <h2 className="text-sm font-semibold text-gray-800 dark:text-gray-200">{pi?.name ?? 'PI Board'}</h2>
         {pi?.state && <PIStateBadge state={pi.state} />}

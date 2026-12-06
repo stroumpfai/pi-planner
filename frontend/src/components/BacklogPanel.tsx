@@ -7,6 +7,7 @@ import { useSettingsStore } from '@/stores/settingsStore'
 import { matchesFeatureQuery } from '@/utils/featureSearch'
 import type { Feature } from '@/types'
 import { PlaceholderBadge } from './PlaceholderBadge'
+import { PANEL_HEADER_HEIGHT } from '@/utils/boardLayout'
 
 export interface FeatureDragData {
   type: 'feature'
@@ -91,7 +92,7 @@ export function BacklogPanel({ projectId }: Props) {
       data-testid="backlog-panel"
       className="flex flex-col h-full border-r border-white/50 dark:border-white/8 bg-canvas w-48 flex-shrink-0"
     >
-      <div className="px-3 py-4 border-b border-white/60 dark:border-white/10 bg-band flex items-center gap-2">
+      <div className={`${PANEL_HEADER_HEIGHT} px-3 py-4 border-b border-white/60 dark:border-white/10 bg-band flex items-center gap-2`}>
         <span className="text-xs font-semibold text-gray-600 dark:text-gray-300">Backlog</span>
         <span className="text-xs text-gray-400 dark:text-gray-500 bg-canvas shadow-soft-sm rounded-full px-1.5">
           {isFiltering ? `${visibleFeatures.length}/${backlogFeatures.length}` : backlogFeatures.length}
