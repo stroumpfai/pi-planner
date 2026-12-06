@@ -287,9 +287,9 @@ async def notify_team_holidays(team_id: str, calendar_id: str | None = None) -> 
 
 # ── rows that point at members and teams ─────────────────────────────────────
 #
-# SQLite runs here without foreign-key enforcement, so the schema's ON DELETE
-# CASCADE is documentation, not behaviour. Whatever deletes a member, a team, an
-# entry or a calendar removes the holiday rows pointing at it explicitly.
+# The schema's ON DELETE CASCADE is enforced (ADR 0022), but whatever deletes a
+# member, a team, an entry or a calendar still removes the holiday rows pointing
+# at it explicitly, so the code says what a delete takes with it.
 
 
 async def forget_members(db: AsyncSession, member_ids: Sequence[str]) -> None:

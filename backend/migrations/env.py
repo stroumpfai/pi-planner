@@ -46,6 +46,9 @@ def do_run_migrations(connection):
 
 
 async def run_async_migrations() -> None:
+    # Foreign keys stay unenforced here, unlike the app's engine (ADR 0022): a batch
+    # migration rebuilds a table by dropping it, and with enforcement on, dropping a
+    # parent would cascade into its children's rows.
     engine = create_async_engine(_db_url())
     async with engine.begin() as conn:
         await conn.run_sync(do_run_migrations)

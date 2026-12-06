@@ -5,8 +5,11 @@ from datetime import datetime, timedelta, timezone
 
 import jwt as pyjwt
 import pytest
+from sqlalchemy import select
 
 from app.config import settings
+from app.models.activity_log import ActivityLog, ActorType
+from app.services.activity import log_activity
 
 pytestmark = pytest.mark.asyncio
 
@@ -247,15 +250,20 @@ async def test_check_rejects_wrong_secret(client, mcp_secret):
     assert resp.status_code == 401
 
 
-async def test_deleting_a_user_revokes_their_keys_for_good(client, mcp_secret):
-    """A new account with the same username must not inherit the old keys."""
+async def test_deleting_a_user_deletes_their_keys_for_good(client, db, mcp_secret):
+    """A new account with the same username must not inherit the old keys.
+
+    The user's activity outlives the keys: entries keep who acted, not which key.
+    """
     password = "Unrelated-Strong-Passphrase-42"  # noqa: S105
     await client.post("/api/v1/users/", json={"username": "carol", "role": "editor", "password": password})
     created = (
         await client.post(f"{_KEYS_URL}/admin/keys", json={"username": "carol", "name": "MCP"})
     ).json()
 
-    await client.delete("/api/v1/users/carol")
+    await log_activity(db, actor_type=ActorType.mcp_bot, actor_username="carol", api_key_id=created["id"], action="x")
+
+    assert (await client.delete("/api/v1/users/carol")).status_code == 204
     await client.post("/api/v1/users/", json={"username": "carol", "role": "admin", "password": password})
 
     resp = await client.post(
@@ -266,7 +274,10 @@ async def test_deleting_a_user_revokes_their_keys_for_good(client, mcp_secret):
     assert resp.status_code == 401
     assert (await _check(client, created["id"])).status_code == 401
     keys = (await client.get(f"{_KEYS_URL}/admin/all-keys")).json()
-    assert next(k for k in keys if k["id"] == created["id"])["is_active"] is False
+    assert created["id"] not in [k["id"] for k in keys]
+    [entry] = (await db.execute(select(ActivityLog).where(ActivityLog.actor_username == "carol"))).scalars().all()
+    await db.refresh(entry)
+    assert entry.api_key_id is None
 
 
 # ---------------------------------------------------------------------------

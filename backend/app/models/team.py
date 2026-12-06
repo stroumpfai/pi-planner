@@ -454,9 +454,9 @@ class TeamProjectAllocationMember(Base):
 
     On a scoped version (``all_members`` off) the rows are the members it counts,
     each with an optional share of their own. On one counting the whole team, a
-    row only carries a member's own share. SQLite runs without ``PRAGMA
-    foreign_keys``, so the cascades below are documentation;
-    ``services/assignment_scope.py`` deletes these rows wherever a member goes.
+    row only carries a member's own share. The cascades below are enforced (ADR
+    0022), but ``services/assignment_scope.py`` still deletes these rows wherever a
+    member goes, so the code says what a delete takes with it.
     """
 
     __tablename__ = "team_project_allocation_members"

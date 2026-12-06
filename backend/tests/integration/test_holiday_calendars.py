@@ -334,7 +334,7 @@ async def test_deleting_a_calendar_removes_it_from_every_team(client, team):
 
 
 async def test_deleting_a_member_or_team_leaves_no_holiday_rows(client, db):
-    """SQLite runs without foreign-key enforcement, so the routes delete these explicitly."""
+    """The routes delete these explicitly, not relying on the foreign keys' cascades."""
     from sqlalchemy import func, select
 
     from app.models.holiday import HolidayException, TeamHolidayCalendar

@@ -25,8 +25,9 @@ class ActivityLog(Base):
         SAEnum(ActorType, name="actor_type"), nullable=False
     )
     actor_username: Mapped[str] = mapped_column(String, nullable=False)
+    # The entry outlives the key: actor_username still says who acted (ADR 0022).
     api_key_id: Mapped[str | None] = mapped_column(
-        String, ForeignKey("api_keys.id"), nullable=True
+        String, ForeignKey("api_keys.id", ondelete="SET NULL"), nullable=True
     )
     action: Mapped[str] = mapped_column(String, nullable=False)
     resource_type: Mapped[str | None] = mapped_column(String, nullable=True)

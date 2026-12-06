@@ -270,8 +270,8 @@ async def update_calendar(
 async def delete_calendar(calendar_id: str, if_match: IfMatch, db: Session, _: Writer) -> None:
     """Permanent, and removes the calendar from every team using it (§3.6).
 
-    The confirmation names those teams before the call; the cascade is explicit,
-    since SQLite runs here without foreign-key enforcement.
+    The confirmation names those teams before the call. The cascade is explicit,
+    though the foreign keys would also do it (ADR 0022): the code says what goes.
     """
     calendar = await _calendar_or_404(db, calendar_id)
     check_if_match(if_match, calendar.modified_at, (await _summaries(db, [calendar]))[0])

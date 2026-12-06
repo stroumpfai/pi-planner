@@ -13,9 +13,9 @@ this is the same fix for one lineage.
 
 **The continuation lineage.** A continuation is the same feature carried into a
 later PI, so deleting the feature deletes those too. Leaving them is not an
-option: SQLite runs here without ``PRAGMA foreign_keys``, so the ON DELETE SET
-NULL on ``continued_from_feature_id`` never fires and the survivor keeps a
-pointer to a deleted row. That feature is then unreachable —
+option: the ON DELETE SET NULL on ``continued_from_feature_id`` (enforced since
+ADR 0022) would turn the survivor into an unrelated feature, and before that it
+kept a pointer to a deleted row. Either way it was unreachable as a continuation —
 ``cancel-continuation`` answers 404 for a missing origin, and CSV import cannot
 match it because it carries no ``user_id``.
 """

@@ -12,7 +12,11 @@ class APIKey(Base):
     __tablename__ = "api_keys"
 
     id: Mapped[str] = mapped_column(String, primary_key=True)
-    username: Mapped[str] = mapped_column(String, ForeignKey("users.username"), nullable=False)
+    # A key goes with its user: one surviving the account would sign in as whoever
+    # next takes the username (security audit #6, ADR 0022).
+    username: Mapped[str] = mapped_column(
+        String, ForeignKey("users.username", ondelete="CASCADE"), nullable=False
+    )
     key_hash: Mapped[str] = mapped_column(Text, nullable=False)
     name: Mapped[str] = mapped_column(String, nullable=False)
     purpose: Mapped[str | None] = mapped_column(Text, nullable=True)

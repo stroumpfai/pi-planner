@@ -12,7 +12,7 @@ from fastapi import HTTPException
 from sqlalchemy import func, select
 
 from app.models.holiday import HolidayCalendar, HolidayEntry, HolidayException, TeamHolidayCalendar
-from app.models.team import Team
+from app.models.team import Team, TeamMember
 from app.schemas.holiday import MAX_CALENDARS, MAX_CALENDARS_PER_TEAM, MAX_ENTRIES_PER_CALENDAR
 from app.services.holiday_import import apply_holiday_import, plan_holiday_import
 
@@ -137,8 +137,11 @@ async def test_exceptions_that_are_not_objects_are_ignored(db):
 
 @pytest.fixture
 async def team(db) -> Team:
+    """The team imported into, holding the members the tests' member maps point to."""
     team = Team(name="Imported")
     db.add(team)
+    await db.flush()
+    db.add_all(TeamMember(system_id=sid, team_id=team.system_id, name=sid) for sid in ("m-new", "m-new-2"))
     await db.flush()
     return team
 

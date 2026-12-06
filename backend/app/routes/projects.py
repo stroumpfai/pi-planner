@@ -152,9 +152,8 @@ async def delete_project(
     await db.execute(
         sql_update(Group).where(Group.feature_system_id.in_(feature_ids)).values(story_system_id=None)
     )
-    # The team assignment goes with the project. Nothing cascades it — SQLite runs
-    # without PRAGMA foreign_keys — and an orphaned row would keep counting
-    # towards the team's project limit with no project to unassign.
+    # The team assignment goes with the project. The foreign key cascades it too
+    # (ADR 0022); deleting it here says so, and gives the activity log its count.
     assignments = (
         await db.execute(
             select(TeamProject.system_id, TeamProject.team_id).where(

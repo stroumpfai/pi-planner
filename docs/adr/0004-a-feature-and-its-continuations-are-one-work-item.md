@@ -25,3 +25,5 @@ Deleting a backlog feature is unchanged — a feature with no continuations has 
 Deleting a feature on a board can now destroy work in PIs the user is not looking at, so the count has to be visible before they confirm. The reconcile step in `ImportCSVModal` names the PIs a candidate spans and totals the stories and continuations going with it; `FeatureRow`'s confirmation covers the backlog case, where there are none.
 
 `removed_stories` in the import result now counts stories deleted with their feature. It previously reported `0` for them, and — the reason this mattered more than the number — never broadcast `pbi:deleted`, so every other connected client kept the deleted stories in cache.
+
+> **Amended by ADR 0022:** SQLite now enforces foreign keys. The decisions here stand; where this ADR says the database does not enforce them, read ADR 0022.
