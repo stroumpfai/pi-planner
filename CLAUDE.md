@@ -39,8 +39,8 @@ Three roles enforced at every API endpoint:
 
 | Role | Can do |
 |------|--------|
-| `admin` | All write operations + user management + API key management |
-| `editor` | All write operations (features, PBIs, PIs, groups, etc.) |
+| `admin` | All write operations + user management + API key management + project deletion |
+| `editor` | All write operations (features, PBIs, PIs, groups, etc.) except deleting a project |
 | `reader` | Read-only; can view everything, cannot modify |
 
 Backend deps: `require_admin`, `require_editor_or_above`, `get_current_user` (any authenticated user). Do not bypass these guards.

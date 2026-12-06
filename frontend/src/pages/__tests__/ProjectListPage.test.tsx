@@ -230,7 +230,14 @@ describe('ProjectListPage — Projects perspective', () => {
     expect(await screen.findByText('No projects yet')).toBeInTheDocument()
   })
 
-  it('offers Edit, Snapshots, Export and Delete… behind each card\'s ⋯', async () => {
+  it('offers an editor Edit, Snapshots and Export behind each card\'s ⋯, but not Delete…', async () => {
+    mockApi.list = vi.fn().mockResolvedValue([project()])
+    render(<ProjectListPage />, { wrapper: makeWrapper() })
+    expect(await openActions('ISK Portal')).toEqual(['Edit', 'Snapshots', 'Export'])
+  })
+
+  it('offers an admin Delete… as well', async () => {
+    useAuthStore.setState({ user: { ...editor, role: 'admin' } })
     mockApi.list = vi.fn().mockResolvedValue([project()])
     render(<ProjectListPage />, { wrapper: makeWrapper() })
     expect(await openActions('ISK Portal')).toEqual(['Edit', 'Snapshots', 'Export', 'Delete…'])
@@ -272,6 +279,7 @@ describe('ProjectListPage — Projects perspective', () => {
   })
 
   it('deletes a project after confirmation', async () => {
+    useAuthStore.setState({ user: { ...editor, role: 'admin' } })
     mockApi.list = vi.fn().mockResolvedValue([project()])
     mockApi.delete = vi.fn().mockResolvedValue(undefined)
     render(<ProjectListPage />, { wrapper: makeWrapper() })

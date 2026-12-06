@@ -7,7 +7,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import get_session
-from app.middleware.deps import require_editor_or_above
+from app.middleware.deps import require_edit_lock, require_editor_or_above
 from app.models.activity_log import ActorType
 from app.models.edit_lock import EditLock
 from app.models.feature import Feature
@@ -213,8 +213,10 @@ async def restore_snapshot(
     project_id: str,
     snapshot_id: str,
     db: Annotated[AsyncSession, Depends(get_session)],
-    current_user: Annotated[User, Depends(require_editor_or_above)],
+    current_user: Annotated[User, Depends(require_edit_lock)],
 ) -> ProjectResponse:
+    # Refused while someone else holds the lock: a restore wipes and rebuilds the
+    # whole project, which would silently overwrite that editor's work.
     project = await _get_project_or_404(db, project_id)
     snapshot = await _get_snapshot_or_404(db, project_id, snapshot_id)
 
@@ -275,7 +277,8 @@ async def restore_snapshot(
     project.work_item_path_template = proj_data.get("work_item_path_template")
     project.modified_at = datetime.now(timezone.utc)
 
-    # 5. Release the edit lock if one is held.
+    # 5. Release the edit lock. require_edit_lock has refused anyone else's live lock,
+    #    so this ends only the caller's own (an MCP agent's acquire, say) or a stale one.
     lock_result = await db.execute(select(EditLock).where(EditLock.project_id == project_id))
     lock = lock_result.scalar_one_or_none()
     if lock:

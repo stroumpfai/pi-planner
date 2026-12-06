@@ -11,6 +11,7 @@ import {
   useRestoreSnapshot,
 } from '@/hooks/useSnapshots'
 import { fmtDateTime } from '@/utils/dates'
+import { isAnnounced } from '@/services/api'
 import type { Snapshot } from '@/types'
 
 // ── Helpers ─────────────────────────────────────────────────────────────────
@@ -91,7 +92,8 @@ function SnapshotRow({ projectId, snapshot, canEdit }: SnapshotRowProps) {
     setConfirmRestore(false)
     restoreSnapshot.mutate(snapshot.system_id, {
       onSuccess: () => toast.success(`Project restored from "${snapshot.name}"`),
-      onError: () => toast.error('Failed to restore snapshot'),
+      // A lock conflict is already toasted by the API layer, naming who is editing.
+      onError: (err) => { if (!isAnnounced(err)) toast.error('Failed to restore snapshot') },
     })
   }
 
