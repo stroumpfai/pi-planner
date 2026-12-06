@@ -26,3 +26,5 @@ Before this, `share_pct` was the only way to divide a team, and it applied to ev
 - **No foreign-key enforcement.** SQLite runs without `PRAGMA foreign_keys`, so scope rows are deleted by hand when a member, an assignment or a project is deleted. Deleting a project now also deletes its `team_projects` row. Before, that row was left orphaned and kept counting towards the team's project limit.
 - **MCP.** `assign_project` and `update_assignment` take `member_names`, resolved by name like absences and meetings: an unknown name is refused and never creates a person. `update_assignment` also takes `all_members=true` to count everyone again.
 - **The team JSON export is unchanged.** It already leaves out project assignments, because they reference project ids from another instance.
+
+> **Amended by ADR 0022:** SQLite now enforces foreign keys. The decisions here stand; where this ADR says the database does not enforce them, read ADR 0022.

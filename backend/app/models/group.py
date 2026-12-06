@@ -28,7 +28,10 @@ class Group(Base):
     order_index: Mapped[int | None] = mapped_column(Integer)
     is_implicit: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     story_system_id: Mapped[str | None] = mapped_column(
-        Text, ForeignKey("pbis.system_id", ondelete="CASCADE"), nullable=True
+        # SET NULL, not CASCADE: other stories may have joined the group, and deleting
+        # its first story must not take them out of their sprint. pbi_delete drops
+        # the group once it is empty (ADR 0022).
+        Text, ForeignKey("pbis.system_id", ondelete="SET NULL"), nullable=True
     )
     created_at: Mapped[datetime] = mapped_column(default=func.now())
     modified_at: Mapped[datetime] = mapped_column(default=func.now(), onupdate=func.now())

@@ -3,8 +3,9 @@
 A group that has just lost its last story is dead weight on the PI board — and an
 implicit group is worse than that: it exists only to carry one directly-placed
 story, so once the story is gone it renders as a card whose "Unplace" button points
-at nothing. SQLite runs without ``PRAGMA foreign_keys``, so the ``ON DELETE CASCADE``
-declared on ``Group.story_system_id`` never fires; the cleanup has to be explicit.
+at nothing. The database only lets go of the group's link to its story (``ON
+DELETE SET NULL``, ADR 0022): it cannot know whether the group is empty, so
+removing it is done here.
 
 Every path that deletes a single PBI (the DELETE route, CSV-import removals) or
 takes one out of its group (split, cancel-continuation, a CSV-import re-parent) goes

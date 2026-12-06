@@ -4,7 +4,7 @@ import pytest
 import pytest_asyncio
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
-from app.database import Base
+from app.database import Base, enforce_foreign_keys
 from app.models.session import Session
 from app.models.user import Role
 from app.services import users as users_module
@@ -25,7 +25,7 @@ _SECRET = "secret"  # noqa: S105
 
 @pytest_asyncio.fixture
 async def db():
-    engine = create_async_engine(TEST_DB_URL, connect_args={"check_same_thread": False})
+    engine = enforce_foreign_keys(create_async_engine(TEST_DB_URL, connect_args={"check_same_thread": False}))
     async with engine.begin() as conn:
         import app.models  # noqa: F401
         await conn.run_sync(Base.metadata.create_all)

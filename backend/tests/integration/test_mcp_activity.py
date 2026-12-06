@@ -19,6 +19,7 @@ from app.database import get_session
 from app.main import app
 from app.middleware import mcp_activity
 from app.models.activity_log import ActivityLog, ActorType
+from app.models.api_key import APIKey
 from app.models.user import Role
 from app.services import activity as activity_service
 from app.services import users as users_module
@@ -71,6 +72,9 @@ async def mcp_client(db, monkeypatch):
         display_name="MCP User",
         role=Role.editor,
     )
+    # The key the requests name: an entry may only point at a key that exists.
+    db.add(APIKey(id=_KEY_ID, username=_ACTOR, key_hash="unused", name="MCP", created_at=datetime.now(timezone.utc).replace(tzinfo=None)))
+    await db.commit()
     try:
         async with AsyncClient(transport=ASGITransport(app=app), base_url="https://test") as ac:
             yield ac

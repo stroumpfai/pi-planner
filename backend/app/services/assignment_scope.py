@@ -5,9 +5,9 @@ spec/teams.md §6.2–§6.3, ADR 0009, ADR 0010, ADR 0020. The arithmetic lives 
 rows in, the dataclasses out — plus the per-member load the over-allocation
 warning reads.
 
-SQLite runs here without ``PRAGMA foreign_keys``, so the member rows have to be
-deleted by hand wherever a member or an assignment goes: :func:`forget_members`
-and :func:`forget_assignments` are those two places.
+The member rows are deleted by hand wherever a member or an assignment goes —
+:func:`forget_members` and :func:`forget_assignments` are those two places —
+though the foreign keys would cascade them too (ADR 0022).
 """
 
 from __future__ import annotations

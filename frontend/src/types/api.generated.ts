@@ -2047,8 +2047,8 @@ export interface paths {
          * Delete Calendar
          * @description Permanent, and removes the calendar from every team using it (§3.6).
          *
-         *     The confirmation names those teams before the call; the cascade is explicit,
-         *     since SQLite runs here without foreign-key enforcement.
+         *     The confirmation names those teams before the call. The cascade is explicit,
+         *     though the foreign keys would also do it (ADR 0022): the code says what goes.
          */
         delete: operations["delete_calendar_api_v1_holiday_calendars__calendar_id__delete"];
         options?: never;

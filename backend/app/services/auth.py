@@ -12,6 +12,7 @@ from sqlalchemy import delete, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import settings
+from app.models.activity_log import ActivityLog
 from app.models.api_key import APIKey
 from app.models.session import Session
 from app.models.user import User
@@ -235,17 +236,20 @@ def _utcnow_naive() -> datetime:
     return datetime.now(timezone.utc).replace(tzinfo=None)
 
 
-async def revoke_user_api_keys(db: AsyncSession, username: str) -> None:
-    """Deactivate every key *username* holds, for when the account goes.
+async def delete_user_api_keys(db: AsyncSession, username: str) -> None:
+    """Delete every key *username* holds, for when the account goes.
 
-    Without this the rows outlive the user, and creating a new account with the
-    same username would bring the old keys back to life as that account.
+    A key that outlived its user would sign in as whoever next creates an account
+    with that username. The foreign keys say the same (keys cascade with the user,
+    activity entries let go of the key: ADR 0022); this does it explicitly so the
+    order of the deletes never depends on them. Activity entries keep
+    ``actor_username``, so they still say who acted.
     """
+    key_ids = select(APIKey.id).where(APIKey.username == username)
     await db.execute(
-        update(APIKey)
-        .where(APIKey.username == username, APIKey.is_active == True)  # noqa: E712
-        .values(is_active=False)
+        update(ActivityLog).where(ActivityLog.api_key_id.in_(key_ids)).values(api_key_id=None)
     )
+    await db.execute(delete(APIKey).where(APIKey.username == username))
     await db.commit()
 
 

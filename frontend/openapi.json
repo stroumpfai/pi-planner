@@ -10041,7 +10041,7 @@
           "holiday-calendars"
         ],
         "summary": "Delete Calendar",
-        "description": "Permanent, and removes the calendar from every team using it (\u00a73.6).\n\nThe confirmation names those teams before the call; the cascade is explicit,\nsince SQLite runs here without foreign-key enforcement.",
+        "description": "Permanent, and removes the calendar from every team using it (\u00a73.6).\n\nThe confirmation names those teams before the call. The cascade is explicit,\nthough the foreign keys would also do it (ADR 0022): the code says what goes.",
         "operationId": "delete_calendar_api_v1_holiday_calendars__calendar_id__delete",
         "parameters": [
           {

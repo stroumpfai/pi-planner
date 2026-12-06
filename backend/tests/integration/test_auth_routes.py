@@ -16,7 +16,7 @@ import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
-from app.database import Base, get_session
+from app.database import Base, enforce_foreign_keys, get_session
 from app.main import app
 from app.middleware.deps import get_optional_user
 from app.models.session import Session
@@ -39,7 +39,7 @@ _APPNAME_BLOCKED = "piplanner2024!"  # noqa: S105
 
 @pytest_asyncio.fixture
 async def db_engine():
-    engine = create_async_engine(TEST_DB_URL, connect_args={"check_same_thread": False})
+    engine = enforce_foreign_keys(create_async_engine(TEST_DB_URL, connect_args={"check_same_thread": False}))
     async with engine.begin() as conn:
         import app.models  # noqa: F401
         await conn.run_sync(Base.metadata.create_all)

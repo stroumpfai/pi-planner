@@ -391,8 +391,8 @@ async def _place_story_in_sprint(client, pid: str) -> tuple[str, str]:
 
 @pytest.mark.asyncio
 async def test_removing_a_placed_story_takes_its_implicit_group(client, project):
-    """SQLite runs without foreign-key enforcement, so the group has to be cleaned up
-    here — otherwise the board keeps a card pointing at a story that no longer exists."""
+    """The foreign key only unlinks the group from its story, so the import removes
+    the emptied group — otherwise the board keeps a card for a story that is gone."""
     pid = project["system_id"]
     story_sid, group_sid = await _place_story_in_sprint(client, pid)
 
@@ -421,6 +421,7 @@ async def test_removing_one_of_two_stories_leaves_the_group_alone(client, projec
     await client.post(_url(pid), json={"rows": [], "removals": [story_sid]})
 
     assert (await client.get(f"/api/v1/groups/{group_sid}")).status_code == 200
+    assert (await client.get(f"/api/v1/pbis/{other['system_id']}")).json()["group_id"] == group_sid
 
 
 # ── Item type switches and State ──────────────────────────────────────────────

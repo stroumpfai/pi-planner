@@ -26,3 +26,5 @@ A user asked for a meeting that recurs weekly except when the sprint changes, an
 - **Visible skips.** A response lists `skipped` dates beside `occurrences`, and the summary says "except at the sprint change". The column head shows the skipped days inside the selected sprint.
 - **MCP.** `create_meeting`, `update_meeting` and `bulk_create_meetings` take `sprint_day`, `sprint_offset` and `skip_sprint_days`. `list_meetings` returns them along with `skipped`.
 - **Downgrade drops sprint meetings.** They have no weekly shape to fall back to.
+
+> **Amended by ADR 0022:** SQLite now enforces foreign keys. The decisions here stand; where this ADR says the database does not enforce them, read ADR 0022.

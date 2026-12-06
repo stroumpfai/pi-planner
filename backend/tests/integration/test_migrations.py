@@ -259,7 +259,7 @@ def test_upgrade_revokes_keys_left_behind_by_deleted_users(tmp_path):
                 f" VALUES ('{key_id}', '{username}', 'h', 'MCP', '{_NOW}', 1)"
             )
 
-    _alembic("head", db_path)
+    _alembic("b6c7d8e9f0a1", db_path)  # the clean-up; fff14f033a26 later deletes such keys
 
     with sqlite3.connect(db_path) as conn:
         active = dict(conn.execute("SELECT id, is_active FROM api_keys"))
@@ -395,7 +395,7 @@ def test_unassigned_features_are_marked_as_placeholders(tmp_path):
                 f" VALUES ('{system_id}', 'p1', {user_id}, '{title}', '{location}', '{_NOW}', '{_NOW}')"
             )
 
-    _alembic("head", db_path)
+    _alembic("1e44ec03a985", db_path)  # its features name no real project, which head would repair away
 
     assert _columns(db_path, "features")["is_placeholder"] is False  # NOT NULL
     with sqlite3.connect(db_path) as conn:
@@ -447,3 +447,54 @@ def test_existing_assignments_become_one_allocation_version_open_ended(tmp_path)
     assert not {"share_pct", "share_days", "all_members", "share_remaining"} & set(
         _columns(db_path, "team_projects")
     )
+
+
+def _foreign_key_rules(conn: sqlite3.Connection, table: str) -> dict[str, str]:
+    """FK column → its ON DELETE action."""
+    return {row[3]: row[6] for row in conn.execute(f"PRAGMA foreign_key_list({table})")}
+
+
+def test_upgrade_repairs_rows_that_point_at_nothing(tmp_path):
+    """Enforcement is turned on from this revision (ADR 0022), so rows that were
+    let through without it are settled first, as the database would have."""
+    db_path = tmp_path / "dangling.sqlite"
+    _alembic("a7c3e9f1b2d4", db_path)  # head before enforcement
+
+    with sqlite3.connect(db_path) as conn:
+        conn.execute(_insert_team("t1", "Kept"))
+        conn.execute(_insert_member("m-kept", "t1", "Ann", 0))
+        conn.execute(_insert_member("m-orphan", "t-gone", "Bob", 1))
+        conn.execute(
+            "INSERT INTO api_keys (id, username, key_hash, name, created_at, is_active)"
+            f" VALUES ('kid_gone', 'bob', 'h', 'MCP', '{_NOW}', 0)"
+        )
+        conn.execute(
+            "INSERT INTO activity_logs (actor_type, actor_username, api_key_id, action, timestamp, status)"
+            f" VALUES ('mcp_bot', 'bob', 'kid_gone', 'project.create', '{_NOW}', 'success')"
+        )
+
+    _alembic("head", db_path)
+
+    with sqlite3.connect(db_path) as conn:
+        assert conn.execute("PRAGMA foreign_key_check").fetchall() == []
+        members = [r[0] for r in conn.execute("SELECT system_id FROM team_members")]
+        assert members == ["m-kept"]  # a member cannot exist without its team
+        assert conn.execute("SELECT count(*) FROM api_keys").fetchone() == (0,)
+        # The entry stays and still says who acted; only its key link is gone.
+        assert conn.execute("SELECT actor_username, api_key_id FROM activity_logs").fetchall() == [("bob", None)]
+
+
+def test_upgrade_sets_the_four_corrected_delete_rules(tmp_path):
+    db_path = tmp_path / "rules.sqlite"
+    _alembic("head", db_path)
+
+    with sqlite3.connect(db_path) as conn:
+        assert _foreign_key_rules(conn, "groups")["story_system_id"] == "SET NULL"
+        assert _foreign_key_rules(conn, "groups")["feature_system_id"] == "CASCADE"  # rebuilt, kept
+        assert _foreign_key_rules(conn, "pbis")["group_id"] == "SET NULL"
+        assert _foreign_key_rules(conn, "pbis")["state_id"] == "RESTRICT"  # rebuilt, kept
+        assert _foreign_key_rules(conn, "api_keys")["username"] == "CASCADE"
+        assert _foreign_key_rules(conn, "activity_logs")["api_key_id"] == "SET NULL"
+        indexes = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type = 'index'")}
+    # The partial unique indexes on groups survive the rebuild.
+    assert {"uq_implicit_group_story", "uq_groups_swimline_name_explicit"} <= indexes

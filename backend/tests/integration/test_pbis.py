@@ -2,6 +2,7 @@ from datetime import datetime, timezone
 
 import pytest
 from sqlalchemy import select
+
 from app.models.group import Group
 from app.models.pbi import PBI
 from app.models.project_state import ProjectState
@@ -189,6 +190,12 @@ async def test_update_pbi_duplicate_id(client, project, feature):
     assert resp.status_code == 409
 
 
+async def _lane(client, project_id: str) -> str:
+    """A swimlane to hang a hand-made group on: a group must name a real one."""
+    pi = (await client.post(f"/api/v1/projects/{project_id}/pis", json={"name": "PI"})).json()["system_id"]
+    return (await client.post(f"/api/v1/pis/{pi}/swimlines", json={"name": "Lane"})).json()["system_id"]
+
+
 # ── Delete ────────────────────────────────────────────────────────────────────
 
 @pytest.mark.asyncio
@@ -209,7 +216,7 @@ async def test_delete_last_pbi_in_group_removes_group(client, db, project, featu
     pbi_id = p["system_id"]
 
     # Create a group and assign the PBI to it directly in DB
-    group = Group(swimline_id="dummy", feature_system_id=fid, name="G1")
+    group = Group(swimline_id=await _lane(client, pid), feature_system_id=fid, name="G1")
     db.add(group)
     await db.flush()
     pbi_row = await db.get(PBIModel, pbi_id)
@@ -234,7 +241,7 @@ async def test_delete_pbi_non_last_in_group_keeps_group(client, db, project, fea
     p2 = (await client.post(f"/api/v1/projects/{pid}/pbis",
         json={"title": "PBI 2", "parent_feature_system_id": fid})).json()
 
-    group = Group(swimline_id="dummy", feature_system_id=fid, name="G2")
+    group = Group(swimline_id=await _lane(client, pid), feature_system_id=fid, name="G2")
     db.add(group)
     await db.flush()
     for pbi_id in [p1["system_id"], p2["system_id"]]:
@@ -247,6 +254,27 @@ async def test_delete_pbi_non_last_in_group_keeps_group(client, db, project, fea
 
     result = await db.execute(select(Group).where(Group.system_id == group_id))
     assert result.scalar_one_or_none() is not None
+
+
+@pytest.mark.asyncio
+async def test_deleting_an_implicit_groups_story_keeps_its_room_mate_placed(client, project, feature):
+    """The group was made for the first story; a second one joined it. Deleting the
+    first must leave the group, and the second story in its sprint (ADR 0022)."""
+    pid, fid = project["system_id"], feature["system_id"]
+    lane = await _lane(client, pid)
+    await client.patch(f"/api/v1/features/{fid}", json={"swimlane_id": lane})
+    first, second = [
+        (await client.post(f"/api/v1/projects/{pid}/pbis", json={"title": t, "parent_feature_system_id": fid})).json()
+        for t in ("First", "Second")
+    ]
+    group = (await client.post(f"/api/v1/pbis/{first['system_id']}/place", json={"sprint_index": 1})).json()["group"]
+    await client.patch(f"/api/v1/pbis/{second['system_id']}", json={"group_id": group["system_id"]})
+
+    assert (await client.delete(f"/api/v1/pbis/{first['system_id']}")).status_code == 204
+
+    assert (await client.get(f"/api/v1/pbis/{second['system_id']}")).json()["group_id"] == group["system_id"]
+    kept = (await client.get(f"/api/v1/groups/{group['system_id']}")).json()
+    assert kept["story_system_id"] is None
 
 
 # ── Patch: group_id change cleans up empty implicit group ─────────────────────
@@ -262,7 +290,7 @@ async def test_patch_group_id_change_cleans_empty_implicit_group(client, db, pro
     pbi_id = p["system_id"]
 
     # Create an implicit group and assign the PBI to it directly in DB
-    group = Group(swimline_id="dummy", feature_system_id=fid, name="Implicit G", is_implicit=True)
+    group = Group(swimline_id=await _lane(client, pid), feature_system_id=fid, name="Implicit G", is_implicit=True)
     db.add(group)
     await db.flush()
     pbi_row = await db.get(PBIModel, pbi_id)
@@ -291,7 +319,7 @@ async def test_patch_group_id_change_keeps_non_implicit_group(client, db, projec
     pbi_id = p["system_id"]
 
     # Create an explicit (non-implicit) group
-    group = Group(swimline_id="dummy", feature_system_id=fid, name="Explicit G", is_implicit=False)
+    group = Group(swimline_id=await _lane(client, pid), feature_system_id=fid, name="Explicit G", is_implicit=False)
     db.add(group)
     await db.flush()
     pbi_row = await db.get(PBIModel, pbi_id)
