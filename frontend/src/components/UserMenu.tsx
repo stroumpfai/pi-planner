@@ -88,6 +88,8 @@ export function UserMenu({ displayName }: Props) {
   const setShowEventLines = useSettingsStore((s) => s.setShowEventLines)
   const showProgressIcon = useSettingsStore((s) => s.showProgressIcon)
   const setShowProgressIcon = useSettingsStore((s) => s.setShowProgressIcon)
+  const hidePlacedStories = useSettingsStore((s) => s.hidePlacedStories)
+  const setHidePlacedStories = useSettingsStore((s) => s.setHidePlacedStories)
   const keepActionRail = useSettingsStore((s) => s.keepActionRail)
   const setKeepActionRail = useSettingsStore((s) => s.setKeepActionRail)
 
@@ -119,6 +121,7 @@ export function UserMenu({ displayName }: Props) {
             <DisplayToggle label="Show PI events" checked={showPIEvents} onChange={setShowPIEvents} />
             <DisplayToggle label="Show event lines" checked={showEventLines} onChange={setShowEventLines} />
             <DisplayToggle label="Show progress icon" checked={showProgressIcon} onChange={setShowProgressIcon} />
+            <DisplayToggle label="Hide placed stories" checked={hidePlacedStories} onChange={setHidePlacedStories} />
             <DisplayToggle label="Keep action rail visible" checked={keepActionRail} onChange={setKeepActionRail} />
             <ThemePicker />
             <div className="my-1 border-t border-gray-100 dark:border-gray-700" />

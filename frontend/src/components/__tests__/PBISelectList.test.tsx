@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { DndContext } from '@dnd-kit/core'
 import { PBISelectList } from '../PBISelectList'
 import { useAuthStore } from '@/stores/authStore'
+import { useSettingsStore } from '@/stores/settingsStore'
 import * as pbisService from '@/services/pbis'
 import type { PBI } from '@/types'
 
@@ -33,8 +34,7 @@ vi.mock('@/hooks/useFeatures', async (importOriginal) => ({
 vi.mock('@/services/pbis')
 const mockApi = vi.mocked(pbisService.pbisApi)
 
-const makeWrapper = () => {
-  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+const makeWrapper = (qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })) => {
   return ({ children }: { children: React.ReactNode }) => (
     <QueryClientProvider client={qc}>
       <DndContext>{children}</DndContext>
@@ -70,6 +70,7 @@ const defaultProps = {
 beforeEach(() => {
   vi.clearAllMocks()
   useAuthStore.setState({ user: null, isEditing: false })
+  useSettingsStore.setState({ hidePlacedStories: true })
 })
 
 describe('PBISelectList', () => {
@@ -175,6 +176,7 @@ describe('PBISelectList', () => {
   })
 
   it('a planned story cannot be picked or dragged, and still opens', async () => {
+    useSettingsStore.setState({ hidePlacedStories: false })
     useAuthStore.setState({ isEditing: true })
     mockApi.list = vi.fn().mockResolvedValue([makePBI({ group_id: 'g-1' })])
     render(<PBISelectList {...defaultProps} canDragToSprint swimlaneId="sw-1" />, { wrapper: makeWrapper() })
@@ -183,5 +185,67 @@ describe('PBISelectList', () => {
     expect(screen.getByRole('checkbox')).toBeDisabled()
     await userEvent.click(card)
     expect(await screen.findByRole('dialog')).toBeInTheDocument()
+  })
+
+  describe('Hide placed stories', () => {
+    const unplaced = makePBI()
+    const placed = makePBI({ system_id: 'pbi-2', title: 'Sign up', group_id: 'g-1' })
+
+    it('lists only the stories still to place, by default', async () => {
+      mockApi.list = vi.fn().mockResolvedValue([unplaced, placed])
+      render(<PBISelectList {...defaultProps} />, { wrapper: makeWrapper() })
+      await screen.findByText('Login form')
+      expect(screen.queryByText('Sign up')).not.toBeInTheDocument()
+    })
+
+    it('says so when every story is placed', async () => {
+      mockApi.list = vi.fn().mockResolvedValue([{ ...unplaced, group_id: 'g-1' }, placed])
+      render(<PBISelectList {...defaultProps} />, { wrapper: makeWrapper() })
+      expect(await screen.findByText('All PBIs placed')).toBeInTheDocument()
+      expect(screen.queryByRole('checkbox')).not.toBeInTheDocument()
+    })
+
+    it('lists placed stories too, greyed, with the setting off', async () => {
+      useSettingsStore.setState({ hidePlacedStories: false })
+      mockApi.list = vi.fn().mockResolvedValue([unplaced, placed])
+      render(<PBISelectList {...defaultProps} />, { wrapper: makeWrapper() })
+      expect(await screen.findByText('Sign up')).toBeInTheDocument()
+      expect(screen.getByRole('checkbox', { name: 'Select Sign up' })).toBeDisabled()
+      expect(screen.queryByText('All PBIs placed')).not.toBeInTheDocument()
+    })
+
+    it('a story placed moves out of the list, and comes back in when unplanned', async () => {
+      const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+      mockApi.list = vi.fn().mockResolvedValue([unplaced])
+      render(<PBISelectList {...defaultProps} />, { wrapper: makeWrapper(qc) })
+      const row = (await screen.findByText('Login form')).closest('[class]')?.parentElement?.closest('div.space-y-1 > div')
+      expect(row).not.toHaveClass('animate-story-out')
+
+      mockApi.list = vi.fn().mockResolvedValue([{ ...unplaced, group_id: 'g-1' }])
+      await qc.invalidateQueries()
+      // On its way out: still drawn, folding away, and out of reach.
+      await waitFor(() => expect(screen.getByText('Login form').closest('.animate-story-out')).not.toBeNull())
+      expect(screen.getByText('Login form').closest('[inert]')).not.toBeNull()
+      await waitFor(() => expect(screen.queryByText('Login form')).not.toBeInTheDocument())
+
+      mockApi.list = vi.fn().mockResolvedValue([unplaced])
+      await qc.invalidateQueries()
+      const back = await screen.findByText('Login form')
+      expect(back.closest('.motion-safe\\:animate-story-in')).not.toBeNull()
+    })
+
+    it('keeps a story open while it is placed', async () => {
+      const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+      mockApi.list = vi.fn().mockResolvedValue([unplaced])
+      render(<PBISelectList {...defaultProps} />, { wrapper: makeWrapper(qc) })
+      await userEvent.click(await screen.findByText('Login form'))
+      await screen.findByRole('dialog')
+
+      mockApi.list = vi.fn().mockResolvedValue([{ ...unplaced, group_id: 'g-1' }])
+      await qc.invalidateQueries()
+      await waitFor(() => expect(screen.getByText('All PBIs placed')).toBeInTheDocument())
+      await new Promise((r) => setTimeout(r, 300))
+      expect(screen.getByRole('dialog')).toBeInTheDocument()
+    })
   })
 })

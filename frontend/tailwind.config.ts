@@ -25,6 +25,22 @@ const config: Config = {
       borderRadius: {
         'xl2': '14px',
       },
+      // A story moving into or out of its feature's list (usePresence). The exit
+      // folds the row's height away too, so the rows below close up behind it.
+      keyframes: {
+        'story-in': {
+          from: { opacity: '0', transform: 'translateY(-4px)' },
+          to: { opacity: '1', transform: 'none' },
+        },
+        'story-out': {
+          from: { opacity: '1', gridTemplateRows: '1fr' },
+          to: { opacity: '0', gridTemplateRows: '0fr', transform: 'translateX(12px)' },
+        },
+      },
+      animation: {
+        'story-in': 'story-in 200ms ease-out',
+        'story-out': 'story-out 200ms ease-in forwards',
+      },
     },
   },
   plugins: [require('@tailwindcss/forms')],

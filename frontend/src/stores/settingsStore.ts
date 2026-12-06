@@ -10,6 +10,7 @@ const SHOW_EVENT_LINES_KEY = 'pi-planner:show-event-lines'
 const FOCUS_MODE_KEY = 'pi-planner:focus-mode'
 const KEEP_ACTION_RAIL_KEY = 'pi-planner:keep-action-rail'
 const SHOW_PROGRESS_ICON_KEY = 'pi-planner:show-progress-icon'
+const HIDE_PLACED_STORIES_KEY = 'pi-planner:hide-placed-stories'
 const DEFAULT_COL_WIDTH = 192
 
 export type ColorScheme = 'light' | 'dark' | 'system'
@@ -38,6 +39,9 @@ interface SettingsState {
   /** Show the done / in progress / not started icon on sprint cards. */
   showProgressIcon: boolean
   setShowProgressIcon: (v: boolean) => void
+  /** List only a feature's unplaced stories under its PBI toggle: a placed one leaves the list, and comes back when unplanned. */
+  hidePlacedStories: boolean
+  setHidePlacedStories: (v: boolean) => void
 }
 
 function readColorScheme(): ColorScheme {
@@ -63,6 +67,8 @@ export const useSettingsStore = create<SettingsState>((set) => {
     setKeepActionRail: (v) => save(KEEP_ACTION_RAIL_KEY, 'keepActionRail', v),
     showProgressIcon: readBool(SHOW_PROGRESS_ICON_KEY, true),
     setShowProgressIcon: (v) => save(SHOW_PROGRESS_ICON_KEY, 'showProgressIcon', v),
+    hidePlacedStories: readBool(HIDE_PLACED_STORIES_KEY, true),
+    setHidePlacedStories: (v) => save(HIDE_PLACED_STORIES_KEY, 'hidePlacedStories', v),
     showIds: readBool(SHOW_IDS_KEY, true),
     setShowIds: (v) => save(SHOW_IDS_KEY, 'showIds', v),
     showEffortUnit: readBool(SHOW_EFFORT_UNIT_KEY, true),

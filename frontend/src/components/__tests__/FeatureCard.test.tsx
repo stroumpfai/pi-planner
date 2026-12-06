@@ -252,3 +252,54 @@ describe('FeatureCard dragging', () => {
     expect(storyCard()).toHaveAttribute('aria-disabled', 'true')
   })
 })
+
+describe('FeatureCard stories to place', () => {
+  const story = (id: string, groupId: string | null) => ({
+    system_id: id, id: null, title: `Story ${id}`, group_id: groupId, parent_feature_system_id: 'f-1', item_type: 'story', effort: 2,
+  })
+  const withStories = (...stories: ReturnType<typeof story>[]) =>
+    vi.mocked(usePBIs).mockReturnValue({ data: stories, isLoading: false } as unknown as ReturnType<typeof usePBIs>)
+
+  beforeEach(() => {
+    vi.mocked(useFeature).mockReturnValue({ data: undefined } as unknown as ReturnType<typeof useFeature>)
+  })
+
+  it('counts the stories still to place on the collapsed card', () => {
+    mockCommonHooks([baseFeature])
+    withStories(story('a', null), story('b', 'g-1'), story('c', null))
+    renderWithDnd(<FeatureCard feature={baseFeature} projectId="p-1" />)
+    expect(screen.getByTitle('Select PBIs to group')).toHaveTextContent('▸ 2 to place')
+    expect(screen.queryByTitle('All PBIs assigned to sprints')).not.toBeInTheDocument()
+  })
+
+  it('keeps the feature effort and shows ✓ once every story is placed', () => {
+    mockCommonHooks([baseFeature])
+    withStories(story('a', 'g-1'), story('b', 'g-2'))
+    renderWithDnd(<FeatureCard feature={baseFeature} projectId="p-1" />)
+    expect(screen.getByTitle('Select PBIs to group')).toHaveTextContent('▸ All placed')
+    expect(screen.getByText('5pts')).toBeInTheDocument()
+    expect(screen.getByTitle('All PBIs assigned to sprints')).toBeInTheDocument()
+  })
+
+  it('says so when the feature has no stories', () => {
+    mockCommonHooks([baseFeature])
+    withStories()
+    renderWithDnd(<FeatureCard feature={baseFeature} projectId="p-1" />)
+    expect(screen.getByTitle('Select PBIs to group')).toHaveTextContent('▸ No PBIs')
+  })
+
+  it('leaves a ticked story out of "+ Group" once it is placed', () => {
+    mockCommonHooks([baseFeature])
+    withStories(story('a', null), story('b', null))
+    useAuthStore.setState({ user: null, isEditing: true })
+    const { rerender } = renderWithDnd(<FeatureCard feature={baseFeature} projectId="p-1" />)
+    fireEvent.click(screen.getByTitle('Select PBIs to group'))
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Select Story a' }))
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Select Story b' }))
+    expect(screen.getByRole('button', { name: '+ Group 2 PBIs' })).toBeInTheDocument()
+
+    withStories(story('a', 'g-1'), story('b', null))
+    rerender(withRouter(<DndContext><FeatureCard feature={baseFeature} projectId="p-1" /></DndContext>, '/projects/p-1/pis/pi-1'))
+    expect(screen.getByRole('button', { name: '+ Group 1 PBI' })).toBeInTheDocument()
+  })
+})

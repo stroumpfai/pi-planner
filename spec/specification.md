@@ -212,6 +212,17 @@ Every Feature and PBI has two identifiers:
   it and Space picks it up. Only the checkbox beside a card selects it for
   "+ Group" and "→ Move to PI". A planned story is greyed and cannot be selected
   or dragged, but still opens.
+- "Hide placed stories" (user menu, per browser, on by default) lists only the
+  stories still to place: a story slides out of its feature's list when placed
+  in a sprint and back in when unplanned (no motion with reduced motion asked
+  for), and the list reads "All PBIs placed" once none is left. Off, placed
+  stories stay listed, greyed.
+- The toggle counts what is left whatever the setting: "▸ 3 to place",
+  "▸ All placed" once every story is placed (beside the header's ✓), or
+  "▸ No PBIs" for a feature without stories. The
+  feature's effort badge stays the total of all its stories, placed or not.
+- A story ticked and then placed is no longer counted by "+ Group" or
+  "→ Move to PI".
 - The Backlog page lists a feature's stories as the same cards: a click opens
   one, and in edit mode a Delete button sits beside it.
 

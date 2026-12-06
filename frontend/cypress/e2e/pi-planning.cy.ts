@@ -203,6 +203,33 @@ describe('PI planning journey', () => {
       cell(1).should('contain', 'Card capture')
     })
 
+    // "Hide placed stories" is on by default: the feature's list holds only what
+    // is still to place, and its toggle counts it.
+    it('moves a story out of its feature when placed, and back in when unplanned', () => {
+      openProjectAsEditor()
+      cy.openPI('Q1-2026')
+      cy.wait('@groups')
+      cy.get('button[title="Select PBIs to group"]').first().should('contain', '▸ 1 to place').click({ force: true })
+      const toggle = () => cy.get('button[title="Hide PBIs"]')
+
+      dragTo(() => cy.get('[aria-label="Card capture — open"]'), 1)
+
+      cell(1).should('contain', 'Card capture')
+      cy.get('[aria-label="Select Card capture"]').should('not.exist')
+      cy.contains('All PBIs placed').should('be.visible')
+      toggle().should('have.text', '▾ All placed')
+
+      const featureColumn = () => cy.contains('Payments').closest('[style*="feature-col-width"]')
+      dragOnto(() => cell(1).contains('Card capture'), featureColumn, {
+        hovered: (t) => t().should('contain', 'Return to feature zone'),
+      })
+
+      cell(1).should('not.contain', 'Card capture')
+      cy.get('[aria-label="Select Card capture"]').should('be.visible')
+      cy.contains('All PBIs placed').should('not.exist')
+      toggle().should('have.text', '▾ 1 to place')
+    })
+
     it('drags a group from one sprint to another', () => {
       cy.then(() => {
         cy.request('POST', `/api/v1/swimlines/${swimlaneId}/groups`, {

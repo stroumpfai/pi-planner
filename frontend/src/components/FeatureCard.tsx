@@ -61,6 +61,12 @@ function lineagePIs(feature: Feature, allFeatures: readonly Feature[]): string[]
   return relatedPIs
 }
 
+/** What the PBI toggle says: what is left to place, all placed, or nothing to place. */
+function toggleLabel(total: number, toPlace: number): string {
+  if (total === 0) return 'No PBIs'
+  return toPlace > 0 ? `${toPlace} to place` : 'All placed'
+}
+
 export function FeatureCard({ feature, projectId, onCreateGroup }: Props) {
   const [expanded, setExpanded] = useState(false)
   const [selectedPbiIds, setSelectedPbiIds] = useState<Set<string>>(new Set())
@@ -77,7 +83,12 @@ export function FeatureCard({ feature, projectId, onCreateGroup }: Props) {
   const { data: featurePbis = [] } = usePBIs(projectId, feature.system_id)
   const { data: allFeatures = [] } = useFeatures(projectId)
   const { data: pis = [] } = usePIs(projectId)
-  const isFullyPlanned = featurePbis.length > 0 && featurePbis.every((p) => p.group_id != null)
+  const unplacedIds = new Set(featurePbis.filter((p) => p.group_id == null).map((p) => p.system_id))
+  const toPlace = unplacedIds.size
+  const isFullyPlanned = featurePbis.length > 0 && toPlace === 0
+  // A story ticked and then placed (here, or in another tab) is out of the
+  // choice: "+ Group" and "→ Move to PI" act on the unplaced ones only.
+  const picked = [...selectedPbiIds].filter((id) => unplacedIds.has(id))
   const featureById = new Map(allFeatures.map((f) => [f.system_id, f]))
   const borderColor = FEATURE_BORDER_COLORS[getFeatureColorIdx(lineageRootId(feature.system_id, featureById))]
 
@@ -126,7 +137,7 @@ export function FeatureCard({ feature, projectId, onCreateGroup }: Props) {
   }
 
   function handleCreateGroup() {
-    onCreateGroup?.(feature.system_id, Array.from(selectedPbiIds))
+    onCreateGroup?.(feature.system_id, picked)
     setSelectedPbiIds(new Set())
     setExpanded(false)
   }
@@ -217,7 +228,7 @@ export function FeatureCard({ feature, projectId, onCreateGroup }: Props) {
           className="text-xs text-gray-400 dark:text-gray-500 hover:text-blue-500"
           title={expanded ? 'Hide PBIs' : 'Select PBIs to group'}
         >
-          {expanded ? '▾ PBIs' : '▸ PBIs'}
+          {expanded ? '▾' : '▸'} {toggleLabel(featurePbis.length, toPlace)}
         </button>
 
         <button
@@ -242,25 +253,25 @@ export function FeatureCard({ feature, projectId, onCreateGroup }: Props) {
             swimlaneId={feature.swimlane_id ?? ''}
             canDragToSprint={feature.location === 'pi' && !!feature.swimlane_id && canEditBoard}
           />
-          {isEditing && selectedPbiIds.size > 0 && (
+          {isEditing && picked.length > 0 && (
             <button
               type="button"
               onClick={handleCreateGroup}
               className="w-full mt-1 text-xs bg-blue-600 text-white rounded px-2 py-1 hover:bg-blue-700"
             >
-              + Group {selectedPbiIds.size} PBI{selectedPbiIds.size === 1 ? '' : 's'}
+              + Group {picked.length} PBI{picked.length === 1 ? '' : 's'}
             </button>
           )}
-          {isEditing && selectedPbiIds.size > 0 && feature.location === 'pi' && (
+          {isEditing && picked.length > 0 && feature.location === 'pi' && (
             <button
               type="button"
               onClick={() => setSplitModalOpen(true)}
               className="w-full mt-1 text-xs border border-blue-400 text-blue-600 rounded px-2 py-1 hover:bg-blue-50 dark:hover:bg-blue-900/30"
             >
-              → Move {selectedPbiIds.size} PBI{selectedPbiIds.size === 1 ? '' : 's'} to PI
+              → Move {picked.length} PBI{picked.length === 1 ? '' : 's'} to PI
             </button>
           )}
-          {isEditing && selectedPbiIds.size === 0 && (
+          {isEditing && picked.length === 0 && (
             <button
               type="button"
               onClick={() => onCreateGroup?.(feature.system_id, [])}
@@ -287,7 +298,7 @@ export function FeatureCard({ feature, projectId, onCreateGroup }: Props) {
         featureId={feature.system_id}
         currentPiId={feature.pi_id}
         currentSwimlaneId={feature.swimlane_id}
-        pbiIds={Array.from(selectedPbiIds)}
+        pbiIds={picked}
         onClose={() => {
           setSplitModalOpen(false)
           setSelectedPbiIds(new Set())
