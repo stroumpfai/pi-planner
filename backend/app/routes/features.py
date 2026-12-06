@@ -31,6 +31,7 @@ from app.services.events import broadcaster
 from app.services.feature_carry import carry_plan, deletion_preview
 from app.services.feature_delete import delete_features
 from app.services.pbi_delete import detach_pbi_from_group
+from app.services.placement import pi_in_project, swimline_in_project
 from app.services.project_state import resolve_state_assignment, validate_state_id
 from app.services.team_events import notify_team_achievement
 from app.services.validation import is_user_id_available
@@ -84,9 +85,11 @@ async def _apply_metadata_fields(
 async def _apply_move_to_swimlane(db: AsyncSession, feature: Feature, body: FeatureUpdate, fields: set[str]) -> None:
     if body.swimlane_id is None:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail="swimlane_id required")
-    swimline = await db.get(Swimline, body.swimlane_id)
-    if not swimline:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Swimline not found")
+    # The swimlane names the board, so it must be one of this project's: its PI is
+    # taken from it, and a pi_id sent alongside may only agree.
+    swimline = await swimline_in_project(db, body.swimlane_id, feature.project_id)
+    if "pi_id" in fields and body.pi_id != swimline.pi_id:
+        raise _unprocessable("SWIMLANE_PI_MISMATCH", "Swimline does not belong to the given PI")
 
     # Carry groups to the new swimlane, preserving their sprint assignment
     groups = (await db.execute(
@@ -97,7 +100,7 @@ async def _apply_move_to_swimlane(db: AsyncSession, feature: Feature, body: Feat
 
     feature.location = "pi"
     feature.swimlane_id = body.swimlane_id
-    feature.pi_id = body.pi_id if "pi_id" in fields else swimline.pi_id
+    feature.pi_id = swimline.pi_id
 
 
 async def _apply_move_to_backlog(db: AsyncSession, feature: Feature) -> None:
@@ -114,13 +117,20 @@ async def _apply_move_to_backlog(db: AsyncSession, feature: Feature) -> None:
     feature.swimlane_id = None
 
 
-def _apply_generic_location_fields(feature: Feature, body: FeatureUpdate, fields: set[str]) -> None:
-    if "location" in fields and body.location is not None:
-        feature.location = body.location
-    if "pi_id" in fields:
-        feature.pi_id = body.pi_id
-    if "swimlane_id" in fields:
-        feature.swimlane_id = body.swimlane_id
+_PLACEMENT_FIELDS = {"location", "pi_id", "swimlane_id"}
+
+
+def _refuse_loose_placement(fields: set[str]) -> None:
+    """Placement changes only as a whole: to a swimlane (its PI follows) or to the backlog.
+
+    Setting location, pi_id or swimlane_id on their own could leave a feature "in a PI"
+    with no swimlane, or in a PI its swimlane is not part of.
+    """
+    if fields & _PLACEMENT_FIELDS:
+        raise _unprocessable(
+            "PLACEMENT_INCOMPLETE",
+            "Move a feature by giving swimlane_id (its PI follows) or location='backlog'",
+        )
 
 
 @router.get("/api/v1/projects/{project_id}/features")
@@ -201,7 +211,7 @@ async def update_feature(
     elif moving_to_backlog:
         await _apply_move_to_backlog(db, feature)
     else:
-        _apply_generic_location_fields(feature, body, fields)
+        _refuse_loose_placement(fields)
 
     feature.modified_at = datetime.now(timezone.utc)
     await db.commit()
@@ -294,9 +304,8 @@ async def split_feature(
             detail={"error": "FEATURE_NOT_IN_PI", "message": "Feature must be in a PI to split"},
         )
 
-    swimline = await db.get(Swimline, body.target_swimline_id)
-    if not swimline:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Swimline not found")
+    await pi_in_project(db, body.target_pi_id, feature.project_id)
+    swimline = await swimline_in_project(db, body.target_swimline_id, feature.project_id)
     if swimline.pi_id != body.target_pi_id:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
