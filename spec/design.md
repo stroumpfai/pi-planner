@@ -167,6 +167,12 @@ useEffect(() => {
 
 SSE events: `feature:created`, `feature:updated`, `feature:deleted`, `group:moved`, `edit-lock:acquired`, `edit-lock:released`.
 
+Limits (`backend/app/services/events.py`, security audit #8):
+- A stream opens only for a project or team that exists (404 otherwise).
+- Each stream queues at most 256 events. One that falls further behind is closed, not grown; the browser reconnects and the client refetches everything the stream covers (`useSSE`'s resync), so nothing is silently lost.
+- A user holds at most 30 streams; opening another closes their oldest. A closed tab is only noticed at its next 15 s ping, so the cap evicts rather than refuses.
+- A channel with no listener holds no entry.
+
 ---
 
 ## 5. Backend Architecture
@@ -447,7 +453,7 @@ GET    /projects                                    # each with current_pi: the 
 POST   /projects
 GET    /projects/{id}
 PATCH  /projects/{id}
-DELETE /projects/{id}
+DELETE /projects/{id}                              # admin only
 GET    /projects/{id}/export
 
 # Features
@@ -632,6 +638,10 @@ Backend optimizations:
 | Session hijacking | HTTP-only, Secure, SameSite cookies |
 | Input validation | Pydantic on backend; zod on frontend |
 | Brute force | Rate limiting (Phase 2); lock account after N failures (Phase 2) |
+| Concurrent writes | Every write to a project, renaming, deleting and snapshot restore included, is refused while another user holds its edit lock |
+| Cross-project IDs | PI, swimlane and group IDs in a write must belong to the item's project; another project's ID answers 404 (`services/placement.py`) |
+| Referential integrity | SQLite enforces foreign keys on every app connection (ADR 0022) |
+| Resource exhaustion (SSE) | Bounded queues, 30 streams per user, unknown channels refused (§4.4) |
 | CORS | Strict allowed-origins list |
 | Secrets | `SECRET_KEY` from env; never committed |
 

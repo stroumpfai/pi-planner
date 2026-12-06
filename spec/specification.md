@@ -31,15 +31,28 @@ A single-tenant web-based application supporting a team's PI (Program Increment)
 - **Lock timeout**: 30 minutes of inactivity
   - Auto-save triggered before release
   - Lock released; other users see "Edit mode available"
-- **Lock release**: User clicks "Release Edit Mode", logs out, or browser inactive 30 min
-- **Browser crash/close**: Lock auto-released after 5 minutes of no heartbeat
+- **Lock release**: User clicks "Release Edit Mode", or 30 minutes pass without input. Logging out or closing the tab does not release it (see `docs/adr/0015-edit-mode-follows-the-lock.md`)
+- **Browser crash/close**: No heartbeat comes, so the lock lapses 30 minutes after the last keepalive, like an idle one
 - **Heartbeat**: Client sends ping every 1 minute to reset timeout, but only while the editor is active (input in the tab since the last ping). In the last 2 minutes an idle editor sees a countdown with "Keep editing" and "Release now" (see `docs/adr/0018-the-heartbeat-beats-only-for-an-active-editor.md`)
 - **Read-only indicator**: Amber banner: `[Username] is editing · Read-only for you`
 
 ### 1.3 Access Control
 
-- **Phase 1**: All authenticated users have full access to all projects
-- **Phase 2**: Admin roles, project-level permissions
+Every user has one role, enforced by every API endpoint:
+
+| Role | Can do |
+|------|--------|
+| `admin` | Everything an editor can, plus deleting a project, managing users and managing API keys |
+| `editor` | Every write: projects, features, PBIs, PIs, groups, teams, snapshots… except deleting a project |
+| `reader` | View everything, change nothing |
+
+- **Whole-project changes respect the edit lock**: renaming or deleting a project and restoring a
+  snapshot are refused while someone else holds its lock, like every other write to it.
+- **IDs stay in their project**: a write may only name PIs, swimlanes and groups of the item's own
+  project; an ID from another project is answered as not found.
+- **Deleting a user deletes their API keys**, so a later account with the same username cannot use
+  them. Their activity log entries stay.
+- Project-level permissions remain out of scope.
 
 ---
 

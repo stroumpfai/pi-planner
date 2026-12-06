@@ -321,6 +321,12 @@ specs, with the network mocked.
 - **Match the existing style.** Backend tests use the fixtures in `conftest.py`;
   frontend specs declare local wrappers and factories; E2E specs select by
   accessible name, role and label rather than `data-testid`.
+- **Create what a row points to.** The test engines enforce foreign keys, as the
+  app does (ADR 0022), so a fixture can no longer insert a group on a `"dummy"`
+  swimlane or log against a key that does not exist. Make the referenced rows,
+  through the API or the ORM. A migration test that seeds rows pointing at
+  nothing must upgrade to its own revision, not `head`: `fff14f033a26` repairs
+  such rows away.
 - **Stub a hook with `mockImplementation`, not `mockReturnValue`.** A component
   spec that does `vi.mock('@/hooks/useEditLock')` and hands back one frozen object
   gives the component a referential stability React Query never provides — every

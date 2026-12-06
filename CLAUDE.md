@@ -275,7 +275,9 @@ takes whatever PyPI has that day, and CI broke that way.
 ### Database
 - Local dev: `~/.pi-planning/db.sqlite`
 - Container: `/data/db.sqlite`
-- Migrations: `alembic/versions/` — always create a new migration, never edit existing ones
+- Migrations: `backend/migrations/versions/` — always create a new migration, never edit existing ones
+- Run them with the venv's alembic: `backend/venv/bin/alembic upgrade head`. A system-wide `alembic` (e.g. `/usr/bin/alembic`) brings SQLAlchemy 1.4 and fails on import
+- Foreign keys are enforced on every app connection, not in migrations (`docs/adr/0022-sqlite-enforces-foreign-keys.md`)
 
 ---
 
@@ -417,7 +419,7 @@ const { acquire, release } = useEditLock(projectId)
 ```python
 from app.services.events import broadcaster
 
-await broadcaster.broadcast(project_id, {"type": "feature:updated", "data": {...}})
+await broadcaster.broadcast(project_id, "feature:updated", {...})  # team data: team_channel(team_id)
 ```
 
 ### Database Migration

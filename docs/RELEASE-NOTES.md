@@ -1,4 +1,4 @@
-<!-- since: f525fb9 — scripts/release-notes.sh moves this marker.
+<!-- since: 10f2687 — scripts/release-notes.sh moves this marker.
      Format (read by backend/app/services/release_notes.py):
      - "# Unreleased" and "# X.Y.Z — YYYY-MM-DD" are the only level-1 headings.
        "Unreleased" is a working area and is never shown in the app.
@@ -14,6 +14,7 @@
 - Both containers now run as a non-root user (uid 10001). An existing ./data directory on the host must be writable by that user: run chown -R 10001 data, or set APP_UID/APP_GID in .env to the directory's owner. With plain docker run, pass --user UID:GID
 - The API docs (/docs, /redoc, /openapi.json) are only served when DEBUG is set, and /health now returns only the status. Keep DEBUG unset in production
 - CSV files must have a Parent column, and every feature row needs its Epic as Parent. Items without a parent are no longer imported (see CSV import below)
+- Back up the database before upgrading. The first start repairs records that point at something deleted long ago, deleting or unlinking them, and lists each one in the container log
 
 ### Links and tabs
 
@@ -33,6 +34,13 @@
 - A form you have typed into asks "Discard your changes?" before Esc, a click beside it or Cancel closes it; saving never asks
 - Every failed save now says so, in the server's words when it gives them, and error messages stay until you dismiss them
 - When live updates drop for more than a few seconds the header says "Reconnecting…", and the page catches up with what it missed once they return
+
+### Accounts and permissions
+
+- Only admins can delete a project; editors no longer see Delete… in the project menu
+- Renaming or deleting a project and restoring a snapshot now wait while someone else is editing the project, like every other change to it
+- Deleting a user deletes their API keys, so a new account with the same name cannot use them; their activity stays in the log
+- A change can no longer place a feature, story or group on another project's board
 
 ### CSV import
 
@@ -57,6 +65,7 @@
 - Every change shows its effect on the sprints of every project the team serves before you save it
 - The team's sprint calendar now follows the projects it serves on each date, instead of the first project assigned. The Capacity view marks sprints a project serves only in part, sprints with several allocations, and spans with no project
 - Remove now deletes an assignment with its whole history; to stop serving a project, change its period
+- The Capacity and Achievement views label each project with the shares its shown sprints are counted with: "60%", or "100% → 60% from 04.01.2027" when it changes within the view
 - MCP agents can do the same: add, change and delete allocation versions, change a period, end and continue, and preview any of these
 - The Capacity and Achievement views label each project with the share its shown sprints are counted with, and name a change inside them ("100% → 60% from 04.01.2027"). They showed today's share before, which contradicted the figures once a later version applied
 
@@ -67,7 +76,7 @@
 - Double-click a group's name to rename it
 - The sprint dropdown is gone from sprint cards: drag is how cards move
 - Drag a story or group back onto its feature to return it to the feature zone
-- Drag a card to the bottom of the board for an action tray: return it, carry it to a later PI, or delete it
+- Drag a card to the bottom of the board for an action tray: return it, carry it to a later PI, or delete it. The tray takes the middle of the bottom edge; the corners still scroll the board while you drag
 - "Keep action rail visible" in the user menu keeps a slim version of the tray docked
 - The tray also takes a feature card: send it to the backlog, carry it to a later PI, or delete it
 - Next PI for a feature lists its stories: unfinished ones are ticked, a done one can be added, and stories planned in a sprint stay where they are
@@ -76,8 +85,10 @@
 - Stories show a progress icon from their State: not started, in progress or done ("Show progress icon" turns it off)
 - Dragging a story or group no longer scrolls the board up and down, and the other swimlanes fade while you drag
 - Move to PI now preselects the next PI and the swimline with the same name, and no longer offers closed or earlier PIs
-- A tidier board toolbar: a Backlog/Focus switch, one Collapse/Expand button, an Export menu (CSV, PNG, Reports), and "+ Event" / "+ Swimlane" for whoever holds the edit lock
-- The PI capacity is labelled, and a badge says where the PI stands: the sprint in progress, "Not started" or "Ended"
+- A tidier board toolbar on its own raised strip, apart from the sprint headers: a Backlog/Focus switch, one Collapse/Expand button, an Export menu (CSV, PNG, Reports), and "+ Event" / "+ Swimlane" for whoever holds the edit lock
+- The PI capacity is labelled, and a badge says when a PI has "Not started" or has "Ended"; during the PI the tinted current sprint says where it stands
+- A feature's stories are cards, as in a sprint: drag the whole card, click to open it, tick its checkbox to select it. A planned story is greyed and stays put. The Backlog page lists stories the same way
+- "Hide placed stories" (user menu, on by default): a story leaves its feature's list once placed and comes back when unplanned, and the list says how many are left to place
 - The events row is now a Timeline under the sprint headers that stays in view while you scroll: each event sits at its own date, close events stack instead of overlapping, and public holidays show as a band over their days
 - A dashed line runs from each event down through the swimlanes ("Show event lines" in the user menu turns it off)
 - The current sprint's column is tinted, so you can see "now" anywhere on the board
@@ -151,6 +162,8 @@
 - The app, the MCP server and their container images now install the exact dependency versions they were tested with, so a rebuild can no longer pick up an untested release
 - Updated throughout: the web app runs on React 19 and current versions of its libraries, the server on the latest FastAPI and SQLAlchemy
 - Security: the Markdown sanitiser (DOMPurify) is updated for a published advisory; the app did not use the affected option
+- The database now checks that every reference points at something that exists, so a fault can no longer leave orphaned records behind
+- Live updates are capped at 30 connections per user (opening another closes the oldest), and a connection that falls far behind is reconnected and catches up instead of piling up events
 
 # 1.14.0 — 2026-10-11
 

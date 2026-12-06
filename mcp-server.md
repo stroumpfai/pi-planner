@@ -382,7 +382,9 @@ Admin                                   Backend DB
   one with the same owner and name. Use this for routine rotation or if the secret leaks.
 - **Revoke** (`DELETE .../admin/keys/{id}`) — permanently disables the key with no replacement.
   Use this when removing a user's Claude access entirely.
-- Keys are soft-deleted (`is_active = false`) so the activity log retains its foreign key reference.
+- Revoked keys are soft-deleted (`is_active = false`) so the activity log keeps its link to them.
+- Deleting a user deletes their keys outright, so a later account with the same username cannot
+  use them. Their activity log entries stay, with `actor_username` and without the key link (ADR 0022).
 - Expired keys (past `expires_at`) are automatically treated as inactive — no explicit revoke needed.
 - OAuth connections (Claude.ai, ChatGPT) made by pasting a key end with it: the MCP server re-checks
   the key by id via `POST /api/v1/api-keys/admin/check` on every token use (cached 60 s) and every
