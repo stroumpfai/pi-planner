@@ -159,3 +159,31 @@ describe('EditProjectModal — work-item links', () => {
     expect(mockApi.update).not.toHaveBeenCalled()
   })
 })
+
+describe('EditProjectModal — 409s', () => {
+  const onClose = vi.fn()
+  beforeEach(() => {
+    vi.clearAllMocks()
+  })
+
+  it('does not call a lock conflict a taken name, and stays open', async () => {
+    mockApi.update = vi.fn().mockRejectedValue({
+      response: { status: 409, data: { detail: { message: 'Project is being edited by bob', locked_by: 'bob' } } },
+    })
+    render(<EditProjectModal open project={project} onClose={onClose} />, { wrapper: makeWrapper() })
+    await userEvent.click(screen.getByRole('button', { name: /save/i }))
+    await waitFor(() => expect(mockApi.update).toHaveBeenCalled())
+    expect(screen.queryByText(/already exists/i)).not.toBeInTheDocument()
+    expect(onClose).not.toHaveBeenCalled()
+  })
+
+  it('still reports a taken name on the name field', async () => {
+    mockApi.update = vi.fn().mockRejectedValue({
+      response: { status: 409, data: { detail: { error: 'NAME_TAKEN', message: "A project named 'X' already exists" } } },
+    })
+    render(<EditProjectModal open project={project} onClose={onClose} />, { wrapper: makeWrapper() })
+    await userEvent.click(screen.getByRole('button', { name: /save/i }))
+    await waitFor(() => expect(screen.getByText('A project with this name already exists')).toBeInTheDocument())
+    expect(onClose).not.toHaveBeenCalled()
+  })
+})

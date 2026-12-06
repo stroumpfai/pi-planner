@@ -12,7 +12,8 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import get_session
-from app.middleware.deps import get_current_user, require_editor_or_above
+from app.middleware.deps import get_current_user, require_edit_lock, require_editor_or_above
+from app.models.activity_log import ActorType
 from app.models.feature import Feature
 from app.models.group import Group
 from app.models.pbi import PBI
@@ -25,6 +26,7 @@ from app.models.swimline import Swimline
 from app.models.team import TeamProject
 from app.models.user import User
 from app.schemas import ProjectCreate, ProjectResponse, ProjectUpdate
+from app.services.activity import log_activity
 from app.services.assignment_scope import forget_assignments
 from app.services.current_pi import project_response, project_responses
 from app.services.events import broadcaster, team_channel
@@ -96,7 +98,7 @@ async def update_project(
     project_id: str,
     body: ProjectUpdate,
     db: Annotated[AsyncSession, Depends(get_session)],
-    _: Annotated[User, Depends(require_editor_or_above)],
+    _: Annotated[User, Depends(require_edit_lock)],
 ) -> ProjectResponse:
     project = await _get_or_404(db, project_id)
     if body.name is not None:
@@ -129,9 +131,12 @@ async def update_project(
 async def delete_project(
     project_id: str,
     db: Annotated[AsyncSession, Depends(get_session)],
-    _: Annotated[User, Depends(require_editor_or_above)],
+    current_user: Annotated[User, Depends(require_edit_lock)],
 ) -> None:
+    # Refused while someone else holds the lock: deleting a project out from under
+    # its editor breaks the single-writer rule, and there is no trash to undo it.
     project = await _get_or_404(db, project_id)
+    project_name = project.name
     # Group.story_system_id -> PBI and PBI.group_id -> Group form a cycle that SQLAlchemy's
     # unit-of-work cannot topologically sort during the cascade delete (implicit groups point
     # back at their story PBI). Break it by nulling story links first (cf. clear_all_features).
@@ -153,6 +158,17 @@ async def delete_project(
     await db.execute(sql_delete(TeamProject).where(TeamProject.project_id == project_id))
     await db.delete(project)
     await db.commit()
+    # Deletions are permanent, so the log is the only trace of who did it.
+    await log_activity(
+        db,
+        actor_type=ActorType.human,
+        actor_username=current_user.username,
+        action="project.delete",
+        resource_type="project",
+        resource_id=project_id,
+        project_id=project_id,
+        details={"name": project_name, "team_assignments_removed": len(assignments)},
+    )
     await broadcaster.broadcast(project_id, "project:deleted", {"system_id": project_id})
     for _assignment_id, team_id in assignments:
         await broadcaster.broadcast(

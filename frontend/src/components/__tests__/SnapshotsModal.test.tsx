@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { SnapshotsModal } from '../SnapshotsModal'
 import * as snapshotsService from '@/services/snapshots'
 import { useAuthStore } from '@/stores/authStore'
+import { useToastStore } from '@/stores/toastStore'
 import type { Snapshot } from '@/types'
 
 const stamps = { created_at: '2026-01-01T00:00:00Z', last_login_at: null, password_changed_at: null }
@@ -129,6 +130,39 @@ describe('SnapshotsModal', () => {
     await userEvent.click(within(dialog).getByRole('button', { name: 'Restore' }))
 
     await waitFor(() => expect(mockApi.restore).toHaveBeenCalledWith('p-1', 'snap-1'))
+  })
+
+  it('leaves a lock conflict on restore to the API layer, which names the editor', async () => {
+    useToastStore.setState({ toasts: [] })
+    mockApi.list = vi.fn().mockResolvedValue([fakeSnapshot])
+    mockApi.restore = vi.fn().mockRejectedValue({
+      response: { status: 409, data: { detail: { message: 'Project is being edited by bob', locked_by: 'bob' } } },
+    })
+    render(<SnapshotsModal projectId="p-1" open onClose={onClose} />, { wrapper: makeWrapper() })
+
+    await waitFor(() => screen.getByText('Before refactor'))
+    await userEvent.click(screen.getByRole('button', { name: 'Restore' }))
+    const dialog = await screen.findByRole('dialog', { name: /restore "before refactor"\?/i })
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Restore' }))
+
+    await waitFor(() => expect(mockApi.restore).toHaveBeenCalled())
+    expect(useToastStore.getState().toasts.map((t) => t.message)).not.toContain('Failed to restore snapshot')
+  })
+
+  it('reports any other restore failure itself', async () => {
+    useToastStore.setState({ toasts: [] })
+    mockApi.list = vi.fn().mockResolvedValue([fakeSnapshot])
+    mockApi.restore = vi.fn().mockRejectedValue({ response: { status: 404, data: {} } })
+    render(<SnapshotsModal projectId="p-1" open onClose={onClose} />, { wrapper: makeWrapper() })
+
+    await waitFor(() => screen.getByText('Before refactor'))
+    await userEvent.click(screen.getByRole('button', { name: 'Restore' }))
+    const dialog = await screen.findByRole('dialog', { name: /restore "before refactor"\?/i })
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Restore' }))
+
+    await waitFor(() =>
+      expect(useToastStore.getState().toasts.map((t) => t.message)).toContain('Failed to restore snapshot'),
+    )
   })
 
   // ── Delete flow ──────────────────────────────────────────────────────────────

@@ -87,10 +87,13 @@ export function EditProjectModal({ open, project, onClose }: Props) {
       })
       onClose()
     } catch (err) {
+      // A lock conflict is a 409 too, already toasted ("X is editing this project"):
+      // only a business 409 means the name is taken.
+      if (isAnnounced(err)) return
       const status = (err as AxiosError)?.response?.status
       if (status === 409) {
         setError('name', { message: 'A project with this name already exists' })
-      } else if (!isAnnounced(err)) {
+      } else {
         setError('root', { message: failureMessage(err, 'Could not save the project — please try again.') })
       }
     }
