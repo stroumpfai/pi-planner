@@ -5,7 +5,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-from app.services.events import EventBroadcaster
+from app.services.events import MAX_STREAMS_PER_USER, QUEUE_SIZE, EventBroadcaster
 
 
 @pytest.fixture
@@ -24,7 +24,7 @@ def test_subscribe_adds_queue_to_project(broadcaster):
 def test_unsubscribe_removes_queue(broadcaster):
     q = broadcaster._subscribe("proj-1")
     broadcaster._unsubscribe("proj-1", q)
-    assert q not in broadcaster._queues["proj-1"]
+    assert "proj-1" not in broadcaster._queues  # an empty channel holds no entry
 
 
 def test_unsubscribe_nonexistent_queue_does_not_raise(broadcaster):
@@ -95,7 +95,7 @@ async def test_stream_unsubscribes_on_disconnect(broadcaster):
     gen = broadcaster.stream("proj-1", request)
     await gen.__anext__()  # connected
     await gen.aclose()
-    assert len(broadcaster._queues["proj-1"]) == 0
+    assert "proj-1" not in broadcaster._queues
 
 
 @pytest.mark.asyncio
@@ -159,4 +159,69 @@ async def test_stream_unsubscribes_even_on_exception(broadcaster):
     with pytest.raises(RuntimeError):
         await gen.__anext__()
 
-    assert len(broadcaster._queues["proj-1"]) == 0
+    assert "proj-1" not in broadcaster._queues
+
+
+# ── limits (security audit #8) ─────────────────────────────────────────────────
+
+def _live_request() -> MagicMock:
+    request = MagicMock()
+    request.is_disconnected = AsyncMock(return_value=False)
+    return request
+
+
+@pytest.mark.asyncio
+async def test_broadcast_to_a_channel_nobody_hears_leaves_no_entry(broadcaster):
+    await broadcaster.broadcast("proj-gone", "update", {})
+    assert broadcaster._queues == {}
+
+
+@pytest.mark.asyncio
+async def test_a_stream_that_falls_behind_is_closed_not_grown(broadcaster):
+    """Dropping events would leave the page wrong; closing makes it reconnect and refetch."""
+    gen = broadcaster.stream("proj-1", _live_request())
+    await gen.__anext__()  # connected
+    [q] = broadcaster._queues["proj-1"]
+
+    for i in range(QUEUE_SIZE + 5):
+        await broadcaster.broadcast("proj-1", "update", {"i": i})
+
+    assert q.qsize() <= QUEUE_SIZE
+    with pytest.raises(StopAsyncIteration):
+        await gen.__anext__()
+    assert "proj-1" not in broadcaster._queues
+
+
+@pytest.mark.asyncio
+async def test_a_users_oldest_stream_makes_room_for_a_new_one(broadcaster):
+    streams = []
+    for _ in range(MAX_STREAMS_PER_USER + 1):
+        gen = broadcaster.stream("proj-1", _live_request(), owner="alice")
+        await gen.__anext__()  # connected: subscribed
+        streams.append(gen)
+
+    with pytest.raises(StopAsyncIteration):
+        await streams[0].__anext__()  # the oldest was closed
+    assert len(broadcaster._by_owner["alice"]) == MAX_STREAMS_PER_USER
+
+    # Another user is not affected by alice's streams.
+    other = broadcaster.stream("proj-1", _live_request(), owner="bob")
+    await other.__anext__()
+    assert len(broadcaster._by_owner["bob"]) == 1
+
+    for gen in [*streams[1:], other]:
+        await gen.aclose()
+    assert broadcaster._queues == {} and broadcaster._by_owner == {}
+
+
+@pytest.mark.asyncio
+async def test_closed_streams_still_deliver_nothing_stale(broadcaster):
+    """A queue being closed is emptied first, so the close is the next thing read."""
+    gen = broadcaster.stream("proj-1", _live_request(), owner="alice")
+    await gen.__anext__()
+    await broadcaster.broadcast("proj-1", "update", {})
+    for _ in range(MAX_STREAMS_PER_USER):
+        newer = broadcaster.stream("proj-1", _live_request(), owner="alice")
+        await newer.__anext__()
+    with pytest.raises(StopAsyncIteration):
+        await gen.__anext__()
