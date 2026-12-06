@@ -18,6 +18,7 @@ from app.schemas.group import GroupResponse
 from app.services.completion import apply_completion, is_done, load_state
 from app.services.events import broadcaster
 from app.services.pbi_delete import delete_pbi_and_empty_group
+from app.services.placement import group_of_story, pi_in_project, swimline_in_project
 from app.services.project_state import (
     resolve_state_assignment,
     state_item_type_for_pbi,
@@ -139,10 +140,6 @@ def _apply_scalar_fields(pbi: PBI, body: PBIUpdate, fields: set[str]) -> None:
         pbi.effort = body.effort
     if "location" in fields and body.location is not None:
         pbi.location = body.location
-    if "pi_id" in fields:
-        pbi.pi_id = body.pi_id
-    if "swimlane_id" in fields:
-        pbi.swimlane_id = body.swimlane_id
 
 
 async def _apply_state_change(
@@ -191,7 +188,21 @@ def _not_completed(message: str) -> HTTPException:
     )
 
 
+async def _apply_placement_ids(db: AsyncSession, pbi: PBI, body: PBIUpdate, fields: set[str]) -> None:
+    """pi_id and swimlane_id, each only if it is one of this project's (audit #4)."""
+    if "pi_id" in fields:
+        if body.pi_id is not None:
+            await pi_in_project(db, body.pi_id, pbi.project_id)
+        pbi.pi_id = body.pi_id
+    if "swimlane_id" in fields:
+        if body.swimlane_id is not None:
+            await swimline_in_project(db, body.swimlane_id, pbi.project_id)
+        pbi.swimlane_id = body.swimlane_id
+
+
 async def _apply_group_change(db: AsyncSession, pbi: PBI, new_group_id: str | None) -> None:
+    if new_group_id is not None:
+        await group_of_story(db, new_group_id, pbi)
     old_group_id = pbi.group_id
     pbi.group_id = new_group_id
     if not old_group_id or old_group_id == new_group_id:
@@ -220,6 +231,7 @@ async def update_pbi(
     # Captured before the write: completion is about the edge, not where the item lands.
     old_state = await load_state(db, pbi.state_id)
     _apply_scalar_fields(pbi, body, fields)
+    await _apply_placement_ids(db, pbi, body, fields)
     await _apply_state_change(db, pbi, body, fields, previous_item_type)
     new_state = await load_state(db, pbi.state_id)
     apply_completion(
