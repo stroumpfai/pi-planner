@@ -98,6 +98,60 @@ async def test_a_sprint_across_a_new_version_counts_each_part_with_its_allocatio
     ]
 
 
+def _shares(row: dict) -> list[tuple]:
+    return [
+        (s["from_date"], s["share_pct"], s["share_days"], s["remaining"]) for s in row["shares_shown"]
+    ]
+
+
+async def test_the_shares_shown_are_those_of_the_shown_sprints_not_of_today(client, team):
+    # The row's share fields describe today; a label built from them contradicts
+    # the columns as soon as a version starts later. shares_shown names the
+    # shares the shown sprints use, from the first shown day each holds.
+    isk = await _project(client, "ISK")
+    await _assign(client, team["system_id"], isk["system_id"], active_from="2026-01-01")
+    for start, pct in (("2026-04-20", 60), ("2026-05-04", 60)):
+        resp = await client.post(
+            _url(team["system_id"], isk["system_id"], "allocations"),
+            json={"effective_from": start, "share_pct": pct, "note": start},
+        )
+        assert resp.status_code == 201, resp.text
+
+    row = await _row(client, team["system_id"], "ISK")
+    # The 04.05 version repeats 60%: one label entry, not two.
+    assert _shares(row) == [("2026-04-06", 100, None, False), ("2026-04-20", 60, None, False)]
+
+    narrowed = (
+        await client.get(f"{_TEAMS}/{team['system_id']}/capacity", params={"from": "2026-05-04"})
+    ).json()
+    only = next(p for p in narrowed["projects"] if p["name"] == "ISK")
+    assert _shares(only) == [("2026-05-04", 60, None, False)]
+
+
+async def test_the_shares_shown_name_a_remaining_project_as_remaining(client, team):
+    isk = await _project(client, "ISK")
+    billing = await _project(client, "Billing")
+    await _assign(client, team["system_id"], isk["system_id"], share_pct=60)
+    await _assign(client, team["system_id"], billing["system_id"], remaining=True)
+
+    row = await _row(client, team["system_id"], "Billing")
+    assert _shares(row) == [("2026-04-06", 100, None, True)]
+
+
+async def test_the_achievement_report_carries_the_same_shares_shown(client, team):
+    isk = await _project(client, "ISK")
+    await _assign(client, team["system_id"], isk["system_id"], active_from="2026-01-01")
+    resp = await client.post(
+        _url(team["system_id"], isk["system_id"], "allocations"),
+        json={"effective_from": "2026-04-20", "share_pct": 60},
+    )
+    assert resp.status_code == 201, resp.text
+
+    body = (await client.get(f"{_TEAMS}/{team['system_id']}/achievement")).json()
+    row = next(p for p in body["projects"] if p["name"] == "ISK")
+    assert _shares(row) == [("2026-04-06", 100, None, False), ("2026-04-20", 60, None, False)]
+
+
 async def test_a_pause_is_a_zero_percent_version_inside_the_period(client, team):
     isk = await _project(client, "ISK")
     await _assign(client, team["system_id"], isk["system_id"])

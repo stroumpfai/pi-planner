@@ -135,6 +135,19 @@ describe('AchievementView', () => {
     serve(report())
   })
 
+  it("labels a project with the share its shown sprints use, not with today's", async () => {
+    serve(report({
+      projects: [alpha({
+        share_pct: 100,
+        shares_shown: [{ from_date: '2026-07-13', share_pct: 60, share_days: null, remaining: false }],
+      })],
+    }))
+    render(<AchievementView teamId="t-1" onOpenProjects={onOpenProjects} />, { wrapper: wrapper() })
+
+    await screen.findByRole('rowgroup', { name: 'Alpha' })
+    expect(block('Alpha').getByRole('rowheader', { name: /Alpha/ })).toHaveTextContent('share 60%')
+  })
+
   it('reads the per-project rows and the team rows from the report', async () => {
     render(<AchievementView teamId="t-1" onOpenProjects={onOpenProjects} />, { wrapper: wrapper() })
 

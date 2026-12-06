@@ -191,6 +191,7 @@ def test_main_serves_streamable_http_at_root_behind_the_scope_hint(monkeypatch):
     assert kwargs["path"] == "/"
     assert kwargs["port"] == settings.port
     assert [m.cls for m in kwargs["middleware"]] == [ScopeHintMiddleware]
+    assert kwargs["middleware"][0].kwargs == {"scopes": ["editor"]}
 
 
 # ---------------------------------------------------------------------------
@@ -206,9 +207,10 @@ async def test_unauthenticated_request_is_challenged_with_metadata_and_scope(ser
         challenge = r.headers["www-authenticate"]
         assert challenge.startswith("Bearer ")
         assert f'resource_metadata="{OAUTH_BASE}/.well-known/oauth-protected-resource"' in challenge
-        # fastmcp 3: ScopeHintMiddleware supplies the scope. fastmcp 4 writes
-        # scope="editor" itself and this becomes that (plan-mcp-update.md §2.3, decision (a)).
-        assert 'scope="admin editor"' in challenge
+        # The scope access needs. fastmcp 4 writes it from required_scopes; until 3.x it
+        # came from ScopeHintMiddleware as "admin editor" (plan-mcp-update.md §2.3, decision (a)).
+        assert 'scope="editor"' in challenge
+        assert "admin" not in challenge
 
 
 async def test_unknown_bearer_is_an_invalid_token(serve):
@@ -385,6 +387,8 @@ async def test_oauth_token_works_on_the_mcp_endpoint_until_its_key_is_revoked(se
         r = await http.post("/token", data={"grant_type": "refresh_token", "refresh_token": refresh, "client_id": client_id})
         assert r.status_code in (400, 401)
         assert r.json()["error"] == "invalid_grant"
+        # A refusal the framework sends without a challenge gets the same scope.
+        assert 'scope="editor"' in r.headers["www-authenticate"]
 
 
 async def test_oauth_refresh_rotates_to_a_working_token(serve, backend):

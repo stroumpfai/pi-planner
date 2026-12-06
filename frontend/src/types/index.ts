@@ -60,6 +60,7 @@ export type CapacitySprint = components['schemas']['CapacitySprint']
 export type CapacityBreakdown = components['schemas']['CapacityBreakdown']
 export type MemberCapacityRow = components['schemas']['MemberCapacityRow']
 export type ProjectCapacityRow = components['schemas']['ProjectCapacityRow']
+export type ShareShown = components['schemas']['ShareShown']
 
 /** What the Achievement view reads: the Capacity view's columns, the other half of the question. */
 export type TeamAchievement = components['schemas']['TeamAchievementResponse']

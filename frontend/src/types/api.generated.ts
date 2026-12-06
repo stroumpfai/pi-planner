@@ -5491,6 +5491,11 @@ export interface components {
              * @default false
              */
             remaining?: boolean;
+            /**
+             * Shares Shown
+             * @default []
+             */
+            shares_shown?: components["schemas"]["ShareShown"][];
             /** Available Source */
             available_source: string;
             /** Units Per Pd */
@@ -5567,6 +5572,11 @@ export interface components {
              * @default []
              */
             allocation_counts?: number[];
+            /**
+             * Shares Shown
+             * @default []
+             */
+            shares_shown?: components["schemas"]["ShareShown"][];
             /** Person Days */
             person_days: (number | null)[];
             /** Units */
@@ -5950,6 +5960,26 @@ export interface components {
             halves?: ("am" | "pm")[] | null;
             /** Interval Weeks */
             interval_weeks?: number | null;
+        };
+        /**
+         * ShareShown
+         * @description A share the shown sprints use, from the first shown day it holds (ADR 0020).
+         */
+        ShareShown: {
+            /**
+             * From Date
+             * Format: date
+             */
+            from_date: string;
+            /** Share Pct */
+            share_pct: number;
+            /** Share Days */
+            share_days?: number | null;
+            /**
+             * Remaining
+             * @default false
+             */
+            remaining?: boolean;
         };
         /** SnapshotCreate */
         SnapshotCreate: {

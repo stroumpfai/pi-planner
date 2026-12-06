@@ -110,6 +110,7 @@ from app.schemas.team_capacity import (
     CapacitySprint,
     MemberCapacityRow,
     ProjectCapacityRow,
+    ShareShown,
     TeamCapacityResponse,
 )
 from app.schemas.team_push import (
@@ -154,7 +155,7 @@ __all__ = [
     "AllocationVersionCreate", "AllocationVersionResponse", "AllocationVersionUpdate",
     "AssignmentPeriod", "EndAndContinue",
     "CapacityBreakdown", "CapacitySprint", "MemberCapacityRow", "ProjectCapacityRow",
-    "TeamCapacityResponse",
+    "ShareShown", "TeamCapacityResponse",
     "PushSprintRow", "PushPreview", "ProjectPushResult", "TeamPushResponse",
     "ProjectPushStatus", "PUSHABLE_PI_STATES",
     "ScheduleFields", "AbsenceCreate", "AbsenceUpdate", "AbsenceResponse", "AbsenceOccurrence",
