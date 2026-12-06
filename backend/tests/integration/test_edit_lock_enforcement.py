@@ -226,6 +226,15 @@ async def test_reader_cannot_delete_project(client, reader_client, planned):
     assert resp.status_code == 403
 
 
+async def test_only_an_admin_can_delete_a_project(client, db, planned, second_client):
+    """An editor is refused with 403, before the lock is looked at: even holding it."""
+    pid = planned["project_id"]
+    await _acquire(second_client, pid)
+    resp = await second_client.delete(f"/api/v1/projects/{pid}")
+    assert resp.status_code == 403
+    assert await db.get(Project, pid) is not None
+
+
 # ── RBAC: readers cannot write even without a lock ──────────────────────────────
 
 async def test_reader_cannot_create_feature(client, reader_client, planned):

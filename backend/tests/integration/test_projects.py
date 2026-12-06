@@ -807,10 +807,12 @@ async def test_editor_can_create_project(editor_client):
 
 
 @pytest.mark.asyncio
-async def test_editor_can_delete_project(editor_client):
+async def test_editor_cannot_delete_project(editor_client):
+    """Deleting a project is permanent: admins only (security audit #3)."""
     pid = (await editor_client.post("/api/v1/projects/", json={"name": "Ed Del"})).json()["system_id"]
     resp = await editor_client.delete(f"/api/v1/projects/{pid}")
-    assert resp.status_code == 204
+    assert resp.status_code == 403
+    assert (await editor_client.get(f"/api/v1/projects/{pid}")).status_code == 200
 
 
 @pytest.mark.asyncio

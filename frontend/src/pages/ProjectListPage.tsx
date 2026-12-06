@@ -37,6 +37,8 @@ export function ProjectListPage() {
   const { data: pushStatuses } = useTeamCapacityStatus()
   const deleteProject = useDeleteProject()
   const canEdit = useAuthStore((s) => s.canEdit())
+  // Deleting a project is permanent, so it is an admin's act (backend: require_admin).
+  const isAdmin = useAuthStore((s) => s.isAdmin())
   const [view, setView] = useHomeView()
   const [showCreate, setShowCreate] = useState(false)
   const [editTarget, setEditTarget] = useState<Project | null>(null)
@@ -66,7 +68,9 @@ export function ProjectListPage() {
             label: 'Export',
             onSelect: () => void exportFile(`/api/v1/projects/${project.system_id}/export`, `${project.name}.json`),
           },
-          { label: 'Delete…', destructive: true, onSelect: () => setDeleteTarget(project) },
+          ...(isAdmin
+            ? [{ label: 'Delete…', destructive: true, onSelect: () => setDeleteTarget(project) }]
+            : []),
         ]
       : null
 

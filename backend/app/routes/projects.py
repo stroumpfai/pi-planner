@@ -12,7 +12,12 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import get_session
-from app.middleware.deps import get_current_user, require_edit_lock, require_editor_or_above
+from app.middleware.deps import (
+    get_current_user,
+    require_admin,
+    require_edit_lock,
+    require_editor_or_above,
+)
 from app.models.activity_log import ActorType
 from app.models.feature import Feature
 from app.models.group import Group
@@ -131,10 +136,13 @@ async def update_project(
 async def delete_project(
     project_id: str,
     db: Annotated[AsyncSession, Depends(get_session)],
+    _admin: Annotated[User, Depends(require_admin)],
     current_user: Annotated[User, Depends(require_edit_lock)],
 ) -> None:
-    # Refused while someone else holds the lock: deleting a project out from under
-    # its editor breaks the single-writer rule, and there is no trash to undo it.
+    # Admins only: deleting a project is permanent, with no trash, so it is not an
+    # everyday editor action. Listed first, so a non-admin gets 403, not a 409.
+    # And refused while someone else holds the lock: deleting a project out from
+    # under its editor breaks the single-writer rule.
     project = await _get_or_404(db, project_id)
     project_name = project.name
     # Group.story_system_id -> PBI and PBI.group_id -> Group form a cycle that SQLAlchemy's
