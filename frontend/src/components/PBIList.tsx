@@ -26,7 +26,7 @@ export function PBIList({ featureId, projectId }: Props) {
       {pbis?.length === 0 ? (
         <p className="text-xs text-gray-400 py-1">No stories yet</p>
       ) : (
-        <div className="space-y-0.5">
+        <div className="space-y-1">
           {pbis?.map((pbi) => (
             <PBIRow key={pbi.system_id} pbi={pbi} projectId={projectId} />
           ))}

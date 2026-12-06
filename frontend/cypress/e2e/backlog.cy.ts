@@ -102,9 +102,9 @@ describe('Core backlog journey', () => {
     expandFeature('To Delete Feature')
     cy.contains('PBI to delete').should('be.visible')
 
-    // The PBI row's delete button is the second one on the page: the feature row
-    // owns the first. Scope by row text to stay unambiguous.
-    cy.contains('div', 'PBI to delete').find('button[aria-label="Delete"]').first().click({ force: true })
+    // The PBI's delete button is the second one on the page: the feature row owns
+    // the first. It sits beside the story's card face, inside the card.
+    cy.get('[aria-label="PBI to delete — open"]').parent().find('button[aria-label="Delete"]').click({ force: true })
     cy.get('[role="dialog"]').contains('button', /^Delete$/).click()
     cy.contains('PBI to delete').should('not.exist')
 

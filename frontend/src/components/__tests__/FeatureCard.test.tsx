@@ -215,6 +215,7 @@ describe('FeatureCard move-to-PI action', () => {
 
 describe('FeatureCard dragging', () => {
   const handle = (container: HTMLElement) => container.querySelector('[aria-roledescription="draggable"]')
+  const storyCard = () => screen.getByRole('button', { name: 'Login — open' })
 
   /** One unplaced story, so the expanded panel has a row that could be dragged to a sprint. */
   function withOneStory() {
@@ -232,7 +233,7 @@ describe('FeatureCard dragging', () => {
     const { container } = renderWithDnd(<FeatureCard feature={baseFeature} projectId="p-1" />)
     expect(handle(container)).toHaveAttribute('aria-disabled', 'false')
     fireEvent.click(screen.getByTitle('Select PBIs to group'))
-    expect(screen.getByTitle('Drag to sprint')).toBeInTheDocument()
+    expect(storyCard()).toHaveAttribute('aria-disabled', 'false')
   })
 
   it('does not drag for a reader', () => {
@@ -248,6 +249,6 @@ describe('FeatureCard dragging', () => {
     const { container } = renderWithDnd(<BoardEditScope piClosed><FeatureCard feature={baseFeature} projectId="p-1" /></BoardEditScope>)
     expect(handle(container)).toHaveAttribute('aria-disabled', 'true')
     fireEvent.click(screen.getByTitle('Select PBIs to group'))
-    expect(screen.queryByTitle('Drag to sprint')).not.toBeInTheDocument()
+    expect(storyCard()).toHaveAttribute('aria-disabled', 'true')
   })
 })

@@ -50,11 +50,11 @@ describe('Feature split and continuation', () => {
   }
 
   // Selecting PBIs is the same three-step affordance grouping uses: expand the
-  // card, tick the rows, then act. The PBI label uses `display: contents`, so it
-  // measures 0x0 and Cypress refuses an unforced click.
+  // card, tick the rows, then act. Only the checkbox picks a story: a click on
+  // the story itself opens it.
   function selectPbi(title: string) {
     cy.get('button[title="Select PBIs to group"]').first().click({ force: true })
-    cy.contains(title).click({ force: true })
+    cy.get(`[aria-label="Select ${title}"]`).check()
   }
 
   function splitTo(piName: string, swimlaneName: string) {

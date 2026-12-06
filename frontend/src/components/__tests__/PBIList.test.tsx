@@ -20,6 +20,12 @@ vi.mock('@/hooks/useProjects', async (importOriginal) => ({
   useEffortUnit: () => 'pts',
 }))
 
+// The rows' cards read the project's features for their colour; none here.
+vi.mock('@/hooks/useFeatures', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/hooks/useFeatures')>()),
+  useFeatures: () => ({ data: [] }),
+}))
+
 vi.mock('@/services/pbis')
 const mockApi = vi.mocked(pbisService.pbisApi)
 

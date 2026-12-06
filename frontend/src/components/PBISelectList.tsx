@@ -1,13 +1,20 @@
 import { useState } from 'react'
 import { useDraggable } from '@dnd-kit/core'
 import { usePBIs, useUpdatePBI } from '@/hooks/usePBIs'
-import { useEffortUnit } from '@/hooks/useProjects'
-import { useSettingsStore } from '@/stores/settingsStore'
 import { useAuthStore } from '@/stores/authStore'
+import type { DragListeners } from '@/hooks/usePressToOpen'
 import { PBIFormModal } from './PBIFormModal'
-import { ItemEditButton } from './ItemEditButton'
+import { StoryCard } from './StoryCard'
 import type { PBI } from '@/types'
-import type { PBIDragData } from './PBIRow'
+
+/** A story dragged from its feature's zone. */
+export interface PBIDragData {
+  type: 'pbi'
+  pbiId: string
+  pbiLabel: string
+  featureId: string
+  swimlaneId: string
+}
 
 interface Props {
   readonly featureId: string
@@ -18,6 +25,12 @@ interface Props {
   readonly canDragToSprint?: boolean
 }
 
+/**
+ * One story under its feature, as a card: a press opens it, a drag takes it to a
+ * sprint or the tray, like a story in a sprint cell. The checkbox beside it picks
+ * it for "+ Group" and "→ Move to PI". A planned story (already on a card) is
+ * greyed and cannot be picked or dragged; it moves with its card, and still opens.
+ */
 function PBISelectRow({ pbi, projectId, selected, onToggle, swimlaneId, canDragToSprint }: {
   readonly pbi: PBI
   readonly projectId: string
@@ -26,18 +39,11 @@ function PBISelectRow({ pbi, projectId, selected, onToggle, swimlaneId, canDragT
   readonly swimlaneId: string
   readonly canDragToSprint: boolean
 }) {
-  const showIds = useSettingsStore((s) => s.showIds)
-  const showEffortUnit = useSettingsStore((s) => s.showEffortUnit)
-  const effortUnit = useEffortUnit(projectId)
   const isEditing = useAuthStore((s) => s.isEditing)
   const updatePBI = useUpdatePBI(projectId)
   const [editing, setEditing] = useState(false)
-  const displayId = showIds && pbi.id != null ? `[${pbi.id}] ` : ''
   const isGrouped = pbi.group_id != null
-  const isBug = pbi.item_type === 'bug'
   const draggable = canDragToSprint && !isGrouped
-  const unitSuffix = showEffortUnit ? effortUnit : ''
-  const effortLabel = pbi.effort == null ? null : `${pbi.effort}${unitSuffix}`
 
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
     id: `pbi:${pbi.system_id}`,
@@ -52,61 +58,24 @@ function PBISelectRow({ pbi, projectId, selected, onToggle, swimlaneId, canDragT
   })
 
   return (
-    <div ref={setNodeRef} className={`group grid grid-cols-[16px_18px_minmax(0,1fr)_16px_36px] items-center pl-2 pr-1 py-1 rounded hover:bg-gray-50${isDragging ? ' opacity-40' : ''}`}>
-      {/* 1. Drag handle */}
-      <div className="flex items-center justify-center mr-2">
-        {draggable && (
-          <button
-            type="button"
-            {...attributes}
-            {...listeners}
-            className="text-gray-300 hover:text-gray-500 cursor-grab active:cursor-grabbing text-xs w-3 shrink-0 select-none"
-            title="Drag to sprint"
-          >⠿</button>
-        )}
-      </div>
-
-      {/* 2. Checkbox + 3. Text (Bug badge + title) */}
-      <label style={{ display: 'contents' }} className="cursor-pointer">
-        <div className="mr-2">
+    <>
+      <StoryCard
+        pbi={pbi}
+        projectId={projectId}
+        onOpen={() => setEditing(true)}
+        drag={{ setNodeRef, attributes, listeners: listeners as DragListeners | undefined, isDragging }}
+        muted={isGrouped}
+        leading={
           <input
             type="checkbox"
+            aria-label={`Select ${pbi.title}`}
             checked={selected}
             onChange={onToggle}
             disabled={isGrouped}
-            className="rounded border-gray-300 text-blue-600 focus:ring-blue-500 disabled:opacity-40"
+            className="shrink-0 ml-2 mt-2 rounded border-gray-300 text-blue-600 focus:ring-blue-500 disabled:opacity-40"
           />
-        </div>
-        <span className="mr-2 flex items-center gap-1 min-w-0">
-          {isBug && (
-            <span className="shrink-0 text-xs font-medium bg-red-50 dark:bg-red-900/30 text-red-600 dark:text-red-400 border border-red-200 dark:border-red-800 px-1.5 rounded">
-              Bug
-            </span>
-          )}
-          <span
-            className={`line-clamp-2 text-xs ${isGrouped ? 'text-gray-400' : 'text-gray-700'}`}
-            title={pbi.title}
-          >
-            {displayId && <span className="font-mono text-gray-400">{displayId}</span>}
-            {pbi.title}
-          </span>
-        </span>
-      </label>
-
-      {/* 4. Edit / view button */}
-      <div className="flex items-center justify-end">
-        <ItemEditButton editable={isEditing} onActivate={() => setEditing(true)} />
-      </div>
-
-      {/* 5. Effort badge */}
-      <div className="flex items-center justify-center">
-        {effortLabel && (
-          <span className="text-xs font-mono bg-band text-gray-500 dark:text-gray-400 px-1.5 py-0.5 rounded-full whitespace-nowrap flex-shrink-0">
-            {effortLabel}
-          </span>
-        )}
-      </div>
-
+        }
+      />
       <PBIFormModal
         projectId={projectId}
         open={editing}
@@ -115,7 +84,7 @@ function PBISelectRow({ pbi, projectId, selected, onToggle, swimlaneId, canDragT
         onClose={() => setEditing(false)}
         onSubmit={(values) => updatePBI.mutateAsync({ pbiId: pbi.system_id, body: values })}
       />
-    </div>
+    </>
   )
 }
 
@@ -126,7 +95,7 @@ export function PBISelectList({ featureId, projectId, selectedIds, onToggle, swi
   if (!pbis?.length) return <p className="text-xs text-gray-300 px-2 py-1">No PBIs</p>
 
   return (
-    <div className="space-y-0.5">
+    <div className="space-y-1">
       {pbis.map((pbi) => (
         <PBISelectRow
           key={pbi.system_id}

@@ -206,6 +206,14 @@ Every Feature and PBI has two identifiers:
 - Fixed width ~90–110px
 - Shows Features placed in swimlane with ungrouped PBIs
 - Drop target for Features from backlog
+- A feature's PBIs and bugs (under "▸ PBIs") are story cards, as in a sprint
+  cell, with the same state icon, Bug badge and effort: a click opens one
+  (read-only for readers), a drag moves it to a sprint or the tray; Enter opens
+  it and Space picks it up. Only the checkbox beside a card selects it for
+  "+ Group" and "→ Move to PI". A planned story is greyed and cannot be selected
+  or dragged, but still opens.
+- The Backlog page lists a feature's stories as the same cards: a click opens
+  one, and in edit mode a Delete button sits beside it.
 
 #### Action Tray
 Dragging an item to the bottom edge of the board, under its middle, raises a

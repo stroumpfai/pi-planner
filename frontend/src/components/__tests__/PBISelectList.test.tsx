@@ -22,10 +22,12 @@ vi.mock('@/services/states', async (importOriginal) => {
   return { ...actual, statesApi: { ...actual.statesApi, list: vi.fn().mockResolvedValue([]) } }
 })
 
-// The modal reads the story's feature for its Epic; none here.
+// The modal reads the story's feature for its Epic, and the card the project's
+// features for its colour; none here.
 vi.mock('@/hooks/useFeatures', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/hooks/useFeatures')>()),
   useFeature: () => ({ data: undefined }),
+  useFeatures: () => ({ data: [] }),
 }))
 
 vi.mock('@/services/pbis')
@@ -128,23 +130,58 @@ describe('PBISelectList', () => {
     expect(screen.queryByText(/^\d+pts?$/)).not.toBeInTheDocument()
   })
 
-  it('Edit button opens the PBI edit modal in edit mode', async () => {
+  it('opens like a card on the board: no Edit or View button, the card itself', async () => {
     useAuthStore.setState({ isEditing: true })
     mockApi.list = vi.fn().mockResolvedValue([makePBI()])
     render(<PBISelectList {...defaultProps} />, { wrapper: makeWrapper() })
-    await waitFor(() => screen.getByText('Login form'))
-    await userEvent.click(screen.getByRole('button', { name: 'Edit' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Login form — open' }))
+    const dialog = await screen.findByRole('dialog')
+    expect(within(dialog).getByLabelText(/title/i)).not.toBeDisabled()
+    expect(screen.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument()
+  })
+
+  it('opens a read-only form for a reader', async () => {
+    mockApi.list = vi.fn().mockResolvedValue([makePBI()])
+    render(<PBISelectList {...defaultProps} />, { wrapper: makeWrapper() })
+    await userEvent.click(await screen.findByText('Login form'))
+    const dialog = await screen.findByRole('dialog')
+    expect(within(dialog).getByLabelText(/title/i)).toBeDisabled()
+    expect(screen.queryByRole('button', { name: 'View details' })).not.toBeInTheDocument()
+  })
+
+  it('a click on the title opens the story; only the checkbox selects it', async () => {
+    const onToggle = vi.fn()
+    mockApi.list = vi.fn().mockResolvedValue([makePBI()])
+    render(<PBISelectList {...defaultProps} onToggle={onToggle} />, { wrapper: makeWrapper() })
+    await userEvent.click(await screen.findByText('Login form'))
+    expect(onToggle).not.toHaveBeenCalled()
     expect(await screen.findByRole('dialog')).toBeInTheDocument()
   })
 
-  it('shows a View-details icon (not Edit) opening a read-only modal when not in edit mode', async () => {
+  it('ticking the checkbox does not open the story', async () => {
     mockApi.list = vi.fn().mockResolvedValue([makePBI()])
     render(<PBISelectList {...defaultProps} />, { wrapper: makeWrapper() })
-    await waitFor(() => screen.getByText('Login form'))
-    expect(screen.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: 'View details' }))
-    const dialog = await screen.findByRole('dialog')
-    expect(within(dialog).getByLabelText(/title/i)).toBeDisabled()
-    expect(within(dialog).queryByRole('button', { name: /save/i })).not.toBeInTheDocument()
+    await userEvent.click(await screen.findByRole('checkbox', { name: 'Select Login form' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('drags from the whole card when it may go to a sprint', async () => {
+    useAuthStore.setState({ isEditing: true })
+    mockApi.list = vi.fn().mockResolvedValue([makePBI()])
+    render(<PBISelectList {...defaultProps} canDragToSprint swimlaneId="sw-1" />, { wrapper: makeWrapper() })
+    const card = await screen.findByRole('button', { name: 'Login form — open' })
+    expect(card).toHaveAttribute('aria-disabled', 'false')
+    expect(screen.queryByTitle('Drag to sprint')).not.toBeInTheDocument()
+  })
+
+  it('a planned story cannot be picked or dragged, and still opens', async () => {
+    useAuthStore.setState({ isEditing: true })
+    mockApi.list = vi.fn().mockResolvedValue([makePBI({ group_id: 'g-1' })])
+    render(<PBISelectList {...defaultProps} canDragToSprint swimlaneId="sw-1" />, { wrapper: makeWrapper() })
+    const card = await screen.findByRole('button', { name: 'Login form — open' })
+    expect(card).toHaveAttribute('aria-disabled', 'true')
+    expect(screen.getByRole('checkbox')).toBeDisabled()
+    await userEvent.click(card)
+    expect(await screen.findByRole('dialog')).toBeInTheDocument()
   })
 })

@@ -7,11 +7,12 @@ import { useUpdateGroup } from '@/hooks/useSwimlinesAndGroups'
 import { useAuthStore } from '@/stores/authStore'
 import { useEffortUnit } from '@/hooks/useProjects'
 import { useSettingsStore } from '@/stores/settingsStore'
-import { useFeatures } from '@/hooks/useFeatures'
+import { useFeatureColorIdx } from '@/hooks/useFeatureColorIdx'
 import { usePressToOpen, type DragListeners } from '@/hooks/usePressToOpen'
-import { getFeatureColorIdx, lineageRootId, FEATURE_BORDER_COLORS, FEATURE_CHIP_CLASSES } from '@/utils/featureColors'
+import { FEATURE_BORDER_COLORS, FEATURE_CHIP_CLASSES } from '@/utils/featureColors'
 import { PBIFormModal } from './PBIFormModal'
 import { ProgressIcon, useProgress } from './ProgressIcon'
+import { BugBadge, CARD_BASE, CARD_DRAGGING, CARD_SURFACE, CARD_SURFACE_DONE, EffortPill, StoryText } from './StoryCard'
 import type { Group, PBI } from '@/types'
 
 export interface GroupDragData {
@@ -45,20 +46,13 @@ export function isLoneStory(group: Group, pbis: readonly PBI[]): boolean {
   return pbis.length === 1 && group.name.trim() === pbis[0].title.trim()
 }
 
-const CARD_BASE = 'rounded-xl2 transition-shadow select-none'
-/** A done lone story sinks into the board: flatter, on the band colour. */
-const CARD_SURFACE = 'bg-canvas shadow-soft'
-const CARD_SURFACE_DONE = 'bg-band shadow-soft-sm'
-
 /** An item on a sprint cell: one story, or a named group of stories. */
 export function GroupCard({ group, projectId, featureTitle }: Props) {
   const isEditing = useAuthStore((s) => s.isEditing)
   const canEditBoard = useCanEditBoard()
   const updatePBI = useUpdatePBI(projectId)
   const [openPbi, setOpenPbi] = useState<PBI | null>(null)
-  const { data: allFeatures = [] } = useFeatures(projectId)
-  const featureById = new Map(allFeatures.map((f) => [f.system_id, f]))
-  const colorIdx = getFeatureColorIdx(lineageRootId(group.feature_system_id, featureById))
+  const colorIdx = useFeatureColorIdx(projectId, group.feature_system_id)
 
   const { data: allPbis } = usePBIs(projectId, group.feature_system_id)
   const groupPbis = allPbis?.filter((p) => p.group_id === group.system_id) ?? []
@@ -85,7 +79,7 @@ export function GroupCard({ group, projectId, featureTitle }: Props) {
   })
 
   const frame = isDragging
-    ? 'opacity-40 border border-dashed border-blue-400'
+    ? CARD_DRAGGING
     : `border-l-4 ${FEATURE_BORDER_COLORS[colorIdx]}`
 
   return (
@@ -137,38 +131,6 @@ interface PartProps {
   readonly projectId: string
   readonly dragProps: DragProps
   readonly onOpen: (pbi: PBI) => void
-}
-
-/** The visible text of a story: optional ID, then the title. */
-function StoryText({ pbi, fallbackTitle, muted = false }: { readonly pbi: PBI | undefined; readonly fallbackTitle: string; readonly muted?: boolean }) {
-  const showIds = useSettingsStore((s) => s.showIds)
-  const title = pbi?.title ?? fallbackTitle
-  const tone = muted ? 'text-gray-500 dark:text-gray-400' : 'text-gray-700 dark:text-gray-200'
-  return (
-    <span className={`line-clamp-2 break-words text-xs ${tone} flex-1 min-w-0`} title={title}>
-      {showIds && pbi?.id != null && <span className="font-mono text-gray-500 dark:text-gray-400">[{pbi.id}] </span>}
-      {title}
-    </span>
-  )
-}
-
-function EffortPill({ pbi, projectId }: { readonly pbi: PBI | undefined; readonly projectId: string }) {
-  const effortUnit = useEffortUnit(projectId)
-  const showEffortUnit = useSettingsStore((s) => s.showEffortUnit)
-  if (pbi?.effort == null) return null
-  return (
-    <span className="shrink-0 text-xs font-mono bg-band text-gray-500 dark:text-gray-400 px-1.5 py-0.5 rounded-full whitespace-nowrap">
-      {pbi.effort}{showEffortUnit ? effortUnit : ''}
-    </span>
-  )
-}
-
-function BugBadge() {
-  return (
-    <span className="shrink-0 text-xs font-medium bg-red-50 dark:bg-red-900/30 text-red-600 dark:text-red-400 border border-red-200 dark:border-red-800 px-1.5 rounded">
-      Bug
-    </span>
-  )
 }
 
 function FeatureChip({ title, chipClasses }: { readonly title: string; readonly chipClasses: string }) {

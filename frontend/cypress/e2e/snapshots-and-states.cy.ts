@@ -169,7 +169,8 @@ describe('Done-ness and completion dates', () => {
     cy.enterEditMode()
     cy.contains('Checkout').should('be.visible')
     cy.get('button[aria-label="Expand"]').first().click()
-    cy.contains('div', 'Pay by card').find('button[aria-label="Edit"]').first().click({ force: true })
+    // A story opens with a click on its card, as on the board.
+    cy.get('[aria-label="Pay by card — open"]').click()
 
     cy.get('[role="dialog"]').within(() => {
       cy.get('#pbi-completed-on').should('be.disabled')
@@ -188,7 +189,7 @@ describe('Done-ness and completion dates', () => {
       const iso: string = res.body[0].completed_on
       expect(iso).to.match(/^\d{4}-\d{2}-\d{2}$/)
       const [y, m, d] = iso.split('-')
-      cy.contains('div', 'Pay by card').find('button[aria-label="Edit"]').first().click({ force: true })
+      cy.get('[aria-label="Pay by card — open"]').click()
       cy.get('[role="dialog"]').find('#pbi-completed-on').should('have.value', `${d}.${m}.${y}`)
     })
   })

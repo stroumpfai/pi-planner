@@ -1,7 +1,7 @@
 import { closestCenter, pointerWithin, type CollisionDetection, type DroppableContainer } from '@dnd-kit/core'
 import type { FeatureDragData } from '@/components/BacklogPanel'
 import type { GroupDragData } from '@/components/GroupCard'
-import type { PBIDragData } from '@/components/PBIRow'
+import type { PBIDragData } from '@/components/PBISelectList'
 
 export type TrayAction = 'return' | 'backlog' | 'nextpi' | 'delete'
 

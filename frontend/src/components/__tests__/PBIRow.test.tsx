@@ -22,10 +22,12 @@ vi.mock('@/services/states', async (importOriginal) => {
   return { ...actual, statesApi: { ...actual.statesApi, list: vi.fn().mockResolvedValue([]) } }
 })
 
-// The modal reads the story's feature for its Epic; none here.
+// The modal reads the story's feature for its Epic, and the card the project's
+// features for its colour; none here.
 vi.mock('@/hooks/useFeatures', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/hooks/useFeatures')>()),
   useFeature: () => ({ data: undefined }),
+  useFeatures: () => ({ data: [] }),
 }))
 
 vi.mock('@/services/pbis', () => ({
@@ -61,6 +63,8 @@ beforeEach(() => {
   useSettingsStore.setState({ showEffortUnit: true })
 })
 
+const card = () => screen.getByRole('button', { name: 'Login UI — open' })
+
 describe('PBIRow', () => {
   it('shows title without prefix when id is null', () => {
     render(<PBIRow pbi={basePBI} projectId="proj-1" />, { wrapper: makeWrapper() })
@@ -78,49 +82,49 @@ describe('PBIRow', () => {
     expect(screen.getByText('5pts')).toBeInTheDocument()
   })
 
-  it('shows a View-details icon (no Edit/Delete) when not editing', () => {
-    render(<PBIRow pbi={basePBI} projectId="proj-1" />, { wrapper: makeWrapper() })
-    expect(screen.getByRole('button', { name: 'View details' })).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /delete/i })).not.toBeInTheDocument()
+  it('shows a Bug badge on a bug', () => {
+    render(<PBIRow pbi={{ ...basePBI, item_type: 'bug' }} projectId="proj-1" />, { wrapper: makeWrapper() })
+    expect(within(card()).getByText('Bug')).toBeInTheDocument()
   })
 
-  it('shows Edit and Delete in edit mode', () => {
+  it('opens like a card on the board: no Edit or View button, the card itself', () => {
     useAuthStore.setState({ isEditing: true })
     render(<PBIRow pbi={basePBI} projectId="proj-1" />, { wrapper: makeWrapper() })
-    expect(screen.getByRole('button', { name: 'Edit' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /delete/i })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'View details' })).not.toBeInTheDocument()
+    expect(card()).toBeInTheDocument()
   })
 
-  it('View-details icon opens a read-only modal when not editing', async () => {
+  it('a click opens a read-only form for a reader, who gets no Delete', async () => {
     render(<PBIRow pbi={basePBI} projectId="proj-1" />, { wrapper: makeWrapper() })
-    await userEvent.click(screen.getByRole('button', { name: 'View details' }))
+    expect(screen.queryByRole('button', { name: /delete/i })).not.toBeInTheDocument()
+    await userEvent.click(card())
     const dialog = await screen.findByRole('dialog')
     expect(within(dialog).getByLabelText(/title/i)).toBeDisabled()
     expect(within(dialog).queryByRole('button', { name: /save/i })).not.toBeInTheDocument()
   })
 
-  it('title is plain text, not a click-to-edit control', async () => {
+  it('a click opens an editable form in edit mode', async () => {
     useAuthStore.setState({ isEditing: true })
     render(<PBIRow pbi={basePBI} projectId="proj-1" />, { wrapper: makeWrapper() })
-    // The title is no longer a button/input — clicking it does nothing.
-    expect(screen.queryByRole('button', { name: 'Login UI' })).not.toBeInTheDocument()
     await userEvent.click(screen.getByText('Login UI'))
-    expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
+    const dialog = await screen.findByRole('dialog')
+    expect(within(dialog).getByLabelText(/title/i)).not.toBeDisabled()
   })
 
-  it('clicking Edit button opens the PBIFormModal', async () => {
-    useAuthStore.setState({ isEditing: true })
+  it('Enter on the focused card opens it', async () => {
     render(<PBIRow pbi={basePBI} projectId="proj-1" />, { wrapper: makeWrapper() })
-    await userEvent.click(screen.getByRole('button', { name: /^edit$/i }))
+    card().focus()
+    await userEvent.keyboard('{Enter}')
     expect(await screen.findByRole('dialog')).toBeInTheDocument()
   })
 
-  it('clicking Delete button shows the confirm dialog', async () => {
+  it('Delete beside the card asks first, without opening the story', async () => {
     useAuthStore.setState({ isEditing: true })
     render(<PBIRow pbi={basePBI} projectId="proj-1" />, { wrapper: makeWrapper() })
     await userEvent.click(screen.getByRole('button', { name: /^delete$/i }))
     expect(await screen.findByText('Delete PBI')).toBeInTheDocument()
+    expect(screen.queryByLabelText(/title/i)).not.toBeInTheDocument()
   })
 
   it('confirming Delete calls pbisApi.delete', async () => {

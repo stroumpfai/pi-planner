@@ -95,9 +95,8 @@ describe('PI planning journey', () => {
     // Grouping is a three-step affordance on the feature card: expand it, tick the
     // PBIs, then confirm — which opens the name modal.
     cy.get('button[title="Select PBIs to group"]').first().click({ force: true })
-    // The PBI's row label uses `display: contents`, so it measures 0x0 and Cypress
-    // refuses an unforced click even though it is on screen.
-    cy.contains('Story 1').click({ force: true })
+    // Only the checkbox picks a story: a click on the story itself opens it.
+    cy.get('[aria-label="Select Story 1"]').check()
     cy.contains('button', /^\+ Group \d+ PBI/).click()
     cy.get('#group-name').type('Sprint Group 1')
     cy.get('button[type="submit"]').click()
@@ -181,15 +180,25 @@ describe('PI planning journey', () => {
     const placeStory = (sprintIndex: number) =>
       cy.then(() => cy.request('POST', `/api/v1/pbis/${pbiId}/place`, { sprint_index: sprintIndex }))
 
+    it('opens a PBI from the feature zone with a click, like a card in a sprint cell', () => {
+      openProjectAsEditor()
+      cy.openPI('Q1-2026')
+      cy.wait('@groups')
+      cy.get('button[title="Select PBIs to group"]').first().click({ force: true })
+      cy.get('[aria-label="Card capture — open"]').click()
+      cy.get('[role="dialog"]').find('input[name="title"]').should('have.value', 'Card capture')
+      cy.get('[aria-label="Select Card capture"]').should('not.be.checked')
+    })
+
     it('drags a PBI into a sprint cell', () => {
       openProjectAsEditor()
       cy.openPI('Q1-2026')
       cy.wait('@groups')
 
-      // The drag handle lives in the card's PBI panel, behind the same toggle the
-      // grouping journey uses.
+      // The story lives in the card's PBI panel, behind the same toggle the
+      // grouping journey uses, and drags from anywhere on it, like a card.
       cy.get('button[title="Select PBIs to group"]').first().click({ force: true })
-      dragTo(() => cy.get('[title="Drag to sprint"]').first(), 1)
+      dragTo(() => cy.get('[aria-label="Card capture — open"]'), 1)
 
       cell(1).should('contain', 'Card capture')
     })

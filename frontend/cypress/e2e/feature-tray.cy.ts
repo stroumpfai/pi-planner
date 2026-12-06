@@ -118,8 +118,8 @@ describe('Feature cards and feature-zone PBIs on the action tray', () => {
 
   it('deletes one unplanned PBI from the feature zone', () => {
     cy.get('button[title="Select PBIs to group"]').first().click({ force: true })
-    // The handle is a bare ⠿; its row is the one holding the story's title.
-    dragToTray(() => cy.contains('Retry banner').closest('.grid').find('button[title="Drag to sprint"]'), 'delete')
+    // The story drags from anywhere on its card, like one in a sprint cell.
+    dragToTray(() => cy.get('[aria-label="Retry banner — open"]'), 'delete')
 
     dialog().within(() => {
       cy.contains('Delete Retry banner?')
