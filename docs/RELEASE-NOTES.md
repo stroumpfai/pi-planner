@@ -9,9 +9,11 @@
 
 # Unreleased
 
+# 1.15.0 — 2026-12-07
+
 ### Before you upgrade
 
-- Both containers now run as a non-root user (uid 10001). An existing ./data directory on the host must be writable by that user: run chown -R 10001 data, or set APP_UID/APP_GID in .env to the directory's owner. With plain docker run, pass --user UID:GID
+- Both containers now run as a non-root user (default uid 10001 or set through .env). An existing ./data directory on the host must be writable by that user: run chown -R 10001 data, or set APP_UID/APP_GID in .env to the directory's owner. With plain docker run, pass --user UID:GID
 - The API docs (/docs, /redoc, /openapi.json) are only served when DEBUG is set, and /health now returns only the status. Keep DEBUG unset in production
 - CSV files must have a Parent column, and every feature row needs its Epic as Parent. Items without a parent are no longer imported (see CSV import below)
 - Back up the database before upgrading. The first start repairs records that point at something deleted long ago, deleting or unlinking them, and lists each one in the container log
