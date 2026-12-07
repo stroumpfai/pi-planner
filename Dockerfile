@@ -41,7 +41,11 @@ COPY backend/migrations/ ./migrations/
 COPY backend/alembic.ini ./
 
 # Release notes shown in the app, read at runtime — see RELEASE_NOTES_FILE below
-COPY docs/RELEASE-NOTES.md ./docs/RELEASE-NOTES.md
+# --chmod: the app runs unprivileged, and COPY would keep a 0600 mode from the host.
+# docs/ is made first: COPY would create it with the same 644, and a directory
+# without x cannot be entered.
+RUN mkdir docs
+COPY --chmod=644 docs/RELEASE-NOTES.md ./docs/RELEASE-NOTES.md
 
 # Copy built frontend into the location expected by main.py
 COPY --from=frontend /build/dist/ ./static/

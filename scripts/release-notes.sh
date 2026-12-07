@@ -143,6 +143,9 @@ if (( written < n )); then
   exit 1
 fi
 
+# mktemp creates the file 0600 and mv would carry that over, leaving the notes
+# unreadable to the container's non-root user (COPY keeps the mode).
+chmod 644 "$tmp_out"
 mv "$tmp_out" "$FILE"
 
 echo "==> appended $n commit(s) to docs/RELEASE-NOTES.md's Unreleased > Commits to triage ($marker -> $head_sha)"
