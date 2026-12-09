@@ -23,11 +23,16 @@ outside the window is simply not shown; it is not outside the calendar.
 
 **Null, never zero, wherever a figure is unknown.** An undated column, a project
 with no done State, a velocity over no PD. Unknown and empty are different (§5.5).
+
+The forecast (spec/achievement-forecast.md) adds the effort split, the measured
+sprints and the rolling averages over the team's window. They run over the full
+calendar too, and never look ahead: a column's figures depend only on it and the
+columns before it.
 """
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
 from datetime import date
 
@@ -78,6 +83,9 @@ class ProjectSprint:
     start_date: date | None
     end_date: date | None
     placed_effort: float
+    # The part of ``placed_effort`` the team committed to: stories flagged
+    # ``committed``. Never more than ``placed_effort`` (forecast §3.2).
+    committed_effort: float = 0.0
 
 
 @dataclass(frozen=True)
@@ -87,6 +95,9 @@ class ProjectTotalsInput:
     in_pd_total: bool
     units_per_pd: float
     achieved: Sequence[float | None]
+    # Effort placed per column, in the project's unit. None when the caller has
+    # no effort to give: the team's Effort [PD] then reads None in every column.
+    effort: Sequence[float | None] | None = None
 
 
 # ── outputs ──────────────────────────────────────────────────────────────────
@@ -106,7 +117,30 @@ class ProjectAchievement:
 class TeamTotals:
     achieved_pd: list[float | None]
     available_pd: list[float | None]
+    # Achieved ÷ Available: how close reality is to the factors typed.
     realised: list[float | None]
+    effort_pd: list[float | None]
+    # Achieved ÷ Effort: how much of the plan got done (forecast §3.6).
+    realised_of_effort: list[float | None]
+
+
+@dataclass
+class EffortSplit:
+    """Effort placed per column, and its committed and uncommitted parts (forecast §3.2)."""
+
+    effort: list[float | None]
+    committed: list[float | None]
+    uncommitted: list[float | None]
+
+
+@dataclass
+class Forecast:
+    """The rolling averages and the prediction per column (forecast §3.4–3.5)."""
+
+    avg_capacity: list[float | None]
+    avg_velocity: list[float | None]
+    planning_factor: list[float | None]
+    predicted_velocity: list[float | None]
 
 
 # ── attribution ──────────────────────────────────────────────────────────────
@@ -203,23 +237,144 @@ def committed_per_column(
     sprint on exactly those dates. None for an undated column or no match — and
     0.0, not None, for a matching sprint with nothing placed in it.
     """
+    return effort_split_per_column(columns, project_sprints).effort
+
+
+def _sprints_for_column(
+    column: CalendarSprint,
+    by_id: dict[str, ProjectSprint],
+    project_sprints: Sequence[ProjectSprint],
+) -> list[ProjectSprint] | None:
+    """The project sprints a column reads, or None when it reads nothing.
+
+    The column's own sprint when it is one of the project's; otherwise every
+    project sprint on exactly the column's dates. None for an undated column or
+    no match.
+    """
+    if not column.dated:
+        return None
+    own = by_id.get(column.sprint_id)
+    if own is not None:
+        return [own]
+    matching = [
+        sprint
+        for sprint in project_sprints
+        if sprint.start_date == column.start_date and sprint.end_date == column.end_date
+    ]
+    return matching or None
+
+
+def effort_split_per_column(
+    columns: Sequence[CalendarSprint], project_sprints: Sequence[ProjectSprint]
+) -> EffortSplit:
+    """Effort placed per column, split into committed and uncommitted (forecast §3.2).
+
+    The column is matched to the project's sprints as for Committed today. Which
+    items are committed is the caller's query (stories flagged ``committed``,
+    never bugs); here ``uncommitted`` is simply what is left. The split does not
+    depend on today's date: a future sprint's unflagged effort is uncommitted
+    like any other.
+    """
     by_id = {sprint.sprint_id: sprint for sprint in project_sprints}
+    effort: list[float | None] = []
     committed: list[float | None] = []
+    uncommitted: list[float | None] = []
     for column in columns:
-        if not column.dated:
+        sprints = _sprints_for_column(column, by_id, project_sprints)
+        if sprints is None:
+            effort.append(None)
             committed.append(None)
+            uncommitted.append(None)
             continue
-        own = by_id.get(column.sprint_id)
-        if own is not None:
-            committed.append(own.placed_effort)
-            continue
-        matching = [
-            sprint.placed_effort
-            for sprint in project_sprints
-            if sprint.start_date == column.start_date and sprint.end_date == column.end_date
-        ]
-        committed.append(sum(matching) if matching else None)
-    return committed
+        placed = sum(sprint.placed_effort for sprint in sprints)
+        # Clamped, so inconsistent input can never show more committed than placed.
+        flagged = min(sum(sprint.committed_effort for sprint in sprints), placed)
+        effort.append(placed)
+        committed.append(flagged)
+        uncommitted.append(placed - flagged)
+    return EffortSplit(effort=effort, committed=committed, uncommitted=uncommitted)
+
+
+# ── forecast ─────────────────────────────────────────────────────────────────
+
+
+def measured_per_column(
+    columns: Sequence[CalendarSprint], velocity: Sequence[float | None], today: date
+) -> list[bool]:
+    """Whether each column's Velocity is a measurement (forecast §3.3).
+
+    Measured means the sprint is over (``end_date`` before ``today``), its
+    Velocity is known (the project has a done State), and it is above 0. The
+    running sprint and future sprints are never measured; nor is a closed sprint
+    whose Velocity is 0, which the Brief treats as missing.
+    """
+    return [
+        column.end_date is not None
+        and column.end_date < today
+        and value is not None
+        and value > 0
+        for column, value in zip(columns, velocity, strict=True)
+    ]
+
+
+def _mean(values: Iterable[float]) -> float | None:
+    collected = list(values)
+    return sum(collected) / len(collected) if collected else None
+
+
+def _measured_mean(velocity: Sequence[float | None], measured: Sequence[bool]) -> float | None:
+    """The mean Velocity over the measured columns only; an unmeasured one is skipped, not 0."""
+    return _mean(v for v, m in zip(velocity, measured, strict=True) if m and v is not None)
+
+
+def rolling_forecast(
+    capacity: Sequence[float | None],
+    velocity: Sequence[float | None],
+    measured: Sequence[bool],
+    window: int,
+) -> Forecast:
+    """Ø capacity, Ø velocity, planning factor and predicted velocity per column.
+
+    The sequences run in calendar order and must cover the team's **full**
+    calendar, so that a visible window never changes a figure (forecast §3.4).
+    The window for column *n* is *n* and the ``window - 1`` columns before it.
+
+    - Ø capacity: mean of the known Capacity in the window, future columns
+      included.
+    - Ø velocity: for a measured column, the mean of the measured Velocity in the
+      window; for any other column, the previous column's Ø velocity, carried.
+    - Planning factor: Ø velocity ÷ Ø capacity.
+    - Predicted velocity: Capacity × the previous column's planning factor.
+
+    Nothing looks ahead: a column's figures depend only on it and earlier ones.
+    """
+    if window < 1:
+        raise ValueError(f"window must be at least 1, got {window}")
+    count = len(capacity)
+    if len(velocity) != count or len(measured) != count:
+        raise ValueError("capacity, velocity and measured must have the same length")
+
+    avg_capacity: list[float | None] = []
+    avg_velocity: list[float | None] = []
+    planning_factor: list[float | None] = []
+    predicted: list[float | None] = []
+    for n in range(count):
+        first = max(0, n - window + 1)
+        avg_capacity.append(_mean(c for c in capacity[first : n + 1] if c is not None))
+        if measured[n]:
+            avg_velocity.append(_measured_mean(velocity[first : n + 1], measured[first : n + 1]))
+        else:
+            avg_velocity.append(avg_velocity[n - 1] if n > 0 else None)
+        planning_factor.append(ratio(avg_velocity[n], avg_capacity[n]))
+        previous = planning_factor[n - 1] if n > 0 else None
+        own = capacity[n]
+        predicted.append(own * previous if own is not None and previous is not None else None)
+    return Forecast(
+        avg_capacity=avg_capacity,
+        avg_velocity=avg_velocity,
+        planning_factor=planning_factor,
+        predicted_velocity=predicted,
+    )
 
 
 # ── ratios ───────────────────────────────────────────────────────────────────
@@ -237,29 +392,45 @@ def velocity(achieved: Sequence[float | None], pd_given: Sequence[float | None])
     return [ratio(a, pd) for a, pd in zip(achieved, pd_given, strict=True)]
 
 
-def team_totals(
-    projects: Sequence[ProjectTotalsInput], available_pd: Sequence[float | None]
-) -> TeamTotals:
-    """The team row: achieved PD over projects with a factor, and realised.
+def _pd_total(
+    projects: Sequence[ProjectTotalsInput],
+    available_pd: Sequence[float | None],
+    points_of: Callable[[ProjectTotalsInput], Sequence[float | None] | None],
+) -> list[float | None]:
+    """Σ over projects with a factor of their points ÷ ``units_per_pd``, per column.
 
-    A project reaches the total only when ``in_pd_total`` (not ``manual``) and
-    its achieved cell is known; its points convert at ``units_per_pd``. A column
-    no project contributes to — or an undated one — reads None, never 0.
+    A project counts only when ``in_pd_total`` (not ``manual``), its factor is
+    positive, and its cell is known. A column no project contributes to, or an
+    undated one (no Available), reads None, never 0.
     """
-    achieved_pd: list[float | None] = []
+    counted = [p for p in projects if p.in_pd_total and p.units_per_pd > 0]
+    totals: list[float | None] = []
     for index, available in enumerate(available_pd):
         total: float | None = None
         if available is not None:
-            for project in projects:
-                if not project.in_pd_total or project.units_per_pd <= 0:
-                    continue
-                points = project.achieved[index]
-                if points is None:
-                    continue
-                total = (total or 0.0) + points / project.units_per_pd
-        achieved_pd.append(total)
+            for project in counted:
+                points = points_of(project)
+                cell = points[index] if points is not None else None
+                if cell is not None:
+                    total = (total or 0.0) + cell / project.units_per_pd
+        totals.append(total)
+    return totals
+
+
+def team_totals(
+    projects: Sequence[ProjectTotalsInput], available_pd: Sequence[float | None]
+) -> TeamTotals:
+    """The team rows, in PD: achieved, effort, and both Realised (forecast §3.6).
+
+    Each project's points convert through its own ``units_per_pd`` before they
+    are summed, since points of different projects do not add up.
+    """
+    achieved_pd = _pd_total(projects, available_pd, lambda p: p.achieved)
+    effort_pd = _pd_total(projects, available_pd, lambda p: p.effort)
     return TeamTotals(
         achieved_pd=achieved_pd,
         available_pd=list(available_pd),
         realised=[ratio(a, pd) for a, pd in zip(achieved_pd, available_pd, strict=True)],
+        effort_pd=effort_pd,
+        realised_of_effort=[ratio(a, e) for a, e in zip(achieved_pd, effort_pd, strict=True)],
     )
