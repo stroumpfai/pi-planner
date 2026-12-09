@@ -121,7 +121,7 @@ calendar**. That calendar is the same sequence of columns the view scrolls throu
 
 - **Ø capacity(n)** = mean of Capacity over the window, **future sprints included**, as in the
   Brief's sample (its 09.5 value, 37.3, is the mean of 09.1–09.5). Sprints with no Capacity are
-  skipped. At the start of the calendar the window is shorter, and the mean is over the sprints
+  skipped, and a sprint with no Capacity of its own has no Ø capacity ("—", §3.1). At the start of the calendar the window is shorter, and the mean is over the sprints
   there are.
 - **Ø velocity(n)**:
   - if *n* is measured: the mean of Velocity over the **measured** sprints in the window. An
@@ -296,6 +296,17 @@ Integration tests:
 - a project without a done State reading null throughout;
 - SSE: a CSV import that changes `committed`, and a change to `forecast_sprints`, each emit
   `team:achievement:changed`.
+
+Status: **done** (9 Dec 2026), with two deviations:
+- `committed_per_column` is gone, but `velocity()` and the row's `velocity` and
+  `achieved_items` stay until step 3, which removes them together with the UI that reads them,
+  so step 2 ships with the view working. Today's Committed row reads `effort` meanwhile.
+- A sprint with no Capacity of its own reads "—" for Ø capacity and the Planning factor, so the
+  sprint after it has no prediction (§3.4, §3.1). Step 1 had averaged over it.
+
+The tests are in `backend/tests/integration/test_achievement_forecast.py`, plus the round trip in
+`test_team_export_import.py`. A CSV import that changes `committed` is already forwarded to the
+team channel (`test_team_events.py`), so it needs no test of its own.
 
 ## Step 3 — The view (frontend)
 

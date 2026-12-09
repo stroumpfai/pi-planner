@@ -19115,6 +19115,20 @@
             "type": "boolean",
             "title": "In Pd Total"
           },
+          "effort": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Effort"
+          },
           "committed": {
             "items": {
               "anyOf": [
@@ -19128,6 +19142,20 @@
             },
             "type": "array",
             "title": "Committed"
+          },
+          "uncommitted": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Uncommitted"
           },
           "achieved": {
             "items": {
@@ -19181,6 +19209,69 @@
             "type": "array",
             "title": "Achieved Items"
           },
+          "measured": {
+            "items": {
+              "type": "boolean"
+            },
+            "type": "array",
+            "title": "Measured"
+          },
+          "avg_capacity": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Avg Capacity"
+          },
+          "avg_velocity": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Avg Velocity"
+          },
+          "planning_factor": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Planning Factor"
+          },
+          "predicted_velocity": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Predicted Velocity"
+          },
           "outside_calendar_points": {
             "type": "number",
             "title": "Outside Calendar Points"
@@ -19210,11 +19301,18 @@
           "available_source",
           "units_per_pd",
           "in_pd_total",
+          "effort",
           "committed",
+          "uncommitted",
           "achieved",
           "pd_given",
           "velocity",
           "achieved_items",
+          "measured",
+          "avg_capacity",
+          "avg_velocity",
+          "planning_factor",
+          "predicted_velocity",
           "outside_calendar_points",
           "done_undated_count",
           "item_types_without_done_state"
@@ -20979,6 +21077,10 @@
             "type": "array",
             "title": "Sprints"
           },
+          "forecast_sprints": {
+            "type": "integer",
+            "title": "Forecast Sprints"
+          },
           "projects": {
             "items": {
               "$ref": "#/components/schemas/ProjectAchievementRow"
@@ -20995,6 +21097,7 @@
           "team_id",
           "has_projects",
           "sprints",
+          "forecast_sprints",
           "projects",
           "team"
         ],
@@ -21043,13 +21146,43 @@
             },
             "type": "array",
             "title": "Realised"
+          },
+          "effort_pd": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Effort Pd"
+          },
+          "realised_of_effort": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Realised Of Effort"
           }
         },
         "type": "object",
         "required": [
           "achieved_pd",
           "available_pd",
-          "realised"
+          "realised",
+          "effort_pd",
+          "realised_of_effort"
         ],
         "title": "TeamAchievementTotals",
         "description": "The team row, over projects with in_pd_total only (\u00a75.3)."
@@ -21320,6 +21453,11 @@
               "rose"
             ],
             "title": "Color"
+          },
+          "forecast_sprints": {
+            "type": "integer",
+            "title": "Forecast Sprints",
+            "default": 5
           },
           "member_count": {
             "type": "integer",
@@ -21884,6 +22022,11 @@
             ],
             "title": "Color"
           },
+          "forecast_sprints": {
+            "type": "integer",
+            "title": "Forecast Sprints",
+            "default": 5
+          },
           "member_count": {
             "type": "integer",
             "title": "Member Count",
@@ -22024,6 +22167,19 @@
               }
             ],
             "title": "Color"
+          },
+          "forecast_sprints": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 12.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Forecast Sprints"
           }
         },
         "type": "object",

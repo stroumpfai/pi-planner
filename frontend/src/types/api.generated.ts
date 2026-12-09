@@ -5502,8 +5502,12 @@ export interface components {
             units_per_pd: number;
             /** In Pd Total */
             in_pd_total: boolean;
+            /** Effort */
+            effort: (number | null)[];
             /** Committed */
             committed: (number | null)[];
+            /** Uncommitted */
+            uncommitted: (number | null)[];
             /** Achieved */
             achieved: (number | null)[];
             /** Pd Given */
@@ -5512,6 +5516,16 @@ export interface components {
             velocity: (number | null)[];
             /** Achieved Items */
             achieved_items: components["schemas"]["AchievedItem"][][];
+            /** Measured */
+            measured: boolean[];
+            /** Avg Capacity */
+            avg_capacity: (number | null)[];
+            /** Avg Velocity */
+            avg_velocity: (number | null)[];
+            /** Planning Factor */
+            planning_factor: (number | null)[];
+            /** Predicted Velocity */
+            predicted_velocity: (number | null)[];
             /** Outside Calendar Points */
             outside_calendar_points: number;
             /** Done Undated Count */
@@ -6183,6 +6197,8 @@ export interface components {
             has_projects: boolean;
             /** Sprints */
             sprints: components["schemas"]["CapacitySprint"][];
+            /** Forecast Sprints */
+            forecast_sprints: number;
             /** Projects */
             projects: components["schemas"]["ProjectAchievementRow"][];
             team: components["schemas"]["TeamAchievementTotals"];
@@ -6198,6 +6214,10 @@ export interface components {
             available_pd: (number | null)[];
             /** Realised */
             realised: (number | null)[];
+            /** Effort Pd */
+            effort_pd: (number | null)[];
+            /** Realised Of Effort */
+            realised_of_effort: (number | null)[];
         };
         /** TeamCapacityResponse */
         TeamCapacityResponse: {
@@ -6300,6 +6320,11 @@ export interface components {
              * @enum {string}
              */
             color: "indigo" | "teal" | "pink" | "amber" | "sky" | "violet" | "lime" | "rose";
+            /**
+             * Forecast Sprints
+             * @default 5
+             */
+            forecast_sprints?: number;
             /**
              * Member Count
              * @default 0
@@ -6544,6 +6569,11 @@ export interface components {
              */
             color: "indigo" | "teal" | "pink" | "amber" | "sky" | "violet" | "lime" | "rose";
             /**
+             * Forecast Sprints
+             * @default 5
+             */
+            forecast_sprints?: number;
+            /**
              * Member Count
              * @default 0
              */
@@ -6600,6 +6630,8 @@ export interface components {
             normal_day_hours?: number | null;
             /** Color */
             color?: ("indigo" | "teal" | "pink" | "amber" | "sky" | "violet" | "lime" | "rose") | null;
+            /** Forecast Sprints */
+            forecast_sprints?: number | null;
         };
         /** TokenResponse */
         TokenResponse: {

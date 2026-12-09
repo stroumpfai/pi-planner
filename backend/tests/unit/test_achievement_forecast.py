@@ -181,11 +181,14 @@ def test_future_capacity_counts_in_the_capacity_average() -> None:
     assert forecast.planning_factor == [0.5, 0.25]
 
 
-def test_a_null_capacity_is_skipped_in_the_average_and_predicts_nothing() -> None:
+def test_a_null_capacity_reads_dash_and_is_skipped_in_later_averages() -> None:
     forecast = rolling_forecast([10.0, None, 30.0], [5.0, 5.0, 5.0], [True, True, True], window=5)
-    assert forecast.avg_capacity == [10.0, 10.0, 20.0]
+    assert forecast.avg_capacity == [10.0, None, 20.0]
+    assert forecast.planning_factor[1] is None
     assert forecast.predicted_velocity[1] is None
-    assert forecast.predicted_velocity[2] == pytest.approx(30.0 * 0.5)
+    # No factor for the sprint before: no prediction either (§3.1, null never zero).
+    assert forecast.predicted_velocity[2] is None
+    assert forecast.planning_factor[2] == pytest.approx(5.0 / 20.0)
 
 
 def test_nothing_ever_measured_means_no_velocity_average_and_no_prediction() -> None:

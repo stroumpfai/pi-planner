@@ -127,6 +127,7 @@ class Board:
         item_type: str = "story",
         placed: tuple[Swimline, int] | None = None,
         user_id: int | None = None,
+        committed: bool = False,
     ) -> PBI:
         group_id = None
         if placed is not None:
@@ -151,6 +152,7 @@ class Board:
             completed_on=completed_on,
             group_id=group_id,
             user_id=user_id,
+            committed=committed,
         )
         self.db.add(pbi)
         await self.db.flush()
@@ -235,7 +237,7 @@ async def test_committed_and_achieved_diverge(client, grid):
     """Planned in sprint 1, completed in sprint 3: counted in each, by its own rule."""
     alpha = _row(await _achievement(client, grid["team"]["system_id"]), "Alpha")
 
-    assert alpha["committed"] == [8.0, 0.0, 0.0, None]
+    assert alpha["effort"] == [8.0, 0.0, 0.0, None]
     assert alpha["achieved"] == [2.0, 0.0, 5.0, None]
     assert alpha["pd_given"] == [pytest.approx(7.0)] * 3 + [None]
     assert alpha["velocity"] == [pytest.approx(2 / 7), 0.0, pytest.approx(5 / 7), None]
@@ -275,7 +277,7 @@ async def test_outside_the_calendar_and_done_but_undated(client, grid):
 async def test_a_project_with_no_sprint_on_a_columns_dates_has_no_committed(client, grid):
     """Beta has no sprint on S3: Committed reads null, Achieved still a number."""
     beta = _row(await _achievement(client, grid["team"]["system_id"]), "Beta")
-    assert beta["committed"] == [0.0, 15.0, None, None]
+    assert beta["effort"] == [0.0, 15.0, None, None]
     assert beta["achieved"] == [6.0, 0.0, 0.0, None]
     assert beta["velocity"] == [pytest.approx(2.0), 0.0, 0.0, None]
 
@@ -298,10 +300,14 @@ async def test_an_undated_column_is_null_in_every_row(client, grid):
     body = await _achievement(client, grid["team"]["system_id"])
     assert body["sprints"][3]["computable"] is False
     for row in body["projects"]:
-        for key in ("committed", "achieved", "pd_given", "velocity"):
+        for key in (
+            "effort", "committed", "uncommitted", "achieved", "pd_given", "velocity",
+            "avg_capacity", "planning_factor", "predicted_velocity",
+        ):
             assert row[key][3] is None, key
         assert row["achieved_items"][3] == []
-    for key in ("achieved_pd", "available_pd", "realised"):
+        assert row["measured"][3] is False
+    for key in ("achieved_pd", "available_pd", "realised", "effort_pd", "realised_of_effort"):
         assert body["team"][key][3] is None
 
 
@@ -315,11 +321,11 @@ async def test_a_window_hides_columns_without_moving_points(client, grid):
     # A1 (S3) and A3 (S1) are hidden, not outside: the footer is unchanged.
     assert alpha["outside_calendar_points"] == 4.0
     assert beta["outside_calendar_points"] == 0.0
-    assert beta["committed"] == [15.0]
+    assert beta["effort"] == [15.0]
 
     later = await _achievement(client, team_id, **{"from": "2026-05-04"})
     assert _row(later, "Alpha")["achieved"] == [5.0]
-    assert _row(later, "Beta")["committed"] == [None]
+    assert _row(later, "Beta")["effort"] == [None]
 
 
 # ── Unmeasured and excluded projects ──────────────────────────────────────────
@@ -343,7 +349,13 @@ async def test_a_project_with_no_done_state_measures_nothing(client, db):
     assert row["velocity"] == [None]
     assert row["achieved_items"] == [[]]
     # Placement needs no done State: the plan is still known.
-    assert row["committed"] == [5.0]
+    assert row["effort"] == [5.0]
+    # Capacity is known, so is its average; nothing else of the forecast is.
+    assert row["measured"] == [False]
+    assert row["avg_capacity"] == [pytest.approx(10.0)]
+    assert row["avg_velocity"] == [None]
+    assert row["planning_factor"] == [None]
+    assert row["predicted_velocity"] == [None]
     assert row["outside_calendar_points"] == 0.0
     assert row["done_undated_count"] == 0
     # The only project measures nothing, so neither does the team.
@@ -461,6 +473,13 @@ async def test_a_team_with_no_project_has_no_calendar(client):
         "team_id": team["system_id"],
         "has_projects": False,
         "sprints": [],
+        "forecast_sprints": 5,
         "projects": [],
-        "team": {"achieved_pd": [], "available_pd": [], "realised": []},
+        "team": {
+            "achieved_pd": [],
+            "available_pd": [],
+            "realised": [],
+            "effort_pd": [],
+            "realised_of_effort": [],
+        },
     }

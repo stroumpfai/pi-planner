@@ -16,7 +16,7 @@ over every assigned project at once (`IN (...)`), never one per item or sprint.
 from collections import defaultdict
 from datetime import date
 
-from sqlalchemy import func, select
+from sqlalchemy import case, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.group import Group
@@ -43,14 +43,16 @@ from app.services.achievement import (
     ProjectSprint,
     ProjectTotalsInput,
     achievement_per_column,
-    committed_per_column,
+    effort_split_per_column,
+    measured_per_column,
+    rolling_forecast,
     team_totals,
     unmeasured,
     velocity,
 )
+from app.services.clock import utc_today
 from app.services.completion import DONE_CATEGORY
 from app.services.project_state import state_item_type_for_pbi
-from app.services.team_calendar import load_calendar, load_served
 from app.services.team_capacity_report import build_report
 
 _ITEM_TYPES: tuple[PBIItemType, PBIItemType] = ("story", "bug")
@@ -126,12 +128,18 @@ async def _project_sprints(
 
     Placement is ``Group.sprint_index`` within a swimlane of the sprint's PI —
     the same join `services/effort.py` uses for the board's own load figures.
+    Stories and bugs both count in the effort; only stories flagged ``committed``
+    count as committed, so a bug is always uncommitted (forecast §3.2).
     """
+    committed_effort = case(
+        ((PBI.committed.is_(True)) & (PBI.item_type == "story"), PBI.effort), else_=0
+    )
     placed_rows = await db.execute(
         select(
             Swimline.pi_id,
             Group.sprint_index,
             func.coalesce(func.sum(PBI.effort), 0).label("effort"),
+            func.coalesce(func.sum(committed_effort), 0).label("committed"),
         )
         .join(Group, PBI.group_id == Group.system_id)
         .join(Swimline, Group.swimline_id == Swimline.system_id)
@@ -139,8 +147,8 @@ async def _project_sprints(
         .where(PI.project_id.in_(project_ids), PBI.effort.is_not(None))
         .group_by(Swimline.pi_id, Group.sprint_index)
     )
-    placed: dict[tuple[str, int], float] = {
-        (row.pi_id, row.sprint_index): float(row.effort)
+    placed: dict[tuple[str, int], tuple[float, float]] = {
+        (row.pi_id, row.sprint_index): (float(row.effort), float(row.committed))
         for row in placed_rows.all()
         if row.sprint_index is not None
     }
@@ -152,18 +160,24 @@ async def _project_sprints(
     )
     sprints: dict[str, list[ProjectSprint]] = defaultdict(list)
     for sprint, project_id in sprint_rows.all():
-        effort = 0.0
+        effort, committed = 0.0, 0.0
         if sprint.sprint_index is not None:
-            effort = placed.get((sprint.pi_id, sprint.sprint_index), 0.0)
+            effort, committed = placed.get((sprint.pi_id, sprint.sprint_index), (0.0, 0.0))
         sprints[project_id].append(
             ProjectSprint(
                 sprint_id=sprint.system_id,
                 start_date=sprint.start_date,
                 end_date=sprint.end_date,
                 placed_effort=effort,
+                committed_effort=committed,
             )
         )
     return sprints
+
+
+def _pick[T](values: list[T], shown: list[int | None], missing: T) -> list[T]:
+    """The full-calendar ``values`` at the shown columns, in their order."""
+    return [values[index] if index is not None else missing for index in shown]
 
 
 def _achieved_items(achievement: ProjectAchievement) -> list[list[AchievedItem]]:
@@ -200,9 +214,16 @@ async def build_achievement_report(
     """
     report = await build_report(db, team, window_from=window_from, window_to=window_to)
     columns = _calendar(report.sprints)
-    calendar = columns
+    # The forecast's averages reach back past the first shown column, and
+    # attribution needs the whole calendar: both read the unwindowed report.
+    full = report
     if report.has_projects and (window_from or window_to):
-        calendar = _calendar(await load_calendar(db, await load_served(db, team.system_id)))
+        full = await build_report(db, team)
+    calendar = _calendar(full.sprints)
+    full_position = {column.sprint_id: index for index, column in enumerate(calendar)}
+    shown = [full_position.get(column.sprint_id) for column in columns]
+    full_pd = {row.project_id: row.person_days for row in full.projects}
+    today = utc_today()
 
     project_ids = [p.project_id for p in report.projects]
     done_lists: dict[str, set[str]] = {}
@@ -221,9 +242,21 @@ async def build_achievement_report(
         items = [i for i in done_items.get(capacity.project_id, []) if i.item_type in measured]
         if measured:
             achievement = achievement_per_column(columns, calendar, items)
+            full_achieved = (
+                achievement.achieved
+                if full is report
+                else achievement_per_column(calendar, calendar, items).achieved
+            )
         else:
             achievement = unmeasured(columns, done_undated_count=0)
+            full_achieved = [None for _ in calendar]
         in_pd_total = capacity.available_source != "manual"
+        split = effort_split_per_column(columns, project_sprints.get(capacity.project_id, []))
+        full_capacity = full_pd.get(capacity.project_id, [None for _ in calendar])
+        measured_flags = measured_per_column(calendar, full_achieved, today)
+        forecast = rolling_forecast(
+            full_capacity, full_achieved, measured_flags, team.forecast_sprints
+        )
 
         rows.append(
             ProjectAchievementRow(
@@ -237,13 +270,18 @@ async def build_achievement_report(
                 available_source=capacity.available_source,
                 units_per_pd=capacity.units_per_pd,
                 in_pd_total=in_pd_total,
-                committed=committed_per_column(
-                    columns, project_sprints.get(capacity.project_id, [])
-                ),
+                effort=split.effort,
+                committed=split.committed,
+                uncommitted=split.uncommitted,
                 achieved=achievement.achieved,
                 pd_given=capacity.person_days,
                 velocity=velocity(achievement.achieved, capacity.person_days),
                 achieved_items=_achieved_items(achievement),
+                measured=_pick(measured_flags, shown, False),
+                avg_capacity=_pick(forecast.avg_capacity, shown, None),
+                avg_velocity=_pick(forecast.avg_velocity, shown, None),
+                planning_factor=_pick(forecast.planning_factor, shown, None),
+                predicted_velocity=_pick(forecast.predicted_velocity, shown, None),
                 outside_calendar_points=achievement.outside_calendar_points,
                 done_undated_count=achievement.done_undated_count,
                 item_types_without_done_state=without_done,
@@ -254,6 +292,7 @@ async def build_achievement_report(
                 in_pd_total=in_pd_total,
                 units_per_pd=capacity.units_per_pd,
                 achieved=achievement.achieved,
+                effort=split.effort,
             )
         )
 
@@ -264,9 +303,12 @@ async def build_achievement_report(
         has_projects=report.has_projects,
         sprints=report.sprints,
         projects=rows,
+        forecast_sprints=team.forecast_sprints,
         team=TeamAchievementTotals(
             achieved_pd=totals.achieved_pd,
             available_pd=totals.available_pd,
+            effort_pd=totals.effort_pd,
+            realised_of_effort=totals.realised_of_effort,
             realised=totals.realised,
         ),
     )

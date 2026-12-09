@@ -37,6 +37,10 @@ def _utcnow() -> datetime:
 # Default divisor turning hours into person-days. A PD is a unit of *work*, not of
 # presence: a 6 h/day part-timer's full day is 0.75 PD, never 1.0 (teams.md §5.2).
 DEFAULT_NORMAL_DAY_HOURS = 8.0
+# Sprints the Achievement forecast averages over (spec/achievement-forecast.md §3.4).
+DEFAULT_FORECAST_SPRINTS = 5
+MIN_FORECAST_SPRINTS = 1
+MAX_FORECAST_SPRINTS = 12
 
 # The three schedule shapes shared by absences and meetings (teams.md §3.4). "interval"
 # is its own kind rather than a number on "weekly" so the common case has nothing to
@@ -65,6 +69,10 @@ class Team(Base):
     normal_day_hours: Mapped[float] = mapped_column(
         Float, nullable=False, server_default=text(str(DEFAULT_NORMAL_DAY_HOURS)),
         default=DEFAULT_NORMAL_DAY_HOURS,
+    )
+    forecast_sprints: Mapped[int] = mapped_column(
+        Integer, nullable=False, server_default=text(str(DEFAULT_FORECAST_SPRINTS)),
+        default=DEFAULT_FORECAST_SPRINTS,
     )
     # A key of ``schemas.team.TeamColor``. Routes pick one on create
     # (``services.team_colors``); the server default only covers raw inserts.

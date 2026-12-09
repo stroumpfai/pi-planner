@@ -43,7 +43,10 @@ const alpha = (over: Partial<ProjectAchievementRow> = {}): ProjectAchievementRow
   available_source: 'factor',
   units_per_pd: 1.5,
   in_pd_total: true,
-  committed: [24, null],
+  effort: [24, null],
+  // Only part of the effort is committed: the Committed row must still show all of it.
+  committed: [20, null],
+  uncommitted: [4, null],
   achieved: [21, null],
   pd_given: [16.8, null],
   velocity: [1.25, null],
@@ -68,6 +71,11 @@ const alpha = (over: Partial<ProjectAchievementRow> = {}): ProjectAchievementRow
     ],
     [],
   ],
+  measured: [false, false],
+  avg_capacity: [null, null],
+  avg_velocity: [null, null],
+  planning_factor: [null, null],
+  predicted_velocity: [null, null],
   outside_calendar_points: 0,
   done_undated_count: 0,
   item_types_without_done_state: [],
@@ -83,11 +91,18 @@ const beta = (over: Partial<ProjectAchievementRow> = {}): ProjectAchievementRow 
   available_source: 'manual',
   units_per_pd: 1,
   in_pd_total: false,
+  effort: [null, null],
   committed: [null, null],
+  uncommitted: [null, null],
   achieved: [5, null],
   pd_given: [7.2, null],
   velocity: [0.69444, null],
   achieved_items: [[], []],
+  measured: [false, false],
+  avg_capacity: [null, null],
+  avg_velocity: [null, null],
+  planning_factor: [null, null],
+  predicted_velocity: [null, null],
   outside_calendar_points: 0,
   done_undated_count: 0,
   item_types_without_done_state: [],
@@ -101,8 +116,15 @@ const report = (over: Partial<TeamAchievement> = {}): TeamAchievement => ({
     sprint(),
     sprint({ sprint_id: 's-2', sprint_number: 2, label: 'Q3-2026.2', start_date: null, end_date: null, computable: false }),
   ],
+  forecast_sprints: 5,
   projects: [alpha()],
-  team: { achieved_pd: [19.3, null], available_pd: [24, null], realised: [0.804, null] },
+  team: {
+    achieved_pd: [19.3, null],
+    available_pd: [24, null],
+    realised: [0.804, null],
+    effort_pd: [16, null],
+    realised_of_effort: [1.206, null],
+  },
   ...over,
 })
 
@@ -224,7 +246,13 @@ describe('AchievementView', () => {
     serve(
       report({
         projects: [beta()],
-        team: { achieved_pd: [null, null], available_pd: [24, null], realised: [null, null] },
+        team: {
+          achieved_pd: [null, null],
+          available_pd: [24, null],
+          realised: [null, null],
+          effort_pd: [null, null],
+          realised_of_effort: [null, null],
+        },
       }),
     )
     render(<AchievementView teamId="t-1" onOpenProjects={onOpenProjects} />, { wrapper: wrapper() })
@@ -267,7 +295,7 @@ describe('AchievementView', () => {
   })
 
   it('sends a team with no project to the view that gives it a calendar', async () => {
-    serve(report({ has_projects: false, sprints: [], projects: [], team: { achieved_pd: [], available_pd: [], realised: [] } }))
+    serve(report({ has_projects: false, sprints: [], projects: [], team: { achieved_pd: [], available_pd: [], realised: [], effort_pd: [], realised_of_effort: [] } }))
     render(<AchievementView teamId="t-1" onOpenProjects={onOpenProjects} />, { wrapper: wrapper() })
 
     expect(await screen.findByText(/assign a project to give the team a sprint calendar/i)).toBeInTheDocument()
@@ -306,6 +334,7 @@ describe('AchievementView', () => {
         sprints: many,
         projects: [
           alpha({
+            effort: eight(1),
             committed: eight(1),
             achieved: eight(null),
             pd_given: eight(1),
@@ -313,7 +342,13 @@ describe('AchievementView', () => {
             achieved_items: eight([]),
           }),
         ],
-        team: { achieved_pd: eight(null), available_pd: eight(1), realised: eight(null) },
+        team: {
+          achieved_pd: eight(null),
+          available_pd: eight(1),
+          realised: eight(null),
+          effort_pd: eight(null),
+          realised_of_effort: eight(null),
+        },
       }),
     )
     render(<AchievementView teamId="t-1" onOpenProjects={onOpenProjects} />, { wrapper: wrapper() })

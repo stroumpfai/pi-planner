@@ -226,20 +226,6 @@ def unmeasured(columns: Sequence[CalendarSprint], done_undated_count: int) -> Pr
 # ── committed ────────────────────────────────────────────────────────────────
 
 
-def committed_per_column(
-    columns: Sequence[CalendarSprint], project_sprints: Sequence[ProjectSprint]
-) -> list[float | None]:
-    """Effort placed in the project's sprint on each column's exact dates.
-
-    Found by placement, which needs the project to own a sprint with an identical
-    ``[start_date, end_date]`` (§5.3). Where the column *is* one of the project's
-    sprints (the team's calendar), that sprint alone is used; otherwise every project
-    sprint on exactly those dates. None for an undated column or no match — and
-    0.0, not None, for a matching sprint with nothing placed in it.
-    """
-    return effort_split_per_column(columns, project_sprints).effort
-
-
 def _sprints_for_column(
     column: CalendarSprint,
     by_id: dict[str, ProjectSprint],
@@ -269,7 +255,9 @@ def effort_split_per_column(
 ) -> EffortSplit:
     """Effort placed per column, split into committed and uncommitted (forecast §3.2).
 
-    The column is matched to the project's sprints as for Committed today. Which
+    Found by placement, which needs the project to own a sprint with an identical
+    ``[start_date, end_date]`` (achievement §5.3). None for an undated column or no
+    match, and 0.0, not None, for a matching sprint with nothing placed in it. Which
     items are committed is the caller's query (stories flagged ``committed``,
     never bugs); here ``uncommitted`` is simply what is left. The split does not
     depend on today's date: a future sprint's unflagged effort is uncommitted
@@ -340,7 +328,7 @@ def rolling_forecast(
     The window for column *n* is *n* and the ``window - 1`` columns before it.
 
     - Ø capacity: mean of the known Capacity in the window, future columns
-      included.
+      included; None for a column whose own Capacity is unknown.
     - Ø velocity: for a measured column, the mean of the measured Velocity in the
       window; for any other column, the previous column's Ø velocity, carried.
     - Planning factor: Ø velocity ÷ Ø capacity.
@@ -360,14 +348,17 @@ def rolling_forecast(
     predicted: list[float | None] = []
     for n in range(count):
         first = max(0, n - window + 1)
-        avg_capacity.append(_mean(c for c in capacity[first : n + 1] if c is not None))
+        own = capacity[n]
+        # A column with no Capacity of its own (undated) reads "—" (forecast §3.1).
+        avg_capacity.append(
+            None if own is None else _mean(c for c in capacity[first : n + 1] if c is not None)
+        )
         if measured[n]:
             avg_velocity.append(_measured_mean(velocity[first : n + 1], measured[first : n + 1]))
         else:
             avg_velocity.append(avg_velocity[n - 1] if n > 0 else None)
         planning_factor.append(ratio(avg_velocity[n], avg_capacity[n]))
         previous = planning_factor[n - 1] if n > 0 else None
-        own = capacity[n]
         predicted.append(own * previous if own is not None and previous is not None else None)
     return Forecast(
         avg_capacity=avg_capacity,

@@ -430,3 +430,29 @@ async def test_a_file_without_a_known_colour_gets_a_fresh_pick(client: AsyncClie
         assert resp.status_code == 201, resp.text
     teams = {t["name"]: t["color"] for t in (await client.get(_TEAMS)).json()}
     assert teams == {"Existing": "indigo", "Old file": "teal", "Odd file": "pink"}
+
+
+# ── Forecast window (spec/achievement-forecast.md §3.4) ──────────────────────
+
+@pytest.mark.asyncio
+async def test_a_team_file_carries_its_forecast_window_both_ways(client: AsyncClient):
+    team = (await client.post(_TEAMS, json={"name": "Windowed"})).json()
+    etag = (await client.get(f"{_TEAMS}/{team['system_id']}")).headers["ETag"]
+    await client.patch(
+        f"{_TEAMS}/{team['system_id']}", json={"forecast_sprints": 7}, headers={"If-Match": etag}
+    )
+    exported = (await client.get(f"{_TEAMS}/{team['system_id']}/export")).json()
+    assert exported["team"]["forecast_sprints"] == 7
+
+    imported = await client.post(_TEAMS + "/import", files=[_upload(exported)])
+    assert imported.status_code == 201, imported.text
+    assert imported.json()["forecast_sprints"] == 7
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("value", [None, 0, 13, "7", True])
+async def test_a_file_without_a_valid_forecast_window_gets_the_default(client: AsyncClient, value):
+    overrides = {} if value is None else {"forecast_sprints": value}
+    resp = await client.post(_TEAMS + "/import", files=[_upload(_make_export_payload("Old", **overrides))])
+    assert resp.status_code == 201, resp.text
+    assert resp.json()["forecast_sprints"] == 5

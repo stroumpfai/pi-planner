@@ -311,7 +311,8 @@ function ProjectBlock({ project, sprints, indices, expanded, onToggle }: Project
         <th scope="row" className="pl-8 pr-4 py-1.5 text-left text-xs font-medium text-gray-600 dark:text-gray-300">
           Committed ({unit})
         </th>
-        {indices.map((index) => valueCell(project.committed[index], index, fmtPoints))}
+        {/* Today's Committed row is all placed effort; the forecast's split arrives in step 3. */}
+        {indices.map((index) => valueCell(project.effort[index], index, fmtPoints))}
       </tr>
       <tr className="hover:bg-band/20">
         <th scope="row" className="pl-8 pr-4 py-1.5 text-left text-xs font-medium text-gray-600 dark:text-gray-300">

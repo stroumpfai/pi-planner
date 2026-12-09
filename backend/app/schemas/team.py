@@ -33,6 +33,8 @@ class TeamUpdate(BaseModel):
     description: str | None = Field(None, max_length=2000)
     normal_day_hours: float | None = Field(None, ge=1.0, le=24.0)
     color: TeamColor | None = None
+    # Sprints the Achievement forecast averages over (spec/achievement-forecast.md §3.4).
+    forecast_sprints: int | None = Field(None, ge=1, le=12)
 
 
 class MemberLoad(BaseModel):
@@ -71,6 +73,8 @@ class TeamResponse(BaseModel):
     description: str | None
     normal_day_hours: float
     color: TeamColor
+    # Sprints the Achievement forecast averages over, 1–12 (spec/achievement-forecast.md §3.4).
+    forecast_sprints: int = 5
     member_count: int = 0
     # The projects this team serves, in the order of their periods. The home page builds the
     # reverse map from it to fill each project row's Team column, so a project

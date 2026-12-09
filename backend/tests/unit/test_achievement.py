@@ -15,7 +15,7 @@ from app.services.achievement import (
     ProjectTotalsInput,
     achievement_per_column,
     attribute,
-    committed_per_column,
+    effort_split_per_column,
     ratio,
     team_totals,
     unmeasured,
@@ -221,7 +221,7 @@ def test_committed_uses_the_columns_own_sprint_for_the_anchor() -> None:
         # Same dates, different PI of the same project: not this column's sprint.
         ProjectSprint("dup", S1.start_date, S1.end_date, 100),
     ]
-    assert committed_per_column([S1], sprints) == [13]
+    assert effort_split_per_column([S1], sprints).effort == [13]
 
 
 def test_committed_matches_another_projects_sprint_by_identical_dates() -> None:
@@ -229,15 +229,15 @@ def test_committed_matches_another_projects_sprint_by_identical_dates() -> None:
         ProjectSprint("b1", S1.start_date, S1.end_date, 8),
         ProjectSprint("b2", S2.start_date, date(2026, 4, 30), 5),  # a day short: no match
     ]
-    assert committed_per_column([S1, S2, S3], sprints) == [8, None, None]
+    assert effort_split_per_column([S1, S2, S3], sprints).effort == [8, None, None]
 
 
 def test_committed_is_zero_for_a_matching_sprint_with_nothing_placed() -> None:
-    assert committed_per_column([S1], [ProjectSprint("b1", S1.start_date, S1.end_date, 0.0)]) == [0.0]
+    assert effort_split_per_column([S1], [ProjectSprint("b1", S1.start_date, S1.end_date, 0.0)]).effort == [0.0]
 
 
 def test_committed_is_none_for_an_undated_column() -> None:
-    assert committed_per_column([UNDATED], [ProjectSprint("u", None, None, 5)]) == [None]
+    assert effort_split_per_column([UNDATED], [ProjectSprint("u", None, None, 5)]).effort == [None]
 
 
 def test_committed_sums_several_sprints_on_identical_dates() -> None:
@@ -245,7 +245,7 @@ def test_committed_sums_several_sprints_on_identical_dates() -> None:
         ProjectSprint("b1", S1.start_date, S1.end_date, 3),
         ProjectSprint("b2", S1.start_date, S1.end_date, 4),
     ]
-    assert committed_per_column([S1], sprints) == [7]
+    assert effort_split_per_column([S1], sprints).effort == [7]
 
 
 # ── velocity, totals ─────────────────────────────────────────────────────────

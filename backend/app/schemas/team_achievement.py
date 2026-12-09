@@ -46,17 +46,33 @@ class ProjectAchievementRow(BaseModel):
     # False for a `manual` assignment: its units_per_pd is a default nobody set, so
     # its points are kept out of the team's PD total (§5.3). Its own rows stay.
     in_pd_total: bool
-    # Points placed in the project's sprint matching the column's dates, whatever
-    # their State. Null where the project has no sprint on those dates.
+    # Points of stories and bugs placed in the project's sprint matching the
+    # column's dates, whatever their State. Null where the project has no sprint
+    # on those dates. Effort = committed + uncommitted (forecast §3.2).
+    effort: list[float | None]
+    # The part of effort from stories flagged ``committed``. Bugs never count.
     committed: list[float | None]
+    # effort − committed.
+    uncommitted: list[float | None]
     # Points whose completed_on falls inside the column's dates (§4.5).
     achieved: list[float | None]
     # The share-adjusted PD — the same figure ProjectCapacityRow carries.
     pd_given: list[float | None]
     # achieved ÷ pd_given, in effort_unit per PD. Null where pd_given is 0 or null.
     velocity: list[float | None]
-    # The items behind each achieved cell, positionally.
+    # The items behind each achieved cell, positionally. Removed with the view's
+    # items list in step 3 of the forecast plan.
     achieved_items: list[list[AchievedItem]]
+    # The forecast (spec/achievement-forecast.md §3.3–3.5), computed over the
+    # team's full calendar and the team's forecast_sprints, then shown per column.
+    # True where the sprint is over and its achieved figure is a measurement.
+    measured: list[bool]
+    avg_capacity: list[float | None]
+    avg_velocity: list[float | None]
+    # avg_velocity ÷ avg_capacity, in effort_unit per PD.
+    planning_factor: list[float | None]
+    # pd_given × the previous sprint's planning_factor.
+    predicted_velocity: list[float | None]
     # §5.5 footers.
     outside_calendar_points: float
     done_undated_count: int
@@ -72,6 +88,10 @@ class TeamAchievementTotals(BaseModel):
     available_pd: list[float | None]
     # achieved_pd ÷ available_pd: measured velocity over the typed factor.
     realised: list[float | None]
+    # Σ effort ÷ units_per_pd, over the same projects as achieved_pd.
+    effort_pd: list[float | None]
+    # achieved_pd ÷ effort_pd: how much of the plan got done.
+    realised_of_effort: list[float | None]
 
 
 class TeamAchievementResponse(BaseModel):
@@ -79,6 +99,8 @@ class TeamAchievementResponse(BaseModel):
     # False when the team serves no project: no calendar, and the view says so.
     has_projects: bool
     sprints: list[CapacitySprint]
+    # The team's forecast window, the N of the Ø rows (forecast §3.4).
+    forecast_sprints: int
     projects: list[ProjectAchievementRow]
     team: TeamAchievementTotals
 

@@ -15,6 +15,9 @@ from app.database import get_session
 from app.middleware.deps import get_current_user, require_editor_or_above
 from app.models.project import Project
 from app.models.team import (
+    DEFAULT_FORECAST_SPRINTS,
+    MAX_FORECAST_SPRINTS,
+    MIN_FORECAST_SPRINTS,
     Absence,
     Meeting,
     MeetingAttendee,
@@ -46,6 +49,7 @@ from app.services.events import broadcaster, team_channel
 from app.services.holiday_import import apply_holiday_import, plan_holiday_import
 from app.services.holidays import forget_team
 from app.services.team_colors import resolve_team_color
+from app.services.team_events import ACHIEVEMENT_CHANGED
 from app.services.team_export import serialize_team
 
 _IMPORT_MAX_BYTES = 10 * 1024 * 1024  # 10 MB
@@ -257,6 +261,11 @@ async def update_team(
         team.normal_day_hours = body.normal_day_hours
     if body.color is not None:
         team.color = body.color
+    window_changed = (
+        body.forecast_sprints is not None and body.forecast_sprints != team.forecast_sprints
+    )
+    if body.forecast_sprints is not None:
+        team.forecast_sprints = body.forecast_sprints
     team.modified_at = datetime.now(timezone.utc)
 
     try:
@@ -267,6 +276,11 @@ async def update_team(
     await db.refresh(team)
 
     await broadcaster.broadcast(team_channel(team_id), "team:updated", {"system_id": team_id})
+    if window_changed:
+        # Every forecast figure moves with the window; an open Achievement view refetches.
+        await broadcaster.broadcast(
+            team_channel(team_id), ACHIEVEMENT_CHANGED, {"team_id": team_id}
+        )
     set_etag(response, team.modified_at)
     return await _one_response(db, team)
 
@@ -341,6 +355,19 @@ def _validate_team_import_payload(payload: object) -> dict[str, Any]:
             detail={"error": "INVALID_FORMAT", "message": "Field 'team' must be an object with a 'name'"},
         )
     return team_data
+
+
+def _imported_forecast_sprints(team_data: dict[str, Any]) -> int:
+    """The file's forecast window, or the default when absent or out of range.
+
+    Exports made before the setting existed carry none; a value outside 1–12 is
+    not worth refusing a whole team over.
+    """
+    value = team_data.get("forecast_sprints")
+    if isinstance(value, int) and not isinstance(value, bool):
+        if MIN_FORECAST_SPRINTS <= value <= MAX_FORECAST_SPRINTS:
+            return value
+    return DEFAULT_FORECAST_SPRINTS
 
 
 def _check_import_limits(team_data: dict[str, Any]) -> None:
@@ -545,6 +572,7 @@ async def import_team(
         name=resolved_name,
         description=team_data.get("description"),
         normal_day_hours=team_data.get("normal_day_hours", 8.0),
+        forecast_sprints=_imported_forecast_sprints(team_data),
         color=await resolve_team_color(db, team_data.get("color")),
     )
     db.add(team)
