@@ -62,18 +62,19 @@ describe('Team achievement', () => {
     achievementTab('Achievement').click()
   })
 
+  // The first column's figure in a row of ISK Portal's block.
+  const firstCell = (row: RegExp) =>
+    cy.get('tbody[aria-label="ISK Portal"]').contains('tr', row).find('td').first()
+
   it('counts a story in the sprint it was completed in', () => {
     cy.get('table[aria-label="Achievement per sprint"]').should('contain', 'Q2-2026.1')
-    cy.get('button[aria-label="ISK Portal achieved, Q2-2026.1: 5 pts"]').click()
-    cy.get('[aria-label="Items achieved by ISK Portal in Q2-2026.1"]')
-      .should('contain', 'Pay by card')
-      .and('contain', '10.04.2026')
-      .and('not.contain', 'Legacy cleanup')
+    // Pay by card (5 pts, 10 April) only: Legacy cleanup was done before the calendar.
+    firstCell(/^Velocity \[pts\]/).should('have.text', '5')
   })
 
   it('puts work completed before the calendar in the footer, not in a column', () => {
     cy.contains('[role="note"]', /^Outside the calendar/).should('contain', '3 pts')
-    cy.get('button[aria-label^="ISK Portal achieved, Q2-2026.1: 8"]').should('not.exist')
+    firstCell(/^Velocity \[pts\]/).should('not.have.text', '8')
   })
 })
 

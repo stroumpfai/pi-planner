@@ -28,7 +28,6 @@ from app.models.swimline import Swimline
 from app.models.team import Team
 from app.schemas.pbi import PBIItemType
 from app.schemas.team_achievement import (
-    AchievedItem,
     ProjectAchievementRow,
     ProjectVelocityResponse,
     TeamAchievementResponse,
@@ -39,7 +38,6 @@ from app.schemas.team_capacity import CapacitySprint
 from app.services.achievement import (
     CalendarSprint,
     CompletedItem,
-    ProjectAchievement,
     ProjectSprint,
     ProjectTotalsInput,
     achievement_per_column,
@@ -48,7 +46,6 @@ from app.services.achievement import (
     rolling_forecast,
     team_totals,
     unmeasured,
-    velocity,
 )
 from app.services.clock import utc_today
 from app.services.completion import DONE_CATEGORY
@@ -180,26 +177,6 @@ def _pick[T](values: list[T], shown: list[int | None], missing: T) -> list[T]:
     return [values[index] if index is not None else missing for index in shown]
 
 
-def _achieved_items(achievement: ProjectAchievement) -> list[list[AchievedItem]]:
-    cells: list[list[AchievedItem]] = []
-    for cell in achievement.achieved_items:
-        listed: list[AchievedItem] = []
-        for item in cell:
-            assert item.completed_on is not None  # attributed items are dated
-            listed.append(
-                AchievedItem(
-                    system_id=item.system_id,
-                    id=item.user_id,
-                    title=item.title,
-                    item_type="bug" if item.item_type == "bug" else "story",
-                    effort=item.effort,
-                    completed_on=item.completed_on,
-                )
-            )
-        cells.append(listed)
-    return cells
-
-
 async def build_achievement_report(
     db: AsyncSession,
     team: Team,
@@ -275,8 +252,6 @@ async def build_achievement_report(
                 uncommitted=split.uncommitted,
                 achieved=achievement.achieved,
                 pd_given=capacity.person_days,
-                velocity=velocity(achievement.achieved, capacity.person_days),
-                achieved_items=_achieved_items(achievement),
                 measured=_pick(measured_flags, shown, False),
                 avg_capacity=_pick(forecast.avg_capacity, shown, None),
                 avg_velocity=_pick(forecast.avg_velocity, shown, None),

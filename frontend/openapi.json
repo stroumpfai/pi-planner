@@ -12191,64 +12191,6 @@
         "title": "AbsenceUpdate",
         "description": "A patch. Every field optional; the merged result is validated as a whole.\n\n``member_id`` is deliberately absent \u2014 moving an absence to another person is\na delete and a create, and letting it slide across in a patch would make the\n412 banner's \"yours / theirs\" compare two different people's rows."
       },
-      "AchievedItem": {
-        "properties": {
-          "system_id": {
-            "type": "string",
-            "title": "System Id"
-          },
-          "id": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Id"
-          },
-          "title": {
-            "type": "string",
-            "title": "Title"
-          },
-          "item_type": {
-            "type": "string",
-            "enum": [
-              "story",
-              "bug"
-            ],
-            "title": "Item Type"
-          },
-          "effort": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Effort"
-          },
-          "completed_on": {
-            "type": "string",
-            "format": "date",
-            "title": "Completed On"
-          }
-        },
-        "type": "object",
-        "required": [
-          "system_id",
-          "id",
-          "title",
-          "item_type",
-          "effort",
-          "completed_on"
-        ],
-        "title": "AchievedItem",
-        "description": "A story or bug behind an Achieved cell, for the expanded view (\u00a75.4)."
-      },
       "ActivityLogResponse": {
         "properties": {
           "id": {
@@ -19185,30 +19127,6 @@
             "type": "array",
             "title": "Pd Given"
           },
-          "velocity": {
-            "items": {
-              "anyOf": [
-                {
-                  "type": "number"
-                },
-                {
-                  "type": "null"
-                }
-              ]
-            },
-            "type": "array",
-            "title": "Velocity"
-          },
-          "achieved_items": {
-            "items": {
-              "items": {
-                "$ref": "#/components/schemas/AchievedItem"
-              },
-              "type": "array"
-            },
-            "type": "array",
-            "title": "Achieved Items"
-          },
           "measured": {
             "items": {
               "type": "boolean"
@@ -19306,8 +19224,6 @@
           "uncommitted",
           "achieved",
           "pd_given",
-          "velocity",
-          "achieved_items",
           "measured",
           "avg_capacity",
           "avg_velocity",
@@ -21456,8 +21372,7 @@
           },
           "forecast_sprints": {
             "type": "integer",
-            "title": "Forecast Sprints",
-            "default": 5
+            "title": "Forecast Sprints"
           },
           "member_count": {
             "type": "integer",
@@ -21541,6 +21456,7 @@
           "description",
           "normal_day_hours",
           "color",
+          "forecast_sprints",
           "created_at",
           "modified_at"
         ],
@@ -22024,8 +21940,7 @@
           },
           "forecast_sprints": {
             "type": "integer",
-            "title": "Forecast Sprints",
-            "default": 5
+            "title": "Forecast Sprints"
           },
           "member_count": {
             "type": "integer",
@@ -22101,6 +22016,7 @@
           "description",
           "normal_day_hours",
           "color",
+          "forecast_sprints",
           "created_at",
           "modified_at"
         ],

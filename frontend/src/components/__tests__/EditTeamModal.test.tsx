@@ -38,6 +38,7 @@ const team: Team = {
   description: null,
   normal_day_hours: 8,
   color: 'indigo',
+  forecast_sprints: 5,
   member_count: 6,
   project_ids: [],
   created_at: '2026-01-01T00:00:00Z',
@@ -85,7 +86,7 @@ describe('EditTeamModal', () => {
     expect(mockApi.get).toHaveBeenCalledTimes(1)
     expect(mockApi.patch).toHaveBeenCalledWith(
       '/teams/t-1',
-      { name: 'Platform Core', description: null, normal_day_hours: 8, color: 'indigo' },
+      { name: 'Platform Core', description: null, normal_day_hours: 8, forecast_sprints: 5, color: 'indigo' },
       { headers: { 'If-Match': '"tag-1"' } },
     )
   })
@@ -108,6 +109,38 @@ describe('EditTeamModal', () => {
       expect.objectContaining({ color: 'rose' }),
       { headers: { 'If-Match': '"tag-1"' } },
     )
+  })
+
+  it('shows the forecast window and saves a new one', async () => {
+    mockApi.get.mockResolvedValue(readResponse('"tag-1"', { forecast_sprints: 6 }))
+    mockApi.patch.mockResolvedValue(readResponse('"tag-2"', { forecast_sprints: 3 }))
+
+    render(<EditTeamModal open team={team} onClose={onClose} />, { wrapper: makeWrapper() })
+    const field = await screen.findByLabelText(/forecast window/i)
+    expect(field).toHaveValue(6)
+    expect(field).toHaveAccessibleDescription(/how many sprints the achievement forecast averages/i)
+
+    await userEvent.clear(field)
+    await userEvent.type(field, '3')
+    await userEvent.click(screen.getByRole('button', { name: /^save$/i }))
+    await waitFor(() => expect(onClose).toHaveBeenCalled())
+    expect(mockApi.patch).toHaveBeenCalledWith(
+      '/teams/t-1',
+      expect.objectContaining({ forecast_sprints: 3 }),
+      { headers: { 'If-Match': '"tag-1"' } },
+    )
+  })
+
+  it.each(['0', '13', '2.5', ''])('refuses a forecast window of %j without saving', async (value) => {
+    render(<EditTeamModal open team={team} onClose={onClose} />, { wrapper: makeWrapper() })
+    const field = await screen.findByLabelText(/forecast window/i)
+    await userEvent.clear(field)
+    if (value) await userEvent.type(field, value)
+    await userEvent.click(screen.getByRole('button', { name: /^save$/i }))
+
+    expect(await screen.findByText('Between 1 and 12 sprints')).toBeInTheDocument()
+    expect(mockApi.patch).not.toHaveBeenCalled()
+    expect(onClose).not.toHaveBeenCalled()
   })
 
   it('reports a taken name on the name field', async () => {
@@ -174,7 +207,7 @@ describe('EditTeamModal', () => {
     // and the user's typing is still what gets sent.
     expect(mockApi.patch).toHaveBeenLastCalledWith(
       '/teams/t-1',
-      { name: 'Platform Core', description: null, normal_day_hours: 8, color: 'indigo' },
+      { name: 'Platform Core', description: null, normal_day_hours: 8, forecast_sprints: 5, color: 'indigo' },
       { headers: { 'If-Match': '"tag-2"' } },
     )
   })

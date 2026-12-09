@@ -85,6 +85,12 @@ export const useUpdateTeam = (teamId: string) => {
     mutationFn: ({ body, etag }: { body: TeamUpdate; etag: string }) =>
       teamsApi.update(teamId, body, etag),
     ...refreshOnSettled(qc),
+    // Hours per day and the forecast window both move the Achievement figures.
+    // The SSE event refreshes every other tab; this one need not wait for it.
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: TEAMS_KEY })
+      qc.invalidateQueries({ queryKey: ['team-achievement', teamId] })
+    },
   })
 }
 

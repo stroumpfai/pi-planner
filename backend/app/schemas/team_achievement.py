@@ -17,17 +17,6 @@ from app.schemas.pbi import PBIItemType
 from app.schemas.team_capacity import CapacitySprint, ShareShown
 
 
-class AchievedItem(BaseModel):
-    """A story or bug behind an Achieved cell, for the expanded view (§5.4)."""
-
-    system_id: str
-    id: int | None  # the business user_id
-    title: str
-    item_type: PBIItemType
-    effort: float | None
-    completed_on: date
-
-
 class ProjectAchievementRow(BaseModel):
     """One served project, in its own unit (§5.3)."""
 
@@ -58,11 +47,6 @@ class ProjectAchievementRow(BaseModel):
     achieved: list[float | None]
     # The share-adjusted PD — the same figure ProjectCapacityRow carries.
     pd_given: list[float | None]
-    # achieved ÷ pd_given, in effort_unit per PD. Null where pd_given is 0 or null.
-    velocity: list[float | None]
-    # The items behind each achieved cell, positionally. Removed with the view's
-    # items list in step 3 of the forecast plan.
-    achieved_items: list[list[AchievedItem]]
     # The forecast (spec/achievement-forecast.md §3.3–3.5), computed over the
     # team's full calendar and the team's forecast_sprints, then shown per column.
     # True where the sprint is over and its achieved figure is a measurement.

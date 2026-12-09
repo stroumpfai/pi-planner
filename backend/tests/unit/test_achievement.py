@@ -19,7 +19,6 @@ from app.services.achievement import (
     ratio,
     team_totals,
     unmeasured,
-    velocity,
 )
 
 S1 = CalendarSprint("s1", date(2026, 4, 6), date(2026, 4, 17))
@@ -105,7 +104,6 @@ def test_points_land_in_the_sprint_containing_the_date() -> None:
         ],
     )
     assert result.achieved == [5.0, 0.0, 5.0]
-    assert [[i.system_id for i in cell] for cell in result.achieved_items] == [["a", "b"], [], ["c"]]
     assert result.outside_calendar_points == 0.0
     assert result.done_undated_count == 0
 
@@ -133,11 +131,10 @@ def test_completions_outside_every_sprint_are_surfaced_not_folded() -> None:
     assert result.outside_calendar_points == 7.0
 
 
-def test_an_undated_column_is_none_and_lists_nothing() -> None:
+def test_an_undated_column_is_none() -> None:
     columns = [S1, UNDATED, S2]
     result = achievement_per_column(columns, columns, [item(date(2026, 4, 8), 3)])
     assert result.achieved == [3.0, None, 0.0]
-    assert result.achieved_items[1] == []
 
 
 def test_a_dated_column_with_nothing_completed_is_zero_not_none() -> None:
@@ -145,10 +142,9 @@ def test_a_dated_column_with_nothing_completed_is_zero_not_none() -> None:
     assert result.achieved == [0.0]
 
 
-def test_a_null_effort_is_worth_nothing_but_still_listed() -> None:
+def test_a_null_effort_is_worth_nothing() -> None:
     result = achievement_per_column([S1], [S1], [item(date(2026, 4, 8), None, key="x")])
     assert result.achieved == [0.0]
-    assert [i.system_id for i in result.achieved_items[0]] == ["x"]
 
 
 def test_a_null_effort_outside_the_calendar_adds_nothing() -> None:
@@ -184,31 +180,16 @@ def test_the_window_does_not_reassign_an_overlap() -> None:
     assert result.outside_calendar_points == 0.0
 
 
-def test_items_in_a_cell_are_listed_in_date_order() -> None:
-    result = achievement_per_column(
-        [S1],
-        [S1],
-        [
-            item(date(2026, 4, 10), 1, key="late", user_id=1),
-            item(date(2026, 4, 7), 1, key="early", user_id=9),
-            item(date(2026, 4, 7), 1, key="early-no-id"),
-        ],
-    )
-    assert [i.system_id for i in result.achieved_items[0]] == ["early-no-id", "early", "late"]
-
-
 def test_an_attributed_sprint_whose_column_is_undated_is_ignored() -> None:
     """Inconsistent inputs — a dated calendar entry, the same id undated as a column."""
     column = CalendarSprint("s1", None, None)
     result = achievement_per_column([column], [S1], [item(date(2026, 4, 8), 3)])
     assert result.achieved == [None]
-    assert result.achieved_items == [[]]
 
 
 def test_unmeasured_is_none_everywhere() -> None:
     result = unmeasured([S1, UNDATED], done_undated_count=0)
     assert result.achieved == [None, None]
-    assert result.achieved_items == [[], []]
     assert result.outside_calendar_points == 0.0
 
 
@@ -257,10 +238,6 @@ def test_ratio_is_none_when_unknown_or_over_nothing() -> None:
     assert ratio(10, None) is None
     assert ratio(10, 0) is None
     assert ratio(0, 4) == 0.0
-
-
-def test_velocity_is_achieved_over_pd_given() -> None:
-    assert velocity([21, None, 5, 0], [16.8, 10, 0, 4]) == [pytest.approx(1.25), None, None, 0.0]
 
 
 def test_team_totals_convert_points_through_the_factor() -> None:

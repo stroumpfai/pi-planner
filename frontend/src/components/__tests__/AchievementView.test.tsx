@@ -34,7 +34,7 @@ const sprint = (over: Partial<CapacitySprint> = {}): CapacitySprint => ({
   ...over,
 })
 
-/** Alpha: a factor project, in the PD total, with two items behind sprint 1. */
+/** Alpha: a factor project, in the PD total, measured in sprint 1. */
 const alpha = (over: Partial<ProjectAchievementRow> = {}): ProjectAchievementRow => ({
   project_id: 'p-alpha',
   name: 'Alpha',
@@ -44,38 +44,16 @@ const alpha = (over: Partial<ProjectAchievementRow> = {}): ProjectAchievementRow
   units_per_pd: 1.5,
   in_pd_total: true,
   effort: [24, null],
-  // Only part of the effort is committed: the Committed row must still show all of it.
   committed: [20, null],
   uncommitted: [4, null],
   achieved: [21, null],
   pd_given: [16.8, null],
-  velocity: [1.25, null],
-  achieved_items: [
-    [
-      {
-        system_id: 'i-1',
-        id: 101,
-        title: 'Login page',
-        item_type: 'story',
-        effort: 13,
-        completed_on: '2026-07-15',
-      },
-      {
-        system_id: 'i-2',
-        id: 102,
-        title: 'Session timeout bug',
-        item_type: 'bug',
-        effort: 8,
-        completed_on: '2026-07-22',
-      },
-    ],
-    [],
-  ],
-  measured: [false, false],
-  avg_capacity: [null, null],
-  avg_velocity: [null, null],
-  planning_factor: [null, null],
-  predicted_velocity: [null, null],
+  measured: [true, false],
+  avg_capacity: [16.84, null],
+  avg_velocity: [20.45, null],
+  // 0.125 must read 0.13: display rounding is half-up (forecast §3.1).
+  planning_factor: [0.125, null],
+  predicted_velocity: [12.5, null],
   outside_calendar_points: 0,
   done_undated_count: 0,
   item_types_without_done_state: [],
@@ -96,8 +74,6 @@ const beta = (over: Partial<ProjectAchievementRow> = {}): ProjectAchievementRow 
   uncommitted: [null, null],
   achieved: [5, null],
   pd_given: [7.2, null],
-  velocity: [0.69444, null],
-  achieved_items: [[], []],
   measured: [false, false],
   avg_capacity: [null, null],
   avg_velocity: [null, null],
@@ -170,7 +146,7 @@ describe('AchievementView', () => {
     expect(block('Alpha').getByRole('rowheader', { name: /Alpha/ })).toHaveTextContent('share 60%')
   })
 
-  it('reads the per-project rows and the team rows from the report', async () => {
+  it('reads the nine project rows and the five team rows, in order, with their units', async () => {
     render(<AchievementView teamId="t-1" onOpenProjects={onOpenProjects} />, { wrapper: wrapper() })
 
     await screen.findByRole('rowgroup', { name: 'Alpha' })
@@ -181,15 +157,59 @@ describe('AchievementView', () => {
 
     const a = block('Alpha')
     expect(a.getByRole('rowheader', { name: /Alpha/ })).toHaveTextContent('share 70%')
-    expect(a.getByRole('row', { name: /^Committed \(pts\)/ })).toHaveTextContent('24')
-    expect(a.getByRole('row', { name: /^Achieved \(pts\)/ })).toHaveTextContent('21')
-    expect(a.getByRole('row', { name: /^PD given/ })).toHaveTextContent('16.8')
-    expect(a.getByRole('row', { name: /^Velocity \(pts\/PD\)/ })).toHaveTextContent('1.25 pts/PD')
+    const labels = a.getAllByRole('row').slice(1).map((row) => within(row).getByRole('rowheader').textContent)
+    expect(labels).toEqual([
+      'Capacity [PD]',
+      'Effort [pts]',
+      'Committed [pts]',
+      'Uncommitted [pts]',
+      'Velocity [pts]',
+      'Ø capacity [PD] · last 5',
+      'Ø velocity [pts] · last 5',
+      'Predicted velocity [pts]',
+      'Planning factor',
+    ])
+    const first = (label: string) => within(a.getByRole('row', { name: new RegExp(`^${label.replace(/[[\]]/g, '\\$&')}`) })).getAllByRole('cell')[0]
+    expect(first('Capacity [PD]')).toHaveTextContent('16.8')
+    expect(first('Effort [pts]')).toHaveTextContent('24')
+    expect(first('Committed [pts]')).toHaveTextContent('20')
+    expect(first('Uncommitted [pts]')).toHaveTextContent('4')
+    expect(first('Velocity [pts]')).toHaveTextContent('21')
+    expect(first('Ø capacity [PD]')).toHaveTextContent('16.8')
+    expect(first('Ø velocity [pts]')).toHaveTextContent('20.5')
+    expect(first('Predicted velocity [pts]')).toHaveTextContent('13')
+    expect(first('Planning factor')).toHaveTextContent('0.13')
 
     const team = block('Team')
-    expect(team.getByRole('row', { name: /^Achieved \(PD\)/ })).toHaveTextContent('19.3')
-    expect(team.getByRole('row', { name: /^Available \(PD\)/ })).toHaveTextContent('24.0')
-    expect(team.getByRole('row', { name: /^Realised/ })).toHaveTextContent('80%')
+    const teamLabels = team.getAllByRole('row').slice(1).map((row) => within(row).getByRole('rowheader').textContent)
+    expect(teamLabels).toEqual([
+      'Available [PD]',
+      'Effort [PD]',
+      'Achieved [PD]',
+      'Realised of effort [%]',
+      'Realised of available [%]',
+    ])
+    expect(team.getByRole('row', { name: /^Available \[PD\]/ })).toHaveTextContent('24.0')
+    expect(team.getByRole('row', { name: /^Effort \[PD\]/ })).toHaveTextContent('16.0')
+    expect(team.getByRole('row', { name: /^Achieved \[PD\]/ })).toHaveTextContent('19.3')
+    expect(team.getByRole('row', { name: /^Realised of effort/ })).toHaveTextContent('121%')
+    expect(team.getByRole('row', { name: /^Realised of available/ })).toHaveTextContent('80%')
+  })
+
+  it('explains every row in its hover text, naming the team window', async () => {
+    serve(report({ forecast_sprints: 3 }))
+    render(<AchievementView teamId="t-1" onOpenProjects={onOpenProjects} />, { wrapper: wrapper() })
+
+    await screen.findByRole('rowgroup', { name: 'Alpha' })
+    const header = (name: RegExp) => block('Alpha').getByRole('rowheader', { name })
+    expect(header(/^Uncommitted/)).toHaveAttribute('title', expect.stringMatching(/Effort − Committed/))
+    expect(header(/^Planning factor/)).toHaveAttribute('title', expect.stringMatching(/Ø velocity ÷ Ø capacity/))
+    expect(header(/^Ø capacity/)).toHaveTextContent('· last 3')
+    expect(header(/^Ø capacity/)).toHaveAttribute('title', expect.stringMatching(/the 2 before it \(3 sprints/))
+    for (const row of [...block('Alpha').getAllByRole('row').slice(1), ...block('Team').getAllByRole('row').slice(1)]) {
+      expect(within(row).getByRole('rowheader').getAttribute('title')).not.toBe('')
+    }
+    expect(screen.getByText(/Forecast window:/)).toHaveTextContent('Forecast window: last 3 sprints')
   })
 
   it('reads "—" for an unknown figure, never 0', async () => {
@@ -198,37 +218,59 @@ describe('AchievementView', () => {
 
     await screen.findByRole('rowgroup', { name: 'Beta' })
     // The undated second sprint: every row of every block reads "—".
-    for (const label of [/^Committed/, /^Achieved \(pts\)/, /^PD given/, /^Velocity/]) {
-      expect(within(block('Alpha').getByRole('row', { name: label })).getAllByRole('cell')[1]).toHaveTextContent('—')
+    for (const row of [...block('Alpha').getAllByRole('row').slice(1), ...block('Team').getAllByRole('row').slice(1)]) {
+      expect(within(row).getAllByRole('cell')[1]).toHaveTextContent('—')
     }
-    // Beta has no sprint on sprint 1's dates: Committed is unknown, Achieved still counts.
-    const committed = within(block('Beta').getByRole('row', { name: /^Committed \(sp\)/ })).getAllByRole('cell')
-    expect(committed[0]).toHaveTextContent('—')
-    expect(block('Beta').getByRole('row', { name: /^Achieved \(sp\)/ })).toHaveTextContent('5')
-    expect(block('Beta').getByRole('row', { name: /^Velocity/ })).toHaveTextContent('0.69 sp/PD')
+    // Beta has no sprint on sprint 1's dates: Effort is unknown, Velocity still counts.
+    const effort = within(block('Beta').getByRole('row', { name: /^Effort \[sp\]/ })).getAllByRole('cell')
+    expect(effort[0]).toHaveTextContent('—')
+    expect(block('Beta').getByRole('row', { name: /^Velocity \[sp\]/ })).toHaveTextContent('5')
     expect(screen.queryByText('0')).not.toBeInTheDocument()
     expect(screen.queryByText('0.0')).not.toBeInTheDocument()
   })
 
-  it('expands an Achieved cell into the items behind it', async () => {
+  it('shows a Velocity figure as plain text, with no items behind it', async () => {
     render(<AchievementView teamId="t-1" onOpenProjects={onOpenProjects} />, { wrapper: wrapper() })
 
-    const cell = await screen.findByRole('button', { name: 'Alpha achieved, Q3-2026.1: 21 pts' })
-    expect(cell).toHaveAttribute('aria-expanded', 'false')
-    await userEvent.click(cell)
-    expect(cell).toHaveAttribute('aria-expanded', 'true')
+    await screen.findByRole('rowgroup', { name: 'Alpha' })
+    expect(within(block('Alpha').getByRole('row', { name: /^Velocity/ })).queryByRole('button')).not.toBeInTheDocument()
+    expect(screen.queryByRole('list')).not.toBeInTheDocument()
+  })
 
-    const list = within(screen.getByRole('list', { name: 'Items achieved by Alpha in Q3-2026.1' }))
-    const items = list.getAllByRole('listitem')
-    expect(items).toHaveLength(2)
-    expect(items[0]).toHaveTextContent('[101] Login page')
-    expect(items[0]).toHaveTextContent('13 pts · 15.07.2026')
-    expect(items[1]).toHaveTextContent('[102] Session timeout bug')
-    // Linked through the project's ADO template.
-    expect(await list.findAllByRole('link', { name: /open work item/i })).toHaveLength(2)
+  it('marks the running sprint and says its Velocity stays out of the averages', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-07-20T12:00:00Z'))
+    try {
+      render(<AchievementView teamId="t-1" onOpenProjects={onOpenProjects} />, { wrapper: wrapper() })
 
-    await userEvent.click(cell)
-    expect(screen.queryByRole('list', { name: /Items achieved/ })).not.toBeInTheDocument()
+      await screen.findByRole('rowgroup', { name: 'Alpha' })
+      expect(screen.getByRole('columnheader', { name: /Q3-2026\.1/ })).toHaveTextContent('running')
+      expect(screen.getByText(/is running/)).toHaveTextContent(
+        'Q3-2026.1 is running: its Velocity is not final, so it stays out of the averages',
+      )
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('says nothing about a running sprint when none is shown', async () => {
+    render(<AchievementView teamId="t-1" onOpenProjects={onOpenProjects} />, { wrapper: wrapper() })
+
+    await screen.findByRole('rowgroup', { name: 'Alpha' })
+    expect(screen.queryByText(/is running/)).not.toBeInTheDocument()
+    expect(screen.queryByText('running')).not.toBeInTheDocument()
+  })
+
+  it('offers Edit team for the window only when the reader may edit', async () => {
+    const onEditTeam = vi.fn()
+    const { unmount } = render(<AchievementView teamId="t-1" onOpenProjects={onOpenProjects} />, { wrapper: wrapper() })
+    await screen.findByRole('rowgroup', { name: 'Alpha' })
+    expect(screen.queryByRole('button', { name: 'Edit team' })).not.toBeInTheDocument()
+    unmount()
+
+    render(<AchievementView teamId="t-1" onOpenProjects={onOpenProjects} onEditTeam={onEditTeam} />, { wrapper: wrapper() })
+    await userEvent.click(await screen.findByRole('button', { name: 'Edit team' }))
+    expect(onEditTeam).toHaveBeenCalled()
   })
 
   it('names a manual project left out of the PD total and keeps its rows', async () => {
@@ -338,8 +380,6 @@ describe('AchievementView', () => {
             committed: eight(1),
             achieved: eight(null),
             pd_given: eight(1),
-            velocity: eight(null),
-            achieved_items: eight([]),
           }),
         ],
         team: {

@@ -647,21 +647,28 @@ async def get_team_achievement(
     `sprints`. Reading this changes nothing.
 
     Per project, in the project's own effort unit:
-    - `committed`: points placed in the project's sprint on the column's dates,
-      whatever their State. What the plan said.
+    - `effort`: points of the stories and bugs placed in the project's sprint on
+      the column's dates, whatever their State. What the plan said. It splits
+      into `committed` (stories flagged Committed; bugs never are) and
+      `uncommitted` (the rest).
     - `achieved`: points whose `completed_on` falls in the column's dates. What
-      happened. `achieved_items` lists the stories and bugs behind each cell.
+      happened: the sprint's velocity.
     - `pd_given`: PD of the members the project counts, each × their share.
-    - `velocity`: achieved ÷ pd_given, in units per PD — the `units_per_pd`
-      factor, measured rather than typed.
-    Team row: `achieved_pd` (Σ achieved ÷ units_per_pd), `available_pd` (the
-    Capacity view's total) and `realised` = achieved_pd ÷ available_pd, i.e. the
-    measured velocity over the typed factor. It judges the plan, not the team.
+    - The forecast, averaged over the team's last `forecast_sprints` sprints
+      (a team setting, 1-12): `avg_capacity` (PD), `avg_velocity` (over the
+      `measured` sprints only: ended, with achieved above 0; otherwise the
+      previous sprint's average carries), `planning_factor` = avg_velocity ÷
+      avg_capacity in units per PD, and `predicted_velocity` = pd_given × the
+      previous sprint's planning_factor. A date window never changes them.
+    Team row, in PD: `available_pd` (the Capacity view's total), `effort_pd` and
+    `achieved_pd` (Σ effort or achieved ÷ units_per_pd), `realised_of_effort` =
+    achieved_pd ÷ effort_pd (how much of the plan got done) and `realised` =
+    achieved_pd ÷ available_pd (the measured velocity over the typed factor).
 
     **Null means unknown, never zero**: an undated sprint, an item type whose
     State list has no done-category State (named in
     `item_types_without_done_state`), no project sprint on the column's dates
-    (committed only), or 0 PD given. Do not report a null as 0.
+    (effort and its split only), or 0 PD given. Do not report a null as 0.
     A project with `in_pd_total` false (a `manual` assignment, whose factor is an
     unset default) keeps its own rows but is excluded from the team PD total.
 

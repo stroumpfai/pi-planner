@@ -240,27 +240,11 @@ async def test_committed_and_achieved_diverge(client, grid):
     assert alpha["effort"] == [8.0, 0.0, 0.0, None]
     assert alpha["achieved"] == [2.0, 0.0, 5.0, None]
     assert alpha["pd_given"] == [pytest.approx(7.0)] * 3 + [None]
-    assert alpha["velocity"] == [pytest.approx(2 / 7), 0.0, pytest.approx(5 / 7), None]
     assert alpha["in_pd_total"] is True
     assert alpha["effort_unit"] == "pts"
     assert alpha["share_pct"] == 70
     assert alpha["units_per_pd"] == 1.5
     assert alpha["item_types_without_done_state"] == []
-
-
-async def test_achieved_items_are_listed_behind_each_cell(client, grid):
-    alpha = _row(await _achievement(client, grid["team"]["system_id"]), "Alpha")
-    cells = alpha["achieved_items"]
-    assert [[i["title"] for i in cell] for cell in cells] == [["A3"], ["A4"], ["A1"], []]
-
-    a3 = cells[0][0]
-    assert a3["id"] == 103
-    assert a3["item_type"] == "bug"
-    assert a3["effort"] == 2.0
-    assert a3["completed_on"] == "2026-04-17"
-    assert a3["system_id"]
-    # No estimate: worth nothing, still listed.
-    assert cells[1][0]["effort"] is None
 
 
 async def test_outside_the_calendar_and_done_but_undated(client, grid):
@@ -279,7 +263,6 @@ async def test_a_project_with_no_sprint_on_a_columns_dates_has_no_committed(clie
     beta = _row(await _achievement(client, grid["team"]["system_id"]), "Beta")
     assert beta["effort"] == [0.0, 15.0, None, None]
     assert beta["achieved"] == [6.0, 0.0, 0.0, None]
-    assert beta["velocity"] == [pytest.approx(2.0), 0.0, 0.0, None]
 
 
 async def test_only_the_list_lacking_a_done_state_is_named(client, grid):
@@ -301,11 +284,10 @@ async def test_an_undated_column_is_null_in_every_row(client, grid):
     assert body["sprints"][3]["computable"] is False
     for row in body["projects"]:
         for key in (
-            "effort", "committed", "uncommitted", "achieved", "pd_given", "velocity",
+            "effort", "committed", "uncommitted", "achieved", "pd_given",
             "avg_capacity", "planning_factor", "predicted_velocity",
         ):
             assert row[key][3] is None, key
-        assert row["achieved_items"][3] == []
         assert row["measured"][3] is False
     for key in ("achieved_pd", "available_pd", "realised", "effort_pd", "realised_of_effort"):
         assert body["team"][key][3] is None
@@ -317,7 +299,6 @@ async def test_a_window_hides_columns_without_moving_points(client, grid):
     assert [s["label"] for s in body["sprints"]] == ["Q2.2"]
     alpha, beta = _row(body, "Alpha"), _row(body, "Beta")
     assert alpha["achieved"] == [0.0]
-    assert [i["title"] for i in alpha["achieved_items"][0]] == ["A4"]
     # A1 (S3) and A3 (S1) are hidden, not outside: the footer is unchanged.
     assert alpha["outside_calendar_points"] == 4.0
     assert beta["outside_calendar_points"] == 0.0
@@ -346,8 +327,6 @@ async def test_a_project_with_no_done_state_measures_nothing(client, db):
     row = body["projects"][0]
     assert row["item_types_without_done_state"] == ["story", "bug"]
     assert row["achieved"] == [None]
-    assert row["velocity"] == [None]
-    assert row["achieved_items"] == [[]]
     # Placement needs no done State: the plan is still known.
     assert row["effort"] == [5.0]
     # Capacity is known, so is its average; nothing else of the forecast is.
@@ -383,7 +362,7 @@ async def test_a_manual_project_keeps_its_velocity_but_leaves_the_pd_total(clien
     assert manual_row["in_pd_total"] is False
     assert manual_row["available_source"] == "manual"
     assert manual_row["achieved"] == [30.0]
-    assert manual_row["velocity"] == [pytest.approx(30 / 5)]
+    assert manual_row["planning_factor"] == [pytest.approx(30 / 5)]
     assert _row(body, "Alpha")["in_pd_total"] is True
     # Only Alpha's 8 pts ÷ 2.0 reach the total.
     assert body["team"]["achieved_pd"] == [4.0]

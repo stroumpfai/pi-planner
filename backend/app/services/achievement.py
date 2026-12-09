@@ -105,10 +105,9 @@ class ProjectTotalsInput:
 
 @dataclass
 class ProjectAchievement:
-    """Achieved per column, the items behind it, and the §5.5 footers."""
+    """Achieved per column, and the §5.5 footers."""
 
     achieved: list[float | None]
-    achieved_items: list[list[CompletedItem]]
     outside_calendar_points: float
     done_undated_count: int
 
@@ -173,14 +172,13 @@ def achievement_per_column(
 
     ``columns`` are what the view shows (possibly a window); ``calendar`` is the
     team's whole calendar, which alone decides attribution. An undated column
-    reads None and lists nothing. An item attributed to a sprint that is not a
+    reads None. An item attributed to a sprint that is not a
     column is dropped silently — it is in the calendar, just not on screen. An
     item whose date falls in no dated sprint of the calendar counts towards
     ``outside_calendar_points``. An item with no date counts as done-but-undated.
     """
     position = {column.sprint_id: index for index, column in enumerate(columns)}
     achieved: list[float | None] = [0.0 if column.dated else None for column in columns]
-    listed: list[list[CompletedItem]] = [[] for _ in columns]
     outside = 0.0
     undated = 0
 
@@ -201,13 +199,9 @@ def achievement_per_column(
             # this only guards against a caller passing inconsistent inputs.
             continue
         achieved[index] = current + item.points
-        listed[index].append(item)
 
-    for cell in listed:
-        cell.sort(key=lambda i: (i.completed_on or date.min, i.user_id or 0, i.title))
     return ProjectAchievement(
         achieved=achieved,
-        achieved_items=listed,
         outside_calendar_points=outside,
         done_undated_count=undated,
     )
@@ -217,7 +211,6 @@ def unmeasured(columns: Sequence[CalendarSprint], done_undated_count: int) -> Pr
     """The rows of a project that has no done State at all: every figure unknown."""
     return ProjectAchievement(
         achieved=[None for _ in columns],
-        achieved_items=[[] for _ in columns],
         outside_calendar_points=0.0,
         done_undated_count=done_undated_count,
     )
@@ -376,11 +369,6 @@ def ratio(numerator: float | None, denominator: float | None) -> float | None:
     if numerator is None or denominator is None or denominator <= 0:
         return None
     return numerator / denominator
-
-
-def velocity(achieved: Sequence[float | None], pd_given: Sequence[float | None]) -> list[float | None]:
-    """Achieved ÷ PD given per column, in the project's unit per person-day."""
-    return [ratio(a, pd) for a, pd in zip(achieved, pd_given, strict=True)]
 
 
 def _pd_total(

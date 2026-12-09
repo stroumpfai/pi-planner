@@ -2,12 +2,14 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { AbsencesView } from '@/components/AbsencesView'
 import { AchievementView } from '@/components/AchievementView'
+import { EditTeamModal } from '@/components/EditTeamModal'
 import { MeetingsView } from '@/components/MeetingsView'
 import { TeamCapacityView } from '@/components/TeamCapacityView'
 import { TeamMembersView } from '@/components/TeamMembersView'
 import { TeamProjectsView } from '@/components/TeamProjectsView'
 import { WorkingDaysView } from '@/components/WorkingDaysView'
 import { useTeamRead } from '@/hooks/useTeams'
+import { useAuthStore } from '@/stores/authStore'
 import { paths, TEAM_VIEW_LABELS, type TeamViewId } from '@/routes/paths'
 
 interface Props {
@@ -56,6 +58,8 @@ export const TeamPage: React.FC<Props> = ({ teamId, view }) => {
   const navigate = useNavigate()
   const setView = (next: TeamViewId) => navigate(paths.team(teamId, next))
   const [focusMemberId, setFocusMemberId] = useState<string | null>(null)
+  const canEdit = useAuthStore((s) => s.canEdit())
+  const [editingTeam, setEditingTeam] = useState(false)
 
   const team = data?.team
   const memberCount = team?.member_count ?? 0
@@ -110,6 +114,8 @@ export const TeamPage: React.FC<Props> = ({ teamId, view }) => {
         </ul>
       </nav>
 
+      {editingTeam && team && <EditTeamModal open team={team} onClose={() => setEditingTeam(false)} />}
+
       <div className="flex-1 min-w-0 overflow-y-auto">
         {view === 'members' && (
           <TeamMembersView
@@ -131,7 +137,12 @@ export const TeamPage: React.FC<Props> = ({ teamId, view }) => {
           <TeamCapacityView teamId={teamId} onOpenProjects={() => setView('projects')} />
         )}
         {view === 'achievement' && (
-          <AchievementView teamId={teamId} onOpenProjects={() => setView('projects')} />
+          <AchievementView
+            teamId={teamId}
+            onOpenProjects={() => setView('projects')}
+            // The forecast window is a team setting: offered where it is read.
+            onEditTeam={canEdit && team ? () => setEditingTeam(true) : undefined}
+          />
         )}
         {view === 'projects' && (
           <TeamProjectsView teamId={teamId} teamName={team?.name ?? 'this team'} />

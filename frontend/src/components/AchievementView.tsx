@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { TimelineMinimap } from '@/components/TimelineMinimap'
-import { WorkItemLink } from '@/components/WorkItemLink'
 import { useTeamAchievement } from '@/hooks/useTeamAchievement'
-import type { AchievedItem, CapacitySprint, ProjectAchievementRow, TeamAchievement } from '@/types'
+import type { CapacitySprint, ProjectAchievementRow, TeamAchievement } from '@/types'
 import { monthlyAchievedPd } from '@/utils/achievementMinimap'
 import {
   bestSprintIndex,
@@ -11,7 +10,6 @@ import {
   windowHoldsMonth,
 } from '@/utils/capacityMinimap'
 import { COMPACT_SELECT } from '@/utils/compactSelect'
-import { toInputDate } from '@/utils/dates'
 import { fmt1, sprintDateRange, sprintLabel } from '@/utils/sprintLabels'
 import {
   DEFAULT_STRIP_MONTHS,
@@ -29,6 +27,8 @@ interface Props {
   readonly teamId: string
   /** Send the reader to Projects — where the calendar and every factor are set. */
   readonly onOpenProjects: () => void
+  /** Open Edit team, where the forecast window is set. Absent for a reader. */
+  readonly onEditTeam?: () => void
 }
 
 /** Six columns at a time, exactly as the Capacity view (teams.md §7.0.1). */
@@ -42,27 +42,69 @@ const DASH = <span className="text-gray-300 dark:text-gray-600">—</span>
 
 /** Points as they are, without float noise: 21 reads "21", 2.5 reads "2.5". */
 const fmtPoints = (value: number): string => String(Math.round(value * 100) / 100)
-const fmtVelocity = (value: number): string => value.toFixed(2)
-const fmtPercent = (ratio: number): string => `${Math.round(ratio * 100)}%`
+/**
+ * Rounded half-up for display only (forecast §3.1). `toFixed` rounds the binary
+ * value, so 0.125 could read 0.12; the nudge keeps a written .5 going up.
+ */
+const halfUp = (decimals: number) => (value: number): string => {
+  const scale = 10 ** decimals
+  return (Math.round(value * scale + 1e-9) / scale).toFixed(decimals)
+}
+const fmtPd = halfUp(1)
+const fmtWhole = halfUp(0)
+const fmtFactor = halfUp(2)
+const fmtPercent = (ratio: number): string => `${halfUp(0)(ratio * 100)}%`
 
-const typeLabel = (type: AchievedItem['item_type']): string => (type === 'bug' ? 'bugs' : 'stories')
+const typeLabel = (type: ProjectAchievementRow['item_types_without_done_state'][number]): string => (type === 'bug' ? 'bugs' : 'stories')
+
+/** The sprint running today, if the calendar has one: its Velocity is not final. */
+const runningIndex = (sprints: readonly CapacitySprint[], today: string): number =>
+  sprints.findIndex((s) => s.start_date !== null && s.end_date !== null && s.start_date <= today && today <= s.end_date)
+
+/**
+ * Each row's definition, shown as its hover text: the Brief's field descriptions
+ * (spec/achievement-forecast.md §2). One table, so a label and its meaning cannot
+ * drift apart between rows.
+ */
+const definitions = (window: number) => ({
+  capacity:
+    'Net capacity the project receives in the sprint: the team\'s person-days (working days − public holidays − absences − meetings, × focus) × the project\'s share.',
+  effort: 'Estimated effort of the stories and bugs placed in the sprint. Effort = Committed + Uncommitted.',
+  committed: 'Effort of the stories flagged Committed (the CSV import\'s Committed column). Bugs are never committed.',
+  uncommitted:
+    'Uncommitted = Effort − Committed: stories without the Committed flag, including those placed in future sprints, and every bug with an effort.',
+  velocity: 'Effort of the stories and bugs completed inside the sprint\'s dates (State category done).',
+  avgCapacity: `Average Capacity over the team's forecast window: this sprint and the ${window - 1} before it (${window} sprints, set in Edit team). Future sprints included.`,
+  avgVelocity: `Average Velocity over the measured sprints of the forecast window (${window} sprints). A sprint not yet measured (running, future, or Velocity 0) takes the Ø velocity of the sprint before.`,
+  predicted:
+    'Predicted velocity based on capacity and average velocity. Predicted velocity = Capacity × Planning factor of the sprint before.',
+  planningFactor: 'Factor to calculate future velocity for planning. Planning factor = Ø velocity ÷ Ø capacity.',
+  available: 'Total available net capacity of the whole team in the sprint.',
+  effortPd: 'Total of the Effort rows of all projects, each converted to person-days through its factor (units per PD).',
+  achievedPd: 'Total of the Velocity rows of all projects, each converted to person-days through its factor (units per PD).',
+  realisedOfEffort: 'How much of the plan got done. Realised of effort = Achieved [PD] ÷ Effort [PD], over all projects.',
+  realisedOfAvailable:
+    'How close reality is to the factors typed. Realised of available = Achieved [PD] ÷ Available [PD].',
+})
+
+type Definitions = ReturnType<typeof definitions>
 
 /**
  * What a team achieved, per sprint (spec/team-achievement.md §5).
  *
  * The Capacity view's counterpart: the same columns from the served projects'
  * calendar, the same minimap, the other half of the question. Per project it
- * reads Committed (by placement), Achieved (by completion date), the PD the
- * project was given and the velocity those make; the team block converts the
- * factor projects into person-days and sets them against what was available.
+ * reads Capacity, Effort (by placement, split into committed and uncommitted),
+ * Velocity (by completion date) and the forecast averaged over the team's
+ * window (spec/achievement-forecast.md); the team block converts the factor
+ * projects into person-days and sets them against effort and availability.
  *
  * Unknown is never zero here: an undated sprint, a project with no done State, a
  * Committed figure with no matching sprint all read "—".
  */
-export function AchievementView({ teamId, onOpenProjects }: Props) {
+export function AchievementView({ teamId, onOpenProjects, onEditTeam }: Props) {
   const { data, isLoading, isError } = useTeamAchievement(teamId)
   const [offset, setOffset] = useState(0)
-  const [expanded, setExpanded] = useState<string | null>(null)
 
   // Window and minimap state follow the Capacity view one for one (§7.4, §7.6):
   // opening on today, re-anchoring once the sprints arrive, and pinning a month
@@ -143,7 +185,8 @@ export function AchievementView({ teamId, onOpenProjects }: Props) {
   const indices = window.map((_, index) => offset + index)
   const atStart = offset === 0
   const atEnd = offset + COLUMNS >= data.sprints.length
-  const toggle = (key: string) => setExpanded((current) => (current === key ? null : key))
+  const running = runningIndex(data.sprints, todayIso())
+  const tips = definitions(data.forecast_sprints)
 
   const excluded = data.projects.filter((p) => !p.in_pd_total)
   const hasTotal = data.projects.some((p) => p.in_pd_total)
@@ -176,8 +219,22 @@ export function AchievementView({ teamId, onOpenProjects }: Props) {
           ›
         </button>
         <p className="text-xs text-gray-400 dark:text-gray-500">
-          Achieved counts what was completed inside a sprint&rsquo;s dates. Click an Achieved figure to
-          see the items behind it.
+          Velocity counts the effort of stories and bugs completed inside a sprint&rsquo;s dates.
+        </p>
+        <p className="ml-auto whitespace-nowrap text-xs text-gray-600 dark:text-gray-300">
+          Forecast window: <strong>{windowLabel(data.forecast_sprints)}</strong>
+          {onEditTeam && (
+            <>
+              {' · '}
+              <button
+                type="button"
+                onClick={onEditTeam}
+                className="text-blue-600 hover:text-blue-800 dark:text-blue-400 font-medium"
+              >
+                Edit team
+              </button>
+            </>
+          )}
         </p>
       </div>
 
@@ -238,7 +295,7 @@ export function AchievementView({ teamId, onOpenProjects }: Props) {
               <th scope="col" className="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 w-48">
                 Project
               </th>
-              {window.map((sprint) => (
+              {window.map((sprint, position) => (
                 <th key={sprint.sprint_id} scope="col" className="px-3 py-3 text-left">
                   <span className="block text-xs font-medium text-gray-700 dark:text-gray-200">
                     {sprintLabel(sprint.pi_name, sprint.sprint_number)}
@@ -246,6 +303,11 @@ export function AchievementView({ teamId, onOpenProjects }: Props) {
                   <span className="block text-[11px] text-gray-400 dark:text-gray-500">
                     {sprintDateRange(sprint.start_date, sprint.end_date)}
                   </span>
+                  {indices[position] === running && (
+                    <span className="mt-0.5 inline-block rounded-full bg-amber-100 px-1.5 text-[10px] font-medium text-amber-800 dark:bg-amber-900/40 dark:text-amber-200">
+                      running
+                    </span>
+                  )}
                 </th>
               ))}
             </tr>
@@ -255,18 +317,23 @@ export function AchievementView({ teamId, onOpenProjects }: Props) {
             <ProjectBlock
               key={project.project_id}
               project={project}
-              sprints={data.sprints}
               indices={indices}
-              expanded={expanded}
-              onToggle={toggle}
+              window={data.forecast_sprints}
+              tips={tips}
             />
           ))}
 
-          {hasTotal && <TeamBlock team={data.team} indices={indices} sprints={data.sprints} />}
+          {hasTotal && <TeamBlock team={data.team} indices={indices} sprints={data.sprints} tips={tips} />}
         </table>
       </div>
 
-      <Notes data={data} excluded={excluded} hasTotal={hasTotal} onOpenProjects={onOpenProjects} />
+      <Notes
+        data={data}
+        excluded={excluded}
+        hasTotal={hasTotal}
+        running={indices.includes(running) ? data.sprints[running] : null}
+        onOpenProjects={onOpenProjects}
+      />
     </div>
   )
 }
@@ -275,22 +342,80 @@ export function AchievementView({ teamId, onOpenProjects }: Props) {
 const shareLabel = (shares: string): string =>
   shares === 'remaining' ? 'remaining capacity' : `share ${shares}`
 
-interface ProjectBlockProps {
-  readonly project: ProjectAchievementRow
-  readonly sprints: readonly CapacitySprint[]
-  readonly indices: readonly number[]
-  readonly expanded: string | null
-  readonly onToggle: (key: string) => void
+/** "last 5 sprints", or "last sprint" for a window of one. */
+const windowLabel = (window: number): string => (window === 1 ? 'last sprint' : `last ${window} sprints`)
+
+interface RowSpec {
+  readonly label: string
+  readonly tip: string
+  readonly values: readonly (number | null)[]
+  readonly render: (value: number) => string
+  /** A detail row, indented under the row it belongs to. */
+  readonly sub?: boolean
+  /** A headline figure: Effort, Velocity, Predicted velocity. */
+  readonly strong?: boolean
 }
 
-/** One project's four rows, in its own unit — always computable, no factor needed (§5.3). */
-function ProjectBlock({ project, sprints, indices, expanded, onToggle }: ProjectBlockProps) {
+const Row = ({ spec, indices, team = false }: { spec: RowSpec; indices: readonly number[]; team?: boolean }) => (
+  <tr className={team ? 'bg-band/20' : 'hover:bg-band/20'}>
+    <th
+      scope="row"
+      title={spec.tip}
+      className={`${spec.sub ? 'pl-12 font-normal text-gray-500 dark:text-gray-400' : 'pl-8 font-medium text-gray-600 dark:text-gray-300'} pr-4 py-1.5 text-left text-xs cursor-help whitespace-nowrap`}
+    >
+      {spec.label}
+    </th>
+    {indices.map((index) => {
+      const value = spec.values[index]
+      return (
+        <td
+          key={index}
+          className={`px-3 py-1.5 text-xs ${
+            spec.strong || team
+              ? 'font-medium text-gray-900 dark:text-gray-100'
+              : 'text-gray-700 dark:text-gray-200'
+          }`}
+        >
+          {value === null || value === undefined ? DASH : spec.render(value)}
+        </td>
+      )
+    })}
+  </tr>
+)
+
+interface ProjectBlockProps {
+  readonly project: ProjectAchievementRow
+  readonly indices: readonly number[]
+  /** The team's forecast window, in sprints. */
+  readonly window: number
+  readonly tips: Definitions
+}
+
+/**
+ * One project's nine rows, in its own unit (forecast §2): the plan, what
+ * happened, and the forecast drawn from them. Always computable, no factor needed.
+ */
+function ProjectBlock({ project, indices, window, tips }: ProjectBlockProps) {
   const unit = project.effort_unit
-  const valueCell = (value: number | null | undefined, index: number, render: (v: number) => string) => (
-    <td key={index} className="px-3 py-1.5 text-xs text-gray-700 dark:text-gray-200">
-      {value === null || value === undefined ? DASH : render(value)}
-    </td>
-  )
+  const last = `last ${window}`
+  const rows: RowSpec[] = [
+    { label: 'Capacity [PD]', tip: tips.capacity, values: project.pd_given, render: fmtPd },
+    { label: `Effort [${unit}]`, tip: tips.effort, values: project.effort, render: fmtPoints, strong: true },
+    { label: `Committed [${unit}]`, tip: tips.committed, values: project.committed, render: fmtPoints, sub: true },
+    { label: `Uncommitted [${unit}]`, tip: tips.uncommitted, values: project.uncommitted, render: fmtPoints, sub: true },
+    { label: `Velocity [${unit}]`, tip: tips.velocity, values: project.achieved, render: fmtPoints, strong: true },
+    { label: `Ø capacity [PD] · ${last}`, tip: tips.avgCapacity, values: project.avg_capacity, render: fmtPd, sub: true },
+    { label: `Ø velocity [${unit}] · ${last}`, tip: tips.avgVelocity, values: project.avg_velocity, render: fmtPd, sub: true },
+    {
+      label: `Predicted velocity [${unit}]`,
+      tip: tips.predicted,
+      values: project.predicted_velocity,
+      render: fmtWhole,
+      sub: true,
+      strong: true,
+    },
+    { label: 'Planning factor', tip: tips.planningFactor, values: project.planning_factor, render: fmtFactor, sub: true },
+  ]
 
   return (
     <tbody aria-label={project.name} className="divide-y divide-white/60 dark:divide-white/5">
@@ -307,113 +432,10 @@ function ProjectBlock({ project, sprints, indices, expanded, onToggle }: Project
           </span>
         </th>
       </tr>
-      <tr className="hover:bg-band/20">
-        <th scope="row" className="pl-8 pr-4 py-1.5 text-left text-xs font-medium text-gray-600 dark:text-gray-300">
-          Committed ({unit})
-        </th>
-        {/* Today's Committed row is all placed effort; the forecast's split arrives in step 3. */}
-        {indices.map((index) => valueCell(project.effort[index], index, fmtPoints))}
-      </tr>
-      <tr className="hover:bg-band/20">
-        <th scope="row" className="pl-8 pr-4 py-1.5 text-left text-xs font-medium text-gray-600 dark:text-gray-300">
-          Achieved ({unit})
-        </th>
-        {indices.map((index) => {
-          const key = `${project.project_id}:${index}`
-          return (
-            <AchievedCell
-              key={index}
-              project={project}
-              value={project.achieved[index]}
-              items={project.achieved_items[index] ?? []}
-              sprintLabel={sprints[index].label}
-              listId={`achieved-${project.project_id}-${index}`}
-              expanded={expanded === key}
-              onToggle={() => onToggle(key)}
-            />
-          )
-        })}
-      </tr>
-      <tr className="hover:bg-band/20">
-        <th scope="row" className="pl-8 pr-4 py-1.5 text-left text-xs font-medium text-gray-600 dark:text-gray-300">
-          PD given
-        </th>
-        {indices.map((index) => valueCell(project.pd_given[index], index, fmt1))}
-      </tr>
-      <tr className="hover:bg-band/20">
-        <th scope="row" className="pl-8 pr-4 py-1.5 text-left text-xs font-medium text-gray-600 dark:text-gray-300">
-          Velocity ({unit}/PD)
-        </th>
-        {indices.map((index) =>
-          valueCell(project.velocity[index], index, (v) => `${fmtVelocity(v)} ${unit}/PD`),
-        )}
-      </tr>
+      {rows.map((spec) => (
+        <Row key={spec.label} spec={spec} indices={indices} />
+      ))}
     </tbody>
-  )
-}
-
-interface AchievedCellProps {
-  readonly project: ProjectAchievementRow
-  readonly value: number | null | undefined
-  readonly items: readonly AchievedItem[]
-  readonly sprintLabel: string
-  /** The id of the expanded list, for `aria-controls`. */
-  readonly listId: string
-  readonly expanded: boolean
-  readonly onToggle: () => void
-}
-
-/**
- * An Achieved figure, and the stories and bugs behind it (§5.4) — a surprising
- * number is one click from its cause.
- */
-function AchievedCell({ project, value, items, sprintLabel: label, listId, expanded, onToggle }: AchievedCellProps) {
-  if (value === null || value === undefined) {
-    return <td className="px-3 py-1.5 text-xs">{DASH}</td>
-  }
-  if (items.length === 0) {
-    return <td className="px-3 py-1.5 text-xs text-gray-700 dark:text-gray-200">{fmtPoints(value)}</td>
-  }
-
-  return (
-    <td className="px-3 py-1.5 align-top">
-      <button
-        type="button"
-        onClick={onToggle}
-        aria-expanded={expanded}
-        aria-controls={expanded ? listId : undefined}
-        aria-label={`${project.name} achieved, ${label}: ${fmtPoints(value)} ${project.effort_unit}`}
-        className={`w-full text-left rounded-lg px-2 py-0.5 -mx-2 text-xs font-medium text-gray-900 dark:text-gray-100 hover:bg-band/60 ${
-          expanded ? 'bg-band shadow-soft-inset' : ''
-        }`}
-      >
-        {fmtPoints(value)}
-      </button>
-
-      {expanded && (
-        <ul
-          id={listId}
-          aria-label={`Items achieved by ${project.name} in ${label}`}
-          className="mt-2 space-y-1 text-[11px] text-gray-600 dark:text-gray-300"
-        >
-          {items.map((item) => (
-            <li key={item.system_id} className="group">
-              <span className="flex items-center gap-1 min-w-0">
-                <span className="truncate">
-                  {item.id !== null ? `[${item.id}] ` : ''}
-                  {item.title}
-                </span>
-                <WorkItemLink projectId={project.project_id} id={item.id} />
-              </span>
-              <span className="block text-gray-400 dark:text-gray-500">
-                {item.effort === null ? 'no effort' : `${fmtPoints(item.effort)} ${project.effort_unit}`} ·{' '}
-                {toInputDate(item.completed_on)}
-              </span>
-            </li>
-          ))}
-        </ul>
-      )}
-    </td>
   )
 }
 
@@ -421,19 +443,18 @@ interface TeamBlockProps {
   readonly team: TeamAchievement['team']
   readonly sprints: readonly CapacitySprint[]
   readonly indices: readonly number[]
+  readonly tips: Definitions
 }
 
-/** The team rows: factor projects converted to PD, set against what was available (§5.3). */
-function TeamBlock({ team, sprints, indices }: TeamBlockProps) {
-  const cells = (values: readonly (number | null)[], render: (v: number) => string) =>
-    indices.map((index) => {
-      const value = values[index]
-      return (
-        <td key={sprints[index].sprint_id} className="px-3 py-1.5 text-xs font-medium text-gray-900 dark:text-gray-100">
-          {value === null || value === undefined ? DASH : render(value)}
-        </td>
-      )
-    })
+/** The team rows in PD: factor projects converted, set against effort and availability (§3.6). */
+function TeamBlock({ team, indices, tips }: TeamBlockProps) {
+  const rows: RowSpec[] = [
+    { label: 'Available [PD]', tip: tips.available, values: team.available_pd, render: fmtPd },
+    { label: 'Effort [PD]', tip: tips.effortPd, values: team.effort_pd, render: fmtPd },
+    { label: 'Achieved [PD]', tip: tips.achievedPd, values: team.achieved_pd, render: fmtPd },
+    { label: 'Realised of effort [%]', tip: tips.realisedOfEffort, values: team.realised_of_effort, render: fmtPercent },
+    { label: 'Realised of available [%]', tip: tips.realisedOfAvailable, values: team.realised, render: fmtPercent },
+  ]
 
   return (
     <tbody aria-label="Team" className="divide-y divide-white/60 dark:divide-white/5">
@@ -446,28 +467,9 @@ function TeamBlock({ team, sprints, indices }: TeamBlockProps) {
           Team
         </th>
       </tr>
-      <tr className="bg-band/20">
-        <th scope="row" className="pl-8 pr-4 py-1.5 text-left text-xs font-medium text-gray-600 dark:text-gray-300">
-          Achieved (PD)
-        </th>
-        {cells(team.achieved_pd, fmt1)}
-      </tr>
-      <tr className="bg-band/20">
-        <th scope="row" className="pl-8 pr-4 py-1.5 text-left text-xs font-medium text-gray-600 dark:text-gray-300">
-          Available (PD)
-        </th>
-        {cells(team.available_pd, fmt1)}
-      </tr>
-      <tr className="bg-band/20">
-        <th
-          scope="row"
-          title="Achieved PD over available PD: how close reality is to the factor you typed"
-          className="pl-8 pr-4 py-1.5 text-left text-xs font-medium text-gray-600 dark:text-gray-300"
-        >
-          Realised (%)
-        </th>
-        {cells(team.realised, fmtPercent)}
-      </tr>
+      {rows.map((spec) => (
+        <Row key={spec.label} spec={spec} indices={indices} team />
+      ))}
     </tbody>
   )
 }
@@ -476,6 +478,8 @@ interface NotesProps {
   readonly data: TeamAchievement
   readonly excluded: readonly ProjectAchievementRow[]
   readonly hasTotal: boolean
+  /** The running sprint, when it is among the shown columns. */
+  readonly running: CapacitySprint | null
   readonly onOpenProjects: () => void
 }
 
@@ -483,7 +487,7 @@ interface NotesProps {
  * What the table must not hide (§5.5) and why the total is what it is (§5.3).
  * Each line appears only when it has something to say.
  */
-function Notes({ data, excluded, hasTotal, onOpenProjects }: NotesProps) {
+function Notes({ data, excluded, hasTotal, running, onOpenProjects }: NotesProps) {
   const outside = data.projects.filter((p) => p.outside_calendar_points > 0)
   const undated = data.projects.filter((p) => p.done_undated_count > 0)
   const noDone = data.projects.filter((p) => p.item_types_without_done_state.length > 0)
@@ -500,6 +504,12 @@ function Notes({ data, excluded, hasTotal, onOpenProjects }: NotesProps) {
 
   return (
     <div className="space-y-2 text-xs text-gray-500 dark:text-gray-400 px-1">
+      {running && (
+        <p role="note">
+          {sprintLabel(running.pi_name, running.sprint_number)} is running: its Velocity is not final, so it
+          stays out of the averages and its Ø velocity is carried over from the sprint before.
+        </p>
+      )}
       {!hasTotal && data.projects.length > 0 && (
         <p role="note">
           No team total in person-days: every project here is <em>manual</em>, and converting its points
@@ -510,7 +520,7 @@ function Notes({ data, excluded, hasTotal, onOpenProjects }: NotesProps) {
       {hasTotal && excluded.length > 0 && (
         <p role="note">
           Not in the PD total: {excluded.map((p) => p.name).join(', ')} — manual, so no factor converts
-          its points to person-days. Its own rows and velocity still count.
+          its points to person-days. Its own rows and forecast still count.
           {factorButton}
         </p>
       )}

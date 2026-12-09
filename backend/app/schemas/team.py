@@ -74,7 +74,7 @@ class TeamResponse(BaseModel):
     normal_day_hours: float
     color: TeamColor
     # Sprints the Achievement forecast averages over, 1–12 (spec/achievement-forecast.md §3.4).
-    forecast_sprints: int = 5
+    forecast_sprints: int
     member_count: int = 0
     # The projects this team serves, in the order of their periods. The home page builds the
     # reverse map from it to fill each project row's Team column, so a project

@@ -67,7 +67,6 @@ export type TeamAchievement = components['schemas']['TeamAchievementResponse']
 /** One served project's Committed / Achieved / PD given / Velocity, in its own unit. */
 export type ProjectAchievementRow = components['schemas']['ProjectAchievementRow']
 /** A story or bug behind an Achieved cell. */
-export type AchievedItem = components['schemas']['AchievedItem']
 /** A project's measured pts/PD over its last closed sprints — a suggestion for the assignment editor (§6.3). */
 export type ProjectVelocity = components['schemas']['ProjectVelocityResponse']
 

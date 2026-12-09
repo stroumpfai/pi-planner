@@ -27,17 +27,29 @@ ACHIEVEMENT = {
             "available_source": "factor",
             "units_per_pd": 1.5,
             "in_pd_total": True,
-            "committed": [24.0, None],
+            "effort": [24.0, None],
+            "committed": [20.0, None],
+            "uncommitted": [4.0, None],
             "achieved": [21.0, None],
             "pd_given": [16.8, None],
-            "velocity": [1.25, None],
-            "achieved_items": [[], []],
+            "measured": [True, False],
+            "avg_capacity": [16.8, None],
+            "avg_velocity": [21.0, None],
+            "planning_factor": [1.25, None],
+            "predicted_velocity": [None, None],
             "outside_calendar_points": 3.0,
             "done_undated_count": 4,
             "item_types_without_done_state": ["bug"],
         }
     ],
-    "team": {"achieved_pd": [14.0, None], "available_pd": [24.0, None], "realised": [0.583, None]},
+    "forecast_sprints": 5,
+    "team": {
+        "achieved_pd": [14.0, None],
+        "available_pd": [24.0, None],
+        "realised": [0.583, None],
+        "effort_pd": [16.0, None],
+        "realised_of_effort": [0.875, None],
+    },
 }
 
 

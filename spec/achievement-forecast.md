@@ -338,6 +338,19 @@ Tests:
   - no items list;
 - add the new field and its bounds to the Edit team modal's tests.
 
+Status: **done** (9 Dec 2026). Beyond the list above:
+- The API drops the row's `velocity` and `achieved_items` (deferred from step 2), with
+  `velocity()`, the items list in `achievement_per_column` and the `AchievedItem` schema. The
+  assignment editor's measured velocity (`project_velocity`) is untouched.
+- The toolbar names the window ("Forecast window: last 5 sprints") and, for an editor, opens Edit
+  team from there. A team update also refreshes the report in the tab that saved it.
+- Display precision follows the Implementation artboard: PD and Ø velocity to one decimal,
+  Predicted velocity in whole units, the Planning factor to two decimals, all half-up.
+- `TeamResponse.forecast_sprints` is required, since the column is never null.
+- The `get_team_achievement` description and its test fixture describe the new fields now, as
+  they no longer matched the API. The two Achievement E2E tests read the Velocity row instead of
+  the removed items list. The rest of step 4 is still to do.
+
 ## Step 4 — MCP, spec, docs, E2E
 
 - MCP:

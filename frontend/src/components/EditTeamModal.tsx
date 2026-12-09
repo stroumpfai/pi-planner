@@ -18,6 +18,11 @@ const schema = z.object({
     .number({ error: 'Hours per day is required' })
     .min(1, 'Must be between 1 and 24 hours')
     .max(24, 'Must be between 1 and 24 hours'),
+  forecast_sprints: z
+    .number({ error: 'Between 1 and 12 sprints' })
+    .int('Between 1 and 12 sprints')
+    .min(1, 'Between 1 and 12 sprints')
+    .max(12, 'Between 1 and 12 sprints'),
   color: z.enum(TEAM_COLORS as unknown as [TeamColor, ...TeamColor[]]).nullable(),
 })
 
@@ -53,6 +58,7 @@ export function EditTeamModal({ open, team, onClose }: Props) {
       name: baseline.team.name,
       description: baseline.team.description ?? '',
       normal_day_hours: baseline.team.normal_day_hours,
+      forecast_sprints: baseline.team.forecast_sprints,
       color: baseline.team.color,
     })
     setFormError(null)
@@ -71,6 +77,7 @@ export function EditTeamModal({ open, team, onClose }: Props) {
           name: values.name.trim(),
           description: values.description?.trim() || null,
           normal_day_hours: values.normal_day_hours,
+          forecast_sprints: values.forecast_sprints,
           ...(values.color ? { color: values.color } : {}),
         },
       })
@@ -152,6 +159,30 @@ export function EditTeamModal({ open, team, onClose }: Props) {
               <p className="mt-1 text-xs text-gray-400 dark:text-gray-500">
                 The divisor that turns the team&rsquo;s hours into person-days. Changing it moves every capacity
                 figure this team produces.
+              </p>
+            </div>
+
+            <div>
+              <label htmlFor="edit-team-forecast-sprints" className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                Forecast window
+              </label>
+              <div className="mt-1 flex items-center gap-2">
+                <input
+                  id="edit-team-forecast-sprints"
+                  type="number"
+                  // No native min/max, and step="any", as above: a native step of 1
+                  // would block 2.5 with the browser's bubble before zod could speak.
+                  step="any"
+                  aria-describedby="edit-team-forecast-sprints-hint"
+                  {...register('forecast_sprints', { valueAsNumber: true })}
+                  className="block w-24 rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
+                />
+                <span className="text-sm text-gray-700 dark:text-gray-300">sprints</span>
+              </div>
+              {errors.forecast_sprints && <p className="mt-1 text-xs text-red-600">{errors.forecast_sprints.message}</p>}
+              <p id="edit-team-forecast-sprints-hint" className="mt-1 text-xs text-gray-400 dark:text-gray-500">
+                How many sprints the Achievement forecast averages: Ø capacity, Ø velocity and the planning
+                factor. From 1 to 12. The running sprint never counts towards Ø velocity.
               </p>
             </div>
 

@@ -2642,30 +2642,6 @@ export interface components {
             /** Interval Weeks */
             interval_weeks?: number | null;
         };
-        /**
-         * AchievedItem
-         * @description A story or bug behind an Achieved cell, for the expanded view (§5.4).
-         */
-        AchievedItem: {
-            /** System Id */
-            system_id: string;
-            /** Id */
-            id: number | null;
-            /** Title */
-            title: string;
-            /**
-             * Item Type
-             * @enum {string}
-             */
-            item_type: "story" | "bug";
-            /** Effort */
-            effort: number | null;
-            /**
-             * Completed On
-             * Format: date
-             */
-            completed_on: string;
-        };
         /** ActivityLogResponse */
         ActivityLogResponse: {
             /** Id */
@@ -5512,10 +5488,6 @@ export interface components {
             achieved: (number | null)[];
             /** Pd Given */
             pd_given: (number | null)[];
-            /** Velocity */
-            velocity: (number | null)[];
-            /** Achieved Items */
-            achieved_items: components["schemas"]["AchievedItem"][][];
             /** Measured */
             measured: boolean[];
             /** Avg Capacity */
@@ -6320,11 +6292,8 @@ export interface components {
              * @enum {string}
              */
             color: "indigo" | "teal" | "pink" | "amber" | "sky" | "violet" | "lime" | "rose";
-            /**
-             * Forecast Sprints
-             * @default 5
-             */
-            forecast_sprints?: number;
+            /** Forecast Sprints */
+            forecast_sprints: number;
             /**
              * Member Count
              * @default 0
@@ -6568,11 +6537,8 @@ export interface components {
              * @enum {string}
              */
             color: "indigo" | "teal" | "pink" | "amber" | "sky" | "violet" | "lime" | "rose";
-            /**
-             * Forecast Sprints
-             * @default 5
-             */
-            forecast_sprints?: number;
+            /** Forecast Sprints */
+            forecast_sprints: number;
             /**
              * Member Count
              * @default 0
