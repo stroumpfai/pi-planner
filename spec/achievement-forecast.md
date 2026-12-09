@@ -1,7 +1,7 @@
 # Achievement View — Sprint Capacity Forecast
 
-> Status: **logic agreed** (9 Dec 2026). The review questions are settled in §5. Part 1 states the
-> logic; Part 2 is the implementation plan.
+> Status: **implemented** (9 Dec 2026), all four steps of Part 2. The review questions are settled
+> in §5. Part 1 states the logic; Part 2 is the implementation plan, with what each step changed.
 > Extends [`team-achievement.md`](team-achievement.md) (§5, the Achievement view). Section
 > references such as "achievement §5.3" point into that file.
 > Design: the "Brief" and "Implementation" artboards of the design canvas
@@ -370,6 +370,13 @@ Status: **done** (9 Dec 2026). Beyond the list above:
   - scroll the window and assert the figures did not move;
   - change the team's forecast window and assert a Ø figure changes.
 - Before pushing: `scripts/check.sh --with-e2e`.
+
+Status: **done** (9 Dec 2026). `update_team` takes `forecast_sprints`; `team-achievement.md`
+§5.3–5.4, §8 and the edge cases name the new rows; ADR 0023 records the computed-on-read forecast;
+the release notes carry it under `# Unreleased`. The E2E spec seeds **one** project at 2 pts/PD
+rather than two: a second project would have to repeat the first one's sprint dates exactly
+(teams.md §6.8), and the conversion to PD is tested just as well. The Committed flag is not
+seeded there, since only the CSV import writes it; the integration tests cover it.
 
 ## Out of scope
 

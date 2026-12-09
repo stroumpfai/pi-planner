@@ -5,6 +5,8 @@
 > `teams.md` §6.5 names as the blockers to velocity, and stops one step short of the third.
 > Same conventions as that document; section references of the form "teams.md §6.5" point
 > into it, bare "§" references point inside this file.
+> The Achievement view's rows were extended by the sprint capacity forecast,
+> [`achievement-forecast.md`](achievement-forecast.md), which this file's §5.3 and §5.4 summarise.
 
 ## 1. Problem
 
@@ -274,73 +276,70 @@ the view says that instead of drawing an empty grid.
 
 ### 5.3 Rows
 
-```
-                          Q3-2026.1   Q3-2026.2   Q3-2026.3   Q3-2026.4
-                          30.6–10.7   13.7–24.7   27.7–7.8    10.8–21.8
-─────────────────────────────────────────────────────────────────────────
-Alpha            share 70%
-  Committed (pts)      24          26          26           28
-  Achieved  (pts)      21          34          29           12
-  PD given            16.8        18.2        17.8         15.4
-  Velocity          1.25 pts/PD 1.87 pts/PD 1.63 pts/PD  0.78 pts/PD
+The rows were reworked by the sprint capacity forecast: [`achievement-forecast.md`](achievement-forecast.md)
+holds their definitions (§2), the rules behind each (§3) and a worked example (§4). In short:
 
-Beta             share 30%
-  Committed (sp)        8           8           8            —
-  Achieved  (sp)        8           5          13            4
-  PD given             7.2         7.8         7.6          6.6
-  Velocity          1.11 sp/PD  0.64 sp/PD  1.71 sp/PD   0.61 sp/PD
-─────────────────────────────────────────────────────────────────────────
+```
+                               PI 08.3   PI 08.4   PI 08.5   PI 09.1   PI 09.2
+                                                             running
+──────────────────────────────────────────────────────────────────────────────
+ISK              share 80%
+  Capacity [PD]                  46.0      49.0      46.0      43.2      45.6
+  Effort [SP]                      45        47        44        47        30
+    Committed [SP]                 42        45        40        32         0
+    Uncommitted [SP]                3         2         4        15        30
+  Velocity [SP]                    40        44        39        12         0
+    Ø capacity [PD] · last 5     44.8      45.6      46.0      45.2      46.0
+    Ø velocity [SP] · last 5     39.6      40.8      40.6      40.6      40.6
+    Predicted velocity [SP]        41        43        41        38        41
+    Planning factor              0.88      0.89      0.88      0.90      0.88
+──────────────────────────────────────────────────────────────────────────────
 Team
-  Achieved  (PD)      19.3        26.0        25.4         11.7
-  Available (PD)      24.0        26.0        25.4         22.0
-  Realised             80%        100%        100%          53%
-
-Outside the calendar: 3 pts (Alpha), 0 sp (Beta)
+  Available [PD]                 57.5      61.3      57.5      54.0      57.0
+  Effort [PD]                    63.8      69.7      61.4      71.0      43.3
+  Achieved [PD]                  55.7      63.9      53.3      17.1       0.0
+  Realised of effort [%]          87%       92%       87%       24%        0%
+  Realised of available [%]       97%      104%       93%       32%        0%
 ```
 
-**Per project — always computable, no factor needed:**
+**Per project, in its own unit — always computable, no factor needed:** Capacity (the PD the
+project receives, `team_PD × share`), Effort (Σ `effort` placed in the sprint, whatever the
+State) split into Committed (stories flagged `committed`; bugs never) and Uncommitted, Velocity
+(Σ `effort` completed inside the sprint's dates, §4.5), and the forecast averaged over the team's
+last *N* sprints (`teams.forecast_sprints`, 1–12, default 5): Ø capacity, Ø velocity, the
+Planning factor (Ø velocity ÷ Ø capacity — the `units_per_pd` of teams.md §6.5, measured rather
+than typed) and Predicted velocity (Capacity × the previous sprint's Planning factor). The
+running sprint is marked and never counts towards Ø velocity.
 
-| Row | Definition |
-|-----|-----------|
-| **Committed** | Σ `effort` of stories and bugs placed in that sprint (via `Group.sprint_index` → swimlane → PI), whatever their State. What the plan said. |
-| **Achieved** | Σ `effort` of stories and bugs whose `completed_on` falls in the column's date range (§4.5). What happened. |
-| **PD given** | The team PD this project received in that sprint — `team_PD × share_pct / 100`, the figure `ProjectCapacityRow` already carries. |
-| **Velocity** | Achieved ÷ PD given, in the project's own unit per person-day. **This is the `units_per_pd` that teams.md §6.5 defines**, measured rather than typed, and it needs no knowledge of what the unit means. |
-
-**Committed and Achieved are asymmetric, deliberately.** Achieved is found by date and works for
-every project unconditionally. Committed is found by *placement*, which requires that project to
+**Effort and Velocity are asymmetric, deliberately.** Velocity is found by date and works for
+every project unconditionally. Effort is found by *placement*, which requires that project to
 have a sprint whose `[start_date, end_date]` equals the column's — normally guaranteed by
 teams.md §6.8, but not where a project has no PI in that window. Where there is no matching
-sprint, Committed reads `—` and Achieved still reads a number. Naming the asymmetry is better
-than suppressing the half that works.
+sprint, Effort and its split read `—` and Velocity still reads a number. Naming the asymmetry is
+better than suppressing the half that works.
 
-**Team total — needs the conversion:**
+**Team total, in PD — needs the conversion:** Available (the Capacity view's total), Effort [PD]
+and Achieved [PD] (Σ over projects of points ÷ `units_per_pd`), and two Realised rows:
 
-| Row | Definition |
-|-----|-----------|
-| **Achieved (PD)** | Σ over projects of `achieved_points ÷ units_per_pd`. |
-| **Available (PD)** | The team's capacity for that sprint, over members that count towards capacity — the number the Capacity view's total row already shows. |
-| **Realised** | Achieved PD ÷ Available PD, as a percentage. |
-
-**Realised reads as "how close is reality to the factor you typed"**, which is what it
-arithmetically is: `(points ÷ typed_factor) ÷ PD` is the measured velocity over the typed one.
-That makes it the one number on the screen that judges the plan rather than the team, and it is
-labelled so — a separate word from *Velocity*, because conflating a pts/PD rate with a
-dimensionless ratio is how a dashboard starts lying.
+- **Realised of effort** = Achieved ÷ Effort: how much of the plan got done.
+- **Realised of available** = Achieved ÷ Available. It reads as "how close is reality to the
+  factor you typed", which is what it arithmetically is: `(points ÷ typed_factor) ÷ PD` is the
+  measured velocity over the typed one. It judges the plan rather than the team, and it is
+  labelled so — a separate word from *Velocity*, because conflating a pts/PD rate with a
+  dimensionless ratio is how a dashboard starts lying.
 
 **Only projects with a factor reach the PD total.** A `manual` assignment's `units_per_pd` is a
 default of 1.0 that nobody set, so converting its points through it would silently assert
-1 point = 1 person-day. Such a project keeps every one of its own rows — including its Velocity,
+1 point = 1 person-day. Such a project keeps every one of its own rows — its forecast included,
 which needs no factor — and is **excluded from the PD total**, with a line beneath the table
 naming it and linking to the assignment editor. A team all of whose projects are `manual` shows
 the per-project rows and no total, and says why.
 
 ### 5.4 Cells
 
-A cell expands to the items behind it: each story or bug with its `user_id`, title, effort and
-`completed_on`, linked through `WorkItemLink` where the project has an ADO URL template. A
-surprising number is then one click from its cause, matching what the Capacity view's breakdown
-does for the other side of the ratio.
+A cell is a figure and nothing more. The first version expanded an Achieved cell into the items
+behind it; the forecast removed that list (achievement-forecast.md, decision 5), together with
+the API's `achieved_items`. Each row label carries its definition as hover text instead.
 
 ### 5.5 What the view must not hide
 
@@ -364,6 +363,10 @@ is the behaviour worth having — the alternative freezes a known-wrong number a
 recompute escape hatch, which is the same recomputation with a worse default. Because attribution
 is by a *recorded date* rather than by current placement, ordinary editing does not move the past;
 only genuine corrections do.
+
+The forecast follows the same rule (ADR 0023): its averages are computed per request over the
+team's full calendar, so a narrower date window never moves a figure, and changing the team's
+window takes effect at once with nothing to recompute.
 
 Cost is bounded: one indexed query per project per window, over a handful of sprints.
 
@@ -446,7 +449,8 @@ sprints) becomes a field on the assignment. Nothing in this document forecloses 
 
 | Method | Path | Change | Guard |
 |--------|------|--------|-------|
-| `GET` | `/api/v1/teams/{team_id}/achievement?from=&to=` | **New.** Mirrors `/capacity`: the whole grid of §5.3 in one response. | `get_current_user` |
+| `GET` | `/api/v1/teams/{team_id}/achievement?from=&to=` | **New.** Mirrors `/capacity`: the whole grid of §5.3 in one response, with the team's `forecast_sprints`. | `get_current_user` |
+| `PATCH` | `/api/v1/teams/{team_id}` | `forecast_sprints` (1–12) accepted; it is also in the team response and the team export. | `require_editor_or_above` |
 | `GET` | `/api/v1/teams/{team_id}/projects/{project_id}/velocity?sprints=N` | **New.** The §6.3 figure alone. | `get_current_user` |
 | `POST` | `/api/v1/projects/{id}/states` | `category` added to the body, optional, default `null`. | `require_edit_lock` |
 | `PATCH` | `/api/v1/projects/{id}/states/{state_id}` | `category` added; `value` becomes optional so a category-only patch is possible. At least one field required. | `require_edit_lock` |
@@ -467,10 +471,11 @@ An open Achievement view would therefore never hear that someone just completed 
 **A project write that can move an Achievement figure broadcasts
 `team:achievement:changed` on the serving team's channel**, with payload `{"project_id": ...}`,
 and the view refetches. "Can move a figure" is wider than completion alone, because the view's
-Committed row depends on placement: story create, update, delete, place and unplace; group
+Effort rows depend on placement: story create, update, delete, place and unplace; group
 create, update and delete; a feature moved, split, un-split or deleted and the bulk clears; a
 State's category change (a rename alone is not forwarded); a CSV import; a snapshot restore. One
 helper, `services/team_events.notify_team_achievement`, called once per request after the commit.
+A change to the team's `forecast_sprints` broadcasts the same event, with `{"team_id": ...}`.
 Sprint date edits are not forwarded: they move the columns themselves, and the Capacity view,
 which has the same dependency, does not forward them either.
 
@@ -487,6 +492,7 @@ alternative — subscribing the view to every assigned project's channel — wou
 | `set_state_category` | `states.py` | **New.** Sets or clears a category by State name, the same name-resolution as `rename_state`. Separate from `rename_state` so an agent fixing a typo cannot recategorise by accident. |
 | `list_states` | `read.py` | Already returns `category`; the description must say what it means. |
 | `get_team_achievement` | `read.py` | **New.** The §5.3 grid. |
+| `update_team` | `teams.py` | Optional `forecast_sprints` (1–12), the forecast window. |
 | `update_pbi` | `features.py` | Accepts `completed_on`; rejects it on a non-done item with the same 422, surfaced as the module's usual `VALIDATION_ERROR` with `NOT_COMPLETED` in the message. |
 
 `set_state_category` takes a State **name**, not an id, following `resolve_state_id` and
@@ -561,11 +567,11 @@ Steps 1–3 are independently useful and independently testable; steps 4–6 are
 | Story with `effort = NULL` completed | Counts as an item, contributes 0 points — matching `sprint_efforts_for_pi`, which already filters `effort IS NOT NULL` |
 | Bug completed | Counts. Bugs carry effort and draw from their own State List; both lists need their own `done` marking |
 | Feature in a `done` State | Contributes nothing — its effort is the sum of its stories (§3.2) |
-| Story completed while unplaced (never on a board) | Achieved counts it; Committed does not. The two rows differ, which is the honest reading |
-| Story planned in sprint 1, completed in sprint 4 | Committed in 1, Achieved in 4 (§4.5) |
+| Story completed while unplaced (never on a board) | Velocity counts it; Effort does not. The two rows differ, which is the honest reading |
+| Story planned in sprint 1, completed in sprint 4 | Effort in 1, Velocity in 4 (§4.5) |
 | Sprint with no dates | Column reads `—` for every row (teams.md §7.0.1) |
 | Two sprints of one PI overlapping in time | Earliest-starting match wins; points counted once (§4.5) |
-| Project has no sprint matching a column's dates | Committed reads `—`, Achieved still computed (§5.3) |
+| Project has no sprint matching a column's dates | Effort reads `—`, Velocity still computed (§5.3) |
 | Team with no project | No calendar; the view says so rather than drawing an empty grid (§5.2) |
 | All of a team's projects are `manual` | Per-project rows shown, no PD total, with the reason named (§5.3) |
 | One `manual` project among several | Excluded from the PD total only; keeps its own rows and its own Velocity (§5.3) |

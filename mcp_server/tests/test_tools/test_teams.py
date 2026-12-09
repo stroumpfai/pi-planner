@@ -216,6 +216,20 @@ async def test_update_team_sends_only_the_supplied_fields(
     assert _last_call_body(mock_backend, "PATCH") == {"normal_day_hours": 7.5}
 
 
+async def test_update_team_sends_a_new_forecast_window(mock_backend, mock_ctx, patch_get_http_request):
+    _get_team_mock(mock_backend)
+    mock_backend.patch(f"/api/v1/teams/{TEAM_ID}").mock(return_value=httpx.Response(200, json=TEAM))
+    await update_team(team_id=TEAM_ID, forecast_sprints=3, ctx=mock_ctx)
+    assert _last_call_body(mock_backend, "PATCH") == {"forecast_sprints": 3}
+
+
+async def test_update_team_bounds_the_forecast_window_to_one_to_twelve():
+    tools = {t.name: t for t in await teams_mcp.list_tools()}
+    window = tools["update_team"].parameters["properties"]["forecast_sprints"]
+    bounded = next(option for option in window["anyOf"] if option.get("type") == "integer")
+    assert (bounded["minimum"], bounded["maximum"]) == (1, 12)
+
+
 async def test_update_team_sends_a_new_description(mock_backend, mock_ctx, patch_get_http_request):
     _get_team_mock(mock_backend)
     mock_backend.patch(f"/api/v1/teams/{TEAM_ID}").mock(return_value=httpx.Response(200, json=TEAM))

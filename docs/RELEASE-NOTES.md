@@ -9,6 +9,12 @@
 
 # Unreleased
 
+### Team achievement
+
+- The Achievement view forecasts each project's sprints: Effort split into Committed and Uncommitted, the average capacity and velocity over the team's last sprints, a planning factor and a predicted velocity, with each row's definition on hover. The team block adds Effort in PD and a second Realised row, against effort. The running sprint is marked and kept out of the averages
+  - How many sprints are averaged is a team setting, Forecast window in Edit team (1 to 12, 5 by default)
+  - The list of items behind an Achieved figure is gone
+
 # 1.15.0 — 2026-12-07
 
 ### Before you upgrade

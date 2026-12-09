@@ -152,9 +152,19 @@ async def update_team(
         ),
     ] = None,
     color: Annotated[TeamColor | None, _COLOR_FIELD] = None,
+    forecast_sprints: Annotated[
+        int | None,
+        Field(
+            default=None,
+            ge=1,
+            le=12,
+            description="Sprints the Achievement forecast averages over (1–12; a new team has 5)",
+        ),
+    ] = None,
 ) -> dict:
     """
-    Update a team's name, description, hours-per-normal-day and/or colour.
+    Update a team's name, description, hours-per-normal-day, colour and/or
+    forecast window.
 
     Only supply the fields you want to change — unset fields are left as-is.
 
@@ -173,7 +183,9 @@ async def update_team(
 
     Renaming onto a name another team already holds is refused with
     TEAM_NAME_TAKEN. Changing normal_day_hours re-scales every person-day figure
-    this team produces; it does not change anyone's hours.
+    this team produces; it does not change anyone's hours. Changing
+    forecast_sprints changes the averages, planning factor and predicted
+    velocity that get_team_achievement reports; nothing stored moves.
     Takes no edit lock — team writes are outside the single-writer lock.
     Returns the updated TeamResponse.
     """
@@ -186,6 +198,8 @@ async def update_team(
         body["normal_day_hours"] = normal_day_hours
     if color is not None:
         body["color"] = color
+    if forecast_sprints is not None:
+        body["forecast_sprints"] = forecast_sprints
 
     async def attempt() -> dict:
         _team, etag = await read_team_with_etag(team_id)
