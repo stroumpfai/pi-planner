@@ -289,8 +289,8 @@ ISK              share 80%
     Committed [SP]                 42        45        40        32         0
     Uncommitted [SP]                3         2         4        15        30
   Velocity [SP]                    40        44        39        12         0
-    Ø capacity [PD] · last 5     44.8      45.6      46.0      45.2      46.0
-    Ø velocity [SP] · last 5     39.6      40.8      40.6      40.6      40.6
+    Ø capacity [PD]              44.8      45.6      46.0      45.2      46.0
+    Ø velocity [SP]              39.6      40.8      40.6      40.6      40.6
     Predicted velocity [SP]        41        43        41        38        41
     Planning factor              0.88      0.89      0.88      0.90      0.88
 ──────────────────────────────────────────────────────────────────────────────

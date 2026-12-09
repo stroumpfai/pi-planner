@@ -317,7 +317,9 @@ team channel (`test_team_events.py`), so it needs no test of its own.
   - labels with their unit in brackets;
   - each label's hover text taken from one table of definitions, the Brief's field description
     (the artboard's `tips`);
-  - the Ø rows say their window: "Ø capacity [PD] · last 5".
+  - the window is named once, in the toolbar ("Forecast window: last 5 sprints") and in the Ø rows'
+    hover text, not in their labels;
+  - the hover text is the browser's own tooltip, with the default pointer.
 - The team block: Available, Effort [PD], Achieved [PD], Realised of effort, Realised of available.
 - The running sprint's column is marked, with a note beneath the table saying that its Velocity is
   partial and kept out of the averages.

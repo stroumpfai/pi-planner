@@ -164,8 +164,8 @@ describe('AchievementView', () => {
       'Committed [pts]',
       'Uncommitted [pts]',
       'Velocity [pts]',
-      'Ø capacity [PD] · last 5',
-      'Ø velocity [pts] · last 5',
+      'Ø capacity [PD]',
+      'Ø velocity [pts]',
       'Predicted velocity [pts]',
       'Planning factor',
     ])
@@ -204,7 +204,6 @@ describe('AchievementView', () => {
     const header = (name: RegExp) => block('Alpha').getByRole('rowheader', { name })
     expect(header(/^Uncommitted/)).toHaveAttribute('title', expect.stringMatching(/Effort − Committed/))
     expect(header(/^Planning factor/)).toHaveAttribute('title', expect.stringMatching(/Ø velocity ÷ Ø capacity/))
-    expect(header(/^Ø capacity/)).toHaveTextContent('· last 3')
     expect(header(/^Ø capacity/)).toHaveAttribute('title', expect.stringMatching(/the 2 before it \(3 sprints/))
     for (const row of [...block('Alpha').getAllByRole('row').slice(1), ...block('Team').getAllByRole('row').slice(1)]) {
       expect(within(row).getByRole('rowheader').getAttribute('title')).not.toBe('')

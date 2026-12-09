@@ -318,7 +318,6 @@ export function AchievementView({ teamId, onOpenProjects, onEditTeam }: Props) {
               key={project.project_id}
               project={project}
               indices={indices}
-              window={data.forecast_sprints}
               tips={tips}
             />
           ))}
@@ -361,7 +360,7 @@ const Row = ({ spec, indices, team = false }: { spec: RowSpec; indices: readonly
     <th
       scope="row"
       title={spec.tip}
-      className={`${spec.sub ? 'pl-12 font-normal text-gray-500 dark:text-gray-400' : 'pl-8 font-medium text-gray-600 dark:text-gray-300'} pr-4 py-1.5 text-left text-xs cursor-help whitespace-nowrap`}
+      className={`${spec.sub ? 'pl-12 font-normal text-gray-500 dark:text-gray-400' : 'pl-8 font-medium text-gray-600 dark:text-gray-300'} pr-4 py-1.5 text-left text-xs whitespace-nowrap`}
     >
       {spec.label}
     </th>
@@ -386,8 +385,6 @@ const Row = ({ spec, indices, team = false }: { spec: RowSpec; indices: readonly
 interface ProjectBlockProps {
   readonly project: ProjectAchievementRow
   readonly indices: readonly number[]
-  /** The team's forecast window, in sprints. */
-  readonly window: number
   readonly tips: Definitions
 }
 
@@ -395,17 +392,16 @@ interface ProjectBlockProps {
  * One project's nine rows, in its own unit (forecast §2): the plan, what
  * happened, and the forecast drawn from them. Always computable, no factor needed.
  */
-function ProjectBlock({ project, indices, window, tips }: ProjectBlockProps) {
+function ProjectBlock({ project, indices, tips }: ProjectBlockProps) {
   const unit = project.effort_unit
-  const last = `last ${window}`
   const rows: RowSpec[] = [
     { label: 'Capacity [PD]', tip: tips.capacity, values: project.pd_given, render: fmtPd },
     { label: `Effort [${unit}]`, tip: tips.effort, values: project.effort, render: fmtPoints, strong: true },
     { label: `Committed [${unit}]`, tip: tips.committed, values: project.committed, render: fmtPoints, sub: true },
     { label: `Uncommitted [${unit}]`, tip: tips.uncommitted, values: project.uncommitted, render: fmtPoints, sub: true },
     { label: `Velocity [${unit}]`, tip: tips.velocity, values: project.achieved, render: fmtPoints, strong: true },
-    { label: `Ø capacity [PD] · ${last}`, tip: tips.avgCapacity, values: project.avg_capacity, render: fmtPd, sub: true },
-    { label: `Ø velocity [${unit}] · ${last}`, tip: tips.avgVelocity, values: project.avg_velocity, render: fmtPd, sub: true },
+    { label: 'Ø capacity [PD]', tip: tips.avgCapacity, values: project.avg_capacity, render: fmtPd, sub: true },
+    { label: `Ø velocity [${unit}]`, tip: tips.avgVelocity, values: project.avg_velocity, render: fmtPd, sub: true },
     {
       label: `Predicted velocity [${unit}]`,
       tip: tips.predicted,

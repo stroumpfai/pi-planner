@@ -253,6 +253,6 @@ describe('Achievement forecast', () => {
 
     cy.contains('p', 'Forecast window:').should('contain', 'last 2 sprints')
     // Sprints 4 and 5 alone: (10 + 12) ÷ 2.
-    cell('ISK Portal', /^Ø velocity \[pts\] · last 2/, 'Q1-2025.5').should('have.text', '11.0')
+    cell('ISK Portal', /^Ø velocity \[pts\]/, 'Q1-2025.5').should('have.text', '11.0')
   })
 })
