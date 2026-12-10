@@ -10,6 +10,7 @@ from app.models.pbi import PBI
 from app.models.pi import PI
 from app.models.pi_event import PIEvent, event_color_from
 from app.models.project import Project
+from app.models.project_snapshot import ProjectSnapshot
 from app.models.project_state import ProjectState
 from app.models.sprint import Sprint
 from app.models.swimline import Swimline
@@ -382,3 +383,22 @@ async def serialize_project(db: AsyncSession, project: Project) -> dict[str, Any
             "pis": pi_data,
         },
     }
+
+
+async def take_snapshot(
+    db: AsyncSession, project: Project, name: str, created_by: str | None
+) -> ProjectSnapshot:
+    """Serialize ``project`` into a new snapshot, added and flushed but not committed.
+
+    Shared by the snapshot route and the saved PI plan (spec/pi-plan-baseline.md §6),
+    so a plan's snapshot is the same thing a user takes by hand.
+    """
+    snapshot = ProjectSnapshot(
+        project_id=project.system_id,
+        name=name,
+        created_by=created_by,
+        snapshot_data=await serialize_project(db, project),
+    )
+    db.add(snapshot)
+    await db.flush()
+    return snapshot

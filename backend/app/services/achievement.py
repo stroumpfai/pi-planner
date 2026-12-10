@@ -67,6 +67,9 @@ class CompletedItem:
     item_type: str
     effort: float | None
     completed_on: date | None
+    # A story flagged ``committed``; a bug never is (forecast §3.2). Splits
+    # Achieved into its committed and uncommitted parts (spec/pi-plan-baseline.md).
+    committed: bool = False
 
     @property
     def points(self) -> float:
@@ -110,6 +113,15 @@ class ProjectAchievement:
     achieved: list[float | None]
     outside_calendar_points: float
     done_undated_count: int
+
+
+@dataclass
+class AchievedSplit:
+    """Achieved per column, and its committed and uncommitted parts."""
+
+    achieved: list[float | None]
+    committed: list[float | None]
+    uncommitted: list[float | None]
 
 
 @dataclass
@@ -204,6 +216,29 @@ def achievement_per_column(
         achieved=achieved,
         outside_calendar_points=outside,
         done_undated_count=undated,
+    )
+
+
+def achieved_split_per_column(
+    columns: Sequence[CalendarSprint],
+    calendar: Sequence[CalendarSprint],
+    items: Sequence[CompletedItem],
+) -> AchievedSplit:
+    """Achieved per column, split by the items' ``committed`` flag.
+
+    Each part is attributed exactly as `achievement_per_column` attributes the
+    whole (inclusive dates, earliest start wins, over the full ``calendar``), so
+    committed + uncommitted is Achieved in every column. An undated column reads
+    None in all three.
+    """
+    return AchievedSplit(
+        achieved=achievement_per_column(columns, calendar, items).achieved,
+        committed=achievement_per_column(
+            columns, calendar, [i for i in items if i.committed]
+        ).achieved,
+        uncommitted=achievement_per_column(
+            columns, calendar, [i for i in items if not i.committed]
+        ).achieved,
     )
 
 

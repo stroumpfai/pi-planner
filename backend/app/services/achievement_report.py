@@ -36,10 +36,12 @@ from app.schemas.team_achievement import (
 )
 from app.schemas.team_capacity import CapacitySprint
 from app.services.achievement import (
+    AchievedSplit,
     CalendarSprint,
     CompletedItem,
     ProjectSprint,
     ProjectTotalsInput,
+    achieved_split_per_column,
     achievement_per_column,
     effort_split_per_column,
     measured_per_column,
@@ -94,6 +96,7 @@ async def _done_items(db: AsyncSession, project_ids: list[str]) -> dict[str, lis
             PBI.item_type,
             PBI.effort,
             PBI.completed_on,
+            PBI.committed,
             ProjectState.item_type.label("list_type"),
         )
         .join(ProjectState, ProjectState.system_id == PBI.state_id)
@@ -113,6 +116,8 @@ async def _done_items(db: AsyncSession, project_ids: list[str]) -> dict[str, lis
                 item_type=state_item_type_for_pbi(row.item_type),
                 effort=row.effort,
                 completed_on=row.completed_on,
+                # As the placed split: only a story counts as committed (forecast §3.2).
+                committed=bool(row.committed) and row.item_type == "story",
             )
         )
     return items
@@ -340,3 +345,25 @@ def project_velocity(
         sprints=chosen,
         velocity=measured,
     )
+
+
+async def project_achieved_split(
+    db: AsyncSession,
+    project_id: str,
+    columns: list[CalendarSprint],
+    calendar: list[CalendarSprint],
+) -> AchievedSplit:
+    """Achieved per column for one project, split committed / uncommitted.
+
+    Measured as the grid measures it: only the item types whose State List has a
+    done entry count, and a project with none reads None in every column.
+    """
+    measured = (await _done_lists(db, [project_id])).get(project_id, set())
+    if not measured:
+        nothing: list[float | None] = [None for _ in columns]
+        return AchievedSplit(achieved=nothing, committed=list(nothing), uncommitted=list(nothing))
+    items = [
+        i for i in (await _done_items(db, [project_id])).get(project_id, [])
+        if i.item_type in measured
+    ]
+    return achieved_split_per_column(columns, calendar, items)

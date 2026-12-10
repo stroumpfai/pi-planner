@@ -269,6 +269,29 @@ Tests:
   with no team; an empty board saving an empty plan (`effort` null, not 0); a re-save replacing
   the baseline and deleting the old snapshot.
 
+Status: **done** (10 Dec 2026).
+- `achievement.py`: `CompletedItem.committed`, `AchievedSplit`, `achieved_split_per_column`
+  (attributes each part with `achievement_per_column`, so the parts sum to Achieved).
+  `achievement_report.py` selects the flag (stories only) and adds `project_achieved_split`.
+- `services/pi_forecast.py`: `build_pi_forecast`, `save_pi_plan`, `sprint_status`.
+  `services/snapshot.py`: `take_snapshot`, also used by the snapshot route and the restore's
+  safety snapshot.
+- Deviations from the first draft:
+  - Plan and Achieved are computed from the board, over the project's own calendar, with or
+    without a team: a project no team serves still has a plan and a Done block. Only the team
+    figures come from the Achievement report (unwindowed: the window changes no figure). The
+    sprints of one team's projects are aligned (teams.md §6.8), so the project calendar
+    attributes a date to the same sprint the team calendar does.
+  - Plan is None for a sprint with nothing placed, not only for an empty board (§2.2: "a
+    sprint with no plan shows —").
+  - A team's sprint entry also stores `share_days` and `remaining`, so the saved share reads
+    like the live one. A sprint the team does not cover (no column, no PD) is left out of the
+    saved `sprints` and reads null.
+  - The snapshot is named `"{pi.name} plan · {dd.mm.yyyy}"`, the app's date format.
+  - Every serving team gets an entry, ordered by name: one today (§8).
+- Tests: `tests/unit/test_achievement.py` (the split), `tests/unit/test_pi_forecast.py`
+  (status, share), `tests/integration/test_pi_forecast.py`.
+
 ## Step 3 — The API
 
 `backend/app/schemas/pi_forecast.py` and `backend/app/routes/pi_forecast.py`, registered in

@@ -13,6 +13,7 @@ from app.services.achievement import (
     CompletedItem,
     ProjectSprint,
     ProjectTotalsInput,
+    achieved_split_per_column,
     achievement_per_column,
     attribute,
     effort_split_per_column,
@@ -31,10 +32,11 @@ CALENDAR = [S1, S2, S3]
 
 
 def item(completed_on: date | None, effort: float | None = 3.0, *, key: str = "i",
-         item_type: str = "story", user_id: int | None = None) -> CompletedItem:
+         item_type: str = "story", user_id: int | None = None,
+         committed: bool = False) -> CompletedItem:
     return CompletedItem(
         system_id=key, user_id=user_id, title=f"Item {key}", item_type=item_type,
-        effort=effort, completed_on=completed_on,
+        effort=effort, completed_on=completed_on, committed=committed,
     )
 
 
@@ -302,3 +304,40 @@ def test_a_non_positive_factor_never_divides() -> None:
 def test_no_projects_no_columns() -> None:
     totals = team_totals([], [])
     assert (totals.achieved_pd, totals.available_pd, totals.realised) == ([], [], [])
+
+
+# ── achieved, split committed / uncommitted (spec/pi-plan-baseline.md) ───────
+
+
+def test_the_split_sums_to_achieved_in_every_column() -> None:
+    items = [
+        item(date(2026, 4, 6), 5.0, key="a", committed=True),  # S1's first day
+        item(date(2026, 4, 17), 2.0, key="b"),  # S1's last day, unflagged
+        item(date(2026, 4, 20), 3.0, key="c", committed=True),  # S2's first day
+        item(date(2026, 5, 1), 1.0, key="d"),  # S2's last day
+    ]
+    split = achieved_split_per_column(CALENDAR, CALENDAR, items)
+    assert split.achieved == [7.0, 4.0, 0.0]
+    assert split.committed == [5.0, 3.0, 0.0]
+    assert split.uncommitted == [2.0, 1.0, 0.0]
+
+
+def test_a_bug_counts_as_its_flag_says_and_its_loader_never_flags_one() -> None:
+    # The flag is the loader's to set: `_done_items` never sets it on a bug, so a
+    # bug arrives here unflagged and lands in uncommitted.
+    split = achieved_split_per_column(
+        [S1], CALENDAR, [item(date(2026, 4, 8), 2.0, item_type="bug")]
+    )
+    assert (split.achieved, split.committed, split.uncommitted) == ([2.0], [0.0], [2.0])
+
+
+def test_an_undated_item_lands_in_no_part() -> None:
+    split = achieved_split_per_column(
+        [S1], CALENDAR, [item(None, 4.0, committed=True), item(None, 1.0, key="x")]
+    )
+    assert (split.achieved, split.committed, split.uncommitted) == ([0.0], [0.0], [0.0])
+
+
+def test_an_undated_column_reads_none_in_every_part() -> None:
+    split = achieved_split_per_column([UNDATED], CALENDAR, [item(date(2026, 4, 8))])
+    assert (split.achieved, split.committed, split.uncommitted) == ([None], [None], [None])

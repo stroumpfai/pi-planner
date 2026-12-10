@@ -36,6 +36,7 @@ from app.services.snapshot import (
     restore_pi_structures,
     restore_states,
     serialize_project,
+    take_snapshot,
 )
 from app.services.snapshot_diff import diff_project_states
 from app.services.snapshot_diff_html import render_diff_html
@@ -66,15 +67,7 @@ async def create_snapshot(
     current_user: Annotated[User, Depends(require_editor_or_above)],
 ) -> SnapshotResponse:
     project = await _get_project_or_404(db, project_id)
-    snapshot_data = await serialize_project(db, project)
-
-    snapshot = ProjectSnapshot(
-        project_id=project_id,
-        name=body.name,
-        created_by=current_user.username,
-        snapshot_data=snapshot_data,
-    )
-    db.add(snapshot)
+    snapshot = await take_snapshot(db, project, body.name, current_user.username)
     await db.commit()
     await db.refresh(snapshot)
 
@@ -222,19 +215,11 @@ async def restore_snapshot(
     snapshot = await _get_snapshot_or_404(db, project_id, snapshot_id)
 
     # 1. Auto safety-snapshot of the current state before we wipe anything.
-    safety_data = await serialize_project(db, project)
     safety_name = (
         f'Before restoring "{snapshot.name}" — '
         f'{fmt_stamp(datetime.now(timezone.utc))}'
     )
-    safety_snapshot = ProjectSnapshot(
-        project_id=project_id,
-        name=safety_name,
-        created_by=current_user.username,
-        snapshot_data=safety_data,
-    )
-    db.add(safety_snapshot)
-    await db.flush()
+    safety_snapshot = await take_snapshot(db, project, safety_name, current_user.username)
 
     # 2. Wipe current PBIs, Features, then PIs (cascades remove Swimlines/Sprints/Groups).
     await db.execute(delete(PBI).where(PBI.project_id == project_id))
