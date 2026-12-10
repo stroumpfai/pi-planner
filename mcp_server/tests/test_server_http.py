@@ -192,6 +192,8 @@ def test_main_serves_streamable_http_at_root_behind_the_scope_hint(monkeypatch):
     assert kwargs["port"] == settings.port
     assert [m.cls for m in kwargs["middleware"]] == [ScopeHintMiddleware]
     assert kwargs["middleware"][0].kwargs == {"scopes": ["editor"]}
+    # In-flight tool calls get 8s to finish on shutdown, inside Docker's 10s stop timeout.
+    assert kwargs["uvicorn_config"] == {"timeout_graceful_shutdown": 8}
 
 
 # ---------------------------------------------------------------------------

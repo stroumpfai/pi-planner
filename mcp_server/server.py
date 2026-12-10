@@ -210,6 +210,9 @@ def main() -> None:
         port=settings.port,
         path=HTTP_PATH,
         middleware=http_middleware(),
+        # FastMCP's default of 2s cancels any tool call still running at
+        # shutdown. Docker kills the process after 10s, so stay below that.
+        uvicorn_config={"timeout_graceful_shutdown": 8},
     )
 
 
