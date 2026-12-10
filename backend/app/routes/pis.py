@@ -36,6 +36,7 @@ from app.services.export_naming import (
 from app.services.iteration_placement import first_conflicting_path, iteration_path_taken
 from app.services.pi_dashboard import DashboardOptions, export_pi_dashboard
 from app.services.pi_export import PNGExportOptions, export_pi_csv, export_pi_png
+from app.services.pi_forecast import announce_plan_saved, save_pi_plan
 from app.services.pi_plan import delete_pi_baselines
 from app.services.pi_report import (
     REPORT_FORMATS,
@@ -172,16 +173,18 @@ async def update_pi(
     pi_id: str,
     body: PIUpdate,
     db: Annotated[AsyncSession, Depends(get_session)],
-    _: Annotated[User, Depends(require_edit_lock)],
+    current_user: Annotated[User, Depends(require_edit_lock)],
 ) -> PIResponse:
     pi = await _get_or_404(db, pi_id)
     _assert_not_closed(pi)
 
     fields = body.model_fields_set
 
+    started = False
     if "state" in fields and body.state is not None and body.state != pi.state:
         if body.state == "in_progress":
             await _check_no_active_pi(db, pi.project_id, exclude_pi_id=pi_id)
+            started = pi.state == "draft"
         pi.state = body.state
 
     if "name" in fields and body.name is not None:
@@ -200,11 +203,18 @@ async def update_pi(
         pi.iteration_path = body.iteration_path
 
     pi.modified_at = datetime.now(timezone.utc)
+    if started:
+        # The plan is saved as it stands when the PI starts, in the same
+        # transaction as the start (spec/pi-plan-baseline.md §3). Saved after the
+        # other fields, so it is taken with the PI's new name and dates.
+        await save_pi_plan(db, pi, current_user, "pi_started")
     await db.commit()
     await db.refresh(pi)
 
     event = "pi:state_changed" if "state" in fields else "pi:updated"
     await broadcaster.broadcast(pi.project_id, event, {"system_id": pi_id, "state": pi.state})
+    if started:
+        await announce_plan_saved(db, pi, current_user, "pi_started")
     return await _pi_response(db, pi)
 
 

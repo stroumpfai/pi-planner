@@ -1,0 +1,86 @@
+"""What the PI forecast modal reads (spec/pi-plan-baseline.md §2, Part 2 step 3).
+
+Every per-sprint list is positional over ``sprints``. **Null, never zero,**
+wherever a figure is unknown: a sprint with nothing placed has no plan, a sprint
+not yet closed has no Achieved, a sprint the team does not serve has no figures.
+"""
+
+from datetime import date
+from typing import Literal
+
+from pydantic import BaseModel
+
+from app.schemas.common import UtcDatetime
+
+
+class PIForecastSprint(BaseModel):
+    sprint_id: str
+    # 1-based, as the board labels its sprints.
+    sprint_number: int
+    label: str
+    start_date: date | None
+    end_date: date | None
+    # closed: its last day is past. running: today is inside it. future: otherwise,
+    # and always for an undated sprint.
+    status: Literal["closed", "running", "future"]
+
+
+class PIForecastAchieved(BaseModel):
+    """A closed sprint's Achieved; each null when the project measures nothing."""
+
+    achieved: float | None
+    # Stories flagged committed; a bug never is.
+    committed: float | None
+    uncommitted: float | None
+
+
+class PIForecastTeamSprint(BaseModel):
+    """What one team gives the project in one sprint."""
+
+    share_pct: int
+    share_days: float | None = None
+    # The team's remaining capacity rather than a share (teams.md §6.3.4).
+    remaining: bool = False
+    available_pd: float | None
+    # The predicted velocity, in the project's effort unit.
+    forecast: float | None
+
+
+class PIForecastTeam(BaseModel):
+    team_id: str
+    team_name: str
+    live: list[PIForecastTeamSprint | None]
+
+
+class PIPlanBaselineTeam(BaseModel):
+    """A team as it was saved; its name is the one it had then."""
+
+    team_id: str
+    team_name: str
+    sprints: list[PIForecastTeamSprint | None]
+
+
+class PIPlanBaselineResponse(BaseModel):
+    saved_at: UtcDatetime
+    saved_by: str | None
+    trigger: Literal["pi_started", "resaved"]
+    plan: list[float | None]
+    teams: list[PIPlanBaselineTeam]
+
+
+class PIForecastResponse(BaseModel):
+    pi_id: str
+    project_id: str
+    pi_state: str
+    effort_unit: str
+    # The project's last applied CSV import: how current the Done block is.
+    last_csv_import_at: UtcDatetime | None
+    sprints: list[PIForecastSprint]
+    # Effort placed per sprint, live.
+    plan: list[float | None]
+    # Null for a sprint that is not closed.
+    achieved: list[PIForecastAchieved | None]
+    # One per team serving the project; none or one today (§8).
+    teams: list[PIForecastTeam]
+    # The latest saved plan, or null when the PI was never saved.
+    baseline: PIPlanBaselineResponse | None

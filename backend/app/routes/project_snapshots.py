@@ -13,6 +13,7 @@ from app.models.edit_lock import EditLock
 from app.models.feature import Feature
 from app.models.pbi import PBI
 from app.models.pi import PI
+from app.models.pi_plan_baseline import PIPlanBaseline
 from app.models.project import Project
 from app.models.project_snapshot import ProjectSnapshot
 from app.models.project_state import ProjectState
@@ -95,11 +96,16 @@ async def list_snapshots(
 ) -> list[SnapshotResponse]:
     await _get_project_or_404(db, project_id)
     result = await db.execute(
-        select(ProjectSnapshot)
+        select(ProjectSnapshot, PI.name)
+        .outerjoin(PIPlanBaseline, PIPlanBaseline.snapshot_id == ProjectSnapshot.system_id)
+        .outerjoin(PI, PI.system_id == PIPlanBaseline.pi_id)
         .where(ProjectSnapshot.project_id == project_id)
         .order_by(ProjectSnapshot.created_at.desc())
     )
-    return [SnapshotResponse.model_validate(s) for s in result.scalars().all()]
+    return [
+        SnapshotResponse.model_validate(snapshot).model_copy(update={"pi_plan_of": pi_name})
+        for snapshot, pi_name in result.all()
+    ]
 
 
 async def _resolve_baseline(
@@ -186,6 +192,22 @@ async def delete_snapshot(
     current_user: Annotated[User, Depends(require_editor_or_above)],
 ) -> None:
     snapshot = await _get_snapshot_or_404(db, project_id, snapshot_id)
+    held_by = (await db.execute(
+        select(PI.name)
+        .join(PIPlanBaseline, PIPlanBaseline.pi_id == PI.system_id)
+        .where(PIPlanBaseline.snapshot_id == snapshot_id)
+    )).scalar_one_or_none()
+    if held_by is not None:
+        # The saved plan's item-level record (spec/pi-plan-baseline.md §6). It goes
+        # with its PI, or is replaced by "Save plan again"; never on its own.
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail={
+                "error": "SNAPSHOT_HOLDS_PI_PLAN",
+                "message": f'This snapshot holds the saved plan of "{held_by}".',
+                "details": {"pi_name": held_by},
+            },
+        )
     await db.delete(snapshot)
     await db.commit()
 

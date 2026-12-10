@@ -3070,6 +3070,124 @@
         }
       }
     },
+    "/api/v1/pis/{pi_id}/forecast": {
+      "get": {
+        "tags": [
+          "pi-forecast"
+        ],
+        "summary": "Get Pi Forecast",
+        "description": "The PI's live forecast, plan and achieved, and its saved plan.\n\nComputed on read; only the saved plan is stored.",
+        "operationId": "get_pi_forecast_api_v1_pis__pi_id__forecast_get",
+        "parameters": [
+          {
+            "name": "pi_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Pi Id"
+            }
+          },
+          {
+            "name": "pi_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Pi Session"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PIForecastResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/pis/{pi_id}/plan-baseline": {
+      "post": {
+        "tags": [
+          "pi-forecast"
+        ],
+        "summary": "Save Pi Plan Again",
+        "description": "Save the PI's plan and forecast as they stand now, replacing the earlier save.\n\nOnly for a PI in progress: a draft shows its live values and is saved when it\nstarts; a closed PI's plan is history.",
+        "operationId": "save_pi_plan_again_api_v1_pis__pi_id__plan_baseline_post",
+        "parameters": [
+          {
+            "name": "pi_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Pi Id"
+            }
+          },
+          {
+            "name": "pi_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Pi Session"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PIForecastResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/pis/{pi_id}/swimlines": {
       "get": {
         "tags": [
@@ -17911,6 +18029,295 @@
         "title": "PIEventUpdate",
         "description": "PATCH: only the fields sent change. ``description`` null or blank clears it."
       },
+      "PIForecastAchieved": {
+        "properties": {
+          "achieved": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Achieved"
+          },
+          "committed": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Committed"
+          },
+          "uncommitted": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Uncommitted"
+          }
+        },
+        "type": "object",
+        "required": [
+          "achieved",
+          "committed",
+          "uncommitted"
+        ],
+        "title": "PIForecastAchieved",
+        "description": "A closed sprint's Achieved; each null when the project measures nothing."
+      },
+      "PIForecastResponse": {
+        "properties": {
+          "pi_id": {
+            "type": "string",
+            "title": "Pi Id"
+          },
+          "project_id": {
+            "type": "string",
+            "title": "Project Id"
+          },
+          "pi_state": {
+            "type": "string",
+            "title": "Pi State"
+          },
+          "effort_unit": {
+            "type": "string",
+            "title": "Effort Unit"
+          },
+          "last_csv_import_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Csv Import At"
+          },
+          "sprints": {
+            "items": {
+              "$ref": "#/components/schemas/PIForecastSprint"
+            },
+            "type": "array",
+            "title": "Sprints"
+          },
+          "plan": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Plan"
+          },
+          "achieved": {
+            "items": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/PIForecastAchieved"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Achieved"
+          },
+          "teams": {
+            "items": {
+              "$ref": "#/components/schemas/PIForecastTeam"
+            },
+            "type": "array",
+            "title": "Teams"
+          },
+          "baseline": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PIPlanBaselineResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "pi_id",
+          "project_id",
+          "pi_state",
+          "effort_unit",
+          "last_csv_import_at",
+          "sprints",
+          "plan",
+          "achieved",
+          "teams",
+          "baseline"
+        ],
+        "title": "PIForecastResponse"
+      },
+      "PIForecastSprint": {
+        "properties": {
+          "sprint_id": {
+            "type": "string",
+            "title": "Sprint Id"
+          },
+          "sprint_number": {
+            "type": "integer",
+            "title": "Sprint Number"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "start_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Date"
+          },
+          "end_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Date"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "closed",
+              "running",
+              "future"
+            ],
+            "title": "Status"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sprint_id",
+          "sprint_number",
+          "label",
+          "start_date",
+          "end_date",
+          "status"
+        ],
+        "title": "PIForecastSprint"
+      },
+      "PIForecastTeam": {
+        "properties": {
+          "team_id": {
+            "type": "string",
+            "title": "Team Id"
+          },
+          "team_name": {
+            "type": "string",
+            "title": "Team Name"
+          },
+          "live": {
+            "items": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/PIForecastTeamSprint"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Live"
+          }
+        },
+        "type": "object",
+        "required": [
+          "team_id",
+          "team_name",
+          "live"
+        ],
+        "title": "PIForecastTeam"
+      },
+      "PIForecastTeamSprint": {
+        "properties": {
+          "share_pct": {
+            "type": "integer",
+            "title": "Share Pct"
+          },
+          "share_days": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Share Days"
+          },
+          "remaining": {
+            "type": "boolean",
+            "title": "Remaining",
+            "default": false
+          },
+          "available_pd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Available Pd"
+          },
+          "forecast": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Forecast"
+          }
+        },
+        "type": "object",
+        "required": [
+          "share_pct",
+          "available_pd",
+          "forecast"
+        ],
+        "title": "PIForecastTeamSprint",
+        "description": "What one team gives the project in one sprint."
+      },
       "PIIterationPaths": {
         "properties": {
           "iteration_path": {
@@ -17964,6 +18371,98 @@
           "sprints"
         ],
         "title": "PIIterationPathsResponse"
+      },
+      "PIPlanBaselineResponse": {
+        "properties": {
+          "saved_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Saved At"
+          },
+          "saved_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Saved By"
+          },
+          "trigger": {
+            "type": "string",
+            "enum": [
+              "pi_started",
+              "resaved"
+            ],
+            "title": "Trigger"
+          },
+          "plan": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Plan"
+          },
+          "teams": {
+            "items": {
+              "$ref": "#/components/schemas/PIPlanBaselineTeam"
+            },
+            "type": "array",
+            "title": "Teams"
+          }
+        },
+        "type": "object",
+        "required": [
+          "saved_at",
+          "saved_by",
+          "trigger",
+          "plan",
+          "teams"
+        ],
+        "title": "PIPlanBaselineResponse"
+      },
+      "PIPlanBaselineTeam": {
+        "properties": {
+          "team_id": {
+            "type": "string",
+            "title": "Team Id"
+          },
+          "team_name": {
+            "type": "string",
+            "title": "Team Name"
+          },
+          "sprints": {
+            "items": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/PIForecastTeamSprint"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Sprints"
+          }
+        },
+        "type": "object",
+        "required": [
+          "team_id",
+          "team_name",
+          "sprints"
+        ],
+        "title": "PIPlanBaselineTeam",
+        "description": "A team as it was saved; its name is the one it had then."
       },
       "PIResponse": {
         "properties": {
@@ -20588,6 +21087,17 @@
               }
             ],
             "title": "Created By"
+          },
+          "pi_plan_of": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pi Plan Of"
           }
         },
         "type": "object",

@@ -326,6 +326,19 @@ Integration tests: RBAC (reader reads, cannot save); start → baseline written 
 draft → baseline kept; start again → replaced; save on a draft or closed PI → 409; the snapshot
 delete guard; the response's null handling.
 
+Status: **done** (10 Dec 2026).
+- `schemas/pi_forecast.py`, `routes/pi_forecast.py` (registered in `main.py`); the response
+  builder `pi_forecast_response` and `announce_plan_saved` (activity log + event) live in
+  `services/pi_forecast.py`, shared by both saves.
+- Additions to the draft: the response carries `pi_state`, and each sprint `sprint_number`;
+  a team's sprint figures carry `share_days` and `remaining` (step 2). The save returns the
+  whole forecast, so the modal needs no second read.
+- The 409s on *Save plan again* are `PI_NOT_STARTED` (draft) and `PI_CLOSED`. The snapshot
+  guard's 409 carries `details.pi_name`.
+- The start saves only on **draft → in progress**; renaming or closing saves nothing. The save
+  runs after the PATCH's other fields, so the snapshot holds the PI as started.
+- Tests: `tests/integration/test_pi_forecast_api.py`.
+
 ## Step 4 — The modal (frontend)
 
 - `frontend/src/services/piForecast.ts`, `frontend/src/hooks/usePIForecast.ts` (key

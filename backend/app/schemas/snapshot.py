@@ -14,6 +14,9 @@ class SnapshotResponse(BaseModel):
     name: str
     created_at: UtcDatetime
     created_by: str | None
+    # The name of the PI whose saved plan holds this snapshot (spec/pi-plan-baseline.md
+    # §6). Such a snapshot cannot be deleted while the plan points at it.
+    pi_plan_of: str | None = None
 
     model_config = {"from_attributes": True}
 

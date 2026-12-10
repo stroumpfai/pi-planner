@@ -29,6 +29,7 @@ from typing import Any, Literal
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.models.activity_log import ActorType
 from app.models.pi import PI
 from app.models.pi_plan_baseline import PIPlanBaseline
 from app.models.project import Project
@@ -36,14 +37,27 @@ from app.models.project_snapshot import ProjectSnapshot
 from app.models.sprint import Sprint
 from app.models.team import Team, TeamProject
 from app.models.user import User
+from app.schemas.pi_forecast import (
+    PIForecastAchieved,
+    PIForecastResponse,
+    PIForecastSprint,
+    PIForecastTeam,
+    PIForecastTeamSprint,
+    PIPlanBaselineResponse,
+    PIPlanBaselineTeam,
+)
 from app.schemas.team_achievement import ProjectAchievementRow
 from app.schemas.team_capacity import CapacitySprint, ShareShown
 from app.services.achievement import CalendarSprint
 from app.services.achievement_report import build_achievement_report, project_achieved_split
+from app.services.activity import log_activity
 from app.services.clock import utc_today
 from app.services.date_format import fmt_date
 from app.services.effort import sprint_efforts_for_pi
+from app.services.events import broadcaster
 from app.services.snapshot import take_snapshot
+
+PLAN_SAVED_EVENT = "pi:plan_saved"
 
 SprintStatus = Literal["closed", "running", "future"]
 PlanTrigger = Literal["pi_started", "resaved"]
@@ -321,3 +335,109 @@ async def save_pi_plan(
         )
         await db.flush()
     return baseline
+
+
+async def announce_plan_saved(db: AsyncSession, pi: PI, user: User, trigger: PlanTrigger) -> None:
+    """After the commit: the activity log entry and the event the modal refetches on."""
+    await log_activity(
+        db,
+        actor_type=ActorType.human,
+        actor_username=user.username,
+        action="pi.plan_saved",
+        resource_type="pi",
+        resource_id=pi.system_id,
+        project_id=pi.project_id,
+        details={"name": pi.name, "trigger": trigger},
+    )
+    await broadcaster.broadcast(
+        pi.project_id, PLAN_SAVED_EVENT, {"system_id": pi.system_id, "trigger": trigger}
+    )
+
+
+def _team_sprint(figures: dict[str, Any] | TeamSprintFigures | None) -> PIForecastTeamSprint | None:
+    if figures is None:
+        return None
+    if isinstance(figures, TeamSprintFigures):
+        return PIForecastTeamSprint(
+            share_pct=figures.share_pct,
+            share_days=figures.share_days,
+            remaining=figures.remaining,
+            available_pd=figures.available_pd,
+            forecast=figures.forecast,
+        )
+    return PIForecastTeamSprint.model_validate(figures)
+
+
+def _baseline_response(
+    baseline: PIPlanBaseline, sprint_ids: list[str]
+) -> PIPlanBaselineResponse:
+    """The saved plan laid over today's sprints, by ``sprint_id``.
+
+    A saved sprint that no longer exists is dropped; a sprint added since reads
+    null, as does a sprint the team did not serve when the plan was saved.
+    """
+    plan = {entry["sprint_id"]: entry.get("effort") for entry in baseline.plan}
+    teams = []
+    for team in baseline.teams:
+        saved = {entry["sprint_id"]: entry for entry in team.get("sprints", [])}
+        teams.append(
+            PIPlanBaselineTeam(
+                team_id=team["team_id"],
+                team_name=team["team_name"],
+                sprints=[_team_sprint(saved.get(sprint_id)) for sprint_id in sprint_ids],
+            )
+        )
+    return PIPlanBaselineResponse(
+        saved_at=baseline.saved_at,
+        saved_by=baseline.saved_by,
+        trigger="resaved" if baseline.trigger == "resaved" else "pi_started",
+        plan=[plan.get(sprint_id) for sprint_id in sprint_ids],
+        teams=teams,
+    )
+
+
+async def pi_forecast_response(db: AsyncSession, pi: PI) -> PIForecastResponse:
+    """The modal's whole read: the live figures and the saved plan."""
+    forecast = await build_pi_forecast(db, pi)
+    project = await db.get(Project, pi.project_id)
+    assert project is not None
+    baseline = (await db.execute(
+        select(PIPlanBaseline).where(PIPlanBaseline.pi_id == pi.system_id)
+    )).scalar_one_or_none()
+    sprint_ids = [s.sprint_id for s in forecast.sprints]
+    return PIForecastResponse(
+        pi_id=pi.system_id,
+        project_id=pi.project_id,
+        pi_state=pi.state,
+        effort_unit=forecast.effort_unit,
+        last_csv_import_at=project.last_csv_import_at,
+        sprints=[
+            PIForecastSprint(
+                sprint_id=s.sprint_id,
+                sprint_number=s.sprint_number,
+                label=s.label,
+                start_date=s.start_date,
+                end_date=s.end_date,
+                status=s.status,
+            )
+            for s in forecast.sprints
+        ],
+        plan=[s.plan for s in forecast.sprints],
+        achieved=[
+            PIForecastAchieved(
+                achieved=s.achieved.achieved,
+                committed=s.achieved.committed,
+                uncommitted=s.achieved.uncommitted,
+            ) if s.achieved is not None else None
+            for s in forecast.sprints
+        ],
+        teams=[
+            PIForecastTeam(
+                team_id=t.team_id,
+                team_name=t.team_name,
+                live=[_team_sprint(f) for f in t.sprints],
+            )
+            for t in forecast.teams
+        ],
+        baseline=_baseline_response(baseline, sprint_ids) if baseline is not None else None,
+    )

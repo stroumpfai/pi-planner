@@ -572,6 +572,51 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/pis/{pi_id}/forecast": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Pi Forecast
+         * @description The PI's live forecast, plan and achieved, and its saved plan.
+         *
+         *     Computed on read; only the saved plan is stored.
+         */
+        get: operations["get_pi_forecast_api_v1_pis__pi_id__forecast_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pis/{pi_id}/plan-baseline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Save Pi Plan Again
+         * @description Save the PI's plan and forecast as they stand now, replacing the earlier save.
+         *
+         *     Only for a PI in progress: a draft shows its live values and is saved when it
+         *     starts; a closed PI's plan is history.
+         */
+        post: operations["save_pi_plan_again_api_v1_pis__pi_id__plan_baseline_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/pis/{pi_id}/swimlines": {
         parameters: {
             query?: never;
@@ -4927,6 +4972,86 @@ export interface components {
             description?: string | null;
         };
         /**
+         * PIForecastAchieved
+         * @description A closed sprint's Achieved; each null when the project measures nothing.
+         */
+        PIForecastAchieved: {
+            /** Achieved */
+            achieved: number | null;
+            /** Committed */
+            committed: number | null;
+            /** Uncommitted */
+            uncommitted: number | null;
+        };
+        /** PIForecastResponse */
+        PIForecastResponse: {
+            /** Pi Id */
+            pi_id: string;
+            /** Project Id */
+            project_id: string;
+            /** Pi State */
+            pi_state: string;
+            /** Effort Unit */
+            effort_unit: string;
+            /** Last Csv Import At */
+            last_csv_import_at: string | null;
+            /** Sprints */
+            sprints: components["schemas"]["PIForecastSprint"][];
+            /** Plan */
+            plan: (number | null)[];
+            /** Achieved */
+            achieved: (components["schemas"]["PIForecastAchieved"] | null)[];
+            /** Teams */
+            teams: components["schemas"]["PIForecastTeam"][];
+            baseline: components["schemas"]["PIPlanBaselineResponse"] | null;
+        };
+        /** PIForecastSprint */
+        PIForecastSprint: {
+            /** Sprint Id */
+            sprint_id: string;
+            /** Sprint Number */
+            sprint_number: number;
+            /** Label */
+            label: string;
+            /** Start Date */
+            start_date: string | null;
+            /** End Date */
+            end_date: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "closed" | "running" | "future";
+        };
+        /** PIForecastTeam */
+        PIForecastTeam: {
+            /** Team Id */
+            team_id: string;
+            /** Team Name */
+            team_name: string;
+            /** Live */
+            live: (components["schemas"]["PIForecastTeamSprint"] | null)[];
+        };
+        /**
+         * PIForecastTeamSprint
+         * @description What one team gives the project in one sprint.
+         */
+        PIForecastTeamSprint: {
+            /** Share Pct */
+            share_pct: number;
+            /** Share Days */
+            share_days?: number | null;
+            /**
+             * Remaining
+             * @default false
+             */
+            remaining?: boolean;
+            /** Available Pd */
+            available_pd: number | null;
+            /** Forecast */
+            forecast: number | null;
+        };
+        /**
          * PIIterationPaths
          * @description A PI's path and its sprints' paths, written together.
          *
@@ -4946,6 +5071,37 @@ export interface components {
             iteration_path: string | null;
             /** Sprints */
             sprints: components["schemas"]["SprintIterationPath"][];
+        };
+        /** PIPlanBaselineResponse */
+        PIPlanBaselineResponse: {
+            /**
+             * Saved At
+             * Format: date-time
+             */
+            saved_at: string;
+            /** Saved By */
+            saved_by: string | null;
+            /**
+             * Trigger
+             * @enum {string}
+             */
+            trigger: "pi_started" | "resaved";
+            /** Plan */
+            plan: (number | null)[];
+            /** Teams */
+            teams: components["schemas"]["PIPlanBaselineTeam"][];
+        };
+        /**
+         * PIPlanBaselineTeam
+         * @description A team as it was saved; its name is the one it had then.
+         */
+        PIPlanBaselineTeam: {
+            /** Team Id */
+            team_id: string;
+            /** Team Name */
+            team_name: string;
+            /** Sprints */
+            sprints: (components["schemas"]["PIForecastTeamSprint"] | null)[];
         };
         /** PIResponse */
         PIResponse: {
@@ -6021,6 +6177,8 @@ export interface components {
             created_at: string;
             /** Created By */
             created_by: string | null;
+            /** Pi Plan Of */
+            pi_plan_of?: string | null;
         };
         /** SprintHoliday */
         SprintHoliday: {
@@ -8379,6 +8537,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_pi_forecast_api_v1_pis__pi_id__forecast_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pi_id: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PIForecastResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_pi_plan_again_api_v1_pis__pi_id__plan_baseline_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pi_id: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PIForecastResponse"];
                 };
             };
             /** @description Validation Error */
