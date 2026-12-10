@@ -377,6 +377,27 @@ Tests (Vitest):
   forecast…* opens the modal, for a reader too; `chooseExport` opens *Toolbox* instead of
   *Export*; the "Exporting…" test reads the CSV item, not the trigger.
 
+Status: **done** (10 Dec 2026).
+- `services/piForecast.ts`, `hooks/usePIForecast.ts`, `components/PIForecastModal.tsx`; the
+  figure rules (which source the PI Planning block reads, sums, Load, the change figures, the
+  share range) are pure functions in `utils/piForecast.ts`. Formatters in `utils/format.ts`.
+- `useSSE.ts` invalidates `['pi-forecast']` on every project event that can move a figure
+  (items, groups, features, sprints, States, the PI, imports, restores), not only the three
+  named above; `pi:plan_saved` also refetches the snapshots list.
+- The API gained, per team, `forecast_sprints` and `basis` (Ø capacity, Ø velocity, planning
+  factor of the sprint before the PI's first open one), which the side panel's basis box needs.
+- Deviations from the draft:
+  - *Change window* links to the team's Achievement view, where *Edit team* is, rather than
+    opening Edit team over the PI board; *Team Capacity* links to the Capacity view.
+  - A PI in progress that was never saved shows live values and offers *Save plan* (the same
+    action, named for a first save).
+  - A closed PI's PI Planning block reads "—" when it was never saved (§7.2), tagged *No plan
+    saved*.
+- The Cypress part of step 5 that the rename forces is done here, so E2E stays green: the
+  `openExport` helper and its description, and `board-header.cy.ts`.
+- Tests: `PIForecastModal.test.tsx`, `utils/__tests__/piForecast.test.ts`,
+  `PIBoardPage.test.tsx` (Toolbox), `SnapshotsModal.test.tsx` (PI plan label).
+
 ## Step 5 — MCP, docs, E2E
 
 - MCP:

@@ -114,7 +114,14 @@ function SnapshotRow({ projectId, snapshot, canEdit }: SnapshotRowProps) {
     <>
       <div className="border border-gray-200 dark:border-gray-700 rounded-md px-4 py-3 bg-white dark:bg-gray-700/40 flex items-start justify-between gap-3">
         <div className="flex-1 min-w-0">
-          <p className="text-sm font-medium text-gray-900 dark:text-gray-100 truncate">{snapshot.name}</p>
+          <p className="text-sm font-medium text-gray-900 dark:text-gray-100 truncate">
+            {snapshot.name}
+            {snapshot.pi_plan_of && (
+              <span className="ml-2 text-[11px] font-medium px-1.5 py-0.5 rounded bg-green-100 text-green-800 dark:bg-green-900/40 dark:text-green-300">
+                PI plan
+              </span>
+            )}
+          </p>
           <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">
             Created: {fmtDateTime(snapshot.created_at)}
             {snapshot.created_by ? ` · by ${snapshot.created_by}` : ''}
@@ -133,7 +140,10 @@ function SnapshotRow({ projectId, snapshot, canEdit }: SnapshotRowProps) {
             <button
               type="button"
               onClick={() => setConfirmDelete(true)}
-              disabled={busy}
+              disabled={busy || !!snapshot.pi_plan_of}
+              title={snapshot.pi_plan_of
+                ? `Holds the saved plan of ${snapshot.pi_plan_of}. It goes with the PI, or is replaced by Save plan again.`
+                : undefined}
               className="px-3 py-1 text-xs font-medium text-red-600 dark:text-red-400 bg-white dark:bg-gray-800 border border-red-200 dark:border-red-900 rounded-md hover:bg-red-50 dark:hover:bg-red-900/30 disabled:opacity-40"
             >
               Delete

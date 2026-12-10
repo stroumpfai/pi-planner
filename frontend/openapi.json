@@ -18074,6 +18074,51 @@
         "title": "PIForecastAchieved",
         "description": "A closed sprint's Achieved; each null when the project measures nothing."
       },
+      "PIForecastBasis": {
+        "properties": {
+          "avg_capacity": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avg Capacity"
+          },
+          "avg_velocity": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avg Velocity"
+          },
+          "planning_factor": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Planning Factor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "avg_capacity",
+          "avg_velocity",
+          "planning_factor"
+        ],
+        "title": "PIForecastBasis",
+        "description": "The averages the forecast of the PI's first open sprint stands on.\n\nRead off the sprint before it; once every sprint is closed, the last one's."
+      },
       "PIForecastResponse": {
         "properties": {
           "pi_id": {
@@ -18241,6 +18286,10 @@
             "type": "string",
             "title": "Team Name"
           },
+          "forecast_sprints": {
+            "type": "integer",
+            "title": "Forecast Sprints"
+          },
           "live": {
             "items": {
               "anyOf": [
@@ -18254,13 +18303,25 @@
             },
             "type": "array",
             "title": "Live"
+          },
+          "basis": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PIForecastBasis"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
         "required": [
           "team_id",
           "team_name",
-          "live"
+          "forecast_sprints",
+          "live",
+          "basis"
         ],
         "title": "PIForecastTeam"
       },

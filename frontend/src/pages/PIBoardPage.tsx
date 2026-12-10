@@ -52,6 +52,7 @@ import { todayIso } from '@/utils/workingDays'
 import { PIEventModal } from '@/components/PIEventModal'
 import { ExportPNGModal } from '@/components/ExportPNGModal'
 import { ReportsModal } from '@/components/ReportsModal'
+import { PIForecastModal } from '@/components/PIForecastModal'
 import { ActionTray } from '@/components/ActionTray'
 import { BoardScrollSurface } from '@/components/BoardScrollSurface'
 import { DeleteCardDialog } from '@/components/DeleteCardDialog'
@@ -134,6 +135,7 @@ export function PIBoardPage({ projectId, piId }: Props) {
   const [exportingCsv, setExportingCsv] = useState(false)
   const [exportPngOpen, setExportPngOpen] = useState(false)
   const [reportsOpen, setReportsOpen] = useState(false)
+  const [forecastOpen, setForecastOpen] = useState(false)
   const [eventModal, setEventModal] = useState<{ open: boolean; event?: PIEvent }>({ open: false })
   const isEditing = useAuthStore((s) => s.isEditing)
   const featureColumnWidth = useSettingsStore((s) => s.featureColumnWidth)
@@ -403,6 +405,7 @@ export function PIBoardPage({ projectId, piId }: Props) {
             onExportCsv={() => void handleExportCsv()}
             onExportPng={() => setExportPngOpen(true)}
             onReports={() => setReportsOpen(true)}
+            onForecast={() => setForecastOpen(true)}
             canEdit={canEdit}
             onAddEvent={() => setEventModal({ open: true })}
             onAddSwimlane={() => setShowCreateSwimline(true)}
@@ -604,6 +607,17 @@ export function PIBoardPage({ projectId, piId }: Props) {
           piName={pi.name}
           projectName={project?.name}
           onClose={() => setReportsOpen(false)}
+        />
+      )}
+
+      {pi && (
+        <PIForecastModal
+          open={forecastOpen}
+          piId={piId}
+          projectId={projectId}
+          piName={pi.name}
+          canEdit={canEdit}
+          onClose={() => setForecastOpen(false)}
         />
       )}
     </DndContext>

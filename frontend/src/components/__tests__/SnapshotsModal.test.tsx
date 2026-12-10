@@ -167,6 +167,19 @@ describe('SnapshotsModal', () => {
 
   // ── Delete flow ──────────────────────────────────────────────────────────────
 
+  it('labels a PI plan snapshot and refuses its Delete, saying why', async () => {
+    mockApi.list = vi.fn().mockResolvedValue([
+      { ...fakeSnapshot, name: 'PI 09 plan · 27.11.2026', pi_plan_of: 'PI 09' },
+    ])
+    render(<SnapshotsModal projectId="p-1" open onClose={onClose} />, { wrapper: makeWrapper() })
+
+    await waitFor(() => expect(screen.getByText('PI plan')).toBeInTheDocument())
+    const remove = screen.getByRole('button', { name: 'Delete' })
+    expect(remove).toBeDisabled()
+    expect(remove).toHaveAttribute('title', expect.stringMatching(/saved plan of PI 09/))
+    expect(screen.getByRole('button', { name: 'Restore' })).toBeEnabled()
+  })
+
   it('opens a destructive confirm dialog on Delete click', async () => {
     mockApi.list = vi.fn().mockResolvedValue([fakeSnapshot])
     render(<SnapshotsModal projectId="p-1" open onClose={onClose} />, { wrapper: makeWrapper() })

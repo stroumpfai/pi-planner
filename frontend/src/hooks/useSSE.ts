@@ -217,11 +217,22 @@ function handleTeamSSEEvent(
   qc.invalidateQueries({ queryKey: ['team-achievement', teamId] })
 }
 
+/**
+ * Project events that can move a figure of the PI forecast modal: a plan (items,
+ * groups, features, sprints), an achieved figure (items, States, an import), the
+ * PI's state or its saved plan. The modal's query is only mounted while it is
+ * open, so invalidating it otherwise just marks it stale.
+ */
+const PI_FORECAST_EVENT = /^(pbi|group|feature|features|backlog|pi|sprint|state|import|snapshot):/
+
 function handleSSEEvent(
   event: SSEEvent,
   projectId: string,
   qc: ReturnType<typeof useQueryClient>,
 ) {
+  if (PI_FORECAST_EVENT.test(event.type)) {
+    qc.invalidateQueries({ queryKey: ['pi-forecast'] })
+  }
   switch (event.type) {
     // ── Features ──────────────────────────────────────────────────────────
     case 'feature:created':
@@ -275,6 +286,11 @@ function handleSSEEvent(
       qc.invalidateQueries({ queryKey: ['pis', projectId] })
       // The projects list names each project's current PI.
       qc.invalidateQueries({ queryKey: ['projects'], exact: true })
+      break
+
+    // A save takes a snapshot, and a re-save deletes the one it replaces.
+    case 'pi:plan_saved':
+      qc.invalidateQueries({ queryKey: ['snapshots', projectId] })
       break
 
     // ── Swimlines ─────────────────────────────────────────────────────────

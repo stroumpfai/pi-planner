@@ -1,0 +1,508 @@
+import { Fragment, type ReactNode } from 'react'
+import * as Dialog from '@radix-ui/react-dialog'
+import { Link } from 'react-router'
+import { usePIForecast, useSavePIPlan } from '@/hooks/usePIForecast'
+import { paths } from '@/routes/paths'
+import { toast } from '@/stores/toastStore'
+import type { PIForecast, PIForecastTeam, PIForecastTeamSprint } from '@/types'
+import { fmtDate, fmtDateTime } from '@/utils/dates'
+import { fmtFactor, fmtPd, fmtPercent, fmtWhole } from '@/utils/format'
+import {
+  barMode,
+  change,
+  liveTotals,
+  load,
+  planningBlock,
+  shareRange,
+  shareText,
+  sumKnown,
+  type PlanningBlock,
+} from '@/utils/piForecast'
+import { sprintDateRange, sprintLabel } from '@/utils/sprintLabels'
+
+interface Props {
+  readonly open: boolean
+  readonly piId: string
+  readonly projectId: string
+  readonly piName: string
+  /** Holding the edit lock on this PI: *Save plan again* shows on a PI in progress. */
+  readonly canEdit: boolean
+  readonly onClose: () => void
+}
+
+const DASH = <span className="text-gray-300 dark:text-gray-600">—</span>
+const CHART_HEIGHT = 180
+const STATUS_LABEL = { closed: 'Closed', running: 'Running', future: 'Not started' } as const
+const STATUS_CLASS = {
+  closed: 'text-green-700 dark:text-green-400',
+  running: 'text-blue-700 dark:text-blue-400',
+  future: 'text-gray-500 dark:text-gray-400',
+} as const
+const OVER = 'rounded px-1 font-semibold text-orange-800 bg-orange-100 dark:text-orange-200 dark:bg-orange-900/40'
+const UNCOMMITTED_FILL = 'repeating-linear-gradient(45deg,#fb923c 0 3px,#fed7aa 3px 6px)'
+
+const num = (value: number | null | undefined, format: (v: number) => string): ReactNode =>
+  value === null || value === undefined ? DASH : format(value)
+
+/** `+2` / `−3` beside a live figure: its change since the plan was saved. */
+function Change({ value, format }: { readonly value: number | null; readonly format: (v: number) => string }) {
+  if (value === null) return null
+  const up = value > 0
+  return (
+    <span
+      className={`ml-1 text-[11px] font-semibold ${up ? 'text-green-700 dark:text-green-400' : 'text-orange-700 dark:text-orange-400'}`}
+      aria-label={`${up ? 'up' : 'down'} ${format(Math.abs(value))} since the plan was saved`}
+    >
+      {up ? '+' : '−'}{format(Math.abs(value))}
+    </span>
+  )
+}
+
+function Tag({ tone, children }: { readonly tone: 'blue' | 'green' | 'gray'; readonly children: ReactNode }) {
+  const tones = {
+    blue: 'text-blue-900 bg-blue-100 dark:text-blue-200 dark:bg-blue-900/40',
+    green: 'text-green-800 bg-green-100 dark:text-green-200 dark:bg-green-900/40',
+    gray: 'text-gray-600 bg-gray-100 dark:text-gray-300 dark:bg-gray-700',
+  }
+  return <span className={`ml-2 rounded px-1.5 py-px text-[11px] font-medium normal-case tracking-normal ${tones[tone]}`}>{children}</span>
+}
+
+const CELL = 'px-3 py-1.5 text-right text-[13px] tabular-nums'
+const PI_CELL = `${CELL} bg-gray-50 dark:bg-gray-800/60 border-l border-gray-200 dark:border-gray-700`
+const ROW_HEAD = 'px-3 py-1.5 pl-6 text-left text-[13px] font-normal text-gray-600 dark:text-gray-300 whitespace-nowrap'
+const ROW_HEAD_STRONG = 'px-3 py-1.5 pl-6 text-left text-[13px] font-semibold text-gray-900 dark:text-gray-100 whitespace-nowrap'
+
+function BlockHeader({ span, title, children }: { readonly span: number; readonly title: string; readonly children?: ReactNode }) {
+  return (
+    <tr>
+      <th
+        colSpan={span}
+        scope="rowgroup"
+        className="px-3 pt-3 pb-1 text-left text-[11px] font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-300 border-t border-gray-200 dark:border-gray-700"
+      >
+        {title}
+        {children}
+      </th>
+    </tr>
+  )
+}
+
+interface RowProps {
+  readonly label: string
+  readonly strong?: boolean
+  readonly cells: readonly ReactNode[]
+  readonly total: ReactNode
+  readonly swatch?: string
+}
+
+function Row({ label, strong, cells, total, swatch }: RowProps) {
+  const weight = strong ? ' font-semibold' : ''
+  return (
+    <tr>
+      <th scope="row" className={strong ? ROW_HEAD_STRONG : ROW_HEAD}>
+        {swatch && <span aria-hidden="true" className="mr-1.5 inline-block h-2 w-2 rounded-sm" style={{ background: swatch }} />}
+        {label}
+      </th>
+      {cells.map((cell, index) => (
+        // Positional over the PI's sprints, which never reorder.
+        <td key={index} className={CELL + weight}>{cell}</td>
+      ))}
+      <td className={PI_CELL + weight}>{total}</td>
+    </tr>
+  )
+}
+
+/** A team's share, available and forecast rows, with or without the change since the save. */
+function TeamRows({
+  figures, unit, saved,
+}: {
+  readonly figures: readonly (PIForecastTeamSprint | null)[]
+  readonly unit: string
+  /** The saved figures to show the change against; absent in the PI Planning block. */
+  readonly saved?: readonly (PIForecastTeamSprint | null)[]
+}) {
+  const available = sumKnown(figures.map((f) => f?.available_pd))
+  const forecast = sumKnown(figures.map((f) => f?.forecast))
+  const savedAvailable = saved ? sumKnown(saved.map((f) => f?.available_pd)) : null
+  const savedForecast = saved ? sumKnown(saved.map((f) => f?.forecast)) : null
+  return (
+    <>
+      <Row
+        label="Share of team [%]"
+        cells={figures.map((f, i) => {
+          const text = shareText(f)
+          if (text === null) return DASH
+          const before = saved ? shareText(saved[i]) : null
+          const changed = saved && before !== null && before !== text
+          return <span key={i} title={changed ? `Saved: ${before}` : undefined} className={changed ? OVER : undefined}>{text}</span>
+        })}
+        total={shareRange(figures) ?? DASH}
+      />
+      <Row
+        label="Available [PD]"
+        cells={figures.map((f, i) => (
+          <Fragment key={i}>
+            {num(f?.available_pd, fmtPd)}
+            {saved && <Change value={change(f?.available_pd, saved[i]?.available_pd, 1)} format={fmtPd} />}
+          </Fragment>
+        ))}
+        total={<>{num(available, fmtPd)}{saved && <Change value={change(available, savedAvailable, 1)} format={fmtPd} />}</>}
+      />
+      <Row
+        label={`Forecast [${unit}]`}
+        strong={!!saved}
+        cells={figures.map((f, i) => (
+          <Fragment key={i}>
+            {num(f?.forecast, fmtWhole)}
+            {saved && <Change value={change(f?.forecast, saved[i]?.forecast, 0)} format={fmtWhole} />}
+          </Fragment>
+        ))}
+        total={<>{num(forecast, fmtWhole)}{saved && <Change value={change(forecast, savedForecast, 0)} format={fmtWhole} />}</>}
+      />
+    </>
+  )
+}
+
+function planningTag(data: PIForecast, block: PlanningBlock): ReactNode {
+  if (block.source === 'none') return <Tag tone="gray">No plan saved</Tag>
+  if (block.source === 'live') {
+    return <Tag tone="gray">{data.pi_state === 'draft' ? 'Live · saved when the PI starts' : 'Live · no plan saved'}</Tag>
+  }
+  const baseline = data.baseline
+  if (!baseline) return null
+  const how = baseline.trigger === 'pi_started' ? 'PI started' : 'saved again'
+  return (
+    <Tag tone="green">
+      Saved {fmtDate(baseline.saved_at)} · {how}{baseline.saved_by ? ` · by ${baseline.saved_by}` : ''}
+    </Tag>
+  )
+}
+
+/** One bar per sprint: planned until it closes, then achieved, against the forecast line. */
+function Chart({ data, block }: { readonly data: PIForecast; readonly block: PlanningBlock }) {
+  const live = liveTotals(data)
+  const saved = block.source === 'saved' ? block.forecast : null
+  const heights = data.sprints.flatMap((_, i) => [
+    data.plan[i] ?? 0,
+    data.achieved[i]?.achieved ?? 0,
+    live.forecast[i] ?? 0,
+    saved?.[i] ?? 0,
+  ])
+  const top = Math.max(1, ...heights) * 1.1
+  const px = (value: number) => Math.round((value / top) * CHART_HEIGHT)
+
+  return (
+    <tr aria-hidden="true">
+      <td />
+      {data.sprints.map((sprint, i) => {
+        const forecast = live.forecast[i]
+        const savedForecast = saved?.[i] ?? null
+        const plan = data.plan[i]
+        const done = data.achieved[i]
+        return (
+          <td key={sprint.sprint_id} className="px-3 pb-1">
+            <div className="relative flex flex-col-reverse items-center border-b border-gray-300 dark:border-gray-600" style={{ height: CHART_HEIGHT }}>
+              {barMode(sprint.status) === 'achieved' ? (
+                <>
+                  <div data-bar="committed" className="w-[55%] rounded-b-sm bg-blue-700" style={{ height: px(done?.committed ?? 0) }} />
+                  <div data-bar="uncommitted" className="w-[55%] rounded-t-sm" style={{ height: px(done?.uncommitted ?? 0), background: UNCOMMITTED_FILL }} />
+                </>
+              ) : (
+                plan !== null && plan !== undefined && plan > 0 && (
+                  <div
+                    data-bar="planned"
+                    data-over={forecast !== null && plan > forecast ? 'true' : undefined}
+                    className={`w-[55%] rounded-t-sm border-[1.5px] border-dashed ${
+                      forecast !== null && plan > forecast
+                        ? 'border-orange-600 bg-orange-100 dark:bg-orange-900/40'
+                        : 'border-blue-700 bg-blue-100 dark:bg-blue-900/40'
+                    }`}
+                    style={{ height: px(plan) }}
+                  />
+                )
+              )}
+              {savedForecast !== null && forecast !== null && change(forecast, savedForecast, 0) !== null && (
+                <div className="absolute left-2 right-2 border-t-2 border-dotted border-gray-500" style={{ bottom: px(savedForecast) }} />
+              )}
+              {forecast !== null && (
+                <>
+                  <div className="absolute left-2 right-2 border-t-[3px] border-gray-900 dark:border-gray-100" style={{ bottom: px(forecast) }} />
+                  <div className="absolute right-0 text-xs font-semibold text-gray-900 dark:text-gray-100" style={{ bottom: px(forecast) + 4 }}>
+                    {fmtWhole(forecast)}
+                  </div>
+                </>
+              )}
+            </div>
+          </td>
+        )
+      })}
+      <td className="bg-gray-50 dark:bg-gray-800/60 border-l border-gray-200 dark:border-gray-700" />
+    </tr>
+  )
+}
+
+function SidePanel({ data, block, team }: { readonly data: PIForecast; readonly block: PlanningBlock; readonly team: PIForecastTeam | undefined }) {
+  const unit = data.effort_unit
+  const live = liveTotals(data)
+  const forecast = sumKnown(live.forecast)
+  const available = sumKnown(live.available)
+  const planned = sumKnown(data.plan)
+  const room = forecast !== null ? forecast - (planned ?? 0) : null
+  const basis = team?.basis
+
+  if (!team) {
+    return (
+      <aside className="w-64 flex-shrink-0 p-5 border-r border-gray-200 dark:border-gray-700 text-sm text-gray-600 dark:text-gray-300">
+        No team serves this project, so there is no forecast. Plan and Done still read from the board.
+      </aside>
+    )
+  }
+
+  return (
+    <aside className="w-64 flex-shrink-0 p-5 border-r border-gray-200 dark:border-gray-700 flex flex-col gap-4">
+      <div>
+        <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">{team.team_name}</h3>
+        <p className="text-xs text-gray-500 dark:text-gray-400">
+          {shareRange(team.live) ?? '—'}% of the team · unit {unit}
+        </p>
+      </div>
+      <div>
+        <p className="text-[11px] font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">PI forecast</p>
+        <p className="text-3xl font-bold text-gray-900 dark:text-gray-100">
+          {num(forecast, fmtWhole)} <span className="text-sm font-medium text-gray-500">{unit}</span>
+        </p>
+        <p className="text-xs text-gray-600 dark:text-gray-300">from {num(available, fmtPd)} PD available</p>
+        {block.source === 'saved' && (
+          <p className="text-xs text-gray-500 dark:text-gray-400">
+            {num(sumKnown(block.forecast), fmtWhole)} {unit} from {num(sumKnown(block.available), fmtPd)} PD when saved
+          </p>
+        )}
+      </div>
+      <dl className="grid grid-cols-[1fr_auto] gap-y-1 text-sm">
+        <dt className="text-gray-600 dark:text-gray-300">Planned</dt>
+        <dd className="font-semibold">{planned === null ? DASH : `${fmtWhole(planned)} ${unit}`}</dd>
+        <dt className="text-gray-600 dark:text-gray-300">{room !== null && room < 0 ? 'Over the forecast' : 'Room left in PI'}</dt>
+        <dd className={`font-bold ${room !== null && room < 0 ? 'text-orange-700 dark:text-orange-400' : 'text-green-700 dark:text-green-400'}`}>
+          {room === null ? DASH : `${fmtWhole(Math.abs(room))} ${unit}`}
+        </dd>
+      </dl>
+      <div className="rounded-lg bg-blue-50 dark:bg-blue-900/30 p-3 text-xs leading-relaxed text-blue-900 dark:text-blue-200">
+        <b>Basis</b> · forecast window {team.forecast_sprints} sprint{team.forecast_sprints === 1 ? '' : 's'}
+        <br />
+        {basis && basis.planning_factor !== null ? (
+          <>
+            Ø {num(basis.avg_capacity, fmtPd)} PD → Ø {num(basis.avg_velocity, fmtWhole)} {unit} ={' '}
+            <b>{fmtFactor(basis.planning_factor)} {unit}/PD</b>
+          </>
+        ) : (
+          'No closed sprint measured yet.'
+        )}
+        <div className="mt-2">
+          <Link
+            to={paths.team(team.team_id, 'achievement')}
+            className="inline-block rounded-md border border-blue-300 bg-white dark:bg-gray-800 px-2.5 py-1 text-blue-700 dark:text-blue-300"
+          >
+            Change window
+          </Link>
+        </div>
+      </div>
+      <Link to={paths.team(team.team_id, 'capacity')} className="mt-auto text-xs text-blue-700 hover:text-blue-900 dark:text-blue-400">
+        Team Capacity
+      </Link>
+    </aside>
+  )
+}
+
+function ForecastTable({
+  data, block, piName, canSave, saving, onSave,
+}: {
+  readonly data: PIForecast
+  readonly block: PlanningBlock
+  readonly piName: string
+  readonly canSave: boolean
+  readonly saving: boolean
+  readonly onSave: () => void
+}) {
+  const unit = data.effort_unit
+  const span = data.sprints.length + 2
+  const saved = block.source === 'saved'
+  const savedFor = (teamId: string) => block.teams.find((t) => t.teamId === teamId)?.figures
+  const plannedTotal = sumKnown(block.plan)
+  const forecastTotal = sumKnown(block.forecast)
+  const piLoad = load(plannedTotal, forecastTotal)
+  const loadCell = (value: number | null) =>
+    value === null ? DASH : <span className={value > 1 ? OVER : undefined}>{fmtPercent(value)}</span>
+
+  return (
+    <table className="w-full table-fixed border-collapse" aria-label={`${piName} forecast and plan per sprint`}>
+      <colgroup>
+        <col className="w-44" />
+        {data.sprints.map((s) => <col key={s.sprint_id} />)}
+        <col className="w-24" />
+      </colgroup>
+      <thead>
+        <tr>
+          <th scope="col" className="px-3 pb-2 text-left text-[11px] font-medium text-gray-500">{piName}</th>
+          {data.sprints.map((sprint) => (
+            <th key={sprint.sprint_id} scope="col" className="px-3 pb-2 text-left font-normal align-top">
+              <span className="block text-sm font-semibold text-gray-900 dark:text-gray-100">{sprintLabel(piName, sprint.sprint_number)}</span>
+              <span className="block text-xs text-gray-500 dark:text-gray-400">{sprintDateRange(sprint.start_date, sprint.end_date)}</span>
+              <span className={`block mt-1 text-[11px] font-semibold ${STATUS_CLASS[sprint.status]}`}>{STATUS_LABEL[sprint.status]}</span>
+            </th>
+          ))}
+          <th scope="col" className="px-3 pb-2 text-right font-normal align-top bg-gray-50 dark:bg-gray-800/60 border-l border-gray-200 dark:border-gray-700">
+            <span className="block text-sm font-semibold text-gray-900 dark:text-gray-100">PI</span>
+            <span className="block text-xs text-gray-500">Σ {data.sprints.length} sprints</span>
+          </th>
+        </tr>
+        <Chart data={data} block={block} />
+      </thead>
+
+      {data.teams.map((team) => (
+        <tbody key={team.team_id}>
+          <BlockHeader span={span} title={data.teams.length > 1 ? `Forecast · ${team.team_name}` : 'Forecast'}>
+            <Tag tone="blue">{saved ? 'Live · change since the plan was saved' : 'Live'}</Tag>
+          </BlockHeader>
+          <TeamRows figures={team.live} unit={unit} saved={saved ? savedFor(team.team_id) ?? [] : undefined} />
+        </tbody>
+      ))}
+      {data.teams.length === 0 && (
+        <tbody>
+          <BlockHeader span={span} title="Forecast"><Tag tone="gray">No team serves this project</Tag></BlockHeader>
+        </tbody>
+      )}
+
+      <tbody>
+        <BlockHeader span={span} title="PI Planning">
+          {planningTag(data, block)}
+          {canSave && (
+            <button
+              type="button"
+              onClick={onSave}
+              disabled={saving}
+              className="ml-2 rounded border border-blue-300 bg-white dark:bg-gray-800 px-2 py-px text-[11px] font-medium normal-case tracking-normal text-blue-700 dark:text-blue-300 disabled:opacity-40"
+            >
+              {saving ? 'Saving…' : data.baseline ? 'Save plan again' : 'Save plan'}
+            </button>
+          )}
+        </BlockHeader>
+        {block.teams.map((team) => (
+          <TeamRows key={team.teamId} figures={team.figures} unit={unit} />
+        ))}
+        <Row
+          label={`Plan [${unit}]`}
+          strong
+          cells={block.plan.map((value) => num(value, fmtWhole))}
+          total={num(plannedTotal, fmtWhole)}
+        />
+        <Row
+          label="Load [%]"
+          cells={block.plan.map((value, i) => loadCell(load(value, block.forecast[i])))}
+          total={loadCell(piLoad)}
+        />
+      </tbody>
+
+      <tbody>
+        <BlockHeader span={span} title="Done">
+          <Tag tone="blue">
+            {data.last_csv_import_at ? `Live · last CSV import ${fmtDateTime(data.last_csv_import_at)}` : 'Live · no CSV import yet'}
+          </Tag>
+        </BlockHeader>
+        <Row
+          label={`Achieved [${unit}]`}
+          strong
+          cells={data.achieved.map((a) => num(a?.achieved, fmtWhole))}
+          total={num(sumKnown(data.achieved.map((a) => a?.achieved)), fmtWhole)}
+        />
+        <Row
+          label={`Committed [${unit}]`}
+          swatch="#1d4ed8"
+          cells={data.achieved.map((a) => num(a?.committed, fmtWhole))}
+          total={num(sumKnown(data.achieved.map((a) => a?.committed)), fmtWhole)}
+        />
+        <Row
+          label={`Uncommitted [${unit}]`}
+          swatch="#fb923c"
+          cells={data.achieved.map((a) => num(a?.uncommitted, fmtWhole))}
+          total={num(sumKnown(data.achieved.map((a) => a?.uncommitted)), fmtWhole)}
+        />
+      </tbody>
+    </table>
+  )
+}
+
+function Legend() {
+  const item = 'flex items-center gap-1.5'
+  return (
+    <div className="flex flex-wrap gap-4 text-xs text-gray-600 dark:text-gray-300">
+      <span className={item}><span className="h-3 w-3 rounded-sm border-[1.5px] border-dashed border-blue-700 bg-blue-100" />Planned</span>
+      <span className={item}><span className="h-3 w-3 rounded-sm bg-blue-700" />Done committed</span>
+      <span className={item}><span className="h-3 w-3 rounded-sm" style={{ background: UNCOMMITTED_FILL }} />Done uncommitted</span>
+      <span className={item}><span className="w-4 border-t-[3px] border-gray-900 dark:border-gray-100" />Forecast</span>
+      <span className={item}><span className="w-4 border-t-2 border-dotted border-gray-500" />Forecast when saved</span>
+    </div>
+  )
+}
+
+/**
+ * The PI forecast modal (spec/pi-plan-baseline.md §2, design B1a).
+ *
+ * Three blocks under one chart: the live Forecast, with its change since the plan
+ * was saved; the PI Planning block, saved once the PI started (live while it is a
+ * draft); and the live Done block, filled sprint by sprint by the CSV import.
+ * Every role opens it; only *Save plan again* needs the edit lock.
+ */
+export function PIForecastModal({ open, piId, projectId, piName, canEdit, onClose }: Props) {
+  const { data, isLoading, isError } = usePIForecast(piId, open)
+  const save = useSavePIPlan(piId, projectId)
+  const block = data ? planningBlock(data) : null
+  const canSave = canEdit && data?.pi_state === 'in_progress'
+
+  return (
+    <Dialog.Root open={open} onOpenChange={(o) => { if (!o) onClose() }}>
+      <Dialog.Portal>
+        <Dialog.Overlay className="fixed inset-0 bg-black/30 z-40" />
+        <Dialog.Content className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-50 bg-white dark:bg-gray-900 rounded-lg shadow-xl p-6 w-[min(1280px,calc(100vw-2rem))] max-h-[92vh] overflow-y-auto">
+          <div className="flex items-start justify-between gap-4 mb-4">
+            <div>
+              <Dialog.Title className="text-base font-semibold text-gray-900 dark:text-gray-100">
+                {piName}: forecast vs plan
+              </Dialog.Title>
+              <Dialog.Description className="text-xs text-gray-500 dark:text-gray-400 max-w-3xl">
+                A sprint that is not over shows its planned effort against the forecast; a closed sprint shows what was
+                done, committed and uncommitted. The PI column sums each row; its Done figures count closed sprints only.
+              </Dialog.Description>
+            </div>
+            <Dialog.Close className="text-sm text-gray-500 hover:text-gray-800 dark:hover:text-gray-200" aria-label="Close">
+              ✕
+            </Dialog.Close>
+          </div>
+
+          {isLoading && <p className="text-sm text-gray-400">Computing the forecast…</p>}
+          {isError && <p role="alert" className="text-sm text-red-600">The forecast could not be loaded. Try again in a moment.</p>}
+          {data && block && (
+            <div className="space-y-3">
+              <Legend />
+              <section className="flex border border-gray-200 dark:border-gray-700 rounded-xl overflow-hidden">
+                <SidePanel data={data} block={block} team={data.teams[0]} />
+                <div className="flex-1 min-w-0 p-5 overflow-x-auto">
+                  <ForecastTable
+                    data={data}
+                    block={block}
+                    piName={piName}
+                    canSave={canSave}
+                    saving={save.isPending}
+                    onSave={() => save.mutate(undefined, {
+                      onSuccess: () => toast.success(`Saved the plan of ${piName}`),
+                      onError: () => toast.error('The plan could not be saved'),
+                    })}
+                  />
+                </div>
+              </section>
+            </div>
+          )}
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
+  )
+}

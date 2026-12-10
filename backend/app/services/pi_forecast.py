@@ -39,6 +39,7 @@ from app.models.team import Team, TeamProject
 from app.models.user import User
 from app.schemas.pi_forecast import (
     PIForecastAchieved,
+    PIForecastBasis,
     PIForecastResponse,
     PIForecastSprint,
     PIForecastTeam,
@@ -103,12 +104,29 @@ class TeamSprintFigures:
 
 
 @dataclass(frozen=True)
+class ForecastBasis:
+    """What the next forecast stands on: the averages of the sprint before it.
+
+    A sprint's forecast is its PD × the planning factor of the sprint before
+    (forecast §3.5), so the basis of the PI's first open sprint is read off the
+    team calendar column just before it.
+    """
+
+    avg_capacity: float | None
+    avg_velocity: float | None
+    planning_factor: float | None
+
+
+@dataclass(frozen=True)
 class TeamForecast:
     team_id: str
     team_name: str
+    # The team's forecast window: how many sprints the averages cover.
+    forecast_sprints: int
     # Positional over the PI's sprints; None where the team calendar has no sprint
     # for it, or the team does not serve the project then.
     sprints: list[TeamSprintFigures | None]
+    basis: ForecastBasis | None = None
 
 
 @dataclass(frozen=True)
@@ -159,6 +177,35 @@ def _column_index(sprint: Sprint, columns: list[CapacitySprint]) -> int | None:
         if column.start_date == sprint.start_date and column.end_date == sprint.end_date:
             return index
     return None
+
+
+def _basis(
+    row: ProjectAchievementRow,
+    columns: list[CapacitySprint],
+    sprints: list[Sprint],
+    statuses: list[SprintStatus],
+) -> ForecastBasis | None:
+    """The averages behind the forecast of the PI's first sprint that is not closed.
+
+    Once every sprint is closed, the last one's own averages. None when the team
+    calendar cannot place that sprint, or it opens the calendar.
+    """
+    open_at = next((i for i, status in enumerate(statuses) if status != "closed"), None)
+    target = sprints[open_at] if open_at is not None else (sprints[-1] if sprints else None)
+    if target is None:
+        return None
+    index = _column_index(target, columns)
+    if index is None:
+        return None
+    if open_at is not None:
+        index -= 1
+    if index < 0:
+        return None
+    return ForecastBasis(
+        avg_capacity=row.avg_capacity[index],
+        avg_velocity=row.avg_velocity[index],
+        planning_factor=row.planning_factor[index],
+    )
 
 
 def _team_figures(
@@ -258,7 +305,14 @@ async def build_pi_forecast(db: AsyncSession, pi: PI) -> PIForecast:
             _team_figures(row, report.sprints, sprints) if row is not None
             else [None for _ in sprints]
         )
-        teams.append(TeamForecast(team_id=team.system_id, team_name=team.name, sprints=figures))
+        basis = (
+            _basis(row, report.sprints, sprints, [r.status for r in rows])
+            if row is not None else None
+        )
+        teams.append(TeamForecast(
+            team_id=team.system_id, team_name=team.name,
+            forecast_sprints=team.forecast_sprints, sprints=figures, basis=basis,
+        ))
 
     return PIForecast(
         pi_id=pi.system_id,
@@ -435,7 +489,13 @@ async def pi_forecast_response(db: AsyncSession, pi: PI) -> PIForecastResponse:
             PIForecastTeam(
                 team_id=t.team_id,
                 team_name=t.team_name,
+                forecast_sprints=t.forecast_sprints,
                 live=[_team_sprint(f) for f in t.sprints],
+                basis=PIForecastBasis(
+                    avg_capacity=t.basis.avg_capacity,
+                    avg_velocity=t.basis.avg_velocity,
+                    planning_factor=t.basis.planning_factor,
+                ) if t.basis is not None else None,
             )
             for t in forecast.teams
         ],

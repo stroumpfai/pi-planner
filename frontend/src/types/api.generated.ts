@@ -4983,6 +4983,20 @@ export interface components {
             /** Uncommitted */
             uncommitted: number | null;
         };
+        /**
+         * PIForecastBasis
+         * @description The averages the forecast of the PI's first open sprint stands on.
+         *
+         *     Read off the sprint before it; once every sprint is closed, the last one's.
+         */
+        PIForecastBasis: {
+            /** Avg Capacity */
+            avg_capacity: number | null;
+            /** Avg Velocity */
+            avg_velocity: number | null;
+            /** Planning Factor */
+            planning_factor: number | null;
+        };
         /** PIForecastResponse */
         PIForecastResponse: {
             /** Pi Id */
@@ -5029,8 +5043,11 @@ export interface components {
             team_id: string;
             /** Team Name */
             team_name: string;
+            /** Forecast Sprints */
+            forecast_sprints: number;
             /** Live */
             live: (components["schemas"]["PIForecastTeamSprint"] | null)[];
+            basis: components["schemas"]["PIForecastBasis"] | null;
         };
         /**
          * PIForecastTeamSprint

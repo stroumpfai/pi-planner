@@ -19,6 +19,8 @@ interface Props {
   readonly onExportCsv: () => void
   readonly onExportPng: () => void
   readonly onReports: () => void
+  /** Open the PI forecast modal. Every role may: only saving inside it needs the lock. */
+  readonly onForecast: () => void
   /** Holding the edit lock on an open PI. Without it, the create actions are not shown at all. */
   readonly canEdit: boolean
   readonly onAddEvent: () => void
@@ -50,6 +52,7 @@ const BUTTON =
   'inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium border border-gray-200 dark:border-gray-700 ' +
   'bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-200 hover:border-gray-300 dark:hover:border-gray-600 ' +
   'disabled:text-gray-300 disabled:cursor-not-allowed'
+const MENU_LABEL = 'px-3 pt-1.5 pb-0.5 text-[11px] font-semibold uppercase tracking-wider text-gray-400 dark:text-gray-500'
 const MENU_ITEM =
   'flex justify-between gap-4 px-3 py-1.5 outline-none cursor-pointer text-gray-700 dark:text-gray-200 ' +
   'data-[highlighted]:bg-gray-50 dark:data-[highlighted]:bg-gray-700 data-[disabled]:opacity-40 data-[disabled]:cursor-not-allowed'
@@ -57,14 +60,14 @@ const MENU_ITEM =
 /**
  * The PI board's top bar. Three jobs, kept apart: what this PI is (name, state,
  * capacity, where it stands in time), how to look at it (backlog or focus, lanes
- * open or shut), and what to do with it (export it, add to it). Readers see the first
+ * open or shut), and what to do with it (its Toolbox, adding to it). Readers see the first
  * two; the create actions only exist for whoever holds the edit lock.
  */
 export function BoardToolbar({
   pi, effortUnit, pushStatus, statusLabel,
   focusMode, onFocusModeChange,
   hasSwimlanes, allCollapsed, onCollapseAll,
-  exportingCsv, onExportCsv, onExportPng, onReports,
+  exportingCsv, onExportCsv, onExportPng, onReports, onForecast,
   canEdit, onAddEvent, onAddSwimlane,
 }: Props) {
   // Its own raised surface, not the canvas the sprint headers sit on: this row
@@ -131,7 +134,7 @@ export function BoardToolbar({
 
       <DropdownMenu.Root>
         <DropdownMenu.Trigger className={BUTTON} disabled={!pi}>
-          {exportingCsv ? 'Exporting…' : 'Export'} <span aria-hidden="true" className="text-gray-400">▾</span>
+          Toolbox <span aria-hidden="true" className="text-gray-400">▾</span>
         </DropdownMenu.Trigger>
         <DropdownMenu.Portal>
           <DropdownMenu.Content
@@ -139,15 +142,27 @@ export function BoardToolbar({
             sideOffset={4}
             className="z-50 min-w-[14rem] rounded-lg bg-white dark:bg-gray-800 shadow-xl border border-gray-100 dark:border-gray-700 py-1 text-sm"
           >
-            <DropdownMenu.Item className={MENU_ITEM} disabled={exportingCsv} onSelect={onExportCsv}>
-              CSV file <span className="text-xs text-gray-400">every PBI</span>
-            </DropdownMenu.Item>
-            <DropdownMenu.Item className={MENU_ITEM} onSelect={onExportPng}>
-              PNG image <span className="text-xs text-gray-400">roadmap, list…</span>
-            </DropdownMenu.Item>
-            <DropdownMenu.Item className={MENU_ITEM} onSelect={onReports}>
-              Reports <span className="text-xs text-gray-400">readiness, readout</span>
-            </DropdownMenu.Item>
+            {/* Every function of the PI view, grouped by topic (spec/pi-plan-baseline.md
+                §2.3). A new one gets a group or an item here, not a header button. */}
+            <DropdownMenu.Group>
+              <DropdownMenu.Label className={MENU_LABEL}>Planning</DropdownMenu.Label>
+              <DropdownMenu.Item className={MENU_ITEM} onSelect={onForecast}>
+                PI forecast… <span className="text-xs text-gray-400">forecast vs plan</span>
+              </DropdownMenu.Item>
+            </DropdownMenu.Group>
+            <DropdownMenu.Separator className="my-1 h-px bg-gray-100 dark:bg-gray-700" />
+            <DropdownMenu.Group>
+              <DropdownMenu.Label className={MENU_LABEL}>Export</DropdownMenu.Label>
+              <DropdownMenu.Item className={MENU_ITEM} disabled={exportingCsv} onSelect={onExportCsv}>
+                {exportingCsv ? 'Exporting…' : 'CSV file'} <span className="text-xs text-gray-400">every PBI</span>
+              </DropdownMenu.Item>
+              <DropdownMenu.Item className={MENU_ITEM} onSelect={onExportPng}>
+                PNG image <span className="text-xs text-gray-400">roadmap, list…</span>
+              </DropdownMenu.Item>
+              <DropdownMenu.Item className={MENU_ITEM} onSelect={onReports}>
+                Reports <span className="text-xs text-gray-400">readiness, readout</span>
+              </DropdownMenu.Item>
+            </DropdownMenu.Group>
           </DropdownMenu.Content>
         </DropdownMenu.Portal>
       </DropdownMenu.Root>

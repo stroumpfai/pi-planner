@@ -46,10 +46,25 @@ class PIForecastTeamSprint(BaseModel):
     forecast: float | None
 
 
+class PIForecastBasis(BaseModel):
+    """The averages the forecast of the PI's first open sprint stands on.
+
+    Read off the sprint before it; once every sprint is closed, the last one's.
+    """
+
+    avg_capacity: float | None
+    avg_velocity: float | None
+    # avg_velocity ÷ avg_capacity, in the project's effort unit per PD.
+    planning_factor: float | None
+
+
 class PIForecastTeam(BaseModel):
     team_id: str
     team_name: str
+    # The team's forecast window (Edit team): how many sprints the averages cover.
+    forecast_sprints: int
     live: list[PIForecastTeamSprint | None]
+    basis: PIForecastBasis | None
 
 
 class PIPlanBaselineTeam(BaseModel):

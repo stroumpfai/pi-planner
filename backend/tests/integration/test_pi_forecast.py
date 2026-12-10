@@ -207,3 +207,26 @@ async def test_a_save_leaves_out_the_sprints_the_team_does_not_serve(client, db)
     [saved_team] = baseline.teams
     assert [s["sprint_id"] for s in saved_team["sprints"]] == [sprints[0].system_id]
     assert baseline.plan[1] == {"sprint_id": sprints[1].system_id, "effort": None}
+
+
+async def test_the_basis_is_the_sprint_before_the_first_open_one(client, db):
+    _, _, board, pi, _, _ = await _alpha_board(client, db)
+    done = await board.state("story", "Done", "done")
+    await board.item("Done in S1", effort=6, state=done, completed_on=date(2026, 4, 8))
+    await db.commit()
+
+    [team] = (await build_pi_forecast(db, pi)).teams
+    assert team.forecast_sprints == 5
+    # S2 is running: its forecast stands on S1's averages.
+    assert team.basis is not None
+    assert team.basis.avg_capacity == pytest.approx(10.0)
+    assert team.basis.avg_velocity == pytest.approx(6.0)
+    assert team.basis.planning_factor == pytest.approx(0.6)
+
+
+async def test_no_basis_when_the_first_open_sprint_opens_the_calendar(client, db, monkeypatch):
+    monkeypatch.setattr("app.services.pi_forecast.utc_today", lambda: date(2026, 4, 1))
+    _, _, _, pi, _, _ = await _alpha_board(client, db)
+    await db.commit()
+    [team] = (await build_pi_forecast(db, pi)).teams
+    assert team.basis is None

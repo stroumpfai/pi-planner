@@ -69,6 +69,12 @@ export type ProjectAchievementRow = components['schemas']['ProjectAchievementRow
 /** A story or bug behind an Achieved cell. */
 /** A project's measured pts/PD over its last closed sprints — a suggestion for the assignment editor (§6.3). */
 export type ProjectVelocity = components['schemas']['ProjectVelocityResponse']
+export type PIForecast = components['schemas']['PIForecastResponse']
+export type PIForecastTeam = components['schemas']['PIForecastTeam']
+export type PIForecastTeamSprint = components['schemas']['PIForecastTeamSprint']
+export type PIForecastSprint = components['schemas']['PIForecastSprint']
+export type PIForecastAchieved = components['schemas']['PIForecastAchieved']
+export type PIPlanBaseline = components['schemas']['PIPlanBaselineResponse']
 
 /** What a push into one project would write, per sprint (§6.7). */
 export type PushPreview = components['schemas']['PushPreview']
@@ -255,6 +261,8 @@ export interface Snapshot {
   name: string
   created_at: string
   created_by: string | null
+  /** The PI whose saved plan holds this snapshot; it cannot be deleted then. */
+  pi_plan_of?: string | null
 }
 
 /** Which of the three State Lists an entry belongs to. */

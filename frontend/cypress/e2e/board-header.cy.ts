@@ -53,7 +53,7 @@ describe('PI board header', () => {
     openBoard()
     cy.contains('PI capacity').should('be.visible')
     cy.contains('Sprint 3 in progress').should('not.exist')
-    cy.contains('button', /^Export\s*▾$/).should('be.visible')
+    cy.contains('button', /^Toolbox\s*▾$/).should('be.visible')
     cy.contains('button', /^\+ Swimlane$/).should('not.exist')
     cy.contains('button', /^\+ Event$/).should('not.exist')
     cy.get('[data-current]').should('have.length', 1).and('contain.text', 'Sprint 3')

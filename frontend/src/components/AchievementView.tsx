@@ -22,6 +22,7 @@ import {
 } from '@/utils/timelineMonths'
 import { todayIso } from '@/utils/workingDays'
 import { formatSharesShown } from '@/utils/shares'
+import { fmtFactor, fmtPd, fmtPercent, fmtPoints, fmtWhole } from '@/utils/format'
 
 interface Props {
   readonly teamId: string
@@ -40,20 +41,6 @@ const JUMP_MONTHS = 36
 
 const DASH = <span className="text-gray-300 dark:text-gray-600">—</span>
 
-/** Points as they are, without float noise: 21 reads "21", 2.5 reads "2.5". */
-const fmtPoints = (value: number): string => String(Math.round(value * 100) / 100)
-/**
- * Rounded half-up for display only (forecast §3.1). `toFixed` rounds the binary
- * value, so 0.125 could read 0.12; the nudge keeps a written .5 going up.
- */
-const halfUp = (decimals: number) => (value: number): string => {
-  const scale = 10 ** decimals
-  return (Math.round(value * scale + 1e-9) / scale).toFixed(decimals)
-}
-const fmtPd = halfUp(1)
-const fmtWhole = halfUp(0)
-const fmtFactor = halfUp(2)
-const fmtPercent = (ratio: number): string => `${halfUp(0)(ratio * 100)}%`
 
 const typeLabel = (type: ProjectAchievementRow['item_types_without_done_state'][number]): string => (type === 'bug' ? 'bugs' : 'stories')
 

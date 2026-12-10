@@ -10,7 +10,7 @@ declare namespace Cypress {
     openTeam(name: string): Chainable<void>
     /** Click "Request Edit Mode" and wait for the editor badge. */
     enterEditMode(): Chainable<void>
-    /** Open the PI board's Export menu and choose an item ("CSV file", "PNG image", "Reports"). */
+    /** Open the PI board's Toolbox menu and choose an item ("PI forecast…", "CSV file", "PNG image", "Reports"). */
     openExport(item: string): Chainable<void>
     /** A project's card on the home page, by its exact name (the card's accessible name). */
     projectCard(name: string): Chainable<JQuery<HTMLElement>>

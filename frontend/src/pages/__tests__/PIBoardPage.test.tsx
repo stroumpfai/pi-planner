@@ -9,6 +9,7 @@ import { useSettingsStore } from '@/stores/settingsStore'
 import { useToastStore } from '@/stores/toastStore'
 import * as pisService from '@/services/pis'
 import * as saveExportService from '@/services/saveExport'
+import * as piForecastService from '@/services/piForecast'
 
 const stamps = { created_at: '2026-01-01T00:00:00Z', last_login_at: null, password_changed_at: null }
 
@@ -89,6 +90,16 @@ vi.mock('@/services/pis', async (importOriginal) => {
 })
 
 // Saving produces the file, as the real helper does once a destination is chosen.
+vi.mock('@/services/piForecast', () => ({
+  piForecastApi: {
+    get: vi.fn().mockResolvedValue({
+      pi_id: 'pi-1', project_id: 'proj-1', pi_state: 'in_progress', effort_unit: 'SP',
+      last_csv_import_at: null, sprints: [], plan: [], achieved: [], teams: [], baseline: null,
+    }),
+    savePlan: vi.fn(),
+  },
+}))
+
 vi.mock('@/services/saveExport', () => ({
   canChooseFolder: () => false,
   saveExport: vi.fn(async (_target: unknown, produce: () => Promise<Blob>) => {
@@ -134,9 +145,13 @@ const fakeEvent = {
   modified_at: '2026-01-01T00:00:00Z',
 }
 
-/** Exports live in the toolbar's Export menu. */
+/** The PI view's functions live in the toolbar's Toolbox menu (spec/pi-plan-baseline.md §2.3). */
+async function openToolbox() {
+  await userEvent.click(await screen.findByRole('button', { name: /^toolbox/i }))
+}
+
 async function chooseExport(item: RegExp) {
-  await userEvent.click(await screen.findByRole('button', { name: /^export/i }))
+  await openToolbox()
   await userEvent.click(await screen.findByRole('menuitem', { name: item }))
 }
 
@@ -163,17 +178,35 @@ describe('PIBoardPage export buttons', () => {
     })
   })
 
-  it('gathers CSV, PNG and Reports under one Export menu', async () => {
+  it('gathers the PI view functions in the Toolbox: Planning, then Export', async () => {
     render(<PIBoardPage projectId="proj-1" piId="pi-1" />, { wrapper: makeWrapper() })
 
-    await userEvent.click(await screen.findByRole('button', { name: /^export/i }))
+    await openToolbox()
 
-    const items = await screen.findAllByRole('menuitem')
-    expect(items.map((i) => i.textContent)).toEqual([
-      expect.stringMatching(/^CSV file/),
-      expect.stringMatching(/^PNG image/),
-      expect.stringMatching(/^Reports/),
+    const groups = await screen.findAllByRole('group')
+    expect(groups.map((g) => within(g).getAllByRole('menuitem').map((i) => i.textContent))).toEqual([
+      [expect.stringMatching(/^PI forecast…/)],
+      [
+        expect.stringMatching(/^CSV file/),
+        expect.stringMatching(/^PNG image/),
+        expect.stringMatching(/^Reports/),
+      ],
     ])
+    expect(groups.map((g) => g.firstChild?.textContent)).toEqual(['Planning', 'Export'])
+  })
+
+  it('opens the PI forecast from the Toolbox, for a reader too', async () => {
+    useAuthStore.setState({
+      user: { username: 'reader', role: 'reader', display_name: 'Reader', ...stamps },
+      isEditing: false,
+    })
+    render(<PIBoardPage projectId="proj-1" piId="pi-1" />, { wrapper: makeWrapper() })
+
+    await chooseExport(/pi forecast/i)
+
+    const dialog = await screen.findByRole('dialog')
+    expect(within(dialog).getByText(/forecast vs plan/i)).toBeInTheDocument()
+    expect(piForecastService.piForecastApi.get).toHaveBeenCalledWith('pi-1')
   })
 
   it('exports the CSV straight from the menu, named after the project, PI and content', async () => {
@@ -197,7 +230,12 @@ describe('PIBoardPage export buttons', () => {
 
     await chooseExport(/csv file/i)
 
-    expect(await screen.findByRole('button', { name: /exporting/i })).toBeInTheDocument()
+    // The trigger keeps its label; the CSV item says what is running.
+    await openToolbox()
+    const item = await screen.findByRole('menuitem', { name: /exporting/i })
+    expect(item).toHaveAttribute('data-disabled')
+    // The open menu hides the rest of the page from the accessibility tree.
+    expect(screen.getByRole('button', { name: /^toolbox/i, hidden: true })).toBeInTheDocument()
   })
 
   it('toasts when the CSV export fails', async () => {
@@ -209,7 +247,7 @@ describe('PIBoardPage export buttons', () => {
     await waitFor(() =>
       expect(useToastStore.getState().toasts.map((t) => t.message)).toContain('CSV export failed'),
     )
-    expect(await screen.findByRole('button', { name: /^export$/i })).toBeEnabled()
+    expect(await screen.findByRole('button', { name: /^toolbox/i })).toBeEnabled()
   })
 
   it('opens the export PNG modal from the Export menu', async () => {
@@ -450,7 +488,7 @@ describe('PIBoardPage export buttons', () => {
   it('shows readers no create actions at all', async () => {
     render(<PIBoardPage projectId="proj-1" piId="pi-1" />, { wrapper: makeWrapper() })
 
-    expect(await screen.findByRole('button', { name: /^export/i })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: /^toolbox/i })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /\+ swimlane/i })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /\+ event/i })).not.toBeInTheDocument()
   })
