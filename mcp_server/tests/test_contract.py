@@ -43,6 +43,7 @@ EXPECTED_READ_TOOLS = {
     "get_team_capacity",
     "preview_team_capacity",
     "get_team_achievement",
+    "get_pi_forecast",
     "list_holiday_calendars",
     "get_holiday_calendar",
     "list_team_holidays",
@@ -58,6 +59,7 @@ EXPECTED_PROJECTS_TOOLS = {
     "export_pi_png",
     "create_pi",
     "update_pi",
+    "save_pi_plan",
     "update_sprint",
 }
 

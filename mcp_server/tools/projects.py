@@ -199,6 +199,29 @@ async def create_pi(
 
 
 @projects_mcp.tool()
+async def save_pi_plan(
+    pi_id: Annotated[str, Field(description="PI system_id (UUID)")],
+    project_id: Annotated[str, Field(description="Project system_id (UUID) — needed to acquire the edit lock")],
+    ctx: Context,
+) -> dict:
+    """
+    Save a running PI's plan again: "Save plan again" in the PI forecast modal.
+
+    The plan is saved automatically when the PI starts (update_pi state
+    'in_progress'). Call this only to re-plan mid-PI: it replaces the saved plan
+    — the effort placed per sprint and each team's share, available PD and
+    forecast — with the board as it is now, and replaces the plan's project
+    snapshot. Only the latest save is kept, with its date and author; there is
+    no history. Refused with 409 PI_NOT_STARTED for a draft (its plan is saved
+    when it starts) and PI_CLOSED for a closed PI.
+    Acquires the edit lock for the duration of the save.
+    Returns the PI forecast, same shape as get_pi_forecast, with the new baseline.
+    """
+    async with edit_lock(project_id):
+        return await call_backend("POST", f"/api/v1/pis/{pi_id}/plan-baseline")
+
+
+@projects_mcp.tool()
 async def update_pi(
     pi_id: Annotated[str, Field(description="PI system_id (UUID)")],
     project_id: Annotated[str, Field(description="Project system_id (UUID) — needed to acquire the edit lock")],
@@ -243,7 +266,9 @@ async def update_pi(
     Update PI fields or transition its state.
 
     Supply only the fields you want to change. State transitions:
-    - draft → in_progress: starts the PI (only one can be active at a time)
+    - draft → in_progress: starts the PI (only one can be active at a time), and
+      saves its plan: the effort placed per sprint and the team's forecast, with a
+      project snapshot of the items (see get_pi_forecast, save_pi_plan)
     - in_progress → closed: closes the PI (makes it read-only permanently)
     - closed → any: not allowed (closed PIs are immutable)
     Acquires the edit lock for the duration of the update.

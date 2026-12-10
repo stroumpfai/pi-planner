@@ -36,7 +36,7 @@ OAUTH_BASE = "https://mcp.example.test"
 REDIRECT_URI = "https://claude.ai/api/mcp/auth_callback"
 ACCEPT = "application/json, text/event-stream"
 PROTOCOL_VERSION = "2025-06-18"
-TOOL_COUNT = 110
+TOOL_COUNT = 112
 
 # API keys the mocked backend knows: raw key → (key_id, username, role).
 KEYS = {

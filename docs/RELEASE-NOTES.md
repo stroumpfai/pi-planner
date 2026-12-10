@@ -15,6 +15,15 @@
   - How many sprints are averaged is a team setting, Forecast window in Edit team (1 to 12, 5 by default)
   - The list of items behind an Achieved figure is gone
 
+### PI forecast and the saved plan
+
+- The PI view's Export menu is now Toolbox. Its Planning group opens the new PI forecast; CSV, PNG and Reports are under its Export group. While a CSV export runs, its item reads Exporting…
+- PI forecast shows a PI's sprints with a chart and three blocks: the team's live share, available person-days and forecast; the saved PI plan with its Load; and what was done, committed and uncommitted, once a sprint is closed, with the date of the last CSV import. Every role can open it
+- Starting a PI saves its plan: the effort planned per sprint and the forecast at that moment, so the live forecast shows what changed since. An editor can Save plan again mid-PI; only the latest save is kept, with its date and author
+- Each saved plan keeps a project snapshot of its items, labelled PI plan in the snapshots list. It cannot be deleted on its own; it goes with its PI
+- PIs already in progress have no saved plan: open PI forecast and Save plan to record one
+- MCP: get_pi_forecast reads a PI's forecast and saved plan; save_pi_plan saves it again
+
 # 1.15.0 — 2026-12-07
 
 ### Before you upgrade

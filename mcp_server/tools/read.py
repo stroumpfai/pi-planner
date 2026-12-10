@@ -207,7 +207,8 @@ async def list_snapshots(
     features, PBIs, swimlines, sprints, groups), created via create_snapshot.
     Returns each snapshot's system_id, name, created_at, and created_by —
     the system_id can be passed to restore_snapshot to roll the project back
-    to that captured state.
+    to that captured state. `pi_plan_of` names the PI whose saved plan holds the
+    snapshot (taken when the PI started, or by save_pi_plan); null otherwise.
     """
     # Trailing slash is required: this collection route is registered as
     # prefix="…/snapshots" + get("/"), so the canonical path ends in "/". Omitting
@@ -685,6 +686,41 @@ async def get_team_achievement(
     return await call_backend(
         "GET", f"/api/v1/teams/{team_id}/achievement", params=params or None
     )
+
+
+@read_mcp.tool()
+async def get_pi_forecast(
+    pi_id: Annotated[str, Field(pattern=_UUID_RE, description="PI system_id (UUID) — from list_pis")],
+    ctx: Context,
+) -> dict:
+    """
+    Report one PI's forecast against its plan, sprint by sprint — "can we make it,
+    and did we". What the PI forecast modal shows. Reading this changes nothing.
+
+    Every per-sprint list is positional over `sprints`; each sprint has a
+    `status`: `closed` (its last day is past), `running` or `future`. Figures are
+    in the project's `effort_unit`, PD in person-days.
+    - `plan`: effort of the stories and bugs placed in each sprint, live. Null
+      where nothing is placed.
+    - `achieved`: per closed sprint, `achieved` (completed inside the sprint's
+      dates), split into `committed` (stories flagged Committed) and
+      `uncommitted`. Null for a sprint that is not closed.
+    - `teams`: per team serving the project (one at most today), `live` figures
+      per sprint — `share_pct` (or `share_days`, or `remaining`), `available_pd`,
+      `forecast` (predicted velocity) — and the `basis` the next forecast stands
+      on (`avg_capacity`, `avg_velocity`, `planning_factor` over the team's
+      `forecast_sprints`). Empty when no team serves the project.
+    - `baseline`: the plan saved when the PI started, or saved again since
+      (`trigger`: `pi_started` | `resaved`; `saved_at`, `saved_by`), with its
+      `plan` and each team's saved share, available PD and forecast. Null when
+      the PI was never saved. Only the latest save is kept.
+    - `last_csv_import_at`: when the project's last CSV import was applied — how
+      current the achieved figures are.
+
+    Load = plan ÷ saved forecast. **Null means unknown, never zero**: do not
+    report a null as 0.
+    """
+    return await call_backend("GET", f"/api/v1/pis/{pi_id}/forecast")
 
 
 # ── Shared holiday calendars (spec/public-holidays.md §9.3) ──────────────────

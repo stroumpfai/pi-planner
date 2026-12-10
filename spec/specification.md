@@ -201,12 +201,18 @@ Every Feature and PBI has two identifiers:
 - **Closed PIs**: Read-only (no modifications)
 - **Only one PI can be "In Progress"** at a time; transitioning a new PI auto-closes the previous one (requires confirmation)
 - Multiple Draft PIs allowed
+- **Starting a PI saves its plan**: Draft → In Progress stores the effort placed per sprint
+  and the team's forecast, with a project snapshot of the items. *Save plan again* replaces it
+  mid-PI; only the latest save is kept. See [`pi-plan-baseline.md`](pi-plan-baseline.md)
 
 ### 4.2 PI Board Structure
 
 #### PI Header
 - Shows: Name, State, Date range
 - Actions (edit mode): state transition buttons, edit PI details
+- **Toolbox** menu, for every role: *Planning › PI forecast…* (the forecast against the plan,
+  sprint by sprint, and what was done; [`pi-plan-baseline.md`](pi-plan-baseline.md) §2) and
+  *Export › CSV file, PNG image…, Reports…*
 
 #### Sprint Column Headers (5 fixed columns)
 - Sprint number and date range

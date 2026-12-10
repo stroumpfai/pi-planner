@@ -1,6 +1,6 @@
 # PI Forecast Modal and the Saved PI Plan
 
-> Status: **draft** (9 Dec 2026). Use cases and decisions agreed in review, open questions settled
+> Status: **implemented** (10 Dec 2026; drafted 9 Dec). Use cases and decisions agreed in review, open questions settled
 > (§7). Part 1 states the logic; Part 2 is the implementation plan. The per-item comparison (§6)
 > and several teams per project (§8) are later steps, prepared here so the first one stores what
 > they will need.
@@ -421,6 +421,17 @@ Status: **done** (10 Dec 2026).
   an absence and assert the change figure; import a CSV that completes an item and assert
   Achieved and the import date.
 - Before pushing: `scripts/check.sh --with-e2e`.
+
+Status: **done** (10 Dec 2026).
+- MCP `get_pi_forecast` (read) and `save_pi_plan` (under the edit lock); `update_pi` and
+  `list_snapshots` say what a start saves and what `pi_plan_of` means. Contract test updated,
+  tools tested in `mcp_server/tests/test_tools/test_pi_forecast.py`.
+- `spec/specification.md` §4.1–4.2, ADR 0024, release notes under *PI forecast and the saved
+  plan*.
+- The E2E helper rename was done in step 4. `pi-forecast.cy.ts` seeds a PI in 2025, so every
+  sprint is closed whatever day the suite runs. It starts the PI and adds the absence over the
+  API, and imports the CSV through the import endpoint rather than the dialog, which
+  `csv-import.cy.ts` and `csv-refresh.cy.ts` already cover.
 
 ## Out of scope
 
