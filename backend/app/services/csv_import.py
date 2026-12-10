@@ -4,12 +4,13 @@ from typing import NamedTuple
 from uuid import uuid4
 
 from fastapi import HTTPException, status
-from sqlalchemy import exists, func, select
+from sqlalchemy import exists, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 
 from app.models.feature import Feature
 from app.models.pbi import PBI
+from app.models.project import Project
 from app.models.project_state import ProjectState, normalise_state
 from app.schemas.csv_import import (
     CsvImportError,
@@ -1152,6 +1153,13 @@ async def execute_import(
             "plan": plan.changes, "plan_truncated": plan.truncated,
         })
 
+    # Every applied import, changes or not: the date says how fresh the Done figures
+    # are, and an import that changed nothing still confirms them (pi-plan-baseline §4).
+    await db.execute(
+        update(Project)
+        .where(Project.system_id == project_id)
+        .values(last_csv_import_at=datetime.now(timezone.utc))
+    )
     await db.commit()
 
     # One event for one transaction.

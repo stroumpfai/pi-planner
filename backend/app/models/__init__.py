@@ -7,6 +7,7 @@ from app.models.holiday import HolidayCalendar, HolidayEntry, HolidayException, 
 from app.models.pbi import PBI
 from app.models.pi import PI
 from app.models.pi_event import PIEvent
+from app.models.pi_plan_baseline import PIPlanBaseline
 from app.models.project import Project
 from app.models.project_snapshot import ProjectSnapshot
 from app.models.project_state import ProjectState
@@ -32,6 +33,7 @@ __all__ = [
     "Project",
     "PI",
     "PIEvent",
+    "PIPlanBaseline",
     "Swimline",
     "Sprint",
     "Feature",

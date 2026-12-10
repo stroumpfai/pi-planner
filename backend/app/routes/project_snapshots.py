@@ -27,6 +27,7 @@ from app.services.activity import log_activity
 from app.services.current_pi import project_response
 from app.services.date_format import fmt_stamp
 from app.services.events import broadcaster
+from app.services.pi_plan import lift_project_baselines, restore_lifted_baselines
 from app.services.snapshot import (
     restore_continuations_and_stories,
     restore_features,
@@ -242,6 +243,9 @@ async def restore_snapshot(
     # States only after the items that reference them — the FK is RESTRICT.
     await db.execute(delete(ProjectState).where(ProjectState.project_id == project_id))
     await db.flush()
+    # The PIs come back under their own system_ids, so their saved plans are lifted
+    # here and put back below (spec/pi-plan-baseline.md, Part 2 step 1).
+    lifted_baselines = await lift_project_baselines(db, project_id)
     pi_result = await db.execute(select(PI).where(PI.project_id == project_id))
     for pi in pi_result.scalars().all():
         await db.delete(pi)
@@ -251,6 +255,10 @@ async def restore_snapshot(
     proj_data = snapshot.snapshot_data["project"]
 
     restore_pi_structures(db, proj_data, project_id)
+    await db.flush()
+    restore_lifted_baselines(
+        db, lifted_baselines, {pi["system_id"] for pi in proj_data["pis"]}
+    )
     await db.flush()
 
     # States first: features and PBIs FK to them.

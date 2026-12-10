@@ -20,6 +20,7 @@ from app.models import (
     Meeting,
     MeetingAttendee,
     MemberPatternVersion,
+    PIPlanBaseline,
     Project,
     Session,
     Sprint,
@@ -67,6 +68,7 @@ async def reset_database(
         Session,
         Sprint,
         Swimline,
+        PIPlanBaseline,
         PI,
         Project,
     ):

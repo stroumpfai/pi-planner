@@ -35,6 +35,7 @@ from app.services.activity import log_activity
 from app.services.assignment_scope import forget_assignments
 from app.services.current_pi import project_response, project_responses
 from app.services.events import broadcaster, team_channel
+from app.services.pi_plan import delete_project_baselines
 from app.services.snapshot import (
     ado_feature_fields,
     ado_pbi_fields,
@@ -163,6 +164,9 @@ async def delete_project(
     ).all()
     await forget_assignments(db, [assignment_id for assignment_id, _ in assignments])
     await db.execute(sql_delete(TeamProject).where(TeamProject.project_id == project_id))
+    # Saved PI plans before the project: each holds one of its snapshots with a
+    # RESTRICT, which would refuse the snapshots their cascade.
+    await delete_project_baselines(db, project_id)
     await db.delete(project)
     await db.commit()
     # Deletions are permanent, so the log is the only trace of who did it.

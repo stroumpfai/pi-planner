@@ -102,9 +102,10 @@ closed; while it is a draft or in progress it shows live values.
 
 ## 4. Last CSV import
 
-Nothing records it today: the import only broadcasts `import:completed`. Add
-`projects.last_csv_import_at` (UTC), set by every import that writes at least one row, and
-return it with the modal's data.
+Nothing recorded it: the import only broadcast `import:completed`. `projects.last_csv_import_at`
+(UTC) is set by every import that is applied, whether it changed anything or not: an import that
+changed nothing still confirms the Done figures are current. A review (dry run) or a refused
+import does not set it. The modal's data returns it.
 
 ## 5. Data model (proposal)
 
@@ -212,13 +213,25 @@ backend and land in order; step 4 needs step 3; step 5 can run alongside step 4.
     the `RESTRICT` on `snapshot_id` blocks the snapshots' cascade.
   - Snapshot restore (`routes/project_snapshots.py`): restore deletes and recreates the PIs under
     their own `system_id`s. Read the project's baselines before the delete and insert them again
-    afterwards for every PI the snapshot brings back; the others are dropped with their snapshot.
+    afterwards for every PI the snapshot brings back. The others are dropped; their snapshot stays
+    as an ordinary snapshot, since a restore must not delete snapshots from the list.
 - `services/csv_import.py`: set `project.last_csv_import_at = datetime.now(timezone.utc)` in the
-  import's transaction, when it creates, updates or removes at least one row. A dry run (review)
-  does not set it.
+  import's transaction, on every applied import (§4). A dry run (review) does not set it.
 
 Tests (integration): the cascade and by-hand deletes on PI delete, project delete and restore; an
 import setting the date, a review leaving it alone.
+
+Status: **done** (10 Dec 2026).
+- Migration `c3e5a7b9d1f2`, model `models/pi_plan_baseline.py`; `PI.plan_baseline` leaves the
+  delete to the database (`passive_deletes`).
+- `services/pi_plan.py` holds the delete, lift and restore helpers the three routes call; the
+  test reset deletes baselines before PIs.
+- Two deviations from the first draft, now in §4 and above: the import date is set on every
+  applied import, not only one that changed rows; a restore keeps the snapshot of a baseline it
+  drops.
+- The snapshot `DELETE` route has no 409 yet (step 3). Until then a baseline's snapshot is
+  protected only by the database's RESTRICT, which no baseline can reach before step 3 saves one.
+- Tests: `tests/integration/test_pi_plan_baseline_storage.py` and one migration test.
 
 ## Step 2 — The figures (backend)
 

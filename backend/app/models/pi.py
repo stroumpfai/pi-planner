@@ -13,6 +13,7 @@ if TYPE_CHECKING:
     from app.models.feature import Feature
     from app.models.pbi import PBI
     from app.models.pi_event import PIEvent
+    from app.models.pi_plan_baseline import PIPlanBaseline
     from app.models.project import Project
     from app.models.sprint import Sprint
     from app.models.swimline import Swimline
@@ -40,6 +41,13 @@ class PI(Base):
     features: Mapped[list[Feature]] = relationship("Feature", back_populates="pi")
     pbis: Mapped[list[PBI]] = relationship("PBI", back_populates="pi")
     events: Mapped[list[PIEvent]] = relationship("PIEvent", back_populates="pi", cascade="all, delete-orphan")
+    # The saved plan (spec/pi-plan-baseline.md). The database cascades it with the
+    # PI; the routes that delete a PI remove it, and its snapshot, themselves first
+    # (services/pi_plan.py).
+    plan_baseline: Mapped[PIPlanBaseline | None] = relationship(
+        "PIPlanBaseline", back_populates="pi", uselist=False,
+        cascade="all, delete-orphan", passive_deletes=True,
+    )
 
     __table_args__ = (
         Index("idx_pis_project", "project_id"),

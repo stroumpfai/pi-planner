@@ -498,3 +498,25 @@ def test_upgrade_sets_the_four_corrected_delete_rules(tmp_path):
         indexes = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type = 'index'")}
     # The partial unique indexes on groups survive the rebuild.
     assert {"uq_implicit_group_story", "uq_groups_swimline_name_explicit"} <= indexes
+
+
+def test_upgrade_adds_pi_plan_baselines_and_the_import_date(tmp_path):
+    db_path = tmp_path / "baselines.sqlite"
+    _alembic("head", db_path)
+
+    columns = _columns(db_path, "pi_plan_baselines")
+    assert columns == {
+        "system_id": False, "pi_id": False, "saved_at": False, "saved_by": True,
+        "trigger": False, "plan": False, "teams": False, "snapshot_id": False,
+    }
+    # Null until a project's first import: the migration invents none.
+    assert _columns(db_path, "projects")["last_csv_import_at"] is True
+    with sqlite3.connect(db_path) as conn:
+        rules = _foreign_key_rules(conn, "pi_plan_baselines")
+        indexes = {
+            r[0]: r[1] for r in conn.execute(
+                "SELECT name, sql FROM sqlite_master WHERE type = 'index' AND tbl_name = 'pi_plan_baselines'"
+            )
+        }
+    assert rules == {"pi_id": "CASCADE", "snapshot_id": "RESTRICT"}
+    assert "UNIQUE" in indexes["uq_pi_plan_baselines_pi"]

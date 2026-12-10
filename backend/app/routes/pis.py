@@ -36,6 +36,7 @@ from app.services.export_naming import (
 from app.services.iteration_placement import first_conflicting_path, iteration_path_taken
 from app.services.pi_dashboard import DashboardOptions, export_pi_dashboard
 from app.services.pi_export import PNGExportOptions, export_pi_csv, export_pi_png
+from app.services.pi_plan import delete_pi_baselines
 from app.services.pi_report import (
     REPORT_FORMATS,
     REPORT_TYPES,
@@ -292,6 +293,9 @@ async def delete_pi(
             f.pi_id = None
             f.swimlane_id = None
 
+    # The saved plan goes, and the snapshot it took: its item-level plan describes a
+    # PI that no longer exists (spec/pi-plan-baseline.md, Part 2 step 1).
+    await delete_pi_baselines(db, [pi_id], with_snapshots=True)
     await db.delete(pi)
     await db.commit()
     await broadcaster.broadcast(project_id, "pi:deleted", {"system_id": pi_id})
