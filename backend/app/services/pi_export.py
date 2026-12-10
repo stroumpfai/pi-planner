@@ -31,6 +31,7 @@ from app.services.effort import (
     sprint_utilization,
     swimline_efforts,
 )
+from app.services.pi_forecast_png import export_forecast_png
 from app.services.pi_holidays import pi_sprint_holidays
 from app.services.rendering import Canvas, DataAxes, HAlign, text_width_in
 from app.services.work_item_url import build_work_item_url
@@ -38,7 +39,7 @@ from app.services.work_item_url import build_work_item_url
 
 @dataclass
 class PNGExportOptions:
-    layout: str = "roadmap"  # "roadmap" | "list" | "heatmap" | "composition"
+    layout: str = "roadmap"  # "roadmap" | "list" | "heatmap" | "composition" | "forecast"
     show_pi_effort: bool = False
     show_sprint_effort: bool = False
     show_swimlane_effort: bool = False  # roadmap only
@@ -48,6 +49,8 @@ class PNGExportOptions:
     show_export_date: bool = False
     split_by_swimline: bool = False  # list only
     show_id: bool = False  # list only
+    show_forecast_summary: bool = False  # forecast only: the modal's left panel beside the chart
+    show_provenance: bool = True  # forecast only: each block header names its source
 
 
 
@@ -542,9 +545,18 @@ def _pbi_label(user_id: int | None, title: str, show_id: bool) -> str:
 
 
 async def export_pi_png(db: AsyncSession, pi: PI, opts: PNGExportOptions | None = None) -> bytes:
-    """Return PNG bytes for the PI, in either the roadmap-bar or PBI-list layout."""
+    """Return PNG bytes for the PI in the layout ``opts`` names (spec/png-export.md)."""
     if opts is None:
         opts = PNGExportOptions()
+
+    if opts.layout == "forecast":
+        # The forecast modal's chart and table: no swimlane, effort or event read here.
+        return await export_forecast_png(
+            db, pi,
+            show_summary=opts.show_forecast_summary,
+            show_provenance=opts.show_provenance,
+            show_export_date=opts.show_export_date,
+        )
 
     effort, available = await pi_effort_and_available(db, pi.system_id)
     sprint_efforts = await sprint_efforts_for_pi(db, pi.system_id)

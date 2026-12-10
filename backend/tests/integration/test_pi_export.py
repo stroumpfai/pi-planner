@@ -277,6 +277,7 @@ async def test_csv_export_404(client: AsyncClient) -> None:
     ("export/png?layout=list", "Export Test - PI 2024.1 - PBI list.png"),
     ("export/png?layout=heatmap", "Export Test - PI 2024.1 - Heatmap.png"),
     ("export/png?layout=composition", "Export Test - PI 2024.1 - Composition.png"),
+    ("export/png?layout=forecast", "Export Test - PI 2024.1 - Forecast.png"),
     ("report?report_type=readout&fmt=pdf", "Export Test - PI 2024.1 - Planning readout.pdf"),
     ("export/html", "Export Test - PI 2024.1 - Dashboard.html"),
 ])

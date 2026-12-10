@@ -27,6 +27,8 @@ interface Props {
   readonly piName: string
   /** Holding the edit lock on this PI: *Save plan again* shows on a PI in progress. */
   readonly canEdit: boolean
+  /** Opens the Export PNG dialog on the Forecast layout (spec/png-export.md §4). */
+  readonly onExportPng: () => void
   readonly onClose: () => void
 }
 
@@ -241,7 +243,27 @@ function Chart({ data, block }: { readonly data: PIForecast; readonly block: Pla
   )
 }
 
-function SidePanel({ data, block, team }: { readonly data: PIForecast; readonly block: PlanningBlock; readonly team: PIForecastTeam | undefined }) {
+/** For every role: exporting reads, it never writes. */
+function ExportPngButton({ onClick }: { readonly onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="self-start rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-2.5 py-1 text-xs text-gray-700 dark:text-gray-200 hover:border-gray-400"
+    >
+      Export PNG…
+    </button>
+  )
+}
+
+function SidePanel({
+  data, block, team, onExportPng,
+}: {
+  readonly data: PIForecast
+  readonly block: PlanningBlock
+  readonly team: PIForecastTeam | undefined
+  readonly onExportPng: () => void
+}) {
   const unit = data.effort_unit
   const live = liveTotals(data)
   const forecast = sumKnown(live.forecast)
@@ -252,8 +274,11 @@ function SidePanel({ data, block, team }: { readonly data: PIForecast; readonly 
 
   if (!team) {
     return (
-      <aside className="w-64 flex-shrink-0 p-5 border-r border-gray-200 dark:border-gray-700 text-sm text-gray-600 dark:text-gray-300">
-        No team serves this project, so there is no forecast. Plan and Done still read from the board.
+      <aside className="w-64 flex-shrink-0 p-5 border-r border-gray-200 dark:border-gray-700 flex flex-col gap-4 text-sm text-gray-600 dark:text-gray-300">
+        <p>No team serves this project, so there is no forecast. Plan and Done still read from the board.</p>
+        <div className="mt-auto">
+          <ExportPngButton onClick={onExportPng} />
+        </div>
       </aside>
     )
   }
@@ -306,9 +331,12 @@ function SidePanel({ data, block, team }: { readonly data: PIForecast; readonly 
           </Link>
         </div>
       </div>
-      <Link to={paths.team(team.team_id, 'capacity')} className="mt-auto text-xs text-blue-700 hover:text-blue-900 dark:text-blue-400">
-        Team Capacity
-      </Link>
+      <div className="mt-auto flex flex-col gap-2">
+        <ExportPngButton onClick={onExportPng} />
+        <Link to={paths.team(team.team_id, 'capacity')} className="text-xs text-blue-700 hover:text-blue-900 dark:text-blue-400">
+          Team Capacity
+        </Link>
+      </div>
     </aside>
   )
 }
@@ -452,7 +480,7 @@ function Legend() {
  * draft); and the live Done block, filled sprint by sprint by the CSV import.
  * Every role opens it; only *Save plan again* needs the edit lock.
  */
-export function PIForecastModal({ open, piId, projectId, piName, canEdit, onClose }: Props) {
+export function PIForecastModal({ open, piId, projectId, piName, canEdit, onExportPng, onClose }: Props) {
   const { data, isLoading, isError } = usePIForecast(piId, open)
   const save = useSavePIPlan(piId, projectId)
   const block = data ? planningBlock(data) : null
@@ -484,7 +512,7 @@ export function PIForecastModal({ open, piId, projectId, piName, canEdit, onClos
             <div className="space-y-3">
               <Legend />
               <section className="flex border border-gray-200 dark:border-gray-700 rounded-xl overflow-hidden">
-                <SidePanel data={data} block={block} team={data.teams[0]} />
+                <SidePanel data={data} block={block} team={data.teams[0]} onExportPng={onExportPng} />
                 <div className="flex-1 min-w-0 p-5 overflow-x-auto">
                   <ForecastTable
                     data={data}

@@ -341,6 +341,8 @@ async def export_pi_png_endpoint(
     show_export_date: Annotated[bool, Query()] = False,
     split_by_swimline: Annotated[bool, Query()] = False,
     show_id: Annotated[bool, Query()] = False,
+    show_forecast_summary: Annotated[bool, Query()] = False,
+    show_provenance: Annotated[bool, Query()] = True,
 ) -> Response:
     pi = await _get_or_404(db, pi_id)
     opts = PNGExportOptions(
@@ -354,6 +356,8 @@ async def export_pi_png_endpoint(
         show_export_date=show_export_date,
         split_by_swimline=split_by_swimline,
         show_id=show_id,
+        show_forecast_summary=show_forecast_summary,
+        show_provenance=show_provenance,
     )
     content = await export_pi_png(db, pi, opts)
     kind = PNG_LAYOUT_LABELS.get(layout, PNG_LAYOUT_LABELS["roadmap"])

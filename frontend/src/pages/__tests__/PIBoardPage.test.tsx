@@ -258,8 +258,8 @@ describe('PIBoardPage export buttons', () => {
     await waitFor(() => {
       // The modal dialog should be present
       expect(screen.getByRole('dialog')).toBeInTheDocument()
-      // All 6 toggle checkboxes inside the modal
-      expect(screen.getAllByRole('checkbox')).toHaveLength(6)
+      // The Roadmap layout's sections; PBI list and Forecast fold (spec/png-export.md §2.2)
+      expect(screen.getAllByRole('checkbox')).toHaveLength(7)
     })
   })
 

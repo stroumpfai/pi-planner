@@ -51,6 +51,7 @@ import { currentSprintColumn, piStatusLabel } from '@/utils/timeline'
 import { todayIso } from '@/utils/workingDays'
 import { PIEventModal } from '@/components/PIEventModal'
 import { ExportPNGModal } from '@/components/ExportPNGModal'
+import type { ExportPNGLayout } from '@/services/pis'
 import { ReportsModal } from '@/components/ReportsModal'
 import { PIForecastModal } from '@/components/PIForecastModal'
 import { ActionTray } from '@/components/ActionTray'
@@ -134,6 +135,8 @@ export function PIBoardPage({ projectId, piId }: Props) {
   const [editCapacitySprint, setEditCapacitySprint] = useState<Sprint | null>(null)
   const [exportingCsv, setExportingCsv] = useState(false)
   const [exportPngOpen, setExportPngOpen] = useState(false)
+  // The forecast modal opens the dialog on its own layout; the Toolbox on the last one exported.
+  const [exportPngLayout, setExportPngLayout] = useState<ExportPNGLayout>()
   const [reportsOpen, setReportsOpen] = useState(false)
   const [forecastOpen, setForecastOpen] = useState(false)
   const [eventModal, setEventModal] = useState<{ open: boolean; event?: PIEvent }>({ open: false })
@@ -403,7 +406,10 @@ export function PIBoardPage({ projectId, piId }: Props) {
             onCollapseAll={(collapsed) => setAllSwimlanesCollapsed(piId, swimlaneSystemIds, collapsed)}
             exportingCsv={exportingCsv}
             onExportCsv={() => void handleExportCsv()}
-            onExportPng={() => setExportPngOpen(true)}
+            onExportPng={() => {
+              setExportPngLayout(undefined)
+              setExportPngOpen(true)
+            }}
             onReports={() => setReportsOpen(true)}
             onForecast={() => setForecastOpen(true)}
             canEdit={canEdit}
@@ -596,6 +602,7 @@ export function PIBoardPage({ projectId, piId }: Props) {
           piName={pi.name}
           projectName={project?.name}
           isEmpty={swimlines?.length === 0}
+          initialLayout={exportPngLayout}
           onClose={() => setExportPngOpen(false)}
         />
       )}
@@ -617,6 +624,11 @@ export function PIBoardPage({ projectId, piId }: Props) {
           projectId={projectId}
           piName={pi.name}
           canEdit={canEdit}
+          onExportPng={() => {
+            setForecastOpen(false)
+            setExportPngLayout('forecast')
+            setExportPngOpen(true)
+          }}
           onClose={() => setForecastOpen(false)}
         />
       )}

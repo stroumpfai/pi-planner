@@ -435,10 +435,27 @@ async def test_export_pi_png_defaults_all_options_false(mock_backend, mock_ctx, 
         "show_events",
         "swimlane_text_center",
         "show_export_date",
+        "split_by_swimline",
+        "show_id",
+        "show_forecast_summary",
     ):
         assert params[name] == "false"
     # Lines are on by default, so turning the timeline on brings them, as on the board.
     assert params["show_event_lines"] == "true"
+    # The forecast names each block's source unless asked not to.
+    assert params["show_provenance"] == "true"
+
+
+async def test_export_pi_png_passes_the_forecast_options(mock_backend, mock_ctx, patch_get_http_request):
+    mock_backend.get(f"/api/v1/pis/{PI_ID}/export/png").mock(
+        return_value=httpx.Response(200, content=b"\x89PNG", headers={"content-type": "image/png"})
+    )
+    await export_pi_png(pi_id=PI_ID, ctx=mock_ctx, layout="forecast",
+                        show_forecast_summary=True, show_provenance=False)
+    params = mock_backend.calls.last.request.url.params
+    assert params["layout"] == "forecast"
+    assert params["show_forecast_summary"] == "true"
+    assert params["show_provenance"] == "false"
 
 
 async def test_export_pi_png_encodes_heatmap_layout(mock_backend, mock_ctx, patch_get_http_request):

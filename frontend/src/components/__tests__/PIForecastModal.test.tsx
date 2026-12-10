@@ -53,13 +53,16 @@ const forecast = (overrides: Partial<PIForecast> = {}): PIForecast => ({
   ...overrides,
 })
 
-function renderModal(data: PIForecast, canEdit = false) {
+function renderModal(data: PIForecast, canEdit = false, onExportPng = vi.fn()) {
   mockApi.get.mockResolvedValue(data)
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   render(
     <QueryClientProvider client={qc}>
       <MemoryRouter>
-        <PIForecastModal open piId="pi-1" projectId="proj-1" piName="PI 09" canEdit={canEdit} onClose={vi.fn()} />
+        <PIForecastModal
+          open piId="pi-1" projectId="proj-1" piName="PI 09" canEdit={canEdit}
+          onExportPng={onExportPng} onClose={vi.fn()}
+        />
       </MemoryRouter>
     </QueryClientProvider>,
   )
@@ -178,5 +181,27 @@ describe('PIForecastModal', () => {
     expect(await screen.findByText(/No team serves this project, so there is no forecast/)).toBeInTheDocument()
     expect(await row('PI Planning', 'Plan [SP]')).toEqual(['38', '45', '—', '83'])
     expect(await row('Done', 'Achieved [SP]')).toEqual(['35', '—', '—', '35'])
+  })
+
+  describe('Export PNG…', () => {
+    it('is offered to a reader, and opens the export', async () => {
+      const onExportPng = vi.fn()
+      renderModal(forecast(), false, onExportPng)
+      await userEvent.click(await screen.findByRole('button', { name: 'Export PNG…' }))
+      expect(onExportPng).toHaveBeenCalledOnce()
+    })
+
+    it('sits just above the Team Capacity link', async () => {
+      renderModal(forecast())
+      const button = await screen.findByRole('button', { name: 'Export PNG…' })
+      const link = screen.getByRole('link', { name: 'Team Capacity' })
+      expect(button.compareDocumentPosition(link) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+      expect(button.parentElement).toBe(link.parentElement)
+    })
+
+    it('is there when no team serves the project', async () => {
+      renderModal(forecast({ teams: [], baseline: null }))
+      expect(await screen.findByRole('button', { name: 'Export PNG…' })).toBeInTheDocument()
+    })
   })
 })

@@ -2848,6 +2848,26 @@
             }
           },
           {
+            "name": "show_forecast_summary",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Show Forecast Summary"
+            }
+          },
+          {
+            "name": "show_provenance",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": true,
+              "title": "Show Provenance"
+            }
+          },
+          {
             "name": "pi_session",
             "in": "cookie",
             "required": false,

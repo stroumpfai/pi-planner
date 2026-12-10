@@ -19,6 +19,7 @@ PNG_LAYOUT_LABELS: dict[str, str] = {
     "list": "PBI list",
     "heatmap": "Heatmap",
     "composition": "Composition",
+    "forecast": "Forecast",
 }
 REPORT_TYPE_LABELS: dict[str, str] = {
     "readiness": "Readiness",

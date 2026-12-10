@@ -212,7 +212,8 @@ Every Feature and PBI has two identifiers:
 - Actions (edit mode): state transition buttons, edit PI details
 - **Toolbox** menu, for every role: *Planning › PI forecast…* (the forecast against the plan,
   sprint by sprint, and what was done; [`pi-plan-baseline.md`](pi-plan-baseline.md) §2) and
-  *Export › CSV file, PNG image…, Reports…*
+  *Export › CSV file, PNG image…, Reports…* (the PNG layouts, the Forecast one included, and the
+  dialog: [`png-export.md`](png-export.md))
 
 #### Sprint Column Headers (5 fixed columns)
 - Sprint number and date range

@@ -162,6 +162,13 @@ class DataAxes:
         self._line(self._to_px(x, ylo), self._to_px(x, yhi), color, linewidth,
                    linestyle != "solid", alpha, zorder)
 
+    def line(self, x0: float, y0: float, x1: float, y1: float, *, color: str = "black",
+             linewidth: float = 1.0, linestyle: str = "solid", alpha: float = 1.0,
+             zorder: float = 2.0) -> None:
+        """A segment from (x0, y0) to (x1, y1), in data units, in any direction."""
+        self._line(self._to_px(x0, y0), self._to_px(x1, y1), color, linewidth,
+                   linestyle != "solid", alpha, zorder)
+
     def _line(self, p0: tuple[float, float], p1: tuple[float, float], color: str,
               linewidth: float, dashed: bool, alpha: float, zorder: float) -> None:
         lw_px = max(1, self._canvas._pt_px(linewidth))

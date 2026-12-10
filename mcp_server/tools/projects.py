@@ -387,7 +387,7 @@ async def export_pi_csv(
 async def export_pi_png(
     pi_id: Annotated[str, Field(description="PI system_id (UUID)")],
     ctx: Context,
-    layout: Annotated[str, Field(default="roadmap", description="'roadmap' (swimlane bars), 'list' (PBIs per sprint), 'heatmap' (team × sprint Available grid), or 'composition' (team × sprint PBI/bug counts)")] = "roadmap",
+    layout: Annotated[str, Field(default="roadmap", description="'roadmap' (swimlane bars), 'list' (PBIs per sprint), 'heatmap' (team × sprint Available grid), 'composition' (team × sprint PBI/bug counts), or 'forecast' (the PI forecast modal's chart and table)")] = "roadmap",
     show_pi_effort: Annotated[bool, Field(default=False, description="Show total effort/Available in the PI title")] = False,
     show_sprint_effort: Annotated[bool, Field(default=False, description="Show effort, Available and ratio bar in each sprint header")] = False,
     show_swimlane_effort: Annotated[bool, Field(default=False, description="Show effort value inside each swimlane bar")] = False,
@@ -395,6 +395,10 @@ async def export_pi_png(
     show_event_lines: Annotated[bool, Field(default=True, description="With show_events: draw a dashed line from each event down the chart")] = True,
     swimlane_text_center: Annotated[bool, Field(default=False, description="Center swimlane labels inside bars (default: left-aligned)")] = False,
     show_export_date: Annotated[bool, Field(default=False, description="Show export date in the bottom-right corner")] = False,
+    split_by_swimline: Annotated[bool, Field(default=False, description="Group each sprint's PBIs under their swimline (list layout)")] = False,
+    show_id: Annotated[bool, Field(default=False, description="Prefix each PBI with its [ID] (list layout)")] = False,
+    show_forecast_summary: Annotated[bool, Field(default=False, description="Add the summary panel beside the chart: the team, PI forecast, planned, room left and basis (forecast layout)")] = False,
+    show_provenance: Annotated[bool, Field(default=True, description="Name each block's source on its header: live, saved when and by whom, last CSV import (forecast layout)")] = True,
 ) -> dict:
     """
     Export a PI as a PNG image (base64-encoded).
@@ -404,8 +408,11 @@ async def export_pi_png(
     lists each sprint's PBIs, 'heatmap' renders a team × sprint grid coloured by Available
     utilization (green/amber/red) — the fastest way to spot over-committed teams — and
     'composition' shows a team × sprint grid of PBI and bug counts (with per-team and
-    per-sprint totals).
-    All display options default to off — enable what you need.
+    per-sprint totals), and 'forecast' shows the PI forecast against the plan and what was
+    done, sprint by sprint — the same figures as get_pi_forecast, as a chart over a table.
+    The forecast needs no swimlanes, so it renders for a PI still being planned.
+    Display options default to off, except show_event_lines and show_provenance — enable
+    what you need. A layout ignores the options it does not use.
     This is a read-only operation — no lock is acquired.
     Use list_pis first to find the pi_id.
     """
@@ -418,6 +425,10 @@ async def export_pi_png(
         "show_event_lines": str(show_event_lines).lower(),
         "swimlane_text_center": str(swimlane_text_center).lower(),
         "show_export_date": str(show_export_date).lower(),
+        "split_by_swimline": str(split_by_swimline).lower(),
+        "show_id": str(show_id).lower(),
+        "show_forecast_summary": str(show_forecast_summary).lower(),
+        "show_provenance": str(show_provenance).lower(),
     })
     r = await call_backend_raw("GET", f"/api/v1/pis/{pi_id}/export/png?{params}")
     return {"png_base64": base64.b64encode(r.content).decode()}

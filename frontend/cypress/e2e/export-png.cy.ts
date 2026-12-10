@@ -64,7 +64,7 @@ describe('PNG export modal', () => {
     cy.get('#export-swimlane-center').should('not.be.checked')
     cy.get('#export-date').should('not.be.checked')
     // Event lines belong to the timeline: offered only once Events is on.
-    cy.get('#export-event-lines').should('not.exist')
+    cy.get('#export-event-lines').should('be.disabled')
   })
 
   it('sends correct query params when options are toggled', () => {
@@ -101,9 +101,9 @@ describe('PNG export modal', () => {
     cy.get('#export-layout-list').click({ force: true })
     cy.get('#export-split-swimline').click({ force: true })
     cy.get('#export-show-id').click({ force: true })
-    // roadmap-only options are hidden in list layout
+    // the Roadmap section folds in the list layout
     cy.get('#export-swimlane-effort').should('not.exist')
-    cy.get('#export-swimlane-center').should('not.exist')
+    cy.contains('[role="dialog"]', 'Not used by PBI list').should('be.visible')
 
     expectLatestRender('pngExport', (url) => {
       expect(url).to.include('layout=list')
@@ -131,6 +131,31 @@ describe('PNG export modal', () => {
     cy.get('#export-pi-effort').should('be.checked')
     cy.get('#export-date').should('be.checked')
     cy.get('#export-events').should('not.be.checked')
+  })
+
+  it('exports the forecast, opened from the forecast modal', () => {
+    setupPI()
+    goToBoard()
+    spyOnDownloads()
+
+    cy.intercept('GET', '/api/v1/pis/*/export/png*').as('pngExport')
+
+    cy.openExport('PI forecast…')
+    cy.get('[role="dialog"]').contains('button', /^Export PNG…$/).click()
+
+    // The forecast modal hands over to the export dialog, on the Forecast layout.
+    cy.contains('[role="dialog"]', 'forecast vs plan').should('not.exist')
+    cy.get('#export-layout-forecast').should('be.checked')
+    cy.get('#export-pi-effort').should('be.disabled')
+    cy.get('#export-provenance').should('be.checked')
+    cy.get('#export-forecast-summary').click({ force: true })
+
+    expectLatestRender('pngExport', (url) => {
+      expect(url).to.include('layout=forecast')
+      expect(url).to.include('show_forecast_summary=true')
+      expect(url).to.include('show_provenance=true')
+    })
+    exportAndClose()
   })
 
   it('Cancel closes the modal without triggering a download', () => {

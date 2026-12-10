@@ -1,9 +1,8 @@
-"""Render the sample images the Export PNG dialog shows for an empty PI.
-
-When the PI being exported has no swimlanes yet, a live preview would be a blank
-canvas, so the dialog shows one of these instead. They are rendered by the real
-exporter from a small demo PI, so they look exactly like a real export. Re-run
-this whenever the PNG renderer's look changes:
+"""Render the sample images the Export PNG dialog shows: its layout thumbnails, and
+the preview of a board layout for a PI with no swimlanes yet, which would otherwise
+be a blank canvas (spec/png-export.md §2.3). They are rendered by the real exporter
+from a small demo PI, so they look exactly like a real export. Re-run this whenever
+the PNG renderer's look changes:
 
     cd backend && python ../scripts/export_samples.py
 
@@ -23,11 +22,15 @@ os.environ.setdefault("SECRET_KEY", "export-samples-not-a-real-secret")
 
 from httpx import ASGITransport, AsyncClient  # noqa: E402
 from PIL import Image  # noqa: E402
+from sqlalchemy import update  # noqa: E402
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine  # noqa: E402
 
 import app.models as _models  # noqa: E402, F401  (registers every table on Base.metadata)
+import app.services.achievement_report as _achievement_report  # noqa: E402
+import app.services.pi_forecast as _pi_forecast  # noqa: E402
 from app.database import Base, get_session  # noqa: E402
 from app.main import app as fastapi_app  # noqa: E402
+from app.models.pbi import PBI  # noqa: E402
 from app.models.user import Role  # noqa: E402
 from app.services import users as users_module  # noqa: E402
 from app.services.auth import hash_password  # noqa: E402
@@ -92,6 +95,14 @@ LAYOUT_OPTIONS: dict[str, dict[str, str]] = {
     "composition": {"show_pi_effort": "true"},
 }
 
+# The forecast is rendered as if today were in Sprint 3, with Sprints 1 and 2 done, so the
+# sample has measured velocity, a forecast line and a saved plan. Rendered last: it marks
+# items done and starts the PI, which the board layouts above must not show.
+FORECAST_TODAY = PI_START + timedelta(days=SPRINT_DAYS * 2 + 3)
+FORECAST_OPTIONS = {"show_provenance": "true"}
+# Items done in their sprint but not committed at planning: the uncommitted part.
+UNCOMMITTED = {"Push opt-in", "Fix rounding on totals", "Crash on Android 12"}
+
 
 def _ok(resp_json: dict[str, Any], what: str) -> dict[str, Any]:
     if "system_id" not in resp_json:
@@ -153,9 +164,10 @@ async def _build_demo_pi(client: AsyncClient) -> str:
     # A team serving the project, with a holiday that costs it three days in Sprint 4.
     team = _ok((await client.post("/api/v1/teams", json={"name": "Demo team"})).json(), "team")
     await client.post(f"/api/v1/teams/{team['system_id']}/projects", json={"project_id": pid})
-    await client.post(f"/api/v1/teams/{team['system_id']}/members", json={
-        "name": "Alex", "pattern": {"effective_from": PI_START.isoformat()},
-    })
+    for member in ("Alex", "Sam", "Kim"):
+        await client.post(f"/api/v1/teams/{team['system_id']}/members", json={
+            "name": member, "pattern": {"effective_from": PI_START.isoformat()},
+        })
     calendar = _ok((await client.post("/api/v1/holiday-calendars", json={"name": "Demo"})).json(), "calendar")
     await client.post(f"/api/v1/holiday-calendars/{calendar['system_id']}/entries", json={
         "label": "Carnival",
@@ -164,6 +176,39 @@ async def _build_demo_pi(client: AsyncClient) -> str:
     })
     await client.put(f"/api/v1/teams/{team['system_id']}/holiday-calendars/{calendar['system_id']}")
     return str(pi_id)
+
+
+async def _finish_two_sprints(client: AsyncClient, db: AsyncSession, pi_id: str) -> None:
+    """Mark Sprints 1 and 2 done, as a CSV import would, then start the PI to save its plan."""
+    pi = (await client.get(f"/api/v1/pis/{pi_id}")).json()
+    pid = pi["project_id"]
+    # Vocabulary is written under the edit lock.
+    (await client.post(f"/api/v1/projects/{pid}/edit-lock/acquire")).raise_for_status()
+    done = {
+        item_type: _ok((await client.post(f"/api/v1/projects/{pid}/states/", json={
+            "item_type": item_type, "value": "Done", "category": "done",
+        })).json(), "state")["system_id"]
+        for item_type in ("story", "bug")
+    }
+    pbis = (await client.get(f"/api/v1/projects/{pid}/pbis")).json()
+    planned = {title: sprint for features in DEMO_PLAN.values() for _, items in features
+               for title, _, sprint, _ in items}
+    for pbi in pbis:
+        sprint = planned.get(pbi["title"])
+        if sprint is None or sprint > 1:
+            continue
+        resp = await client.patch(f"/api/v1/pbis/{pbi['system_id']}", json={"state_id": done[pbi["item_type"]]})
+        resp.raise_for_status()
+        resp = await client.patch(f"/api/v1/pbis/{pbi['system_id']}", json={
+            "completed_on": (PI_START + timedelta(days=SPRINT_DAYS * sprint + 8)).isoformat(),
+        })
+        resp.raise_for_status()
+        if pbi["title"] not in UNCOMMITTED:
+            # Only the CSV import writes the flag: set it as one would.
+            await db.execute(update(PBI).where(PBI.system_id == pbi["system_id"]).values(committed=True))
+    await db.commit()
+    resp = await client.patch(f"/api/v1/pis/{pi_id}", json={"state": "in_progress"})
+    resp.raise_for_status()
 
 
 def _write_png(content: bytes, path: Path) -> None:
@@ -200,6 +245,16 @@ async def main() -> None:
                 path = OUT_DIR / f"{layout}.png"
                 _write_png(resp.content, path)
                 print(f"wrote {path} ({path.stat().st_size // 1024} KB)")
+
+            for module in (_pi_forecast, _achievement_report):
+                module.utc_today = lambda: FORECAST_TODAY  # type: ignore[attr-defined]
+            await _finish_two_sprints(client, db, pi_id)
+            resp = await client.get(f"/api/v1/pis/{pi_id}/export/png",
+                                    params={"layout": "forecast", **FORECAST_OPTIONS})
+            resp.raise_for_status()
+            path = OUT_DIR / "forecast.png"
+            _write_png(resp.content, path)
+            print(f"wrote {path} ({path.stat().st_size // 1024} KB)")
         fastapi_app.dependency_overrides.clear()
     await engine.dispose()
 

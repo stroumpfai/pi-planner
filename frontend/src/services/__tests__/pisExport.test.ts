@@ -56,6 +56,8 @@ describe('fetchPIPNG', () => {
     showExportDate: true,
     splitBySwimline: true,
     showId: true,
+    showForecastSummary: true,
+    showProvenance: true,
   }
 
   it('encodes every option as a query param', async () => {
@@ -68,12 +70,13 @@ describe('fetchPIPNG', () => {
     for (const param of [
       'show_pi_effort', 'show_sprint_effort', 'show_swimlane_effort', 'show_events', 'show_event_lines',
       'swimlane_text_center', 'show_export_date', 'split_by_swimline', 'show_id',
+      'show_forecast_summary', 'show_provenance',
     ]) {
       expect(url.searchParams.get(param)).toBe('true')
     }
   })
 
-  it.each(['heatmap', 'composition', 'list'] as const)('encodes the %s layout', async (layout) => {
+  it.each(['heatmap', 'composition', 'list', 'forecast'] as const)('encodes the %s layout', async (layout) => {
     vi.mocked(fetch).mockResolvedValue(mockResponse())
     await fetchPIPNG('pi-9', { ...DEFAULT_EXPORT_PNG_OPTIONS, layout })
     expect(requestedUrl().searchParams.get('layout')).toBe(layout)

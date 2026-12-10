@@ -9,6 +9,7 @@ export const PNG_LAYOUT_FILE_LABELS: Record<ExportPNGLayout, string> = {
   list: 'PBI list',
   heatmap: 'Heatmap',
   composition: 'Composition',
+  forecast: 'Forecast',
 }
 
 export const REPORT_TYPE_FILE_LABELS: Record<ReportType, string> = {

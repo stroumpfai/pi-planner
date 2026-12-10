@@ -1,5 +1,5 @@
 import { vi, beforeEach, describe, it, expect } from 'vitest'
-import { act, render, screen, waitFor } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ComponentProps } from 'react'
@@ -72,46 +72,62 @@ describe('ExportPNGModal', () => {
     expect(screen.getByLabelText(/pbi list/i)).not.toBeChecked()
   })
 
-  it('renders the 6 roadmap option toggles', () => {
+  it('keeps the sections in place and folds those the layout does not use', async () => {
     renderModal()
-    expect(screen.getByLabelText(/pi effort/i)).toBeInTheDocument()
-    expect(screen.getByLabelText(/sprint effort/i)).toBeInTheDocument()
-    expect(screen.getByLabelText(/swimlane effort/i)).toBeInTheDocument()
-    expect(screen.getByLabelText(/events/i)).toBeInTheDocument()
-    expect(screen.getByLabelText(/center swimlane text/i)).toBeInTheDocument()
-    expect(screen.getByLabelText(/export date/i)).toBeInTheDocument()
-    // list-only options are hidden in roadmap layout
-    expect(screen.queryByLabelText(/split by swimline/i)).not.toBeInTheDocument()
-    expect(screen.queryByLabelText(/display the id/i)).not.toBeInTheDocument()
+    const ids = () => screen.getAllByRole('checkbox').map((cb) => cb.id)
+    const options = screen.getByRole('group', { name: 'Options' })
+    const headings = () => within(options).getAllByRole('heading').map((h) => h.textContent)
+    const sections = ['General', 'Sprints & events', 'Roadmap', 'PBI list', 'Forecast']
+    expect(headings()).toEqual(sections)
+    expect(ids()).toEqual([
+      'export-date', 'export-pi-effort', 'export-sprint-effort', 'export-events', 'export-event-lines',
+      'export-swimlane-effort', 'export-swimlane-center',
+    ])
+    expect(within(options).getAllByText('Not used by Roadmap bars')).toHaveLength(2)
+
+    await userEvent.click(screen.getByLabelText(/forecast/i))
+    expect(headings()).toEqual(sections)
+    expect(ids()).toEqual(['export-date', 'export-pi-effort', 'export-forecast-summary', 'export-provenance'])
+    expect(within(options).getAllByText('Not used by Forecast')).toHaveLength(4)
   })
 
-  it('switching to PBI list swaps roadmap-only and list-only options', async () => {
+  it('gives each option its description', () => {
     renderModal()
-    await userEvent.click(screen.getByLabelText(/pbi list/i))
-
-    expect(screen.getByLabelText(/split by swimline/i)).toBeInTheDocument()
-    expect(screen.getByLabelText(/display the id/i)).toBeInTheDocument()
-    expect(screen.queryByLabelText(/swimlane effort/i)).not.toBeInTheDocument()
-    expect(screen.queryByLabelText(/center swimlane text/i)).not.toBeInTheDocument()
-    // shared options remain
-    expect(screen.getByLabelText(/pi effort/i)).toBeInTheDocument()
-    expect(screen.getByLabelText(/export date/i)).toBeInTheDocument()
+    expect(screen.getByLabelText(/export date/i)).toHaveAccessibleDescription(
+      'Show the date of generation in the bottom-right corner',
+    )
   })
 
-  it('switching to Heatmap hides layout-specific and sprint/event toggles', async () => {
+  it.each([
+    ['roadmap bars', ['export-date', 'export-pi-effort', 'export-sprint-effort', 'export-events',
+      'export-swimlane-effort', 'export-swimlane-center']],
+    ['pbi list', ['export-date', 'export-pi-effort', 'export-sprint-effort', 'export-events',
+      'export-split-swimline', 'export-show-id']],
+    ['heatmap', ['export-date', 'export-pi-effort']],
+    ['composition', ['export-date', 'export-pi-effort']],
+    ['forecast', ['export-date', 'export-forecast-summary', 'export-provenance']],
+  ])('enables only the options %s uses', async (layout, enabled) => {
     renderModal()
+    await userEvent.click(screen.getByLabelText(new RegExp(`^${layout}$`, 'i')))
+    const on = screen.getAllByRole('checkbox').filter((cb) => !(cb as HTMLInputElement).disabled).map((cb) => cb.id)
+    expect(on).toEqual(enabled)
+  })
+
+  it('says why an option is disabled', async () => {
+    renderModal()
+    await userEvent.click(screen.getByLabelText(/forecast/i))
+    expect(screen.getByLabelText(/pi effort/i)).toBeDisabled()
+    expect(screen.getByLabelText(/pi effort/i)).toHaveAccessibleDescription('Not used by Forecast')
+  })
+
+  it('a folded option keeps its value', async () => {
+    renderModal()
+    await userEvent.click(screen.getByLabelText(/swimlane effort/i))
     await userEvent.click(screen.getByLabelText(/heatmap/i))
-
-    // heatmap keeps only the title/footer toggles
-    expect(screen.getByLabelText(/pi effort/i)).toBeInTheDocument()
-    expect(screen.getByLabelText(/export date/i)).toBeInTheDocument()
-    // everything sprint/lane/list-specific is hidden
-    expect(screen.queryByLabelText(/sprint effort/i)).not.toBeInTheDocument()
-    expect(screen.queryByLabelText(/^events$/i)).not.toBeInTheDocument()
     expect(screen.queryByLabelText(/swimlane effort/i)).not.toBeInTheDocument()
-    expect(screen.queryByLabelText(/center swimlane text/i)).not.toBeInTheDocument()
-    expect(screen.queryByLabelText(/split by swimline/i)).not.toBeInTheDocument()
-    expect(screen.queryByLabelText(/display the id/i)).not.toBeInTheDocument()
+    await userEvent.click(screen.getByLabelText(/roadmap bars/i))
+    expect(screen.getByLabelText(/swimlane effort/i)).toBeEnabled()
+    expect(screen.getByLabelText(/swimlane effort/i)).toBeChecked()
   })
 
   it('exports the heatmap layout', async () => {
@@ -129,18 +145,6 @@ describe('ExportPNGModal', () => {
     expect(saved.layout).toBe('heatmap')
   })
 
-  it('switching to Composition hides layout-specific and sprint/event toggles', async () => {
-    renderModal()
-    await userEvent.click(screen.getByLabelText(/composition/i))
-
-    expect(screen.getByLabelText(/pi effort/i)).toBeInTheDocument()
-    expect(screen.getByLabelText(/export date/i)).toBeInTheDocument()
-    expect(screen.queryByLabelText(/sprint effort/i)).not.toBeInTheDocument()
-    expect(screen.queryByLabelText(/^events$/i)).not.toBeInTheDocument()
-    expect(screen.queryByLabelText(/swimlane effort/i)).not.toBeInTheDocument()
-    expect(screen.queryByLabelText(/split by swimline/i)).not.toBeInTheDocument()
-  })
-
   it('exports the composition layout', async () => {
     renderModal()
     await userEvent.click(screen.getByLabelText(/composition/i))
@@ -156,11 +160,12 @@ describe('ExportPNGModal', () => {
     expect(saved.layout).toBe('composition')
   })
 
-  it('all toggles are OFF by default when no stored preference', () => {
+  it('only Event lines and Provenance tags are on by default', async () => {
     renderModal()
-    const checkboxes = screen.getAllByRole('checkbox')
-    expect(checkboxes).toHaveLength(6)
-    checkboxes.forEach((cb) => expect(cb).not.toBeChecked())
+    const on = () => screen.getAllByRole('checkbox').filter((cb) => (cb as HTMLInputElement).checked).map((cb) => cb.id)
+    expect(on()).toEqual(['export-event-lines'])
+    await userEvent.click(screen.getByLabelText(/forecast/i))
+    expect(on()).toEqual(['export-provenance'])
   })
 
   it('restores saved preferences from localStorage on open', () => {
@@ -176,8 +181,10 @@ describe('ExportPNGModal', () => {
 
   it('offers Event lines only while Events is on', async () => {
     renderModal()
-    expect(screen.queryByLabelText(/event lines/i)).not.toBeInTheDocument()
+    expect(screen.getByLabelText(/event lines/i)).toBeDisabled()
+    expect(screen.getByLabelText(/event lines/i)).toHaveAccessibleDescription('Turn on Events to draw them')
     await userEvent.click(screen.getByLabelText(/^events/i))
+    expect(screen.getByLabelText(/event lines/i)).toBeEnabled()
     expect(screen.getByLabelText(/event lines/i)).toBeChecked()
   })
 
@@ -240,6 +247,47 @@ describe('ExportPNGModal', () => {
     expect(saved.layout).toBe('list')
     expect(saved.splitBySwimline).toBe(true)
     expect(saved.showId).toBe(true)
+  })
+
+  it('exports the Forecast layout with its options', async () => {
+    renderModal({ projectName: 'Demo' })
+    await userEvent.click(screen.getByLabelText(/forecast/i))
+    await userEvent.click(screen.getByLabelText(/summary panel/i))
+    await userEvent.click(screen.getByLabelText(/provenance tags/i))
+    expect(screen.getByText('Demo - Q1 2026 - Forecast.png')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: /^export$/i }))
+
+    await waitFor(() =>
+      expect(pisService.fetchPIPNG).toHaveBeenCalledWith(
+        'pi-123',
+        expect.objectContaining({ layout: 'forecast', showForecastSummary: true, showProvenance: false }),
+      ),
+    )
+    const saved = JSON.parse(localStorage.getItem('pi-export-png-options') ?? '{}')
+    expect(saved).toMatchObject({ layout: 'forecast', showForecastSummary: true, showProvenance: false })
+  })
+
+  it('opens on the initial layout over the saved one', () => {
+    localStorage.setItem('pi-export-png-options', JSON.stringify({ layout: 'heatmap', showExportDate: true }))
+    renderModal({ initialLayout: 'forecast' })
+    expect(screen.getByLabelText(/forecast/i)).toBeChecked()
+    expect(screen.getByLabelText(/export date/i)).toBeChecked()
+  })
+
+  it('opens again from the saved options, whatever was left unsaved', async () => {
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    const view = (open: boolean) => (
+      <QueryClientProvider client={qc}>
+        <ExportPNGModal {...defaultProps} open={open} />
+      </QueryClientProvider>
+    )
+    const { rerender } = render(view(true))
+    await userEvent.click(screen.getByLabelText(/pi effort/i))
+    await userEvent.click(screen.getByLabelText(/heatmap/i))
+    rerender(view(false))
+    rerender(view(true))
+    expect(screen.getByLabelText(/roadmap bars/i)).toBeChecked()
+    expect(screen.getByLabelText(/pi effort/i)).not.toBeChecked()
   })
 
   it('Cancel button calls onClose without triggering export', async () => {
@@ -321,6 +369,14 @@ describe('ExportPNGModal', () => {
 
       await outlastDebounce()
       expect(pisService.fetchPIPNG).not.toHaveBeenCalled()
+    })
+
+    it('previews the Forecast live for an empty PI: it reads no swimlanes', async () => {
+      vi.mocked(pisService.fetchPIPNG).mockResolvedValue(renderedBlob)
+      renderModal({ isEmpty: true, initialLayout: 'forecast' })
+
+      expect(await screen.findByAltText(/preview of the forecast export/i)).toHaveAttribute('src', 'blob:preview')
+      expect(screen.queryByText(/no swimlanes yet/i)).not.toBeInTheDocument()
     })
 
     it('an empty PI still exports through the server', async () => {

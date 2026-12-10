@@ -64,6 +64,9 @@ option 5). It holds every function of the PI view, grouped by topic:
 | **Planning** | *PI forecast…* (opens the modal) |
 | **Export** | *CSV file*, *PNG image…*, *Reports…* (unchanged) |
 
+The modal's chart and table also export as an image: the *Forecast* layout of *PNG image…*, opened
+from the modal's *Export PNG…* button too ([`png-export.md`](png-export.md)).
+
 - No new button: the header keeps its size, and the *PI capacity* bar is unchanged.
 - *+ Event* and *+ Swimlane* stay in the header, as the editor's main actions.
 - Every role sees the menu and opens the modal; only *Save plan again* inside it needs edit mode.

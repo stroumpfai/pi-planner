@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import * as Dialog from '@radix-ui/react-dialog'
+import * as Tooltip from '@radix-ui/react-tooltip'
 import { fetchPIPNG, DEFAULT_EXPORT_PNG_OPTIONS } from '@/services/pis'
 import type { ExportPNGOptions, ExportPNGLayout } from '@/services/pis'
 import { useSettingsStore } from '@/stores/settingsStore'
@@ -13,6 +14,7 @@ import roadmapSample from '@/assets/export-samples/roadmap.png'
 import listSample from '@/assets/export-samples/list.png'
 import heatmapSample from '@/assets/export-samples/heatmap.png'
 import compositionSample from '@/assets/export-samples/composition.png'
+import forecastSample from '@/assets/export-samples/forecast.png'
 
 const STORAGE_KEY = 'pi-export-png-options'
 
@@ -21,6 +23,8 @@ interface LayoutInfo {
   readonly label: string
   readonly description: string
   readonly sample: string
+  /** Draws a row per swimlane: with none, the preview shows the sample instead. */
+  readonly needsSwimlanes: boolean
 }
 
 const LAYOUTS: readonly LayoutInfo[] = [
@@ -29,24 +33,108 @@ const LAYOUTS: readonly LayoutInfo[] = [
     label: 'Roadmap bars',
     description: 'Best for stakeholders: which team works when, at a glance',
     sample: roadmapSample,
+    needsSwimlanes: true,
   },
   {
     value: 'list',
     label: 'PBI list',
     description: 'Best for teams: every PBI, column by column',
     sample: listSample,
+    needsSwimlanes: true,
   },
   {
     value: 'heatmap',
     label: 'Heatmap',
     description: 'Best for spotting overloaded teams per sprint',
     sample: heatmapSample,
+    needsSwimlanes: true,
   },
   {
     value: 'composition',
     label: 'Composition',
     description: 'Best for checking the PBI vs. bug balance per team',
     sample: compositionSample,
+    needsSwimlanes: true,
+  },
+  {
+    value: 'forecast',
+    label: 'Forecast',
+    description: 'Best for sharing what the team can deliver this PI, against the plan and what was done',
+    sample: forecastSample,
+    needsSwimlanes: false,
+  },
+]
+
+type ToggleKey = Exclude<keyof ExportPNGOptions, 'layout'>
+
+const SECTIONS = ['General', 'Sprints & events', 'Roadmap', 'PBI list', 'Forecast'] as const
+type Section = (typeof SECTIONS)[number]
+
+interface OptionInfo {
+  readonly key: ToggleKey
+  readonly id: string
+  readonly label: string
+  readonly description: string
+  readonly section: Section
+  /** The layouts that use it; in any other it is disabled, or folded away with its section. */
+  readonly layouts: readonly ExportPNGLayout[]
+  /** Another option it depends on, and what to say while that one is off. */
+  readonly requires?: { readonly key: ToggleKey; readonly reason: string }
+}
+
+const ALL: readonly ExportPNGLayout[] = LAYOUTS.map((l) => l.value)
+const BOARD: readonly ExportPNGLayout[] = ['roadmap', 'list', 'heatmap', 'composition']
+const TIMELINE: readonly ExportPNGLayout[] = ['roadmap', 'list']
+
+/** Every option, in the order shown (spec/png-export.md §2.2). Sections never move; unused ones fold. */
+const OPTIONS: readonly OptionInfo[] = [
+  {
+    key: 'showExportDate', id: 'export-date', section: 'General', layouts: ALL,
+    label: 'Export date', description: 'Show the date of generation in the bottom-right corner',
+  },
+  {
+    key: 'showPiEffort', id: 'export-pi-effort', section: 'General', layouts: BOARD,
+    label: 'PI effort', description: 'Show total effort and capacity in the PI title bar',
+  },
+  {
+    key: 'showSprintEffort', id: 'export-sprint-effort', section: 'Sprints & events', layouts: TIMELINE,
+    label: 'Sprint effort', description: 'Show effort, capacity and ratio bar in each sprint header',
+  },
+  {
+    key: 'showEvents', id: 'export-events', section: 'Sprints & events', layouts: TIMELINE,
+    label: 'Events',
+    description: "Add a timeline under the sprint headers: each event at its date, and the team's holidays",
+  },
+  {
+    key: 'showEventLines', id: 'export-event-lines', section: 'Sprints & events', layouts: TIMELINE,
+    label: 'Event lines', description: 'Draw a dashed line from each event down the chart',
+    requires: { key: 'showEvents', reason: 'Turn on Events to draw them' },
+  },
+  {
+    key: 'showSwimlaneEffort', id: 'export-swimlane-effort', section: 'Roadmap', layouts: ['roadmap'],
+    label: 'Swimlane effort', description: 'Show effort value inside each swimlane bar',
+  },
+  {
+    key: 'swimlaneTextCenter', id: 'export-swimlane-center', section: 'Roadmap', layouts: ['roadmap'],
+    label: 'Center swimlane text', description: 'Center swimlane labels inside bars (default: left-aligned)',
+  },
+  {
+    key: 'splitBySwimline', id: 'export-split-swimline', section: 'PBI list', layouts: ['list'],
+    label: 'Split by swimline', description: "Group each sprint's PBIs under their swimline",
+  },
+  {
+    key: 'showId', id: 'export-show-id', section: 'PBI list', layouts: ['list'],
+    label: 'Display the ID', description: 'Prefix each PBI with its [ID]',
+  },
+  {
+    key: 'showForecastSummary', id: 'export-forecast-summary', section: 'Forecast', layouts: ['forecast'],
+    label: 'Summary panel',
+    description: 'Add the panel beside the chart: the team, the PI forecast, planned, room left and the basis',
+  },
+  {
+    key: 'showProvenance', id: 'export-provenance', section: 'Forecast', layouts: ['forecast'],
+    label: 'Provenance tags',
+    description: "Name each block's source on its header: live, saved when and by whom, last CSV import",
   },
 ]
 
@@ -78,62 +166,150 @@ interface ToggleRowProps {
   readonly label: string
   readonly description: string
   readonly checked: boolean
-  readonly onChange: (value: boolean) => void
+  /** Why the option does nothing here; the row is disabled while set. */
+  readonly disabledReason: string | null
+  readonly onChange: () => void
 }
 
-function ToggleRow({ id, label, description, checked, onChange }: ToggleRowProps) {
+/** The ⓘ beside an option: its description, on hover. Screen readers get it from the toggle. */
+function InfoTip({ text }: { readonly text: string }) {
   return (
-    <div className="flex items-start justify-between gap-4 py-3 border-b border-gray-100 dark:border-gray-700 last:border-b-0">
-      <div className="flex-1 min-w-0">
-        <label htmlFor={id} className="block text-sm font-medium text-gray-800 dark:text-gray-100 cursor-pointer">
+    <Tooltip.Root>
+      <Tooltip.Trigger asChild>
+        <span aria-hidden="true" className="inline-flex text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 cursor-help">
+          <svg viewBox="0 0 16 16" className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth="1.4">
+            <circle cx="8" cy="8" r="6.3" />
+            <path d="M8 7.2v3.8" strokeLinecap="round" />
+            <circle cx="8" cy="4.9" r="0.4" fill="currentColor" />
+          </svg>
+        </span>
+      </Tooltip.Trigger>
+      <Tooltip.Portal>
+        <Tooltip.Content
+          side="right"
+          sideOffset={6}
+          collisionPadding={8}
+          className="z-[60] max-w-[260px] rounded-md bg-gray-900 dark:bg-gray-700 px-3 py-2 text-xs leading-snug text-gray-50 shadow-lg"
+        >
+          {text}
+        </Tooltip.Content>
+      </Tooltip.Portal>
+    </Tooltip.Root>
+  )
+}
+
+/** One option on one line: label, ⓘ, switch. A disabled one says why, in a short second line. */
+function ToggleRow({ id, label, description, checked, disabledReason, onChange }: ToggleRowProps) {
+  const disabled = disabledReason !== null
+  const cursor = disabled ? 'cursor-not-allowed' : 'cursor-pointer'
+  return (
+    <div className="py-1.5">
+      <div className={`flex items-center gap-1.5 ${disabled ? 'opacity-50' : ''}`}>
+        <label htmlFor={id} className={`text-sm text-gray-800 dark:text-gray-100 truncate ${cursor}`}>
           {label}
         </label>
-        <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">{description}</p>
+        <InfoTip text={description} />
+        <span className="flex-1" />
+        <label className={`relative inline-flex items-center flex-shrink-0 ${cursor}`}>
+          <input
+            id={id}
+            type="checkbox"
+            checked={checked}
+            disabled={disabled}
+            aria-describedby={`${id}-${disabled ? 'reason' : 'description'}`}
+            onChange={onChange}
+            className="sr-only peer"
+          />
+          <div className="w-9 h-5 bg-gray-200 dark:bg-gray-600 rounded-full peer peer-focus:ring-2 peer-focus:ring-blue-500 peer-checked:bg-blue-600 after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:after:translate-x-4" />
+        </label>
       </div>
-      <label className="relative inline-flex items-center cursor-pointer flex-shrink-0 mt-0.5">
-        <input
-          id={id}
-          type="checkbox"
-          checked={checked}
-          onChange={(e) => onChange(e.target.checked)}
-          className="sr-only peer"
-        />
-        <div className="w-10 h-5 bg-gray-200 dark:bg-gray-600 rounded-full peer peer-focus:ring-2 peer-focus:ring-blue-500 peer-checked:bg-blue-600 after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:after:translate-x-5" />
-      </label>
+      <span id={`${id}-description`} className="sr-only">{description}</span>
+      {disabledReason && (
+        <p id={`${id}-reason`} className="text-xs italic text-gray-500 dark:text-gray-400">
+          {disabledReason}
+        </p>
+      )}
     </div>
   )
 }
 
-interface LayoutOptionProps {
-  readonly id: string
-  readonly label: string
-  readonly description: string
+interface OptionSectionProps {
+  readonly section: Section
+  readonly layout: LayoutInfo
+  readonly opts: ExportPNGOptions
+  readonly disabledReason: (option: OptionInfo) => string | null
+  readonly onToggle: (key: ToggleKey) => void
+}
+
+/**
+ * One section of options. A section the layout does not use at all folds to its heading and
+ * says so; its options keep their values meanwhile (spec/png-export.md §2.2).
+ */
+function OptionSection({ section, layout, opts, disabledReason, onToggle }: OptionSectionProps) {
+  const options = OPTIONS.filter((o) => o.section === section)
+  const used = options.some((o) => o.layouts.includes(layout.value))
+  const heading = 'text-[11px] font-semibold uppercase tracking-wider'
+  if (!used) {
+    return (
+      <div className="flex items-baseline justify-between gap-3 py-1.5 border-t border-gray-100 dark:border-gray-800">
+        <h3 className={`${heading} text-gray-400 dark:text-gray-500`}>{section}</h3>
+        <span className="text-xs text-gray-400 dark:text-gray-500">Not used by {layout.label}</span>
+      </div>
+    )
+  }
+  return (
+    <div className="pt-1.5 pb-1 border-t border-gray-100 dark:border-gray-800 first:border-t-0">
+      <h3 className={`${heading} text-gray-600 dark:text-gray-300`}>{section}</h3>
+      {options.map((option) => (
+        <ToggleRow
+          key={option.key}
+          id={option.id}
+          label={option.label}
+          description={option.description}
+          checked={opts[option.key]}
+          disabledReason={disabledReason(option)}
+          onChange={() => onToggle(option.key)}
+        />
+      ))}
+    </div>
+  )
+}
+
+interface LayoutCardProps {
+  readonly layout: LayoutInfo
   readonly checked: boolean
   readonly onSelect: () => void
 }
 
-function LayoutOption({ id, label, description, checked, onSelect }: LayoutOptionProps) {
+/** One layout in the gallery: its sample as a thumbnail over a radio button. */
+function LayoutCard({ layout, checked, onSelect }: LayoutCardProps) {
+  const id = `export-layout-${layout.value}`
   return (
     <label
       htmlFor={id}
-      className={`flex-1 cursor-pointer rounded-md border p-2.5 transition-colors ${
+      className={`flex flex-col gap-1.5 cursor-pointer rounded-md border p-1.5 transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-blue-500 ${
         checked
           ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/30'
           : 'border-gray-200 dark:border-gray-700 hover:border-gray-300 dark:hover:border-gray-600'
       }`}
     >
-      <div className="flex items-center gap-2">
+      <img
+        src={layout.sample}
+        alt=""
+        className="h-16 w-full rounded-sm bg-white object-cover object-left-top border border-gray-100 dark:border-gray-700"
+      />
+      <span className="flex items-center gap-1.5 px-0.5">
         <input
           id={id}
           type="radio"
           name="export-layout"
           checked={checked}
           onChange={onSelect}
+          aria-describedby={checked ? 'export-layout-description' : undefined}
           className="accent-blue-600"
         />
-        <span className="text-sm font-medium text-gray-800 dark:text-gray-100">{label}</span>
-      </div>
-      <p className="text-xs text-gray-500 dark:text-gray-400 mt-1 ml-6">{description}</p>
+        <span className="text-sm font-medium text-gray-800 dark:text-gray-100 truncate">{layout.label}</span>
+      </span>
     </label>
   )
 }
@@ -166,37 +342,38 @@ function PreviewPane({ imageUrl, isSample, layoutLabel, isUpdating, isError }: P
   }
 
   return (
-    <section aria-label="Preview" className="flex flex-col min-w-0">
+    <section aria-label="Preview" className="flex flex-col min-w-0 min-h-0">
       <div className="flex items-center justify-between mb-2">
         <h3 className="text-sm font-medium text-gray-800 dark:text-gray-100">Preview</h3>
         <span role="status" className="text-xs text-gray-500 dark:text-gray-400">{status}</span>
       </div>
 
-      <div className="flex items-center justify-center min-h-[240px] rounded-md border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 p-2">
+      {/* A fixed box: whatever the image's shape, it is fitted inside, and the dialog keeps its size. */}
+      <div className="relative flex-1 min-h-[240px] rounded-md border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800">
         {imageUrl && (
           <button
             type="button"
             onClick={() => setEnlarged(true)}
             aria-label="Enlarge preview"
-            className="block w-full cursor-zoom-in rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+            className="absolute inset-2 flex items-center justify-center cursor-zoom-in rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
           >
             <img
               src={imageUrl}
               alt={isSample ? `Sample of the ${layoutLabel} layout` : `Preview of the ${layoutLabel} export`}
-              className={`mx-auto max-h-[55vh] w-full object-contain bg-white shadow-sm transition-opacity ${
+              className={`max-h-full max-w-full object-contain bg-white shadow-sm transition-opacity ${
                 isUpdating && !isSample ? 'opacity-50' : ''
               }`}
             />
           </button>
         )}
         {!imageUrl && (
-          <p className="text-xs text-gray-500 dark:text-gray-400 text-center px-6">
+          <p className="absolute inset-0 flex items-center justify-center text-xs text-gray-500 dark:text-gray-400 text-center px-6">
             {isError ? 'The preview could not be rendered. You can still export.' : 'Rendering preview…'}
           </p>
         )}
       </div>
 
-      {caption && <p className="text-xs text-gray-500 dark:text-gray-400 mt-2">{caption}</p>}
+      <p className="text-xs text-gray-500 dark:text-gray-400 mt-2 min-h-[2rem]">{caption}</p>
 
       <Dialog.Root open={enlarged} onOpenChange={setEnlarged}>
         <Dialog.Portal>
@@ -228,39 +405,51 @@ interface Props {
   readonly piName: string
   /** Leads the default filename; undefined while the project is loading. */
   readonly projectName?: string
-  /** The PI has no swimlanes, so a live render would be blank: show a sample instead. */
+  /** The PI has no swimlanes, so a board layout would render blank: show its sample instead. */
   readonly isEmpty?: boolean
+  /** The layout to open on, over the saved one (the forecast modal opens on Forecast). */
+  readonly initialLayout?: ExportPNGLayout
   readonly open: boolean
   readonly onClose: () => void
 }
 
-export function ExportPNGModal({ piId, piName, projectName, isEmpty = false, open, onClose }: Props) {
-  const [opts, setOpts] = useState<ExportPNGOptions>(loadOptions)
+/**
+ * The Export PNG dialog (spec/png-export.md §2): a gallery of layouts, the options in fixed
+ * sections, and a live preview of exactly what is saved. It keeps one size whatever is
+ * selected.
+ */
+export function ExportPNGModal({ piId, piName, projectName, isEmpty = false, initialLayout, open, onClose }: Props) {
+  const initial = (): ExportPNGOptions => {
+    const saved = loadOptions()
+    return initialLayout ? { ...saved, layout: initialLayout } : saved
+  }
+  const [opts, setOpts] = useState<ExportPNGOptions>(initial)
+  // Each opening starts from the saved options (and `initialLayout`), whatever was left unsaved.
+  const [wasOpen, setWasOpen] = useState(open)
+  if (open !== wasOpen) {
+    setWasOpen(open)
+    if (open) setOpts(initial())
+  }
   const [exporting, setExporting] = useState(false)
-  const preview = useExportPreview('png', piId, opts, fetchPIPNG, open && !isEmpty)
   const layout = LAYOUTS.find((l) => l.value === opts.layout) ?? LAYOUTS[0]
-  const filename = exportFilename(projectName, piName, PNG_LAYOUT_FILE_LABELS[opts.layout], 'png')
+  const showSample = isEmpty && layout.needsSwimlanes
+  const preview = useExportPreview('png', piId, opts, fetchPIPNG, open && !showSample)
+  const filename = exportFilename(projectName, piName, PNG_LAYOUT_FILE_LABELS[layout.value], 'png')
 
-  function toggle(key: 'showPiEffort' | 'showSprintEffort' | 'showSwimlaneEffort' | 'showEvents' | 'showEventLines' | 'swimlaneTextCenter' | 'showExportDate' | 'splitBySwimline' | 'showId') {
+  function toggle(key: ToggleKey) {
     setOpts((prev) => ({ ...prev, [key]: !prev[key] }))
   }
 
-  function setLayout(layout: ExportPNGLayout) {
-    setOpts((prev) => ({ ...prev, layout }))
-  }
-
-  // Grid layouts (heatmap, composition) don't use the per-sprint / event toggles.
-  const isGridLayout = opts.layout === 'heatmap' || opts.layout === 'composition'
-
-  function handleClose() {
-    setOpts(loadOptions())
-    onClose()
+  function disabledReason(option: OptionInfo): string | null {
+    if (!option.layouts.includes(layout.value)) return `Not used by ${layout.label}`
+    if (option.requires && !opts[option.requires.key]) return option.requires.reason
+    return null
   }
 
   async function handleExport() {
     saveOptions(opts)
     // The preview already rendered exactly these options: save it instead of rendering again.
-    const rendered = isEmpty ? undefined : preview.blob
+    const rendered = showSample ? undefined : preview.blob
     setExporting(true)
     try {
       const result = await saveExport(
@@ -276,131 +465,67 @@ export function ExportPNGModal({ piId, piName, projectName, isEmpty = false, ope
   }
 
   return (
-    <Dialog.Root open={open} onOpenChange={(o) => { if (!o) handleClose() }}>
+    <Dialog.Root open={open} onOpenChange={(o) => { if (!o) onClose() }}>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 bg-black/30 z-40" />
-        <Dialog.Content className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-50 bg-white dark:bg-gray-900 rounded-lg shadow-xl p-6 w-[min(1000px,calc(100vw-2rem))] max-h-[90vh] overflow-y-auto">
+        <Dialog.Content className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-50 bg-white dark:bg-gray-900 rounded-lg shadow-xl p-6 flex flex-col w-[min(1100px,calc(100vw-2rem))] h-[min(820px,calc(100vh-2rem))] overflow-y-auto md:overflow-hidden">
           <Dialog.Title className="text-base font-semibold text-gray-900 dark:text-gray-100 mb-1">
             Export PNG
           </Dialog.Title>
-          <Dialog.Description className="text-xs text-gray-500 dark:text-gray-400 mb-4">
+          <Dialog.Description className="text-xs text-gray-500 dark:text-gray-400 mb-3">
             Choose a layout and what to include. The preview shows the result. Settings are saved for next time.
           </Dialog.Description>
 
-          <div className="grid gap-6 md:grid-cols-[380px_minmax(0,1fr)]">
-            <div>
-              <fieldset className="mb-2">
-                <legend className="text-sm font-medium text-gray-800 dark:text-gray-100 mb-2">Layout</legend>
-                <div className="grid grid-cols-2 gap-2">
-                  {LAYOUTS.map((l) => (
-                    <LayoutOption
-                      key={l.value}
-                      id={`export-layout-${l.value}`}
-                      label={l.label}
-                      description={l.description}
-                      checked={opts.layout === l.value}
-                      onSelect={() => setLayout(l.value)}
-                    />
-                  ))}
-                </div>
-              </fieldset>
+          <fieldset className="flex-shrink-0">
+            <legend className="sr-only">Layout</legend>
+            <div className="grid grid-cols-5 gap-2">
+              {LAYOUTS.map((l) => (
+                <LayoutCard
+                  key={l.value}
+                  layout={l}
+                  checked={opts.layout === l.value}
+                  onSelect={() => setOpts((prev) => ({ ...prev, layout: l.value }))}
+                />
+              ))}
+            </div>
+            <p id="export-layout-description" className="text-xs text-gray-600 dark:text-gray-300 mt-2">
+              {layout.description}
+            </p>
+          </fieldset>
 
-              <div>
-                <ToggleRow
-                  id="export-pi-effort"
-                  label="PI effort"
-                  description="Show total effort and capacity in the PI title bar"
-                  checked={opts.showPiEffort}
-                  onChange={() => toggle('showPiEffort')}
-                />
-                {!isGridLayout && (
-                  <ToggleRow
-                    id="export-sprint-effort"
-                    label="Sprint effort"
-                    description="Show effort, capacity and ratio bar in each sprint header"
-                    checked={opts.showSprintEffort}
-                    onChange={() => toggle('showSprintEffort')}
+          <div className="grid flex-1 min-h-0 gap-6 mt-4 md:grid-cols-[340px_minmax(0,1fr)]">
+            <div className="min-h-0 overflow-y-auto pr-2" role="group" aria-label="Options">
+              <Tooltip.Provider delayDuration={300}>
+                {SECTIONS.map((section) => (
+                  <OptionSection
+                    key={section}
+                    section={section}
+                    layout={layout}
+                    opts={opts}
+                    disabledReason={disabledReason}
+                    onToggle={toggle}
                   />
-                )}
-                {!isGridLayout && (
-                  <ToggleRow
-                    id="export-events"
-                    label="Events"
-                    description="Add a timeline under the sprint headers: each event at its date, and the team's holidays"
-                    checked={opts.showEvents}
-                    onChange={() => toggle('showEvents')}
-                  />
-                )}
-                {!isGridLayout && opts.showEvents && (
-                  <ToggleRow
-                    id="export-event-lines"
-                    label="Event lines"
-                    description="Draw a dashed line from each event down the chart"
-                    checked={opts.showEventLines}
-                    onChange={() => toggle('showEventLines')}
-                  />
-                )}
-                <ToggleRow
-                  id="export-date"
-                  label="Export date"
-                  description="Show the date of generation in the bottom-right corner"
-                  checked={opts.showExportDate}
-                  onChange={() => toggle('showExportDate')}
-                />
-                {opts.layout === 'roadmap' && (
-                  <ToggleRow
-                    id="export-swimlane-effort"
-                    label="Swimlane effort"
-                    description="Show effort value inside each swimlane bar"
-                    checked={opts.showSwimlaneEffort}
-                    onChange={() => toggle('showSwimlaneEffort')}
-                  />
-                )}
-                {opts.layout === 'roadmap' && (
-                  <ToggleRow
-                    id="export-swimlane-center"
-                    label="Center swimlane text"
-                    description="Center swimlane labels inside bars (default: left-aligned)"
-                    checked={opts.swimlaneTextCenter}
-                    onChange={() => toggle('swimlaneTextCenter')}
-                  />
-                )}
-                {opts.layout === 'list' && (
-                  <ToggleRow
-                    id="export-split-swimline"
-                    label="Split by swimline"
-                    description="Group each sprint's PBIs under their swimline"
-                    checked={opts.splitBySwimline}
-                    onChange={() => toggle('splitBySwimline')}
-                  />
-                )}
-                {opts.layout === 'list' && (
-                  <ToggleRow
-                    id="export-show-id"
-                    label="Display the ID"
-                    description="Prefix each PBI with its [ID]"
-                    checked={opts.showId}
-                    onChange={() => toggle('showId')}
-                  />
-                )}
-              </div>
+                ))}
+              </Tooltip.Provider>
             </div>
 
             <PreviewPane
-              imageUrl={isEmpty ? layout.sample : preview.url}
-              isSample={isEmpty}
+              imageUrl={showSample ? layout.sample : preview.url}
+              isSample={showSample}
               layoutLabel={layout.label}
               isUpdating={preview.isUpdating}
               isError={preview.isError}
             />
           </div>
 
-          <ExportFooter
-            filename={filename}
-            exporting={exporting}
-            onCancel={handleClose}
-            onExport={() => void handleExport()}
-          />
+          <div className="flex-shrink-0">
+            <ExportFooter
+              filename={filename}
+              exporting={exporting}
+              onCancel={onClose}
+              onExport={() => void handleExport()}
+            />
+          </div>
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>

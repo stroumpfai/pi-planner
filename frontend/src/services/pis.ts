@@ -35,7 +35,7 @@ export function fetchPICSV(piId: string): Promise<Blob> {
   return _fetchBlob(`/api/v1/pis/${piId}/export/csv`)
 }
 
-export type ExportPNGLayout = 'roadmap' | 'list' | 'heatmap' | 'composition'
+export type ExportPNGLayout = 'roadmap' | 'list' | 'heatmap' | 'composition' | 'forecast'
 
 export interface ExportPNGOptions {
   layout: ExportPNGLayout
@@ -49,6 +49,10 @@ export interface ExportPNGOptions {
   showExportDate: boolean
   splitBySwimline: boolean
   showId: boolean
+  /** Forecast only: the modal's left panel beside the chart. */
+  showForecastSummary: boolean
+  /** Forecast only: each block header names its source (live, saved, last CSV import). */
+  showProvenance: boolean
 }
 
 export const DEFAULT_EXPORT_PNG_OPTIONS: ExportPNGOptions = {
@@ -62,6 +66,8 @@ export const DEFAULT_EXPORT_PNG_OPTIONS: ExportPNGOptions = {
   showExportDate: false,
   splitBySwimline: false,
   showId: false,
+  showForecastSummary: false,
+  showProvenance: true,
 }
 
 /** Render the PI's PNG export — both the Export dialog's live preview and the saved file. */
@@ -77,6 +83,8 @@ export function fetchPIPNG(piId: string, options: ExportPNGOptions, signal?: Abo
     show_export_date: String(options.showExportDate),
     split_by_swimline: String(options.splitBySwimline),
     show_id: String(options.showId),
+    show_forecast_summary: String(options.showForecastSummary),
+    show_provenance: String(options.showProvenance),
   })
   return _fetchBlob(`/api/v1/pis/${piId}/export/png?${params}`, signal)
 }

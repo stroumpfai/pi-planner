@@ -8461,6 +8461,8 @@ export interface operations {
                 show_export_date?: boolean;
                 split_by_swimline?: boolean;
                 show_id?: boolean;
+                show_forecast_summary?: boolean;
+                show_provenance?: boolean;
             };
             header?: never;
             path: {
