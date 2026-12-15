@@ -42,3 +42,15 @@ updates:
     groups:
       frontend-minor-patch:
         update-types: [minor, patch]
+    # Majors the lint stack cannot take yet, so their PRs only fail `npm ci`:
+    # eslint 10 waits on eslint-plugin-react (peers eslint <=9), TypeScript 7
+    # on typescript-eslint (peers typescript <6.1). @eslint/js follows eslint.
+    # Remove an entry once its blocker ships support, then bump eslint and
+    # @eslint/js together.
+    ignore:
+      - dependency-name: eslint
+        update-types: [version-update:semver-major]
+      - dependency-name: '@eslint/js'
+        update-types: [version-update:semver-major]
+      - dependency-name: typescript
+        update-types: [version-update:semver-major]
