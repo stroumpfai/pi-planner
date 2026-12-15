@@ -88,7 +88,7 @@ export function PIEventModal({ open, piId, event, piRange, onClose }: Props) {
 
   const isPending = create.isPending || update.isPending || del.isPending
   const outsidePI = !!piRange && !!date && (date < piRange.from || date > piRange.to)
-  const inputClass = 'w-full border border-gray-300 dark:border-gray-600 rounded px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white dark:bg-gray-800 dark:text-gray-100'
+  const inputClass = 'w-full border border-gray-300 dark:border-gray-600 rounded-sm px-3 py-2 text-sm focus:outline-hidden focus:ring-2 focus:ring-blue-500 bg-white dark:bg-gray-800 dark:text-gray-100'
 
   // Esc, an outside click and Cancel ask first when something was entered (UX backlog #6).
   const guard = useDiscardGuard({ open, onClose: handleClose, values: { name, date, color, notes } })
@@ -134,7 +134,7 @@ export function PIEventModal({ open, piId, event, piRange, onClose }: Props) {
                 className={inputClass}
               />
               {outsidePI && piRange && (
-                <p className="mt-1 text-xs text-amber-800 bg-amber-50 border border-amber-200 dark:text-amber-200 dark:bg-amber-900/30 dark:border-amber-800 rounded px-2 py-1.5">
+                <p className="mt-1 text-xs text-amber-800 bg-amber-50 border border-amber-200 dark:text-amber-200 dark:bg-amber-900/30 dark:border-amber-800 rounded-sm px-2 py-1.5">
                   Outside {piRange.label} ({toInputDate(piRange.from)} – {toInputDate(piRange.to)}). You can still save it,
                   but it won&apos;t appear on this PI&apos;s Timeline.
                 </p>
@@ -169,7 +169,7 @@ export function PIEventModal({ open, piId, event, piRange, onClose }: Props) {
                         const group = e.currentTarget.parentElement
                         group?.querySelector<HTMLButtonElement>(`[aria-label="${EVENT_COLOR_CONFIG[next].label}"]`)?.focus()
                       }}
-                      className={`h-6 w-6 rounded-full ${cfg.swatchClass} focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-blue-500 dark:ring-offset-gray-900 ${
+                      className={`h-6 w-6 rounded-full ${cfg.swatchClass} focus:outline-hidden focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-blue-500 dark:ring-offset-gray-900 ${
                         checked ? 'ring-2 ring-offset-2 ring-gray-400 dark:ring-gray-300' : ''
                       }`}
                     />
@@ -200,7 +200,7 @@ export function PIEventModal({ open, piId, event, piRange, onClose }: Props) {
             </div>
 
             {error && (
-              <p className="text-xs text-red-600 bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800 rounded px-3 py-2">{error}</p>
+              <p className="text-xs text-red-600 bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800 rounded-sm px-3 py-2">{error}</p>
             )}
 
             <div className="flex items-center justify-between pt-1">
@@ -226,7 +226,7 @@ export function PIEventModal({ open, piId, event, piRange, onClose }: Props) {
                 <button
                   type="submit"
                   disabled={isPending}
-                  className="px-4 py-1.5 text-sm bg-blue-600 text-white rounded hover:bg-blue-700 disabled:opacity-50"
+                  className="px-4 py-1.5 text-sm bg-blue-600 text-white rounded-sm hover:bg-blue-700 disabled:opacity-50"
                 >
                   {isPending ? 'Saving…' : isEdit ? 'Save' : 'Add'}
                 </button>

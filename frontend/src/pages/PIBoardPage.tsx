@@ -124,7 +124,7 @@ function ResizeHandle({ onResize, currentWidth }: { readonly onResize: (w: numbe
       aria-label="Resize feature column"
       onMouseDown={handleMouseDown}
       onKeyDown={handleKeyDown}
-      className="absolute right-0 top-0 bottom-0 w-1.5 cursor-col-resize hover:bg-blue-300 transition-colors focus:outline-none focus:bg-blue-300 p-0 border-0 bg-transparent"
+      className="absolute right-0 top-0 bottom-0 w-1.5 cursor-col-resize hover:bg-blue-300 transition-colors focus:outline-hidden focus:bg-blue-300 p-0 border-0 bg-transparent"
     />
   )
 }
@@ -427,9 +427,9 @@ export function PIBoardPage({ projectId, piId }: Props) {
               {/* Sprint headers and the timeline: one sticky block, so the dates stay
                   in view while the swimlanes scroll under them. */}
               <div className="sticky top-0 z-10 bg-canvas border-b border-white/50 dark:border-white/5">
-              <div className="flex flex-shrink-0">
+              <div className="flex shrink-0">
                 <div
-                  className="flex-shrink-0 border-r border-white/50 dark:border-white/5 px-3 py-1.5 relative"
+                  className="shrink-0 border-r border-white/50 dark:border-white/5 px-3 py-1.5 relative"
                   style={{ width: 'var(--feature-col-width, 192px)' }}
                 >
                   <div className="flex items-center gap-2">
@@ -502,12 +502,12 @@ export function PIBoardPage({ projectId, piId }: Props) {
           </div>
         )}
         {activeDrag?.type === 'pbi' && (
-          <div className="bg-white border border-blue-400 rounded px-3 py-2 shadow-lg text-xs text-gray-700 cursor-grabbing">
+          <div className="bg-white border border-blue-400 rounded-sm px-3 py-2 shadow-lg text-xs text-gray-700 cursor-grabbing">
             {activeDrag.label}
           </div>
         )}
         {activeDrag?.type === 'swimlane' && (
-          <div className="bg-gray-100 border border-blue-400 rounded px-3 py-2 shadow-lg text-sm font-semibold text-gray-800 cursor-grabbing">
+          <div className="bg-gray-100 border border-blue-400 rounded-sm px-3 py-2 shadow-lg text-sm font-semibold text-gray-800 cursor-grabbing">
             {activeDrag.label}
           </div>
         )}

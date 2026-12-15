@@ -21,7 +21,7 @@ import { fmtDate } from '@/utils/dates'
 import { todayIso } from '@/utils/workingDays'
 
 const DATE_INPUT =
-  'mt-1 block w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm'
+  'mt-1 block w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 shadow-xs focus:border-blue-500 focus:ring-blue-500 sm:text-sm'
 
 interface Props {
   readonly open: boolean
@@ -154,7 +154,7 @@ export function AssignProjectModal({ open, teamId, assigned, onClose }: Props) {
                 name="project_id"
                 value={projectId}
                 onChange={(e) => setProjectId(e.target.value)}
-                className="mt-1 block w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
+                className="mt-1 block w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 shadow-xs focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
               >
                 <option value="">Choose a project…</option>
                 {options.map((project) => (
@@ -232,7 +232,7 @@ export function AssignProjectModal({ open, teamId, assigned, onClose }: Props) {
                   step="any"
                   value={unitsPerPd}
                   onChange={(e) => setUnitsPerPd(e.target.value)}
-                  className="mt-1 block w-32 rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
+                  className="mt-1 block w-32 rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 shadow-xs focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
                 />
                 <p className="mt-1 text-xs text-gray-400 dark:text-gray-500">
                   Yours entirely — the app cannot tell points from hours and does not guess. Set 1.0

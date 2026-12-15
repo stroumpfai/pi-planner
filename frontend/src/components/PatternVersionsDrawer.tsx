@@ -47,7 +47,7 @@ interface NewVersion {
 }
 
 const INPUT =
-  'mt-1 block w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm'
+  'mt-1 block w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 shadow-xs focus:border-blue-500 focus:ring-blue-500 sm:text-sm'
 
 /**
  * A member's working-pattern versions, and every change to them (teams.md §3.3, ADR 0019).

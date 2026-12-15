@@ -1,24 +1,103 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import 'tailwindcss';
+
+@plugin '@tailwindcss/forms';
+
+@custom-variant dark (&:is(.dark *));
+
+/* Tokens that follow light/dark: inline, so each utility reads the raw variable
+   where it is used. A plain @theme token would resolve them once on :root and
+   pass the light value down into .dark. The raw values are in @layer base. */
+@theme inline {
+  --color-canvas: rgb(var(--canvas-rgb));
+  --color-band: rgb(var(--band-rgb));
+
+  --shadow-soft: var(--raw-shadow-soft);
+  --shadow-soft-sm: var(--raw-shadow-soft-sm);
+  --shadow-soft-inset: var(--raw-shadow-soft-inset);
+  --shadow-soft-hover: var(--raw-shadow-soft-hover);
+}
+
+@theme {
+  --color-brand-50: #eff6ff;
+  --color-brand-100: #dbeafe;
+  --color-brand-500: #3b82f6;
+  --color-brand-600: #2563eb;
+  --color-brand-700: #1d4ed8;
+
+  --radius-xl2: 14px;
+
+  --animate-story-in: story-in 200ms ease-out;
+  --animate-story-out: story-out 200ms ease-in forwards;
+
+  @keyframes story-in {
+    from {
+      opacity: 0;
+      transform: translateY(-4px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes story-out {
+    from {
+      opacity: 1;
+      grid-template-rows: 1fr;
+    }
+    to {
+      opacity: 0;
+      grid-template-rows: 0fr;
+      transform: translateX(12px);
+    }
+  }
+}
+
+/*
+  The default border color has changed to `currentcolor` in Tailwind CSS v4,
+  so we've added these compatibility styles to make sure everything still
+  looks the same as it did with Tailwind CSS v3.
+
+  If we ever want to remove these styles, we need to add an explicit border
+  color utility to any element that depends on these defaults.
+*/
+@layer base {
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: var(--color-gray-200, currentcolor);
+  }
+
+  /* v4 also dropped v3's pointer cursor on buttons and gray-400 placeholders;
+     these keep the app's look and feel unchanged. */
+  input::placeholder,
+  textarea::placeholder {
+    color: var(--color-gray-400);
+  }
+  button:not(:disabled),
+  [role='button']:not(:disabled) {
+    cursor: pointer;
+  }
+}
 
 @layer base {
   :root {
-    --color-canvas: 240 244 248;   /* #f0f4f8 */
-    --color-band:   228 234 241;   /* #e4eaf1 */
-    --shadow-soft:        4px 4px 10px rgba(163,177,198,0.6), -4px -4px 10px rgba(255,255,255,0.8);
-    --shadow-soft-sm:     2px 2px 6px rgba(163,177,198,0.5), -2px -2px 6px rgba(255,255,255,0.7);
-    --shadow-soft-inset:  inset 3px 3px 8px rgba(163,177,198,0.5), inset -3px -3px 8px rgba(255,255,255,0.7);
-    --shadow-soft-hover:  6px 6px 14px rgba(163,177,198,0.7), -6px -6px 14px rgba(255,255,255,0.95);
+    --canvas-rgb:            240 244 248;   /* #f0f4f8 */
+    --band-rgb:              228 234 241;   /* #e4eaf1 */
+    --raw-shadow-soft:       4px 4px 10px rgba(163,177,198,0.6), -4px -4px 10px rgba(255,255,255,0.8);
+    --raw-shadow-soft-sm:    2px 2px 6px rgba(163,177,198,0.5), -2px -2px 6px rgba(255,255,255,0.7);
+    --raw-shadow-soft-inset: inset 3px 3px 8px rgba(163,177,198,0.5), inset -3px -3px 8px rgba(255,255,255,0.7);
+    --raw-shadow-soft-hover: 6px 6px 14px rgba(163,177,198,0.7), -6px -6px 14px rgba(255,255,255,0.95);
   }
 
   .dark {
-    --color-canvas: 30 36 50;      /* #1e2432 */
-    --color-band:   23 28 40;      /* #171c28 */
-    --shadow-soft:        4px 4px 10px rgba(0,0,0,0.5), -4px -4px 10px rgba(255,255,255,0.04);
-    --shadow-soft-sm:     2px 2px 6px rgba(0,0,0,0.4), -2px -2px 6px rgba(255,255,255,0.03);
-    --shadow-soft-inset:  inset 3px 3px 8px rgba(0,0,0,0.5), inset -3px -3px 8px rgba(255,255,255,0.03);
-    --shadow-soft-hover:  6px 6px 14px rgba(0,0,0,0.6), -6px -6px 14px rgba(255,255,255,0.06);
+    --canvas-rgb:            30 36 50;      /* #1e2432 */
+    --band-rgb:              23 28 40;      /* #171c28 */
+    --raw-shadow-soft:       4px 4px 10px rgba(0,0,0,0.5), -4px -4px 10px rgba(255,255,255,0.04);
+    --raw-shadow-soft-sm:    2px 2px 6px rgba(0,0,0,0.4), -2px -2px 6px rgba(255,255,255,0.03);
+    --raw-shadow-soft-inset: inset 3px 3px 8px rgba(0,0,0,0.5), inset -3px -3px 8px rgba(255,255,255,0.03);
+    --raw-shadow-soft-hover: 6px 6px 14px rgba(0,0,0,0.6), -6px -6px 14px rgba(255,255,255,0.06);
   }
 
   /* Number inputs are typed, not nudged. The browser's spinner added nothing and

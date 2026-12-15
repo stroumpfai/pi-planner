@@ -23,7 +23,7 @@ export function CountsTowardsCapacityField({ id, checked, onChange }: Props) {
         checked={checked}
         onChange={(e) => onChange(e.target.checked)}
         aria-describedby={`${id}-hint`}
-        className="mt-0.5 rounded border-gray-300 dark:border-gray-600 text-blue-600 focus:ring-blue-500"
+        className="mt-0.5 rounded-sm border-gray-300 dark:border-gray-600 text-blue-600 focus:ring-blue-500"
       />
       <div>
         <label htmlFor={id} className="text-sm font-medium text-gray-700 dark:text-gray-300">

@@ -43,7 +43,7 @@ export function LockExpiryWarning({ projectId }: Props) {
       role="alertdialog"
       aria-labelledby="lock-expiry-title"
       aria-describedby="lock-expiry-body"
-      className="fixed top-16 left-1/2 -translate-x-1/2 z-50 w-[22rem] rounded-lg border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950 shadow-lg px-4 py-3"
+      className="fixed top-16 left-1/2 -translate-x-1/2 z-50 w-88 rounded-lg border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950 shadow-lg px-4 py-3"
     >
       <p id="lock-expiry-title" className="text-sm font-semibold text-amber-900 dark:text-amber-200">
         Your edit lock expires in {formatLeft(left)}

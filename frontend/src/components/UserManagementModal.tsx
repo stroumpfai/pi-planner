@@ -95,9 +95,9 @@ function SecretRevealPanel({ token, onDismiss }: SecretRevealPanelProps) {
       }}
     >
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 bg-black/40 z-[60]" />
+        <Dialog.Overlay className="fixed inset-0 bg-black/40 z-60" />
         <Dialog.Content
-          className="fixed z-[70] left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 bg-white dark:bg-gray-800 rounded-lg shadow-xl p-6 w-full max-w-lg"
+          className="fixed z-70 left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 bg-white dark:bg-gray-800 rounded-lg shadow-xl p-6 w-full max-w-lg"
           onInteractOutside={(e) => e.preventDefault()}
           onEscapeKeyDown={(e) => e.preventDefault()}
         >
@@ -184,7 +184,7 @@ function IssueKeyForm({ username, onCancel, onIssued }: IssueKeyFormProps) {
             autoFocus
             placeholder="e.g. Claude MCP"
             maxLength={64}
-            className="block w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
+            className="block w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 shadow-xs focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
           />
           {errors.name && <p className="mt-0.5 text-xs text-red-600 dark:text-red-400">{errors.name.message}</p>}
         </div>
@@ -196,7 +196,7 @@ function IssueKeyForm({ username, onCancel, onIssued }: IssueKeyFormProps) {
             {...register('purpose')}
             placeholder="Optional notes"
             maxLength={255}
-            className="block w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
+            className="block w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 shadow-xs focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
           />
           {errors.purpose && <p className="mt-0.5 text-xs text-red-600 dark:text-red-400">{errors.purpose.message}</p>}
         </div>
@@ -206,7 +206,7 @@ function IssueKeyForm({ username, onCancel, onIssued }: IssueKeyFormProps) {
           <select
             id={`key-expires-${username}`}
             {...register('expires_in_days')}
-            className="block w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
+            className="block w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 shadow-xs focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
           >
             <option value="30">30 days</option>
             <option value="90">90 days</option>
@@ -541,7 +541,7 @@ function UserCard({ user, currentUsername, onDeleted }: UserCardProps) {
               <span className="ml-2 text-gray-500 dark:text-gray-400 text-sm">{user.display_name}</span>
             )}
           </span>
-          <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium uppercase tracking-wide ${ROLE_BADGE[user.role]}`}>
+          <span className={`inline-flex items-center px-2 py-0.5 rounded-sm text-xs font-medium uppercase tracking-wide ${ROLE_BADGE[user.role]}`}>
             {user.role}
           </span>
           <span className="text-gray-400 dark:text-gray-500 text-xs">{expanded ? '▾' : '▸'}</span>
@@ -572,7 +572,7 @@ function UserCard({ user, currentUsername, onDeleted }: UserCardProps) {
                 value={displayName}
                 onChange={(e) => setDisplayName(e.target.value)}
                 maxLength={128}
-                className="block w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
+                className="block w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 shadow-xs focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
               />
             </div>
 
@@ -586,7 +586,7 @@ function UserCard({ user, currentUsername, onDeleted }: UserCardProps) {
                     id={`card-role-${user.username}`}
                     value={role}
                     onChange={(e) => setRole(e.target.value as Role)}
-                    className="block w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
+                    className="block w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 shadow-xs focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
                   >
                     <option value="admin">Admin</option>
                     <option value="editor">Editor</option>
@@ -608,7 +608,7 @@ function UserCard({ user, currentUsername, onDeleted }: UserCardProps) {
                     value={resetPassword}
                     onChange={(e) => setResetPassword(e.target.value)}
                     placeholder="New password (min 12 chars)"
-                    className="flex-1 rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
+                    className="flex-1 rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 shadow-xs focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
                   />
                   <button
                     type="button"
@@ -722,7 +722,7 @@ function AddUserForm({ onCreated }: { readonly onCreated: () => void }) {
               id="new-user-username"
               {...register('username')}
               autoFocus
-              className="block w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
+              className="block w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 shadow-xs focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
             />
             {errors.username && <p className="mt-0.5 text-xs text-red-600 dark:text-red-400">{errors.username.message}</p>}
           </div>
@@ -731,7 +731,7 @@ function AddUserForm({ onCreated }: { readonly onCreated: () => void }) {
             <input
               id="new-user-display-name"
               {...register('display_name')}
-              className="block w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
+              className="block w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 shadow-xs focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
             />
           </div>
         </div>
@@ -741,7 +741,7 @@ function AddUserForm({ onCreated }: { readonly onCreated: () => void }) {
           <select
             id="new-user-role"
             {...register('role')}
-            className="block w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
+            className="block w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 shadow-xs focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
           >
             <option value="admin">Admin</option>
             <option value="editor">Editor</option>
@@ -758,7 +758,7 @@ function AddUserForm({ onCreated }: { readonly onCreated: () => void }) {
               id="new-user-password"
               type="password"
               {...register('password')}
-              className="block w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
+              className="block w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 shadow-xs focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
             />
             <PasswordStrengthBar password={pwdValue ?? ''} />
             {errors.password && <p className="mt-0.5 text-xs text-red-600 dark:text-red-400">{errors.password.message}</p>}
@@ -769,7 +769,7 @@ function AddUserForm({ onCreated }: { readonly onCreated: () => void }) {
               id="new-user-confirm-password"
               type="password"
               {...register('confirm_password')}
-              className="block w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
+              className="block w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 shadow-xs focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
             />
             {errors.confirm_password && <p className="mt-0.5 text-xs text-red-600 dark:text-red-400">{errors.confirm_password.message}</p>}
           </div>

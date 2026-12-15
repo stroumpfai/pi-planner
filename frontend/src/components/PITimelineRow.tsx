@@ -40,7 +40,7 @@ function longDate(iso: string): string {
 
 function NotesIcon() {
   return (
-    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true" className="flex-shrink-0">
+    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true" className="shrink-0">
       <line x1="5" y1="7" x2="19" y2="7" />
       <line x1="5" y1="12" x2="19" y2="12" />
       <line x1="5" y1="17" x2="13" y2="17" />
@@ -104,9 +104,9 @@ export function PITimelineRow({ piId, sprints, canEdit, onEdit, holidays, curren
   const height = rows * ROW_HEIGHT + 2 * PADDING
 
   return (
-    <div className="flex border-t border-white/50 dark:border-white/5 bg-white/70 dark:bg-gray-900/40 flex-shrink-0">
+    <div className="flex border-t border-white/50 dark:border-white/5 bg-white/70 dark:bg-gray-900/40 shrink-0">
       <div
-        className="flex-shrink-0 border-r border-white/50 dark:border-white/5 px-3 flex items-center"
+        className="shrink-0 border-r border-white/50 dark:border-white/5 px-3 flex items-center"
         style={{ width: 'var(--feature-col-width, 192px)' }}
       >
         <span className="text-xs font-semibold text-gray-500 dark:text-gray-400">Timeline</span>
@@ -124,7 +124,7 @@ export function PITimelineRow({ piId, sprints, canEdit, onEdit, holidays, curren
           <div
             key={`${h.label}|${h.start_date}`}
             title={`${h.label} · ${holidaySpan(h)} · ${h.calendar_name}`}
-            className="absolute rounded-sm border border-amber-400 bg-amber-100/80 dark:bg-amber-900/40 dark:border-amber-600"
+            className="absolute rounded-xs border border-amber-400 bg-amber-100/80 dark:bg-amber-900/40 dark:border-amber-600"
             style={{ left: `${span!.left * 100}%`, width: `${span!.width * 100}%`, top: 3, bottom: 3 }}
           />
         ))}
@@ -150,8 +150,8 @@ export function PITimelineRow({ piId, sprints, canEdit, onEdit, holidays, curren
                       height: ROW_HEIGHT - 4,
                     }}
                   >
-                    <span aria-hidden="true" className={`w-2.5 h-2.5 rotate-45 rounded-[2px] flex-shrink-0 ${cfg.dotClass}`} />
-                    <span className={`flex items-center gap-1 rounded px-1.5 py-0.5 ${cfg.colorClass}`}>
+                    <span aria-hidden="true" className={`w-2.5 h-2.5 rotate-45 rounded-[2px] shrink-0 ${cfg.dotClass}`} />
+                    <span className={`flex items-center gap-1 rounded-sm px-1.5 py-0.5 ${cfg.colorClass}`}>
                       {ev.name} <span className="opacity-60">{fmtDate(ev.event_date)}</span>
                       {ev.description && <NotesIcon />}
                     </span>
@@ -166,12 +166,12 @@ export function PITimelineRow({ piId, sprints, canEdit, onEdit, holidays, curren
                     className="z-50 max-w-[280px] rounded-md bg-gray-900 dark:bg-gray-700 px-3 py-2 text-gray-50 shadow-lg"
                   >
                     <span className="flex items-center gap-1.5 text-[13px] font-semibold">
-                      <span aria-hidden="true" className={`w-2 h-2 rotate-45 rounded-[1px] flex-shrink-0 ${cfg.dotClass}`} />
+                      <span aria-hidden="true" className={`w-2 h-2 rotate-45 rounded-[1px] shrink-0 ${cfg.dotClass}`} />
                       {ev.name}
                     </span>
                     <span className="block text-xs text-gray-400 dark:text-gray-300">{longDate(ev.event_date)}</span>
                     {ev.description && (
-                      <span className="mt-1 block whitespace-pre-line break-words text-xs leading-snug text-gray-200">
+                      <span className="mt-1 block whitespace-pre-line wrap-break-word text-xs leading-snug text-gray-200">
                         {ev.description}
                       </span>
                     )}

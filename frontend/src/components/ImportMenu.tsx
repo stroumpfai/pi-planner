@@ -4,8 +4,8 @@ import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { useJsonImport, type JsonImport } from '@/hooks/useJsonImport'
 
 const ITEM =
-  'flex flex-col gap-0.5 px-3 py-2 outline-none cursor-pointer rounded-md data-[highlighted]:bg-gray-50 ' +
-  'dark:data-[highlighted]:bg-gray-700 data-[disabled]:opacity-40 data-[disabled]:cursor-not-allowed'
+  'flex flex-col gap-0.5 px-3 py-2 outline-hidden cursor-pointer rounded-md data-highlighted:bg-gray-50 ' +
+  'dark:data-highlighted:bg-gray-700 data-disabled:opacity-40 data-disabled:cursor-not-allowed'
 
 interface FileInputProps {
   readonly label: string

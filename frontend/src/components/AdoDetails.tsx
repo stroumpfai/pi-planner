@@ -22,7 +22,7 @@ export function AdoDetails({ fields }: Props) {
         {fields.map(({ label, value }) => (
           <div key={label} className="contents">
             <dt className="text-gray-500">{label}</dt>
-            <dd className="min-w-0 break-words text-gray-800">{value || '—'}</dd>
+            <dd className="min-w-0 wrap-break-word text-gray-800">{value || '—'}</dd>
           </div>
         ))}
       </dl>

@@ -20,7 +20,7 @@ function DisplayToggle({ label, checked, onChange }: DisplayToggleProps) {
         aria-checked={checked}
         aria-label={label}
         onClick={() => onChange(!checked)}
-        className={`relative flex-shrink-0 w-10 h-5 rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-1 dark:focus:ring-offset-gray-800 ${
+        className={`relative shrink-0 w-10 h-5 rounded-full transition-colors focus:outline-hidden focus:ring-2 focus:ring-blue-500 focus:ring-offset-1 dark:focus:ring-offset-gray-800 ${
           checked ? 'bg-blue-600' : 'bg-gray-300 dark:bg-gray-600'
         }`}
       >

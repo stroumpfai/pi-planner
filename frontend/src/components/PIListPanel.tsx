@@ -61,7 +61,7 @@ export function PIListPanel({ projectId, activePIId }: Props) {
             <Link
               to={paths.project(projectId)}
               aria-current={isBacklogSelected ? 'page' : undefined}
-              className="block w-full pl-6 pr-4 py-3 text-left space-y-1 hover:bg-band/40 focus:outline-none focus:ring-1 focus:ring-inset focus:ring-blue-300"
+              className="block w-full pl-6 pr-4 py-3 text-left space-y-1 hover:bg-band/40 focus:outline-hidden focus:ring-1 focus:ring-inset focus:ring-blue-300"
             >
               <div className="flex items-center justify-between gap-2">
                 <span className="text-sm font-medium text-gray-900 dark:text-gray-100 truncate">Backlog</span>
@@ -85,7 +85,7 @@ export function PIListPanel({ projectId, activePIId }: Props) {
                   <Link
                     to={isSelected ? paths.project(projectId) : paths.pi(projectId, pi.system_id)}
                     aria-current={isSelected ? 'page' : undefined}
-                    className="block w-full pl-6 pr-4 py-3 text-left space-y-1 hover:bg-band/40 focus:outline-none focus:ring-1 focus:ring-inset focus:ring-blue-300"
+                    className="block w-full pl-6 pr-4 py-3 text-left space-y-1 hover:bg-band/40 focus:outline-hidden focus:ring-1 focus:ring-inset focus:ring-blue-300"
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-sm font-medium text-gray-900 dark:text-gray-100 truncate">{pi.name}</span>

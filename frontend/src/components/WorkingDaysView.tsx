@@ -120,7 +120,7 @@ export function WorkingDaysView({ teamId, focusMemberId = null }: Props) {
             id="as-of"
             value={asOf}
             onChange={(iso) => setAsOf(iso || today)}
-            className="mt-1 w-36 rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
+            className="mt-1 w-36 rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 shadow-xs focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
           />
         </div>
         <button
@@ -239,7 +239,7 @@ export function WorkingDaysView({ teamId, focusMemberId = null }: Props) {
                             if (value !== version.hours_per_day) write(member, { hours_per_day: value })
                           }}
                           aria-label={`${member.name} hours per day`}
-                          className="w-16 rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 shadow-sm text-xs disabled:opacity-60"
+                          className="w-16 rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 shadow-xs text-xs disabled:opacity-60"
                         />
                         <label className="text-xs text-gray-500 dark:text-gray-400" htmlFor={`focus-${member.system_id}`}>
                           focus
@@ -250,7 +250,7 @@ export function WorkingDaysView({ teamId, focusMemberId = null }: Props) {
                           value={version.focus}
                           aria-label={`${member.name} focus`}
                           onChange={(e) => write(member, { focus: Number(e.target.value) })}
-                          className="w-20 rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 shadow-sm text-xs disabled:opacity-60"
+                          className="w-20 rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 shadow-xs text-xs disabled:opacity-60"
                         >
                           {FOCUS_STEPS.map((step) => (
                             <option key={step} value={step}>{step.toFixed(2)}</option>

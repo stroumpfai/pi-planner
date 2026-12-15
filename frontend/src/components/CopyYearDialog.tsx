@@ -141,7 +141,7 @@ export function CopyYearDialog({ open, calendarId, fromYear, onClose }: Props) {
                             : iso
                           update(index, { start: iso, end })
                         }}
-                        className="w-32 rounded border-gray-300 dark:border-gray-600 dark:bg-gray-700 text-sm"
+                        className="w-32 rounded-sm border-gray-300 dark:border-gray-600 dark:bg-gray-700 text-sm"
                       />
                       {row.start && (
                         <span className={`ml-1 text-[11px] ${['sat', 'sun'].includes(weekdayOf(row.start)) ? 'text-amber-600 font-medium' : 'text-gray-400'}`}>
@@ -155,7 +155,7 @@ export function CopyYearDialog({ open, calendarId, fromYear, onClose }: Props) {
                         id={`copy-end-${index}`}
                         value={row.end}
                         onChange={(iso) => update(index, { end: iso })}
-                        className="w-32 rounded border-gray-300 dark:border-gray-600 dark:bg-gray-700 text-sm"
+                        className="w-32 rounded-sm border-gray-300 dark:border-gray-600 dark:bg-gray-700 text-sm"
                       />
                     </td>
                   </tr>

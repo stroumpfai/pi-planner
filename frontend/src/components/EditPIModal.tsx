@@ -139,7 +139,7 @@ export function EditPIModal({ open, pi, projectId, onClose }: Props) {
     onClose()
   }
 
-  const inputClass = 'block w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm'
+  const inputClass = 'block w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 shadow-xs focus:border-blue-500 focus:ring-blue-500 sm:text-sm'
 
   // Esc, an outside click and Cancel ask first when something was entered (UX backlog #6).
   const guard = useDiscardGuard({ open, onClose: handleClose, isDirty, values: sprintRows })
@@ -262,8 +262,8 @@ export function EditPIModal({ open, pi, projectId, onClose }: Props) {
                               aria-readonly={availableIsDerived || undefined}
                               className={
                                 availableIsDerived
-                                  ? 'w-20 border border-gray-300 dark:border-gray-600 bg-band/60 text-gray-500 dark:text-gray-400 rounded px-2 py-1 text-sm focus:outline-none'
-                                  : 'w-20 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 rounded px-2 py-1 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500'
+                                  ? 'w-20 border border-gray-300 dark:border-gray-600 bg-band/60 text-gray-500 dark:text-gray-400 rounded-sm px-2 py-1 text-sm focus:outline-hidden'
+                                  : 'w-20 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 rounded-sm px-2 py-1 text-sm focus:outline-hidden focus:ring-1 focus:ring-blue-500'
                               }
                             />
                           </td>
@@ -272,7 +272,7 @@ export function EditPIModal({ open, pi, projectId, onClose }: Props) {
                               id={`sprint-start-${i}`}
                               value={row.start_date}
                               onChange={(v) => updateSprintRow(i, 'start_date', v)}
-                              className="w-full border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 rounded px-2 py-1 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
+                              className="w-full border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 rounded-sm px-2 py-1 text-sm focus:outline-hidden focus:ring-1 focus:ring-blue-500"
                             />
                           </td>
                           <td className="px-3 py-2">
@@ -280,7 +280,7 @@ export function EditPIModal({ open, pi, projectId, onClose }: Props) {
                               id={`sprint-end-${i}`}
                               value={row.end_date}
                               onChange={(v) => updateSprintRow(i, 'end_date', v)}
-                              className="w-full border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 rounded px-2 py-1 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
+                              className="w-full border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 rounded-sm px-2 py-1 text-sm focus:outline-hidden focus:ring-1 focus:ring-blue-500"
                             />
                           </td>
                           <td className="px-3 py-2">
@@ -288,7 +288,7 @@ export function EditPIModal({ open, pi, projectId, onClose }: Props) {
                               aria-label={`Sprint ${row.sprint_index + 1} iteration path`}
                               value={row.iteration_path}
                               onChange={(e) => updateSprintRow(i, 'iteration_path', e.target.value)}
-                              className="w-full border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 rounded px-2 py-1 text-sm font-mono focus:outline-none focus:ring-1 focus:ring-blue-500"
+                              className="w-full border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 rounded-sm px-2 py-1 text-sm font-mono focus:outline-hidden focus:ring-1 focus:ring-blue-500"
                             />
                           </td>
                         </tr>

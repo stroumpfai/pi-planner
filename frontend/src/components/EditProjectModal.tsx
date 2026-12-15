@@ -121,7 +121,7 @@ export function EditProjectModal({ open, project, onClose }: Props) {
                 id="edit-proj-name"
                 {...register('name')}
                 autoFocus
-                className="mt-1 block w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
+                className="mt-1 block w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 shadow-xs focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
               />
               {errors.name && <p className="mt-1 text-xs text-red-600">{errors.name.message}</p>}
             </div>
@@ -132,7 +132,7 @@ export function EditProjectModal({ open, project, onClose }: Props) {
                 id="edit-proj-description"
                 {...register('description')}
                 rows={3}
-                className="mt-1 block w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
+                className="mt-1 block w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 shadow-xs focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
               />
               {errors.description && <p className="mt-1 text-xs text-red-600">{errors.description.message}</p>}
             </div>
@@ -144,7 +144,7 @@ export function EditProjectModal({ open, project, onClose }: Props) {
                 type="url"
                 {...register('azure_devops_url')}
                 placeholder="https://dev.azure.com/org/project"
-                className="mt-1 block w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
+                className="mt-1 block w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 shadow-xs focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
               />
               {errors.azure_devops_url && <p className="mt-1 text-xs text-red-600">{errors.azure_devops_url.message}</p>}
               <p className="mt-1 text-xs text-gray-400 dark:text-gray-500">Link to the project in Azure DevOps, shown on the project card</p>
@@ -157,7 +157,7 @@ export function EditProjectModal({ open, project, onClose }: Props) {
                 {...register('effort_unit')}
                 maxLength={20}
                 placeholder="pts"
-                className="mt-1 block w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
+                className="mt-1 block w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 shadow-xs focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
               />
               {errors.effort_unit && <p className="mt-1 text-xs text-red-600">{errors.effort_unit.message}</p>}
               <p className="mt-1 text-xs text-gray-400 dark:text-gray-500">Label shown next to effort and capacity values</p>
@@ -169,7 +169,7 @@ export function EditProjectModal({ open, project, onClose }: Props) {
                 id="edit-proj-link-preset"
                 value={linkPreset}
                 onChange={(e) => handlePresetChange(e.target.value as LinkPreset)}
-                className="mt-1 block w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
+                className="mt-1 block w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 shadow-xs focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
               >
                 <option value="none">None (no per-item links)</option>
                 <option value="azure_devops">Azure DevOps</option>
@@ -180,7 +180,7 @@ export function EditProjectModal({ open, project, onClose }: Props) {
                 <input
                   {...register('work_item_path_template')}
                   placeholder="_workitems/edit/{id}"
-                  className="mt-2 block w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm font-mono"
+                  className="mt-2 block w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 shadow-xs focus:border-blue-500 focus:ring-blue-500 sm:text-sm font-mono"
                 />
               )}
               {errors.work_item_path_template && <p className="mt-1 text-xs text-red-600">{errors.work_item_path_template.message}</p>}

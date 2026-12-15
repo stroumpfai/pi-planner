@@ -24,7 +24,7 @@ export function MemberLoadStrip({ loads, barClass }: Props) {
       {loads.map((load) => (
         <span
           key={load.member_id}
-          className={`w-1.5 rounded-sm ${load.share_pct > 100 ? 'h-4 bg-amber-400 dark:bg-amber-500' : `h-3 ${barClass}`}`}
+          className={`w-1.5 rounded-xs ${load.share_pct > 100 ? 'h-4 bg-amber-400 dark:bg-amber-500' : `h-3 ${barClass}`}`}
         />
       ))}
     </div>

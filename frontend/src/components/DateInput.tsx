@@ -66,9 +66,9 @@ function focusDay(e: Event) {
 
 const DAY_BUTTON =
   'h-8 w-8 rounded-md text-sm text-gray-900 dark:text-gray-100 hover:bg-gray-100 dark:hover:bg-gray-700 ' +
-  'focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500'
+  'focus:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-500'
 const NAV_BUTTON =
-  'absolute top-0 h-7 w-7 inline-flex items-center justify-center rounded text-gray-600 dark:text-gray-300 ' +
+  'absolute top-0 h-7 w-7 inline-flex items-center justify-center rounded-sm text-gray-600 dark:text-gray-300 ' +
   'hover:bg-gray-100 dark:hover:bg-gray-700 disabled:opacity-40'
 
 /**
@@ -142,7 +142,7 @@ export function DateInput({ id, value, onChange, className = '', highlight }: Pr
               aria-describedby={error ? errorId : undefined}
               // min-w: "dd.mm.yyyy" plus the calendar button always fit, however
               // narrow the caller makes the field.
-              className={`${classes.input} pr-9 min-w-[9.5rem] ${error ? '!border-red-500' : ''}`}
+              className={`${classes.input} pr-9 min-w-38 ${error ? 'border-red-500!' : ''}`}
             />
             <Popover.Trigger asChild>
               <button
@@ -174,7 +174,7 @@ export function DateInput({ id, value, onChange, className = '', highlight }: Pr
           align="start"
           sideOffset={4}
           onOpenAutoFocus={focusDay}
-          className="z-[60] rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 shadow-lg p-3"
+          className="z-60 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 shadow-lg p-3"
         >
           <DayPicker
             mode="single"
@@ -204,14 +204,14 @@ export function DateInput({ id, value, onChange, className = '', highlight }: Pr
               day: 'p-px text-center',
               day_button: DAY_BUTTON,
               today: '[&>button]:font-semibold [&>button]:ring-1 [&>button]:ring-inset [&>button]:ring-blue-600',
-              outside: '[&>button]:!text-gray-400 dark:[&>button]:!text-gray-500',
-              selected: '[&>button]:!bg-blue-600 [&>button]:!text-white',
+              outside: '[&>button]:text-gray-400! dark:[&>button]:text-gray-500!',
+              selected: '[&>button]:bg-blue-600! [&>button]:text-white!',
             }}
           />
           <div className="mt-2 flex items-center justify-between border-t border-gray-100 dark:border-gray-700 pt-2">
             {highlight ? (
               <span className="flex items-center gap-1.5 text-[11px] text-gray-600 dark:text-gray-400">
-                <span aria-hidden="true" className="h-3 w-3 rounded-sm bg-blue-100 dark:bg-blue-900/40" />
+                <span aria-hidden="true" className="h-3 w-3 rounded-xs bg-blue-100 dark:bg-blue-900/40" />
                 {highlight.label}
               </span>
             ) : <span />}

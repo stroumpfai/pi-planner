@@ -15,7 +15,7 @@ export function BoardFindButton({ open, onToggle }: ButtonProps) {
       aria-label={open ? 'Close board search' : 'Search the board'}
       title={open ? 'Close search' : 'Find a feature by ID or title'}
       aria-expanded={open}
-      className="ml-auto flex-shrink-0 text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 transition-colors"
+      className="ml-auto shrink-0 text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 transition-colors"
     >
       <svg
         xmlns="http://www.w3.org/2000/svg"
@@ -78,7 +78,7 @@ export function BoardFindBox({ query, onQueryChange, matchCount, activeIndex, on
         }}
         placeholder="ID or title…"
         aria-label="Find a feature on the board by ID or title"
-        className="w-full text-xs px-2 py-1 rounded-md bg-canvas shadow-soft-sm border border-transparent focus:border-blue-300 focus:outline-none text-gray-800 dark:text-gray-200 placeholder:text-gray-400"
+        className="w-full text-xs px-2 py-1 rounded-md bg-canvas shadow-soft-sm border border-transparent focus:border-blue-300 focus:outline-hidden text-gray-800 dark:text-gray-200 placeholder:text-gray-400"
       />
       <div className="flex items-center mt-1 min-h-4">
         {/* Read out as the count changes, so a screen reader hears "No matches" too. */}

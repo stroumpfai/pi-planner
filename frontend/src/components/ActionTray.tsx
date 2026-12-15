@@ -93,7 +93,7 @@ function Target({ action, compact, disabled }: { readonly action: TrayAction; re
       ref={setNodeRef}
       data-tray-target={action}
       className={`flex items-center justify-center gap-2 h-10 rounded-xl border-2 text-sm font-semibold ${tone} ${
-        action === 'return' || action === 'backlog' ? 'flex-[2]' : action === 'nextpi' ? 'flex-[1.2]' : 'flex-[0.8]'
+        action === 'return' || action === 'backlog' ? 'flex-2' : action === 'nextpi' ? 'flex-[1.2]' : 'flex-[0.8]'
       }`}
     >
       <Icon />
@@ -234,7 +234,7 @@ export function ActionTray({ viewportRef, nextPiAvailable }: Props) {
           aria-pressed="true"
           aria-label="Hide the action rail"
           title="Hide the action rail"
-          className="ml-auto p-1 rounded text-blue-700 bg-blue-50 dark:bg-blue-900/30 dark:text-blue-300"
+          className="ml-auto p-1 rounded-sm text-blue-700 bg-blue-50 dark:bg-blue-900/30 dark:text-blue-300"
         >
           <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M9 4h6l-1 6 3 3H7l3-3Z" />

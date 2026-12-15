@@ -58,7 +58,7 @@ function CreateSnapshotForm({ projectId }: CreateSnapshotFormProps) {
           onChange={(e) => setName(e.target.value)}
           placeholder={defaultSnapshotName()}
           maxLength={255}
-          className="block w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
+          className="block w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 shadow-xs focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
         />
       </div>
       <button
@@ -117,7 +117,7 @@ function SnapshotRow({ projectId, snapshot, canEdit }: SnapshotRowProps) {
           <p className="text-sm font-medium text-gray-900 dark:text-gray-100 truncate">
             {snapshot.name}
             {snapshot.pi_plan_of && (
-              <span className="ml-2 text-[11px] font-medium px-1.5 py-0.5 rounded bg-green-100 text-green-800 dark:bg-green-900/40 dark:text-green-300">
+              <span className="ml-2 text-[11px] font-medium px-1.5 py-0.5 rounded-sm bg-green-100 text-green-800 dark:bg-green-900/40 dark:text-green-300">
                 PI plan
               </span>
             )}

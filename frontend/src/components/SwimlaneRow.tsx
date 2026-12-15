@@ -33,7 +33,7 @@ function FeatureDropZone({ swimlaneId, piId, isEmpty, sprints, currentColumn }: 
     <div className="flex min-h-16">
       <div
         ref={setNodeRef}
-        className={`flex-shrink-0 border-r border-white/50 dark:border-white/5 p-2 transition-colors ${
+        className={`shrink-0 border-r border-white/50 dark:border-white/5 p-2 transition-colors ${
           isOver ? 'bg-blue-50/80 ring-1 ring-blue-200' : ''
         }`}
         style={{ width: 'var(--feature-col-width, 192px)' }}
@@ -180,7 +180,7 @@ export function SwimlaneRow({ swimline, sprints, features, projectId, piId, curr
                 else if (e.key === 'Escape') { setRenaming(false); setRenameError(null) }
               }}
               onBlur={handleRenameSubmit}
-              className="text-sm font-semibold border border-blue-300 rounded px-1 py-0.5 bg-white dark:bg-gray-700 dark:text-gray-100 focus:outline-none"
+              className="text-sm font-semibold border border-blue-300 rounded-sm px-1 py-0.5 bg-white dark:bg-gray-700 dark:text-gray-100 focus:outline-hidden"
             />
             {renameError && (
               <span className="text-xs text-red-500 mt-0.5">{renameError}</span>

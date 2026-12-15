@@ -22,7 +22,7 @@ export const SPRINT_COLUMN_MIN = '8rem'
 
 /** Classes for a sprint column, used by every row of the board. */
 export const SPRINT_COLUMN =
-  'flex-1 basis-0 min-w-[var(--sprint-col-min)] border-r border-white/50 dark:border-white/5 last:border-r-0'
+  'flex-1 basis-0 min-w-(--sprint-col-min) border-r border-white/50 dark:border-white/5 last:border-r-0'
 
 /** Width below which the board scrolls instead of squeezing its columns. */
 export function boardMinWidth(sprintCount: number): string {
@@ -30,7 +30,7 @@ export function boardMinWidth(sprintCount: number): string {
 }
 
 /** The tint every row gives the column of the sprint that contains today. */
-export const CURRENT_SPRINT_TINT = 'bg-blue-500/[0.05] dark:bg-blue-400/[0.06]'
+export const CURRENT_SPRINT_TINT = 'bg-blue-500/5 dark:bg-blue-400/6'
 
 /**
  * Props for one sprint column's cell: its layout class, and the current-sprint tint

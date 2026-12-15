@@ -69,7 +69,7 @@ export function HolidayEntryDialog({ open, calendarId, editing, teams, onClose }
     }
   }
 
-  const input = 'mt-1 block w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 shadow-sm sm:text-sm'
+  const input = 'mt-1 block w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 shadow-xs sm:text-sm'
 
   // Esc, an outside click and Cancel ask first when something was entered (UX backlog #6).
   const guard = useDiscardGuard({ open, onClose: onClose, values: { label, start, startHalf, end, endHalf } })

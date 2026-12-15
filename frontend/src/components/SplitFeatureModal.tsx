@@ -75,7 +75,7 @@ export function useMoveTarget(open: boolean, projectId: string, currentPiId: str
   return { candidatePIs, swimlines, targetPiId, setTargetPiId, targetSwimlineId, setTargetSwimlineId }
 }
 
-export const moveInputClass = 'w-full border border-gray-300 dark:border-gray-600 rounded px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white dark:bg-gray-800 dark:text-gray-100'
+export const moveInputClass = 'w-full border border-gray-300 dark:border-gray-600 rounded-sm px-3 py-2 text-sm focus:outline-hidden focus:ring-2 focus:ring-blue-500 bg-white dark:bg-gray-800 dark:text-gray-100'
 
 /** The Target PI and Target Swimline selects; `idPrefix` keeps two dialogs' ids apart. */
 export function MoveTargetFields({ target, idPrefix }: { readonly target: ReturnType<typeof useMoveTarget>; readonly idPrefix: string }) {
@@ -172,7 +172,7 @@ export function SplitFeatureModal({ open, projectId, featureId, currentPiId, cur
             <MoveTargetFields target={target} idPrefix="split" />
 
             {error && (
-              <p className="text-xs text-red-600 bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800 rounded px-3 py-2">{error}</p>
+              <p className="text-xs text-red-600 bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800 rounded-sm px-3 py-2">{error}</p>
             )}
 
             <div className="flex justify-end gap-2 pt-1">
@@ -182,7 +182,7 @@ export function SplitFeatureModal({ open, projectId, featureId, currentPiId, cur
               <button
                 type="submit"
                 disabled={!targetPiId || !targetSwimlineId || split.isPending}
-                className="px-4 py-1.5 text-sm bg-blue-600 text-white rounded hover:bg-blue-700 disabled:opacity-50"
+                className="px-4 py-1.5 text-sm bg-blue-600 text-white rounded-sm hover:bg-blue-700 disabled:opacity-50"
               >
                 {split.isPending ? 'Moving…' : `Move ${pbiIds.length} PBI${pbiIds.length === 1 ? '' : 's'}`}
               </button>

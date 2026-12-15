@@ -75,7 +75,7 @@ export const TeamPage: React.FC<Props> = ({ teamId, view }) => {
         </Link>
 
         <div className="mt-4 px-1">
-          <p className="text-sm font-semibold text-gray-900 dark:text-gray-100 break-words">
+          <p className="text-sm font-semibold text-gray-900 dark:text-gray-100 wrap-break-word">
             {team?.name ?? 'Team'}
           </p>
           <p className="text-xs text-gray-400 dark:text-gray-500">

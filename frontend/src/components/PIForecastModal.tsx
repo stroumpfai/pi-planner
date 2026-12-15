@@ -40,7 +40,7 @@ const STATUS_CLASS = {
   running: 'text-blue-700 dark:text-blue-400',
   future: 'text-gray-500 dark:text-gray-400',
 } as const
-const OVER = 'rounded px-1 font-semibold text-orange-800 bg-orange-100 dark:text-orange-200 dark:bg-orange-900/40'
+const OVER = 'rounded-sm px-1 font-semibold text-orange-800 bg-orange-100 dark:text-orange-200 dark:bg-orange-900/40'
 const UNCOMMITTED_FILL = 'repeating-linear-gradient(45deg,#fb923c 0 3px,#fed7aa 3px 6px)'
 
 const num = (value: number | null | undefined, format: (v: number) => string): ReactNode =>
@@ -66,7 +66,7 @@ function Tag({ tone, children }: { readonly tone: 'blue' | 'green' | 'gray'; rea
     green: 'text-green-800 bg-green-100 dark:text-green-200 dark:bg-green-900/40',
     gray: 'text-gray-600 bg-gray-100 dark:text-gray-300 dark:bg-gray-700',
   }
-  return <span className={`ml-2 rounded px-1.5 py-px text-[11px] font-medium normal-case tracking-normal ${tones[tone]}`}>{children}</span>
+  return <span className={`ml-2 rounded-sm px-1.5 py-px text-[11px] font-medium normal-case tracking-normal ${tones[tone]}`}>{children}</span>
 }
 
 const CELL = 'px-3 py-1.5 text-right text-[13px] tabular-nums'
@@ -102,7 +102,7 @@ function Row({ label, strong, cells, total, swatch }: RowProps) {
   return (
     <tr>
       <th scope="row" className={strong ? ROW_HEAD_STRONG : ROW_HEAD}>
-        {swatch && <span aria-hidden="true" className="mr-1.5 inline-block h-2 w-2 rounded-sm" style={{ background: swatch }} />}
+        {swatch && <span aria-hidden="true" className="mr-1.5 inline-block h-2 w-2 rounded-xs" style={{ background: swatch }} />}
         {label}
       </th>
       {cells.map((cell, index) => (
@@ -274,7 +274,7 @@ function SidePanel({
 
   if (!team) {
     return (
-      <aside className="w-64 flex-shrink-0 p-5 border-r border-gray-200 dark:border-gray-700 flex flex-col gap-4 text-sm text-gray-600 dark:text-gray-300">
+      <aside className="w-64 shrink-0 p-5 border-r border-gray-200 dark:border-gray-700 flex flex-col gap-4 text-sm text-gray-600 dark:text-gray-300">
         <p>No team serves this project, so there is no forecast. Plan and Done still read from the board.</p>
         <div className="mt-auto">
           <ExportPngButton onClick={onExportPng} />
@@ -284,7 +284,7 @@ function SidePanel({
   }
 
   return (
-    <aside className="w-64 flex-shrink-0 p-5 border-r border-gray-200 dark:border-gray-700 flex flex-col gap-4">
+    <aside className="w-64 shrink-0 p-5 border-r border-gray-200 dark:border-gray-700 flex flex-col gap-4">
       <div>
         <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">{team.team_name}</h3>
         <p className="text-xs text-gray-500 dark:text-gray-400">
@@ -408,7 +408,7 @@ function ForecastTable({
               type="button"
               onClick={onSave}
               disabled={saving}
-              className="ml-2 rounded border border-blue-300 bg-white dark:bg-gray-800 px-2 py-px text-[11px] font-medium normal-case tracking-normal text-blue-700 dark:text-blue-300 disabled:opacity-40"
+              className="ml-2 rounded-sm border border-blue-300 bg-white dark:bg-gray-800 px-2 py-px text-[11px] font-medium normal-case tracking-normal text-blue-700 dark:text-blue-300 disabled:opacity-40"
             >
               {saving ? 'Saving…' : data.baseline ? 'Save plan again' : 'Save plan'}
             </button>
@@ -463,9 +463,9 @@ function Legend() {
   const item = 'flex items-center gap-1.5'
   return (
     <div className="flex flex-wrap gap-4 text-xs text-gray-600 dark:text-gray-300">
-      <span className={item}><span className="h-3 w-3 rounded-sm border-[1.5px] border-dashed border-blue-700 bg-blue-100" />Planned</span>
-      <span className={item}><span className="h-3 w-3 rounded-sm bg-blue-700" />Done committed</span>
-      <span className={item}><span className="h-3 w-3 rounded-sm" style={{ background: UNCOMMITTED_FILL }} />Done uncommitted</span>
+      <span className={item}><span className="h-3 w-3 rounded-xs border-[1.5px] border-dashed border-blue-700 bg-blue-100" />Planned</span>
+      <span className={item}><span className="h-3 w-3 rounded-xs bg-blue-700" />Done committed</span>
+      <span className={item}><span className="h-3 w-3 rounded-xs" style={{ background: UNCOMMITTED_FILL }} />Done uncommitted</span>
       <span className={item}><span className="w-4 border-t-[3px] border-gray-900 dark:border-gray-100" />Forecast</span>
       <span className={item}><span className="w-4 border-t-2 border-dotted border-gray-500" />Forecast when saved</span>
     </div>

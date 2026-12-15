@@ -88,7 +88,7 @@ export function CreateTeamModal({ open, onClose }: Props) {
                 {...register('name')}
                 autoFocus
                 maxLength={100}
-                className="mt-1 block w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
+                className="mt-1 block w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 shadow-xs focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
                 placeholder="e.g. Platform"
               />
               {errors.name && <p className="mt-1 text-xs text-red-600">{errors.name.message}</p>}
@@ -100,7 +100,7 @@ export function CreateTeamModal({ open, onClose }: Props) {
                 id="team-description"
                 {...register('description')}
                 rows={3}
-                className="mt-1 block w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
+                className="mt-1 block w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 shadow-xs focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
               />
               {errors.description && <p className="mt-1 text-xs text-red-600">{errors.description.message}</p>}
             </div>
@@ -117,7 +117,7 @@ export function CreateTeamModal({ open, onClose }: Props) {
                 // would reject day lengths the API accepts (any float in 1.0–24.0).
                 step="any"
                 {...register('normal_day_hours', { valueAsNumber: true })}
-                className="mt-1 block w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
+                className="mt-1 block w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 shadow-xs focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
               />
               {errors.normal_day_hours && <p className="mt-1 text-xs text-red-600">{errors.normal_day_hours.message}</p>}
               <p className="mt-1 text-xs text-gray-400 dark:text-gray-500">

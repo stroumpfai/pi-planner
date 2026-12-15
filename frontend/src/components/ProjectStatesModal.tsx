@@ -61,10 +61,10 @@ export function ProjectStatesModal({ open, projectId, onClose }: Props) {
     <Dialog.Root open={open} onOpenChange={(o) => { if (!o) { setError(null); onClose() } }}>
       <Dialog.Portal>
         {/* Above Edit Project's z-40 overlay / z-50 content, so this renders on top. */}
-        <Dialog.Overlay className="fixed inset-0 bg-black/40 z-[60]" />
+        <Dialog.Overlay className="fixed inset-0 bg-black/40 z-60" />
         <Dialog.Content
           aria-describedby={undefined}
-          className="fixed z-[70] left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 bg-white dark:bg-gray-800 rounded-lg shadow-xl p-6 w-full max-w-lg max-h-[85vh] overflow-y-auto"
+          className="fixed z-70 left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 bg-white dark:bg-gray-800 rounded-lg shadow-xl p-6 w-full max-w-lg max-h-[85vh] overflow-y-auto"
         >
           <Dialog.Title className="text-base font-semibold text-gray-900 dark:text-gray-100">
             Manage States
@@ -202,7 +202,7 @@ function StateListEditor({ projectId, itemType, label, states, onError }: ListPr
       {states.length === 0 ? (
         <p className="mt-1 text-xs text-gray-400 dark:text-gray-500 italic">None yet</p>
       ) : (
-        <ul className="mt-2 divide-y divide-gray-100 dark:divide-gray-700 border border-gray-200 dark:border-gray-700 rounded">
+        <ul className="mt-2 divide-y divide-gray-100 dark:divide-gray-700 border border-gray-200 dark:border-gray-700 rounded-sm">
           {states.map((state, index) => (
             <li key={state.system_id} className="flex items-center gap-1 px-2 py-1.5">
               {editingId === state.system_id ? (
@@ -217,7 +217,7 @@ function StateListEditor({ projectId, itemType, label, states, onError }: ListPr
                     if (e.key === 'Enter') { e.preventDefault(); handleRename(state) }
                     if (e.key === 'Escape') setEditingId(null)
                   }}
-                  className="flex-1 min-w-0 rounded border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 text-sm py-0.5"
+                  className="flex-1 min-w-0 rounded-sm border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 text-sm py-0.5"
                 />
               ) : (
                 <span className="flex-1 min-w-0 truncate text-sm text-gray-800 dark:text-gray-200">
@@ -289,7 +289,7 @@ function StateListEditor({ projectId, itemType, label, states, onError }: ListPr
           aria-label={`New ${label} State`}
           onChange={(e) => setNewValue(e.target.value)}
           onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleAdd() } }}
-          className="flex-1 min-w-0 rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
+          className="flex-1 min-w-0 rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 shadow-xs focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
         />
         <button
           type="button"

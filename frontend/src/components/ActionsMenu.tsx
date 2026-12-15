@@ -17,8 +17,8 @@ interface Props {
 }
 
 const ITEM =
-  'flex px-3 py-1.5 outline-none cursor-pointer rounded-md data-[highlighted]:bg-gray-50 ' +
-  'dark:data-[highlighted]:bg-gray-700 data-[disabled]:opacity-40 data-[disabled]:cursor-not-allowed'
+  'flex px-3 py-1.5 outline-hidden cursor-pointer rounded-md data-highlighted:bg-gray-50 ' +
+  'dark:data-highlighted:bg-gray-700 data-disabled:opacity-40 data-disabled:cursor-not-allowed'
 
 /**
  * The ⋯ on a home-page card. One glyph instead of four icon buttons, so a card's
@@ -42,7 +42,7 @@ export function ActionsMenu({ label, actions, className = 'text-gray-500 dark:te
         <DropdownMenu.Content
           align="end"
           sideOffset={4}
-          className="z-50 min-w-[10.5rem] rounded-lg bg-white dark:bg-gray-800 shadow-xl border border-gray-100 dark:border-gray-700 p-1 text-sm"
+          className="z-50 min-w-42 rounded-lg bg-white dark:bg-gray-800 shadow-xl border border-gray-100 dark:border-gray-700 p-1 text-sm"
         >
           {actions.map((action) => (
             <DropdownMenu.Item

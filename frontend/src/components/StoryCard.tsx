@@ -21,7 +21,7 @@ export function StoryText({ pbi, fallbackTitle, muted = false }: { readonly pbi:
   const title = pbi?.title ?? fallbackTitle
   const tone = muted ? 'text-gray-500 dark:text-gray-400' : 'text-gray-700 dark:text-gray-200'
   return (
-    <span className={`line-clamp-2 break-words text-xs ${tone} flex-1 min-w-0`} title={title}>
+    <span className={`line-clamp-2 wrap-break-word text-xs ${tone} flex-1 min-w-0`} title={title}>
       {showIds && pbi?.id != null && <span className="font-mono text-gray-500 dark:text-gray-400">[{pbi.id}] </span>}
       {title}
     </span>
@@ -41,7 +41,7 @@ export function EffortPill({ pbi, projectId }: { readonly pbi: PBI | undefined; 
 
 export function BugBadge() {
   return (
-    <span className="shrink-0 text-xs font-medium bg-red-50 dark:bg-red-900/30 text-red-600 dark:text-red-400 border border-red-200 dark:border-red-800 px-1.5 rounded">
+    <span className="shrink-0 text-xs font-medium bg-red-50 dark:bg-red-900/30 text-red-600 dark:text-red-400 border border-red-200 dark:border-red-800 px-1.5 rounded-sm">
       Bug
     </span>
   )
@@ -95,7 +95,7 @@ export function StoryCard({ pbi, projectId, onOpen, drag, leading, trailing, mut
         onKeyDown={press.onKeyDown}
         onClick={press.onClick}
         aria-label={`${pbi.title} — open`}
-        className="flex-1 min-w-0 flex items-start gap-1.5 px-2 py-1.5 rounded-xl2 cursor-pointer active:shadow-soft-inset focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
+        className="flex-1 min-w-0 flex items-start gap-1.5 px-2 py-1.5 rounded-xl2 cursor-pointer active:shadow-soft-inset focus:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-400"
       >
         {progress && <ProgressIcon category={progress.category} state={progress.state} />}
         {pbi.item_type === 'bug' && <BugBadge />}

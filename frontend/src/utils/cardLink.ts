@@ -13,4 +13,4 @@ export const CARD_LINK_HOST =
   'group relative cursor-pointer has-[.card-link:focus-visible]:ring-2 has-[.card-link:focus-visible]:ring-blue-500'
 
 /** On the name link: the overlay, and no focus ring of its own (the card shows it). */
-export const CARD_LINK = "card-link after:absolute after:inset-0 after:rounded-xl after:content-[''] focus-visible:outline-none"
+export const CARD_LINK = "card-link after:absolute after:inset-0 after:rounded-xl after:content-[''] focus-visible:outline-hidden"

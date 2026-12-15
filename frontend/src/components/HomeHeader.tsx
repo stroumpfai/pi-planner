@@ -16,7 +16,7 @@ export const HOME_PANEL_ID = 'home-perspective'
 export const homeTabId = (view: HomeView) => `home-tab-${view}`
 
 const TAB = 'px-3.5 py-1.5 rounded-md text-[13px] transition-colors'
-const TAB_ON = 'bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 font-semibold shadow-sm'
+const TAB_ON = 'bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 font-semibold shadow-xs'
 const TAB_OFF = 'text-gray-600 dark:text-gray-300 font-medium hover:text-gray-900 dark:hover:text-gray-100'
 
 /**

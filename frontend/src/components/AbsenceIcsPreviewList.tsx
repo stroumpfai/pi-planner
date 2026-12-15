@@ -177,7 +177,7 @@ export function AbsenceIcsPreviewList({
 
       {/* Never squeezed below a dozen rows: when the settings above take the
           height, the dialog scrolls instead of the list collapsing to nothing. */}
-      <div className="min-h-[16rem] flex-1 overflow-y-auto py-2 space-y-4 text-sm">
+      <div className="min-h-64 flex-1 overflow-y-auto py-2 space-y-4 text-sm">
         <section aria-label="Events">
           {shown.length === 0 ? (
             <p className="py-4 text-center text-xs text-gray-500">
@@ -201,7 +201,7 @@ export function AbsenceIcsPreviewList({
                       <p className="text-gray-800 dark:text-gray-100">
                         {c.title}
                         {c.action && member === c.member_id && (
-                          <span className="ml-2 rounded bg-band px-1.5 text-[10px] uppercase text-gray-500">
+                          <span className="ml-2 rounded-sm bg-band px-1.5 text-[10px] uppercase text-gray-500">
                             {STATUS_LABEL[c.action]}
                           </span>
                         )}
@@ -217,7 +217,7 @@ export function AbsenceIcsPreviewList({
                         aria-label={`Member for ${c.title}`}
                         value={member}
                         onChange={(e) => onAssign(i, e.target.value)}
-                        className={`${INPUT} max-w-[10rem] ${ticked[i] && !member ? 'border-amber-500' : ''}`}
+                        className={`${INPUT} max-w-40 ${ticked[i] && !member ? 'border-amber-500' : ''}`}
                       >
                         <option value="">Choose…</option>
                         {members.map((m) => <option key={m.system_id} value={m.system_id}>{m.name}</option>)}

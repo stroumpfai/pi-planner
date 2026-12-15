@@ -163,7 +163,7 @@ export function AddMemberModal({ open, teamId, members, onClose }: Props) {
                 autoFocus
                 maxLength={100}
                 onChange={(e) => setName(e.target.value)}
-                className="mt-1 block w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
+                className="mt-1 block w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 shadow-xs focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
               />
               {nameError && <p className="mt-1 text-xs text-red-600">{nameError}</p>}
             </div>
@@ -196,7 +196,7 @@ export function AddMemberModal({ open, teamId, members, onClose }: Props) {
                   id="active-from"
                   value={activeFrom}
                   onChange={setActiveFrom}
-                  className="mt-1 block w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
+                  className="mt-1 block w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 shadow-xs focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
                 />
               </div>
               <div>
@@ -207,7 +207,7 @@ export function AddMemberModal({ open, teamId, members, onClose }: Props) {
                   id="active-to"
                   value={activeTo}
                   onChange={setActiveTo}
-                  className="mt-1 block w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
+                  className="mt-1 block w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 shadow-xs focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
                 />
               </div>
             </div>
@@ -268,7 +268,7 @@ export function AddMemberModal({ open, teamId, members, onClose }: Props) {
                     step="any"
                     value={hoursPerDay}
                     onChange={(e) => setHoursPerDay(e.target.value)}
-                    className="mt-1 block w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
+                    className="mt-1 block w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 shadow-xs focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
                   />
                 </div>
                 <div>
@@ -278,7 +278,7 @@ export function AddMemberModal({ open, teamId, members, onClose }: Props) {
                     name="focus"
                     value={focus}
                     onChange={(e) => setFocus(e.target.value)}
-                    className="mt-1 block w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
+                    className="mt-1 block w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 shadow-xs focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
                   >
                     {FOCUS_STEPS.map((step) => (
                       <option key={step} value={step}>{step.toFixed(2)}</option>
@@ -296,7 +296,7 @@ export function AddMemberModal({ open, teamId, members, onClose }: Props) {
                     id="effective-from"
                     value={effectiveFrom}
                     onChange={setEffectiveFrom}
-                    className="mt-1 block w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
+                    className="mt-1 block w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 shadow-xs focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
                   />
                 </div>
                 <div>
@@ -308,7 +308,7 @@ export function AddMemberModal({ open, teamId, members, onClose }: Props) {
                     maxLength={100}
                     onChange={(e) => setNote(e.target.value)}
                     placeholder="e.g. 80% from July"
-                    className="mt-1 block w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
+                    className="mt-1 block w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 shadow-xs focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
                   />
                 </div>
               </div>

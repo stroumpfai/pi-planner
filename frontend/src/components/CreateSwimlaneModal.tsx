@@ -58,13 +58,13 @@ export function CreateSwimlaneModal({ open, piId, onClose }: Props) {
                 maxLength={100}
                 required
                 autoFocus
-                className="w-full border border-gray-300 rounded px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="w-full border border-gray-300 rounded-sm px-3 py-2 text-sm focus:outline-hidden focus:ring-2 focus:ring-blue-500"
                 placeholder="e.g. Team Alpha"
               />
             </div>
 
             {error && (
-              <p className="text-xs text-red-600 bg-red-50 border border-red-200 rounded px-3 py-2">{error}</p>
+              <p className="text-xs text-red-600 bg-red-50 border border-red-200 rounded-sm px-3 py-2">{error}</p>
             )}
 
             <div className="flex justify-end gap-2 pt-1">
@@ -78,7 +78,7 @@ export function CreateSwimlaneModal({ open, piId, onClose }: Props) {
               <button
                 type="submit"
                 disabled={!name.trim() || create.isPending}
-                className="px-4 py-1.5 text-sm bg-blue-600 text-white rounded hover:bg-blue-700 disabled:opacity-50"
+                className="px-4 py-1.5 text-sm bg-blue-600 text-white rounded-sm hover:bg-blue-700 disabled:opacity-50"
               >
                 {create.isPending ? 'Creating…' : 'Create'}
               </button>

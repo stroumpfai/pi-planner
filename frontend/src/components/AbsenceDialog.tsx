@@ -278,7 +278,7 @@ export function AbsenceDialog({
                       disabled={Boolean(editing)}
                       checked={memberIds.includes(member.system_id)}
                       onChange={() => toggleMember(member.system_id)}
-                      className="rounded border-gray-300 text-blue-600 focus:ring-blue-500 disabled:opacity-60"
+                      className="rounded-sm border-gray-300 text-blue-600 focus:ring-blue-500 disabled:opacity-60"
                     />
                     <span className="truncate">{member.name}</span>
                   </label>
@@ -306,7 +306,7 @@ export function AbsenceDialog({
                   maxLength={100}
                   onChange={(e) => setLabel(e.target.value)}
                   placeholder="e.g. Christmas"
-                  className="mt-1 block w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
+                  className="mt-1 block w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 shadow-xs focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
                 />
               </div>
 

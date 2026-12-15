@@ -53,7 +53,7 @@ export function FeatureSubRow({ feature, sprints, groups, projectId, swimlaneId,
       >
         <div
           ref={setNodeRef}
-          className={`relative flex-shrink-0 border-r border-white/50 dark:border-white/5 p-2 transition-colors ${
+          className={`relative shrink-0 border-r border-white/50 dark:border-white/5 p-2 transition-colors ${
             highlight ? 'bg-blue-50/80 ring-1 ring-inset ring-blue-300' : ''
           }`}
           style={{ width: 'var(--feature-col-width, 192px)' }}

@@ -47,12 +47,12 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-canvas">
-      <header className="bg-canvas border-b border-white/60 dark:border-white/10 shadow-sm px-6 py-3 flex items-center justify-between">
+      <header className="bg-canvas border-b border-white/60 dark:border-white/10 shadow-xs px-6 py-3 flex items-center justify-between">
         <div className="flex items-center gap-3 min-w-0">
           <Link
             to={paths.home()}
             title="Back to projects"
-            className="flex flex-shrink-0 items-center gap-2 text-lg font-semibold text-gray-900 dark:text-gray-100 hover:text-blue-600"
+            className="flex shrink-0 items-center gap-2 text-lg font-semibold text-gray-900 dark:text-gray-100 hover:text-blue-600"
           >
             <AppLogo />
             PI Planner

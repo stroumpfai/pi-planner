@@ -135,7 +135,7 @@ interface PartProps {
 
 function FeatureChip({ title, chipClasses }: { readonly title: string; readonly chipClasses: string }) {
   return (
-    <span className={`text-[10px] font-medium px-1 py-0.5 rounded truncate max-w-[5rem] flex-shrink-0 ${chipClasses}`} title={title}>
+    <span className={`text-[10px] font-medium px-1 py-0.5 rounded-sm truncate max-w-20 shrink-0 ${chipClasses}`} title={title}>
       {title}
     </span>
   )
@@ -157,7 +157,7 @@ function StoryRow({ group, pbi, featureTitle, chipClasses, projectId, dragProps,
       onKeyDown={press.onKeyDown}
       onClick={press.onClick}
       aria-label={pbi ? `${pbi.title} — open` : group.name}
-      className="flex items-start gap-1.5 px-2 py-1.5 rounded-xl2 cursor-pointer active:shadow-soft-inset focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
+      className="flex items-start gap-1.5 px-2 py-1.5 rounded-xl2 cursor-pointer active:shadow-soft-inset focus:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-400"
     >
       {progress && <ProgressIcon category={progress.category} state={progress.state} />}
       {featureTitle && showFeatureNameInCard && <FeatureChip title={featureTitle} chipClasses={chipClasses} />}
@@ -208,7 +208,7 @@ function NamedGroup({ group, pbis, featureTitle, chipClasses, projectId, dragPro
         {...dragProps.listeners}
         onKeyDown={onHeaderKeyDown}
         aria-label={`Group ${group.name}`}
-        className="flex items-center gap-2 px-2 py-1.5 cursor-grab active:cursor-grabbing border-b border-white/60 rounded-t-xl2 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
+        className="flex items-center gap-2 px-2 py-1.5 cursor-grab active:cursor-grabbing border-b border-white/60 rounded-t-xl2 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-400"
       >
         {featureTitle && !renaming && showFeatureNameInCard && <FeatureChip title={featureTitle} chipClasses={chipClasses} />}
         {renaming ? (
@@ -224,19 +224,19 @@ function NamedGroup({ group, pbis, featureTitle, chipClasses, projectId, dragPro
             }}
             onBlur={submitRename}
             onPointerDown={(e) => e.stopPropagation()}
-            className="flex-1 text-xs border border-blue-300 rounded px-1 py-0.5 focus:outline-none"
+            className="flex-1 text-xs border border-blue-300 rounded-sm px-1 py-0.5 focus:outline-hidden"
           />
         ) : (
           <span
             onDoubleClick={startRename}
             title={isEditing ? 'Double-click to rename' : undefined}
-            className="text-xs font-semibold flex-1 min-w-0 line-clamp-2 break-words text-gray-800 dark:text-gray-200"
+            className="text-xs font-semibold flex-1 min-w-0 line-clamp-2 wrap-break-word text-gray-800 dark:text-gray-200"
           >
             {group.name}
           </span>
         )}
         {totalEffort > 0 && (
-          <span className="flex-shrink-0 text-xs bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300 rounded-full shadow-soft-sm px-1.5 py-0.5 font-medium">
+          <span className="shrink-0 text-xs bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300 rounded-full shadow-soft-sm px-1.5 py-0.5 font-medium">
             {totalEffort}{showEffortUnit ? effortUnit : ''}
           </span>
         )}
@@ -263,7 +263,7 @@ function GroupRow({ pbi, projectId, onOpen }: { readonly pbi: PBI; readonly proj
       type="button"
       onClick={() => onOpen(pbi)}
       aria-label={`${pbi.title} — open`}
-      className="w-full flex items-start gap-1.5 px-1.5 py-1 rounded-lg text-left hover:bg-blue-50 dark:hover:bg-blue-900/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
+      className="w-full flex items-start gap-1.5 px-1.5 py-1 rounded-lg text-left hover:bg-blue-50 dark:hover:bg-blue-900/20 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-400"
     >
       {progress && <ProgressIcon category={progress.category} state={progress.state} />}
       {pbi.item_type === 'bug' && <BugBadge />}

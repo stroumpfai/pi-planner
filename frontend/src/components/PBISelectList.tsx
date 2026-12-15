@@ -73,7 +73,7 @@ function PBISelectRow({ pbi, projectId, selected, onToggle, onOpen, swimlaneId, 
           checked={selected && !isGrouped}
           onChange={onToggle}
           disabled={isGrouped}
-          className="shrink-0 ml-2 mt-2 rounded border-gray-300 text-blue-600 focus:ring-blue-500 disabled:opacity-40"
+          className="shrink-0 ml-2 mt-2 rounded-sm border-gray-300 text-blue-600 focus:ring-blue-500 disabled:opacity-40"
         />
       }
     />
@@ -86,7 +86,7 @@ const EXIT_MS = 200
 const PHASE_CLASS: Record<PresencePhase, string> = {
   enter: 'motion-safe:animate-story-in',
   stay: '',
-  leave: 'grid overflow-hidden pointer-events-none animate-story-out [&>*]:min-h-0',
+  leave: 'grid overflow-hidden pointer-events-none animate-story-out *:min-h-0',
 }
 
 /**

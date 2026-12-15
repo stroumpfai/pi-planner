@@ -46,7 +46,7 @@ function ToggleRow({ id, label, description, checked, onChange }: ToggleRowProps
         </label>
         <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">{description}</p>
       </div>
-      <label className="relative inline-flex items-center cursor-pointer flex-shrink-0 mt-0.5">
+      <label className="relative inline-flex items-center cursor-pointer shrink-0 mt-0.5">
         <input
           id={id}
           type="checkbox"

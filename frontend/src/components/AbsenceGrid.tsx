@@ -89,13 +89,13 @@ const STATE_CLASS: Record<CellState, string> = {
   holiday: 'bg-amber-400 dark:bg-amber-500',
   // Free, outlined in the holiday's colour: this member works it, and the
   // correction stays visible rather than reading as an ordinary day.
-  'works-holiday': 'bg-white dark:bg-white/[0.08] [box-shadow:inset_0_0_0_1px_rgb(251,191,36)]',
+  'works-holiday': 'bg-white dark:bg-white/8 [box-shadow:inset_0_0_0_1px_rgb(251,191,36)]',
   absence: 'bg-blue-500',
-  recurring: 'bg-blue-400 [background-image:repeating-linear-gradient(45deg,transparent,transparent_1px,rgba(255,255,255,.65)_1px,rgba(255,255,255,.65)_2px)]',
+  recurring: 'bg-blue-400 bg-[repeating-linear-gradient(45deg,transparent,transparent_1px,rgba(255,255,255,.65)_1px,rgba(255,255,255,.65)_2px)]',
   'non-working': 'bg-band',
   weekend: 'bg-gray-300/70 dark:bg-gray-600/70',
-  'off-team': 'bg-transparent [background-image:repeating-linear-gradient(45deg,transparent,transparent_2px,rgba(148,163,184,.5)_2px,rgba(148,163,184,.5)_3px)]',
-  free: 'bg-white dark:bg-white/[0.08]',
+  'off-team': 'bg-transparent bg-[repeating-linear-gradient(45deg,transparent,transparent_2px,rgba(148,163,184,.5)_2px,rgba(148,163,184,.5)_3px)]',
+  free: 'bg-white dark:bg-white/8',
 }
 
 /**
@@ -320,7 +320,7 @@ export function AbsenceGrid({
         onPointerDown={press}
         onClick={click}
         onKeyDown={onKeyDown}
-        className="touch-none select-none outline-none focus-visible:ring-2 focus-visible:ring-blue-500 rounded-lg"
+        className="touch-none select-none outline-hidden focus-visible:ring-2 focus-visible:ring-blue-500 rounded-lg"
       >
         {members.map((member, memberIndex) => (
           <div
@@ -455,7 +455,7 @@ function HolidayStrip({ holidays, members, from, to, calendarsEnabled }: Holiday
                   <div
                     key={segment.entry.system_id}
                     title={`${coverageSummary(segment.entry, members)} · ${holidaySpan(segment.entry)} · ${segment.entry.calendar_name}`}
-                    className="h-4 rounded-sm bg-amber-400/90 dark:bg-amber-500/90 px-1 text-[10px] leading-4 text-amber-950 truncate"
+                    className="h-4 rounded-xs bg-amber-400/90 dark:bg-amber-500/90 px-1 text-[10px] leading-4 text-amber-950 truncate"
                     style={{ flex: `${segment.days} 1 0%`, minWidth: segment.days * MIN_DAY_WIDTH }}
                   >
                     {segment.entry.label}

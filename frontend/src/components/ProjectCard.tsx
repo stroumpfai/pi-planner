@@ -74,7 +74,7 @@ export function ProjectCard({ project, team, variant, pushStatus, actions }: Pro
 
       {/* Always rendered on a full card, so cards with and without a description line up. */}
       {variant === 'projects' && (
-        <p className="-mt-1 min-h-[1rem] truncate text-xs text-gray-500 dark:text-gray-400">{project.description}</p>
+        <p className="-mt-1 min-h-4 truncate text-xs text-gray-500 dark:text-gray-400">{project.description}</p>
       )}
 
       {/*

@@ -189,7 +189,7 @@ function InfoTip({ text }: { readonly text: string }) {
           side="right"
           sideOffset={6}
           collisionPadding={8}
-          className="z-[60] max-w-[260px] rounded-md bg-gray-900 dark:bg-gray-700 px-3 py-2 text-xs leading-snug text-gray-50 shadow-lg"
+          className="z-60 max-w-[260px] rounded-md bg-gray-900 dark:bg-gray-700 px-3 py-2 text-xs leading-snug text-gray-50 shadow-lg"
         >
           {text}
         </Tooltip.Content>
@@ -210,7 +210,7 @@ function ToggleRow({ id, label, description, checked, disabledReason, onChange }
         </label>
         <InfoTip text={description} />
         <span className="flex-1" />
-        <label className={`relative inline-flex items-center flex-shrink-0 ${cursor}`}>
+        <label className={`relative inline-flex items-center shrink-0 ${cursor}`}>
           <input
             id={id}
             type="checkbox"
@@ -287,7 +287,7 @@ function LayoutCard({ layout, checked, onSelect }: LayoutCardProps) {
   return (
     <label
       htmlFor={id}
-      className={`flex flex-col gap-1.5 cursor-pointer rounded-md border p-1.5 transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-blue-500 ${
+      className={`flex flex-col gap-1.5 cursor-pointer rounded-md border p-1.5 transition-colors has-focus-visible:ring-2 has-focus-visible:ring-blue-500 ${
         checked
           ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/30'
           : 'border-gray-200 dark:border-gray-700 hover:border-gray-300 dark:hover:border-gray-600'
@@ -296,7 +296,7 @@ function LayoutCard({ layout, checked, onSelect }: LayoutCardProps) {
       <img
         src={layout.sample}
         alt=""
-        className="h-16 w-full rounded-sm bg-white object-cover object-left-top border border-gray-100 dark:border-gray-700"
+        className="h-16 w-full rounded-xs bg-white object-cover object-top-left border border-gray-100 dark:border-gray-700"
       />
       <span className="flex items-center gap-1.5 px-0.5">
         <input
@@ -355,12 +355,12 @@ function PreviewPane({ imageUrl, isSample, layoutLabel, isUpdating, isError }: P
             type="button"
             onClick={() => setEnlarged(true)}
             aria-label="Enlarge preview"
-            className="absolute inset-2 flex items-center justify-center cursor-zoom-in rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+            className="absolute inset-2 flex items-center justify-center cursor-zoom-in rounded-sm focus:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-500"
           >
             <img
               src={imageUrl}
               alt={isSample ? `Sample of the ${layoutLabel} layout` : `Preview of the ${layoutLabel} export`}
-              className={`max-h-full max-w-full object-contain bg-white shadow-sm transition-opacity ${
+              className={`max-h-full max-w-full object-contain bg-white shadow-xs transition-opacity ${
                 isUpdating && !isSample ? 'opacity-50' : ''
               }`}
             />
@@ -373,12 +373,12 @@ function PreviewPane({ imageUrl, isSample, layoutLabel, isUpdating, isError }: P
         )}
       </div>
 
-      <p className="text-xs text-gray-500 dark:text-gray-400 mt-2 min-h-[2rem]">{caption}</p>
+      <p className="text-xs text-gray-500 dark:text-gray-400 mt-2 min-h-8">{caption}</p>
 
       <Dialog.Root open={enlarged} onOpenChange={setEnlarged}>
         <Dialog.Portal>
-          <Dialog.Overlay className="fixed inset-0 bg-black/60 z-[60]" />
-          <Dialog.Content className="fixed inset-4 z-[70] flex flex-col rounded-lg bg-white dark:bg-gray-900 shadow-xl">
+          <Dialog.Overlay className="fixed inset-0 bg-black/60 z-60" />
+          <Dialog.Content className="fixed inset-4 z-70 flex flex-col rounded-lg bg-white dark:bg-gray-900 shadow-xl">
             <div className="flex items-center justify-between px-4 py-2 border-b border-gray-200 dark:border-gray-700">
               <Dialog.Title className="text-sm font-semibold text-gray-900 dark:text-gray-100">
                 {isSample ? `Sample: ${layoutLabel}` : `Preview: ${layoutLabel}`}
@@ -476,7 +476,7 @@ export function ExportPNGModal({ piId, piName, projectName, isEmpty = false, ini
             Choose a layout and what to include. The preview shows the result. Settings are saved for next time.
           </Dialog.Description>
 
-          <fieldset className="flex-shrink-0">
+          <fieldset className="shrink-0">
             <legend className="sr-only">Layout</legend>
             <div className="grid grid-cols-5 gap-2">
               {LAYOUTS.map((l) => (
@@ -518,7 +518,7 @@ export function ExportPNGModal({ piId, piName, projectName, isEmpty = false, ini
             />
           </div>
 
-          <div className="flex-shrink-0">
+          <div className="shrink-0">
             <ExportFooter
               filename={filename}
               exporting={exporting}

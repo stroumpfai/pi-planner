@@ -75,7 +75,7 @@ function Report({ projectId, rows, done = false }: Props) {
           const url = linkFor(r.user_id)
           return (
             <li key={r.row} className="py-1.5 text-xs">
-              <span className="block text-gray-800 dark:text-gray-100 break-words">
+              <span className="block text-gray-800 dark:text-gray-100 wrap-break-word">
                 <span className="text-gray-400">Line {r.row} · {itemTypeLabel(r.item_type)} </span>
                 {r.user_id !== null && (
                   url

@@ -64,7 +64,7 @@ export function FeatureFormModal({ open, projectId, feature, readOnly = false, o
 
   const defaultLabel = isEdit ? 'Save Changes' : 'Create Feature'
   const submitLabel = isSubmitting ? 'Saving…' : defaultLabel
-  const inputClass = 'mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm disabled:bg-gray-100 disabled:text-gray-500 disabled:cursor-not-allowed'
+  const inputClass = 'mt-1 block w-full rounded-md border-gray-300 shadow-xs focus:border-blue-500 focus:ring-blue-500 sm:text-sm disabled:bg-gray-100 disabled:text-gray-500 disabled:cursor-not-allowed'
   let dialogTitle = 'New Feature'
   if (readOnly) dialogTitle = 'Feature details'
   else if (isEdit) dialogTitle = 'Edit Feature'
@@ -83,7 +83,7 @@ export function FeatureFormModal({ open, projectId, feature, readOnly = false, o
           <Dialog.Title className="flex items-center gap-2 text-base font-semibold text-gray-900">
             {dialogTitle}
             {readOnly && (
-              <span className="text-xs font-medium text-gray-400 border border-gray-200 rounded px-1.5 py-0.5">
+              <span className="text-xs font-medium text-gray-400 border border-gray-200 rounded-sm px-1.5 py-0.5">
                 Read-only
               </span>
             )}

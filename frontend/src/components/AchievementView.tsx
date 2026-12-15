@@ -251,7 +251,7 @@ export function AchievementView({ teamId, onOpenProjects, onEditTeam }: Props) {
               aria-label="Jump to month"
               value={`${frameStart.year}-${String(frameStart.month).padStart(2, '0')}`}
               onChange={(event) => showMonth(monthOf(`${event.target.value}-01`))}
-              className="min-w-0 flex-1 rounded border-0 bg-transparent py-0.5 pl-1 text-[11px] text-gray-600 dark:text-gray-300 hover:bg-band/60 focus:ring-1 focus:ring-blue-500"
+              className="min-w-0 flex-1 rounded-sm border-0 bg-transparent py-0.5 pl-1 text-[11px] text-gray-600 dark:text-gray-300 hover:bg-band/60 focus:ring-1 focus:ring-blue-500"
               style={COMPACT_SELECT}
             >
               {monthsFrom(addMonths(monthOf(todayIso()), -JUMP_BACK_MONTHS), JUMP_MONTHS).map(

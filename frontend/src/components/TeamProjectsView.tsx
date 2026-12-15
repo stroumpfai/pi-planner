@@ -150,7 +150,7 @@ export function TeamProjectsView({ teamId, teamName }: Props) {
             id="projects-as-of"
             value={asOf}
             onChange={(iso) => setAsOf(iso || today)}
-            className="mt-1 w-36 rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
+            className="mt-1 w-36 rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 shadow-xs focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
           />
         </div>
         <button
@@ -216,7 +216,7 @@ export function TeamProjectsView({ teamId, teamName }: Props) {
               const allocation = describeAllocation(row, nameOf)
               return (
                 <li key={row.project_id} className="px-4 py-3 flex items-center gap-4 hover:bg-band/40">
-                  <div className="flex-1 min-w-0 max-w-[36rem]">
+                  <div className="flex-1 min-w-0 max-w-xl">
                     <p className="text-sm font-medium text-gray-900 dark:text-gray-100 truncate">{row.project_name}</p>
                     <p className="text-xs text-gray-500 dark:text-gray-400">
                       <span className="sr-only">Period: </span>
@@ -396,10 +396,10 @@ function Timeline({ rows, asOf }: { readonly rows: readonly TeamAssignment[]; re
             <span className="shrink-0 truncate text-gray-600 dark:text-gray-300" style={{ width: '5.5rem' }}>
               {row.project_name}
             </span>
-            <div className="relative flex-1 h-3 rounded bg-band/40">
+            <div className="relative flex-1 h-3 rounded-sm bg-band/40">
               {right > left && (
                 <div
-                  className="absolute top-0 h-3 rounded bg-blue-200 dark:bg-blue-900/60"
+                  className="absolute top-0 h-3 rounded-sm bg-blue-200 dark:bg-blue-900/60"
                   style={{ left: `${left * 100}%`, width: `${(right - left) * 100}%` }}
                   title={periodText(row)}
                 />

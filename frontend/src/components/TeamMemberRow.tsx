@@ -124,7 +124,7 @@ export function TeamMemberRow({
             <DropdownMenu.Content
               align="end"
               sideOffset={4}
-              className="z-50 min-w-[10rem] rounded-lg bg-white dark:bg-gray-800 shadow-xl py-1 text-sm"
+              className="z-50 min-w-40 rounded-lg bg-white dark:bg-gray-800 shadow-xl py-1 text-sm"
             >
               <Item onSelect={onEdit}>Edit</Item>
               <Item onSelect={onMoveUp} disabled={isFirst}>Move up</Item>
@@ -151,10 +151,10 @@ function Item({ onSelect, disabled = false, destructive = false, children }: Ite
     <DropdownMenu.Item
       disabled={disabled}
       onSelect={onSelect}
-      className={`px-3 py-1.5 outline-none cursor-pointer data-[disabled]:opacity-40 data-[disabled]:cursor-not-allowed ${
+      className={`px-3 py-1.5 outline-hidden cursor-pointer data-disabled:opacity-40 data-disabled:cursor-not-allowed ${
         destructive
-          ? 'text-red-600 dark:text-red-400 data-[highlighted]:bg-red-50 dark:data-[highlighted]:bg-red-900/20'
-          : 'text-gray-700 dark:text-gray-200 data-[highlighted]:bg-band'
+          ? 'text-red-600 dark:text-red-400 data-highlighted:bg-red-50 dark:data-highlighted:bg-red-900/20'
+          : 'text-gray-700 dark:text-gray-200 data-highlighted:bg-band'
       }`}
     >
       {children}

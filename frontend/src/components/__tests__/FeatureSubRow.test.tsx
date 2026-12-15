@@ -112,7 +112,7 @@ describe('FeatureSubRow', () => {
     const { rerender } = render(<FeatureSubRow {...defaultProps} currentColumn={1} />)
     const cells = screen.getAllByTestId('sprint-cell').map((c) => c.parentElement!)
     expect(cells.map((c) => c.hasAttribute('data-current-sprint'))).toEqual([false, true, false])
-    expect(cells[1].className).toContain('bg-blue-500/[0.05]')
+    expect(cells[1].className).toContain('bg-blue-500/5')
 
     rerender(<FeatureSubRow {...defaultProps} currentColumn={null} />)
     expect(screen.getAllByTestId('sprint-cell').some((c) => c.parentElement!.hasAttribute('data-current-sprint')))

@@ -66,7 +66,7 @@ export function SprintCapacityModal({ open, sprint, piId, onClose, pushStatus }:
   }
 
   const label = `Sprint ${(sprint.sprint_index ?? 0) + 1}`
-  const inputClass = 'w-full border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 rounded px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500'
+  const inputClass = 'w-full border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 rounded-sm px-3 py-2 text-sm focus:outline-hidden focus:ring-2 focus:ring-blue-500'
 
   // Esc, an outside click and Cancel ask first when something was entered (UX backlog #6).
   const guard = useDiscardGuard({ open, onClose: handleClose, values: { available, startDate, endDate } })
@@ -135,7 +135,7 @@ export function SprintCapacityModal({ open, sprint, piId, onClose, pushStatus }:
             </div>
 
             {error && (
-              <p className="text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800 rounded px-3 py-2">{error}</p>
+              <p className="text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800 rounded-sm px-3 py-2">{error}</p>
             )}
 
             <div className="flex justify-end gap-2 pt-1">
@@ -145,7 +145,7 @@ export function SprintCapacityModal({ open, sprint, piId, onClose, pushStatus }:
               <button
                 type="submit"
                 disabled={update.isPending}
-                className="px-4 py-1.5 text-sm bg-blue-600 text-white rounded hover:bg-blue-700 disabled:opacity-50"
+                className="px-4 py-1.5 text-sm bg-blue-600 text-white rounded-sm hover:bg-blue-700 disabled:opacity-50"
               >
                 {update.isPending ? 'Saving…' : 'Save'}
               </button>

@@ -284,7 +284,7 @@ export function MeetingsView({ teamId }: Props) {
                       that reads as one. */}
                   <th
                     scope="col"
-                    className="align-bottom px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 min-w-[11rem]"
+                    className="align-bottom px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 min-w-44"
                   >
                     Member
                   </th>
@@ -372,7 +372,7 @@ export function MeetingsView({ teamId }: Props) {
                             checked={attendance(meeting, member.system_id)}
                             onChange={() => void toggleCell(meeting, member.system_id)}
                             aria-label={`${member.name} attends ${meeting.title}`}
-                            className="rounded border-gray-300 text-blue-600 focus:ring-blue-500 disabled:opacity-60"
+                            className="rounded-sm border-gray-300 text-blue-600 focus:ring-blue-500 disabled:opacity-60"
                           />
                         </td>
                       ))}

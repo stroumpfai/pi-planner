@@ -14,7 +14,7 @@ export function PlaceholderBadge({ feature }: Props) {
   return (
     <span
       title="Holds stories with no parent in your tracker. Fix them there and import again: they move out, and this placeholder goes once it is empty."
-      className="ml-1.5 inline-block align-middle text-[10px] uppercase tracking-wide font-medium rounded px-1 py-px bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300"
+      className="ml-1.5 inline-block align-middle text-[10px] uppercase tracking-wide font-medium rounded-sm px-1 py-px bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300"
     >
       Placeholder
     </span>

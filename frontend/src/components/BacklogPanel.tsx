@@ -90,7 +90,7 @@ export function BacklogPanel({ projectId }: Props) {
   return (
     <div
       data-testid="backlog-panel"
-      className="flex flex-col h-full border-r border-white/50 dark:border-white/8 bg-canvas w-48 flex-shrink-0"
+      className="flex flex-col h-full border-r border-white/50 dark:border-white/8 bg-canvas w-48 shrink-0"
     >
       <div className={`${PANEL_HEADER_HEIGHT} px-3 py-4 border-b border-white/60 dark:border-white/10 bg-band flex items-center gap-2`}>
         <span className="text-xs font-semibold text-gray-600 dark:text-gray-300">Backlog</span>
@@ -135,7 +135,7 @@ export function BacklogPanel({ projectId }: Props) {
             onKeyDown={(e) => { if (e.key === 'Escape') closeSearch() }}
             placeholder="ID or title…"
             aria-label="Search backlog by ID or title"
-            className="w-full text-xs px-2 py-1 rounded-md bg-canvas shadow-soft-sm border border-transparent focus:border-blue-300 focus:outline-none text-gray-800 dark:text-gray-200 placeholder:text-gray-400"
+            className="w-full text-xs px-2 py-1 rounded-md bg-canvas shadow-soft-sm border border-transparent focus:border-blue-300 focus:outline-hidden text-gray-800 dark:text-gray-200 placeholder:text-gray-400"
           />
         </div>
       )}
@@ -159,7 +159,7 @@ export function BacklogPanel({ projectId }: Props) {
           ))
         )}
         {visibleFeatures.length > 0 && isOver && (
-          <div className="h-8 rounded border-2 border-dashed border-blue-300 flex items-center justify-center">
+          <div className="h-8 rounded-sm border-2 border-dashed border-blue-300 flex items-center justify-center">
             <span className="text-xs text-blue-400">Return to backlog</span>
           </div>
         )}

@@ -98,7 +98,7 @@ export function CarryFeatureModal({ feature, projectId, onClose }: Props) {
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 bg-black/30 z-40" />
         <Dialog.Content className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-50 bg-white dark:bg-gray-900 rounded-lg shadow-xl p-6 w-full max-w-lg max-h-[90vh] overflow-y-auto">
-          <Dialog.Title className="text-base font-semibold text-gray-900 dark:text-gray-100 mb-1 break-words">
+          <Dialog.Title className="text-base font-semibold text-gray-900 dark:text-gray-100 mb-1 wrap-break-word">
             Carry {label} to a later PI
           </Dialog.Title>
           <Dialog.Description className="text-xs text-gray-500 dark:text-gray-400 mb-4">
@@ -117,10 +117,10 @@ export function CarryFeatureModal({ feature, projectId, onClose }: Props) {
               {free.map((s) => (
                 <label
                   key={s.system_id}
-                  className={`flex items-center gap-2 px-2 py-1.5 rounded text-sm ${picked.has(s.system_id) ? 'bg-blue-50 dark:bg-blue-900/30' : ''}`}
+                  className={`flex items-center gap-2 px-2 py-1.5 rounded-sm text-sm ${picked.has(s.system_id) ? 'bg-blue-50 dark:bg-blue-900/30' : ''}`}
                 >
                   <input type="checkbox" checked={picked.has(s.system_id)} onChange={() => toggle(s.system_id)} />
-                  <span className="flex-1 min-w-0 break-words text-gray-900 dark:text-gray-100">
+                  <span className="flex-1 min-w-0 wrap-break-word text-gray-900 dark:text-gray-100">
                     {s.item_type === 'bug' && <span className="text-[10px] font-semibold text-red-700 dark:text-red-400 mr-1">BUG</span>}
                     {storyLabel(s)}
                   </span>
@@ -133,9 +133,9 @@ export function CarryFeatureModal({ feature, projectId, onClose }: Props) {
                 <>
                   <p className="pt-2 text-xs font-medium text-gray-600 dark:text-gray-400">Planned here: they stay in {thisPi}</p>
                   {planned.map((s) => (
-                    <label key={s.system_id} className="flex items-center gap-2 px-2 py-1.5 rounded text-sm text-gray-500 dark:text-gray-400">
+                    <label key={s.system_id} className="flex items-center gap-2 px-2 py-1.5 rounded-sm text-sm text-gray-500 dark:text-gray-400">
                       <input type="checkbox" checked={false} disabled aria-describedby={`carry-stays-${s.system_id}`} />
-                      <span className="flex-1 min-w-0 break-words">{storyLabel(s)}</span>
+                      <span className="flex-1 min-w-0 wrap-break-word">{storyLabel(s)}</span>
                       <span id={`carry-stays-${s.system_id}`} className="text-xs">{plannedWhere(s)}</span>
                     </label>
                   ))}
@@ -143,12 +143,12 @@ export function CarryFeatureModal({ feature, projectId, onClose }: Props) {
               )}
             </fieldset>
 
-            <p className="text-sm rounded border border-blue-200 bg-blue-50 text-blue-900 dark:border-blue-800 dark:bg-blue-900/30 dark:text-blue-100 px-3 py-2" aria-live="polite">
+            <p className="text-sm rounded-sm border border-blue-200 bg-blue-50 text-blue-900 dark:border-blue-800 dark:bg-blue-900/30 dark:text-blue-100 px-3 py-2" aria-live="polite">
               {summary()}
             </p>
 
             {error && (
-              <p className="text-xs text-red-600 bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800 rounded px-3 py-2">{error}</p>
+              <p className="text-xs text-red-600 bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800 rounded-sm px-3 py-2">{error}</p>
             )}
 
             <div className="flex justify-end gap-2 pt-1">
@@ -158,7 +158,7 @@ export function CarryFeatureModal({ feature, projectId, onClose }: Props) {
               <button
                 type="submit"
                 disabled={going === 0 || !target.targetPiId || !target.targetSwimlineId || carry.isPending}
-                className="px-4 py-1.5 text-sm bg-blue-600 text-white rounded hover:bg-blue-700 disabled:opacity-50"
+                className="px-4 py-1.5 text-sm bg-blue-600 text-white rounded-sm hover:bg-blue-700 disabled:opacity-50"
               >
                 {carry.isPending ? 'Carrying…' : wholeMove ? 'Move feature' : `Carry ${plural(going, 'story', 'stories')}`}
               </button>

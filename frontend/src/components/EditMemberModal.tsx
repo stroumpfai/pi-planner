@@ -112,7 +112,7 @@ export function EditMemberModal({ open, teamId, member, members, onClose }: Prop
                 autoFocus
                 maxLength={100}
                 onChange={(e) => setName(e.target.value)}
-                className="mt-1 block w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
+                className="mt-1 block w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 shadow-xs focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
               />
               {nameError && <p className="mt-1 text-xs text-red-600">{nameError}</p>}
             </div>
@@ -144,7 +144,7 @@ export function EditMemberModal({ open, teamId, member, members, onClose }: Prop
                   id="edit-active-from"
                   value={activeFrom}
                   onChange={setActiveFrom}
-                  className="mt-1 block w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
+                  className="mt-1 block w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 shadow-xs focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
                 />
               </div>
               <div>
@@ -155,7 +155,7 @@ export function EditMemberModal({ open, teamId, member, members, onClose }: Prop
                   id="edit-active-to"
                   value={activeTo}
                   onChange={setActiveTo}
-                  className="mt-1 block w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
+                  className="mt-1 block w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 shadow-xs focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
                 />
               </div>
             </div>

@@ -57,7 +57,7 @@ export function MeetingColumnHead({
       ref={setNodeRef}
       scope="col"
       style={{ transform: CSS.Transform.toString(transform), transition }}
-      className={`align-top px-3 py-3 text-left w-[9.5rem] min-w-[9.5rem] border-l border-white/60 dark:border-white/10 ${
+      className={`align-top px-3 py-3 text-left w-38 min-w-38 border-l border-white/60 dark:border-white/10 ${
         isDragging ? 'opacity-50 z-10' : ''
       }`}
     >
@@ -74,10 +74,10 @@ export function MeetingColumnHead({
             onChange={onToggleColumn}
             aria-label={`Everyone attends ${meeting.title}`}
             title="Everyone attends"
-            className="mt-0.5 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+            className="mt-0.5 rounded-sm border-gray-300 text-blue-600 focus:ring-blue-500"
           />
         )}
-        <span className="flex-1 min-w-0 text-xs font-semibold text-gray-800 dark:text-gray-100 break-words">
+        <span className="flex-1 min-w-0 text-xs font-semibold text-gray-800 dark:text-gray-100 wrap-break-word">
           {meeting.title}
         </span>
         {canEdit && (
@@ -104,7 +104,7 @@ export function MeetingColumnHead({
                 <DropdownMenu.Content
                   align="end"
                   sideOffset={4}
-                  className="z-50 min-w-[10rem] rounded-lg bg-white dark:bg-gray-800 shadow-xl py-1 text-sm"
+                  className="z-50 min-w-40 rounded-lg bg-white dark:bg-gray-800 shadow-xl py-1 text-sm"
                 >
                   <Item onSelect={onEdit}>Edit</Item>
                   <Item onSelect={onMoveLeft} disabled={isFirst}>Move left</Item>
@@ -121,13 +121,13 @@ export function MeetingColumnHead({
       <span className="mt-1 block text-[11px] font-normal text-gray-600 dark:text-gray-300">
         {formatDuration(meeting.duration_minutes)}
       </span>
-      <span className="block text-[11px] font-normal text-gray-400 dark:text-gray-500 break-words">
+      <span className="block text-[11px] font-normal text-gray-400 dark:text-gray-500 wrap-break-word">
         {meeting.summary}
       </span>
       {/* The skip made visible: inside the selected sprint, the days this meeting
           gave way to the sprint change and so did not cost (ADR 0013). */}
       {(meeting.skipped ?? []).length > 0 && (
-        <span className="block text-[11px] font-normal text-gray-400 dark:text-gray-500 break-words">
+        <span className="block text-[11px] font-normal text-gray-400 dark:text-gray-500 wrap-break-word">
           skipped {(meeting.skipped ?? []).join(', ')}
         </span>
       )}
@@ -150,10 +150,10 @@ function Item({ onSelect, disabled = false, destructive = false, children }: Ite
     <DropdownMenu.Item
       disabled={disabled}
       onSelect={onSelect}
-      className={`px-3 py-1.5 outline-none cursor-pointer data-[disabled]:opacity-40 data-[disabled]:cursor-not-allowed ${
+      className={`px-3 py-1.5 outline-hidden cursor-pointer data-disabled:opacity-40 data-disabled:cursor-not-allowed ${
         destructive
-          ? 'text-red-600 dark:text-red-400 data-[highlighted]:bg-red-50 dark:data-[highlighted]:bg-red-900/20'
-          : 'text-gray-700 dark:text-gray-200 data-[highlighted]:bg-band'
+          ? 'text-red-600 dark:text-red-400 data-highlighted:bg-red-50 dark:data-highlighted:bg-red-900/20'
+          : 'text-gray-700 dark:text-gray-200 data-highlighted:bg-band'
       }`}
     >
       {children}

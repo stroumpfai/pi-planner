@@ -54,8 +54,8 @@ const BUTTON =
   'disabled:text-gray-300 disabled:cursor-not-allowed'
 const MENU_LABEL = 'px-3 pt-1.5 pb-0.5 text-[11px] font-semibold uppercase tracking-wider text-gray-400 dark:text-gray-500'
 const MENU_ITEM =
-  'flex justify-between gap-4 px-3 py-1.5 outline-none cursor-pointer text-gray-700 dark:text-gray-200 ' +
-  'data-[highlighted]:bg-gray-50 dark:data-[highlighted]:bg-gray-700 data-[disabled]:opacity-40 data-[disabled]:cursor-not-allowed'
+  'flex justify-between gap-4 px-3 py-1.5 outline-hidden cursor-pointer text-gray-700 dark:text-gray-200 ' +
+  'data-highlighted:bg-gray-50 dark:data-highlighted:bg-gray-700 data-disabled:opacity-40 data-disabled:cursor-not-allowed'
 
 /**
  * The PI board's top bar. Three jobs, kept apart: what this PI is (name, state,
@@ -73,8 +73,8 @@ export function BoardToolbar({
   // Its own raised surface, not the canvas the sprint headers sit on: this row
   // speaks for the whole PI, and must not read as one more row of the grid.
   return (
-    <div className={`${PANEL_HEADER_HEIGHT} relative z-20 flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-[9px] border-b border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 shadow-soft-sm flex-shrink-0`}>
-      <div className="flex items-center gap-2 flex-shrink-0">
+    <div className={`${PANEL_HEADER_HEIGHT} relative z-20 flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-[9px] border-b border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 shadow-soft-sm shrink-0`}>
+      <div className="flex items-center gap-2 shrink-0">
         <h2 className="text-sm font-semibold text-gray-800 dark:text-gray-200">{pi?.name ?? 'PI Board'}</h2>
         {pi?.state && <PIStateBadge state={pi.state} />}
         {/* Where a planner learns the board is behind its team. It opens
@@ -82,7 +82,7 @@ export function BoardToolbar({
         <StalenessBadge status={pushStatus} showPushedAt />
       </div>
       {pi && (
-        <div className="w-60 flex-shrink-0">
+        <div className="w-60 shrink-0">
           <CapacityBar
             used={pi.total_effort ?? 0}
             available={pi.total_available ?? 0}
@@ -140,7 +140,7 @@ export function BoardToolbar({
           <DropdownMenu.Content
             align="end"
             sideOffset={4}
-            className="z-50 min-w-[14rem] rounded-lg bg-white dark:bg-gray-800 shadow-xl border border-gray-100 dark:border-gray-700 py-1 text-sm"
+            className="z-50 min-w-56 rounded-lg bg-white dark:bg-gray-800 shadow-xl border border-gray-100 dark:border-gray-700 py-1 text-sm"
           >
             {/* Every function of the PI view, grouped by topic (spec/pi-plan-baseline.md
                 §2.3). A new one gets a group or an item here, not a header button. */}

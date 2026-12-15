@@ -41,11 +41,11 @@ export function DeleteCardDialog({ target, pending = false, onConfirm, onCancel 
           }}
           className="fixed z-50 left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 bg-white dark:bg-gray-800 rounded-lg shadow-xl p-6 w-full max-w-md"
         >
-          <Dialog.Title className="text-base font-semibold text-gray-900 dark:text-gray-100 break-words">{title}</Dialog.Title>
+          <Dialog.Title className="text-base font-semibold text-gray-900 dark:text-gray-100 wrap-break-word">{title}</Dialog.Title>
           {target?.isGroup && count > 0 && (
             <ul className="mt-3 max-h-40 overflow-auto space-y-1 text-sm text-gray-700 dark:text-gray-300">
               {target.stories.map((s) => (
-                <li key={s.id} className="break-words">{s.label}</li>
+                <li key={s.id} className="wrap-break-word">{s.label}</li>
               ))}
             </ul>
           )}

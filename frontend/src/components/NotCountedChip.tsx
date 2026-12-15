@@ -6,7 +6,7 @@
  * for a solid rule to sit above. Marked `!` because the lists draw their row
  * dividers with `divide-y`, whose selector outranks a plain border class.
  */
-export const NOT_COUNTED_RULE = '!border-t-2 !border-dashed !border-gray-300 dark:!border-gray-600'
+export const NOT_COUNTED_RULE = 'border-t-2! border-dashed! border-gray-300! dark:border-gray-600!'
 
 /**
  * The marker beside the name of a member who does not count towards capacity
@@ -17,7 +17,7 @@ export function NotCountedChip() {
   return (
     <span
       title="Absences are tracked, but this member's capacity is not in the team total"
-      className="flex-shrink-0 px-1.5 py-0.5 rounded bg-band text-[10px] font-normal text-gray-500 dark:text-gray-400 whitespace-nowrap"
+      className="shrink-0 px-1.5 py-0.5 rounded-sm bg-band text-[10px] font-normal text-gray-500 dark:text-gray-400 whitespace-nowrap"
     >
       not counted
     </span>

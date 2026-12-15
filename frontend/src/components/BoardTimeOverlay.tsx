@@ -34,7 +34,7 @@ export function BoardTimeOverlay({ piId, sprints }: Props) {
     <div
       aria-hidden="true"
       data-testid="board-time-overlay"
-      className="pointer-events-none absolute inset-y-0 right-0 z-[5]"
+      className="pointer-events-none absolute inset-y-0 right-0 z-5"
       style={{ left: 'var(--feature-col-width, 192px)' }}
     >
       {lines.map(({ ev, x }) => (

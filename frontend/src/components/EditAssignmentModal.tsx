@@ -181,7 +181,7 @@ export function EditAssignmentModal({ open, teamId, assignment, assigned, onClos
                   step="any"
                   value={unitsPerPd}
                   onChange={(e) => setUnitsPerPd(e.target.value)}
-                  className="mt-1 block w-32 rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
+                  className="mt-1 block w-32 rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 shadow-xs focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
                 />
 
                 {/* A suggestion only (§6.3, §7): it fills the input, never saves or pushes.

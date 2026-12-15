@@ -44,14 +44,14 @@ describe('DateInput', () => {
     expect(onChange).not.toHaveBeenCalled()
   })
 
-  it('emits an ISO date on blur', async () => {
+  it('emits an ISO date on blur-sm', async () => {
     render(<DateInput {...defaultProps} />)
     await userEvent.type(field(), '05.03.2026')
     await userEvent.tab()
     expect(onChange).toHaveBeenCalledWith('2026-03-05')
   })
 
-  it('normalises the display to dd.mm.yyyy after a valid blur', async () => {
+  it('normalises the display to dd.mm.yyyy after a valid blur-sm', async () => {
     render(<ControlledHost initial="" />)
     await userEvent.type(field(), ' 05.03.2026 ')
     await userEvent.tab()
@@ -120,7 +120,7 @@ describe('DateInput', () => {
     expect(onSubmit).not.toHaveBeenCalled()
   })
 
-  it('does not emit when a blur leaves the value unchanged', async () => {
+  it('does not emit when a blur-sm leaves the value unchanged', async () => {
     render(<DateInput {...defaultProps} value="2026-03-05" />)
     await userEvent.click(field())
     await userEvent.tab()

@@ -48,7 +48,7 @@ export function SprintColumnHeader({ sprint, usedEffort, unit, onEditCapacity, p
     <div
       data-current={isCurrent || undefined}
       className={`group p-2 border-b border-white/50 space-y-1 border-t-2 ${
-        isCurrent ? 'border-t-blue-500 bg-blue-500/[0.06]' : 'border-t-transparent bg-canvas'
+        isCurrent ? 'border-t-blue-500 bg-blue-500/6' : 'border-t-transparent bg-canvas'
       }`}
     >
       <div className="flex items-center justify-between">
@@ -81,7 +81,7 @@ export function SprintColumnHeader({ sprint, usedEffort, unit, onEditCapacity, p
           <p className="text-xs text-gray-400 dark:text-gray-500 truncate">{dates}</p>
           {holidays.length > 0 && (
             <span
-              className="shrink-0 text-[10px] leading-4 px-1.5 rounded bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300"
+              className="shrink-0 text-[10px] leading-4 px-1.5 rounded-sm bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300"
               title={holidays.map((h) => `${h.label} · ${holidaySpan(h)} · ${h.calendar_name}`).join('\n')}
             >
               {holidays.length} public {holidays.length === 1 ? 'holiday' : 'holidays'}

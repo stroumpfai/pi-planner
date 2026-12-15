@@ -213,7 +213,7 @@ export function TimelineMinimap({
                 }`}
               >
                 <span
-                  className={`w-full rounded-sm flex flex-col justify-end overflow-hidden ${
+                  className={`w-full rounded-xs flex flex-col justify-end overflow-hidden ${
                     value > 0
                       ? 'bg-blue-400/70 group-hover:bg-blue-500'
                       : 'bg-band shadow-soft-inset group-hover:bg-blue-200/50'

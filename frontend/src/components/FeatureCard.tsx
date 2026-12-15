@@ -257,7 +257,7 @@ export function FeatureCard({ feature, projectId, onCreateGroup }: Props) {
             <button
               type="button"
               onClick={handleCreateGroup}
-              className="w-full mt-1 text-xs bg-blue-600 text-white rounded px-2 py-1 hover:bg-blue-700"
+              className="w-full mt-1 text-xs bg-blue-600 text-white rounded-sm px-2 py-1 hover:bg-blue-700"
             >
               + Group {picked.length} PBI{picked.length === 1 ? '' : 's'}
             </button>
@@ -266,7 +266,7 @@ export function FeatureCard({ feature, projectId, onCreateGroup }: Props) {
             <button
               type="button"
               onClick={() => setSplitModalOpen(true)}
-              className="w-full mt-1 text-xs border border-blue-400 text-blue-600 rounded px-2 py-1 hover:bg-blue-50 dark:hover:bg-blue-900/30"
+              className="w-full mt-1 text-xs border border-blue-400 text-blue-600 rounded-sm px-2 py-1 hover:bg-blue-50 dark:hover:bg-blue-900/30"
             >
               → Move {picked.length} PBI{picked.length === 1 ? '' : 's'} to PI
             </button>
@@ -275,7 +275,7 @@ export function FeatureCard({ feature, projectId, onCreateGroup }: Props) {
             <button
               type="button"
               onClick={() => onCreateGroup?.(feature.system_id, [])}
-              className="w-full mt-1 text-xs border border-blue-400 text-blue-600 rounded px-2 py-1 hover:bg-blue-50 dark:hover:bg-blue-900/30"
+              className="w-full mt-1 text-xs border border-blue-400 text-blue-600 rounded-sm px-2 py-1 hover:bg-blue-50 dark:hover:bg-blue-900/30"
             >
               + New Group (empty)
             </button>

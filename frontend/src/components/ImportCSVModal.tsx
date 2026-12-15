@@ -452,7 +452,7 @@ function CompletionOutcome({ result }: { readonly result: CsvImportResult }) {
         </p>
       )}
       {contradictions.length > 0 && (
-        <p className="text-xs text-amber-700 bg-amber-50 border border-amber-100 dark:text-amber-300 dark:bg-amber-900/30 dark:border-amber-800 rounded px-2 py-1">
+        <p className="text-xs text-amber-700 bg-amber-50 border border-amber-100 dark:text-amber-300 dark:bg-amber-900/30 dark:border-amber-800 rounded-sm px-2 py-1">
           Completion date ignored — State isn&apos;t done ({contradictions.length === 1 ? 'row' : 'rows'}{' '}
           {contradictions.join(', ')})
         </p>
@@ -504,7 +504,7 @@ function ReparentPanel({
       </ul>
 
       {apply && placed > 0 && (
-        <p className="mt-2 text-xs text-amber-700 bg-amber-50 border border-amber-100 rounded px-2 py-1">
+        <p className="mt-2 text-xs text-amber-700 bg-amber-50 border border-amber-100 rounded-sm px-2 py-1">
           {placed} of {moves.length === 1 ? 'these' : 'them'} {placed === 1 ? 'is' : 'are'} placed in
           a sprint and will lose that placement.
         </p>
@@ -545,7 +545,7 @@ function IterationPanel({
         </span>
       </label>
       {apply && anyPathSet === false && (
-        <p className="mt-2 text-xs text-amber-700 bg-amber-50 border border-amber-100 rounded px-2 py-1">
+        <p className="mt-2 text-xs text-amber-700 bg-amber-50 border border-amber-100 rounded-sm px-2 py-1">
           No PI or sprint in this project has an iteration path yet, so nothing can be placed.
           Set them in Edit PI first.
         </p>
@@ -576,7 +576,7 @@ function IterationOutcome({ result }: { readonly result: CsvImportResult }) {
         </p>
       )}
       {unmatched.length > 0 && (
-        <div className="text-xs text-gray-600 bg-gray-50 border border-gray-200 rounded px-2 py-1">
+        <div className="text-xs text-gray-600 bg-gray-50 border border-gray-200 rounded-sm px-2 py-1">
           <p>
             {unmatchedRows} {unmatchedRows === 1 ? 'row has an Iteration Path' : 'rows have Iteration Paths'}{' '}
             matching no PI or sprint — not placed:
@@ -641,14 +641,14 @@ function TypeChangePanel({
       </ul>
 
       {apply && placed > 0 && (
-        <p className="mt-2 text-xs text-amber-700 bg-amber-50 border border-amber-100 rounded px-2 py-1">
+        <p className="mt-2 text-xs text-amber-700 bg-amber-50 border border-amber-100 rounded-sm px-2 py-1">
           {placed} of {promotions.length === 1 ? 'these' : 'them'} {placed === 1 ? 'is' : 'are'}{' '}
           placed in a sprint. A feature is not placed in a sprint, so that placement goes.
         </p>
       )}
 
       {demotions.length > 0 && (
-        <p className={`text-xs text-gray-600 bg-gray-50 border border-gray-200 rounded px-2 py-1 ${promotions.length > 0 ? 'mt-2' : ''}`}>
+        <p className={`text-xs text-gray-600 bg-gray-50 border border-gray-200 rounded-sm px-2 py-1 ${promotions.length > 0 ? 'mt-2' : ''}`}>
           {demotions.length} {demotions.length === 1 ? 'feature is' : 'features are'} a story in this
           file ({demotions.map((c) => c.userId).join(', ')}). Not converted — a feature can hold
           stories, groups and later-PI parts with nowhere to go. Change it in the app first if you
@@ -663,7 +663,7 @@ function ErrorList({ errors }: { readonly errors: { row: number; message: string
   return (
     <ul className="space-y-1 mt-3 max-h-48 overflow-y-auto">
       {errors.map((e) => (
-        <li key={e.row} className="text-xs text-red-700 bg-red-50 border border-red-100 rounded px-2 py-1">
+        <li key={e.row} className="text-xs text-red-700 bg-red-50 border border-red-100 rounded-sm px-2 py-1">
           <span className="font-mono font-medium">Row {e.row}:</span> {e.message}
         </li>
       ))}
@@ -818,7 +818,7 @@ function ReviewList({ plan, truncated }: { readonly plan: PlannedChange[]; reado
           Every row in this file matches what the project already holds.
         </p>
       ) : (
-        <ul className="divide-y divide-gray-100 max-h-[26rem] overflow-y-auto border border-gray-200 rounded-md">
+        <ul className="divide-y divide-gray-100 max-h-104 overflow-y-auto border border-gray-200 rounded-md">
           {ordered.map((c, i) => (
             <ChangeRow key={`${c.action}-${c.user_id ?? 'x'}-${i}`} change={c} />
           ))}
@@ -868,11 +868,11 @@ function ChangeRow({ change: c }: { readonly change: PlannedChange }) {
 
   return (
     <li className="flex items-start gap-2 px-2.5 py-2">
-      <span className={`text-[10px] uppercase tracking-wide rounded px-1 py-0.5 shrink-0 mt-0.5 w-[4.75rem] text-center ${ACTION_TONE[c.action]}`}>
+      <span className={`text-[10px] uppercase tracking-wide rounded-sm px-1 py-0.5 shrink-0 mt-0.5 w-19 text-center ${ACTION_TONE[c.action]}`}>
         {ACTION_LABEL[c.action]}
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block text-xs text-gray-800 line-clamp-2 break-words">
+        <span className="block text-xs text-gray-800 line-clamp-2 wrap-break-word">
           {c.user_id != null && <span className="font-mono text-gray-400">[{c.user_id}] </span>}
           {c.title}
         </span>
@@ -1171,7 +1171,7 @@ export function ImportCSVModal({ open, projectId, file, features, pbis, pis, onC
                   )}
 
                   {candidates.length > 0 && !preview.hasErrors && (
-                    <p className="mt-4 text-xs text-gray-600 bg-amber-50 border border-amber-100 rounded px-2 py-1.5">
+                    <p className="mt-4 text-xs text-gray-600 bg-amber-50 border border-amber-100 rounded-sm px-2 py-1.5">
                       {candidates.length} removed {candidates.length === 1 ? 'item' : 'items'} already exist in this project — you&apos;ll choose what to do next.
                     </p>
                   )}

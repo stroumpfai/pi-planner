@@ -120,13 +120,13 @@ export function BacklogPage({ projectId }: Props) {
             <span>Sort:</span>
             <button
               onClick={() => setSort('created_at')}
-              className={`px-2 py-0.5 rounded ${sort === 'created_at' ? 'bg-gray-200 dark:bg-gray-700 font-medium text-gray-800 dark:text-gray-200' : 'hover:text-gray-700 dark:hover:text-gray-300'}`}
+              className={`px-2 py-0.5 rounded-sm ${sort === 'created_at' ? 'bg-gray-200 dark:bg-gray-700 font-medium text-gray-800 dark:text-gray-200' : 'hover:text-gray-700 dark:hover:text-gray-300'}`}
             >
               Newest
             </button>
             <button
               onClick={() => setSort('name')}
-              className={`px-2 py-0.5 rounded ${sort === 'name' ? 'bg-gray-200 dark:bg-gray-700 font-medium text-gray-800 dark:text-gray-200' : 'hover:text-gray-700 dark:hover:text-gray-300'}`}
+              className={`px-2 py-0.5 rounded-sm ${sort === 'name' ? 'bg-gray-200 dark:bg-gray-700 font-medium text-gray-800 dark:text-gray-200' : 'hover:text-gray-700 dark:hover:text-gray-300'}`}
             >
               Name
             </button>

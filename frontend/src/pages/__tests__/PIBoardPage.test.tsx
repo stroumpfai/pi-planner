@@ -401,13 +401,13 @@ describe('PIBoardPage export buttons', () => {
     const { container } = render(<PIBoardPage projectId="proj-1" piId="pi-1" />, { wrapper: makeWrapper() })
     await screen.findByText('Go live')
 
-    const columns = [...container.querySelectorAll<HTMLElement>('[class*="min-w-[var(--sprint-col-min)]"]')]
+    const columns = [...container.querySelectorAll<HTMLElement>('[class*="min-w-(--sprint-col-min)"]')]
     const rows = new Set(columns.map((c) => c.parentElement))
     expect(rows.size).toBeGreaterThanOrEqual(3) // sprint header, events, the swimlane
     for (const row of rows) {
       const own = columns.filter((c) => c.parentElement === row)
       expect(own).toHaveLength(2)
-      for (const c of own) expect(c.className).toMatch(/^flex-1 basis-0 min-w-\[var\(--sprint-col-min\)\]/)
+      for (const c of own) expect(c.className).toMatch(/^flex-1 basis-0 min-w-\(--sprint-col-min\)/)
     }
     const minWidth = [...container.querySelectorAll<HTMLElement>('div')].find((d) => d.style.minWidth)?.style.minWidth
     expect(minWidth).toContain('2 * var(--sprint-col-min)')

@@ -99,7 +99,7 @@ describe('PITimelineRow', () => {
       makeEvent({ system_id: 'e2', color: 'orange', name: 'Gate' }),
     ]
     renderRow()
-    const chip = (name: RegExp) => screen.getByRole('button', { name }).querySelector('.rounded')!
+    const chip = (name: RegExp) => screen.getByRole('button', { name }).querySelector('.rounded-sm')!
     expect(chip(/^Demo,/).className).toContain('bg-blue-100')
     expect(chip(/^Gate,/).className).toContain('bg-orange-100')
   })
@@ -147,7 +147,7 @@ describe('PITimelineRow', () => {
 
   it('tints the current sprint column', () => {
     const { container } = renderRow({ currentColumn: 2 })
-    const cells = container.querySelectorAll('[class*="min-w-[var(--sprint-col-min)]"]')
+    const cells = container.querySelectorAll('[class*="min-w-(--sprint-col-min)"]')
     expect(cells).toHaveLength(5)
     expect(cells[2].className).toContain('bg-blue-500')
     expect(cells[1].className).not.toContain('bg-blue-500')

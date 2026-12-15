@@ -216,9 +216,9 @@ function CalendarDetail({ calendarId, canEdit, onGone }: DetailProps) {
 
       <div className="flex flex-wrap items-center gap-2">
         <label className="flex items-center gap-1 text-sm text-gray-700 dark:text-gray-300">
-          <button type="button" aria-label="Previous year" onClick={() => setYear((y) => y - 1)} className="px-2 rounded hover:bg-band">‹</button>
+          <button type="button" aria-label="Previous year" onClick={() => setYear((y) => y - 1)} className="px-2 rounded-sm hover:bg-band">‹</button>
           <span aria-live="polite" className="font-medium tabular-nums">{year}</span>
-          <button type="button" aria-label="Next year" onClick={() => setYear((y) => y + 1)} className="px-2 rounded hover:bg-band">›</button>
+          <button type="button" aria-label="Next year" onClick={() => setYear((y) => y + 1)} className="px-2 rounded-sm hover:bg-band">›</button>
         </label>
         <div className="ml-auto flex flex-wrap gap-2">
           {canEdit && (
