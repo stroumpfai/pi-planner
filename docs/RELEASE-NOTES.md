@@ -1,4 +1,4 @@
-<!-- since: 10f2687 — scripts/release-notes.sh moves this marker.
+<!-- since: 036fc33 — scripts/release-notes.sh moves this marker.
      Format (read by backend/app/services/release_notes.py):
      - "# Unreleased" and "# X.Y.Z — YYYY-MM-DD" are the only level-1 headings.
        "Unreleased" is a working area and is never shown in the app.
@@ -23,6 +23,17 @@
 - Each saved plan keeps a project snapshot of its items, labelled PI plan in the snapshots list. It cannot be deleted on its own; it goes with its PI
 - PIs already in progress have no saved plan: open PI forecast and Save plan to record one
 - MCP: get_pi_forecast reads a PI's forecast and saved plan; save_pi_plan saves it again
+
+### Fixes
+
+- The Release Notes modal opens again; in 1.15.0 it showed a server error
+- Restarting the MCP server lets a tool call already running finish instead of cutting it off
+- Dark mode now covers the whole app. These used to stay light or show dark text on a dark background:
+  - The Edit Feature, Edit PBI, CSV import, Clear backlog, New group, New swimlane and absence import dialogs
+  - The values in PI forecast
+  - Checkboxes, radio buttons, and the text fields in Change password and New PI
+  - The card you drag on the board, and the highlight where it will drop
+  - Scrollbars, dropdown lists and date pickers
 
 # 1.15.0 — 2026-12-07
 
