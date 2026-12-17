@@ -332,7 +332,7 @@ export function AbsenceIcsImportDialog({ open, teamId, members, onClose }: Props
                 </button>
               </p>
             )}
-            {error && <p role="alert" className="mt-3 shrink-0 text-sm text-red-600">{error}</p>}
+            {error && <p role="alert" className="mt-3 shrink-0 text-sm text-red-600 dark:text-red-400">{error}</p>}
           </div>
 
           <div className="flex shrink-0 items-center justify-end gap-3 border-t border-gray-200 px-6 py-3 dark:border-gray-700">

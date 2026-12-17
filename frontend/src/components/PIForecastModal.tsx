@@ -463,7 +463,7 @@ function Legend() {
   const item = 'flex items-center gap-1.5'
   return (
     <div className="flex flex-wrap gap-4 text-xs text-gray-600 dark:text-gray-300">
-      <span className={item}><span className="h-3 w-3 rounded-xs border-[1.5px] border-dashed border-blue-700 bg-blue-100" />Planned</span>
+      <span className={item}><span className="h-3 w-3 rounded-xs border-[1.5px] border-dashed border-blue-700 bg-blue-100 dark:bg-blue-900/40" />Planned</span>
       <span className={item}><span className="h-3 w-3 rounded-xs bg-blue-700" />Done committed</span>
       <span className={item}><span className="h-3 w-3 rounded-xs" style={{ background: UNCOMMITTED_FILL }} />Done uncommitted</span>
       <span className={item}><span className="w-4 border-t-[3px] border-gray-900 dark:border-gray-100" />Forecast</span>

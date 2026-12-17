@@ -23,11 +23,11 @@ export function StateSelect({ itemType, value, onChange, projectId, disabled = f
   const { states } = useStatesForType(projectId, itemType)
   const isEmpty = states.length === 0
 
-  const selectClass = 'mt-1 block w-full rounded-md border-gray-300 shadow-xs focus:border-blue-500 focus:ring-blue-500 sm:text-sm disabled:bg-gray-100 disabled:text-gray-500 disabled:cursor-not-allowed'
+  const selectClass = 'mt-1 block w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 shadow-xs focus:border-blue-500 focus:ring-blue-500 sm:text-sm disabled:bg-gray-100 dark:disabled:bg-gray-800 disabled:text-gray-500 dark:disabled:text-gray-400 disabled:cursor-not-allowed'
 
   return (
     <div>
-      <label htmlFor={selectId} className="block text-sm font-medium text-gray-700">
+      <label htmlFor={selectId} className="block text-sm font-medium text-gray-700 dark:text-gray-300">
         State <span className="text-gray-400 font-normal">(optional)</span>
       </label>
       <select

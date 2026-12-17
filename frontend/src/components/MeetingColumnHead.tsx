@@ -74,7 +74,7 @@ export function MeetingColumnHead({
             onChange={onToggleColumn}
             aria-label={`Everyone attends ${meeting.title}`}
             title="Everyone attends"
-            className="mt-0.5 rounded-sm border-gray-300 text-blue-600 focus:ring-blue-500"
+            className="mt-0.5 rounded-sm border-gray-300 dark:border-gray-600 text-blue-600 focus:ring-blue-500"
           />
         )}
         <span className="flex-1 min-w-0 text-xs font-semibold text-gray-800 dark:text-gray-100 wrap-break-word">

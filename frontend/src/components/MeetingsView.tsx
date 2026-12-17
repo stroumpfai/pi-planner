@@ -372,7 +372,7 @@ export function MeetingsView({ teamId }: Props) {
                             checked={attendance(meeting, member.system_id)}
                             onChange={() => void toggleCell(meeting, member.system_id)}
                             aria-label={`${member.name} attends ${meeting.title}`}
-                            className="rounded-sm border-gray-300 text-blue-600 focus:ring-blue-500 disabled:opacity-60"
+                            className="rounded-sm border-gray-300 dark:border-gray-600 text-blue-600 focus:ring-blue-500 disabled:opacity-60"
                           />
                         </td>
                       ))}

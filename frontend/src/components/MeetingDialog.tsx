@@ -300,7 +300,7 @@ export function MeetingDialog({ open, teamId, members, window, editing, onClose,
                       type="checkbox"
                       checked={memberIds.includes(member.system_id)}
                       onChange={() => toggleMember(member.system_id)}
-                      className="rounded-sm border-gray-300 text-blue-600 focus:ring-blue-500"
+                      className="rounded-sm border-gray-300 dark:border-gray-600 text-blue-600 focus:ring-blue-500"
                     />
                     <span className="truncate">{member.name}</span>
                   </label>

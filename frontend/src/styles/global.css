@@ -79,6 +79,19 @@
   [role='button']:not(:disabled) {
     cursor: pointer;
   }
+
+  /* @tailwindcss/forms draws checkboxes and radios itself, on a white ground with
+     a white focus-ring gap, and has no dark variant. Darken them here, once, for
+     every control. Only while unchecked: a checked one is filled through the same
+     background-color (currentColor, under its white tick or dot), which a
+     dark:bg-* on the element would paint over. */
+  .dark input:where([type='checkbox'], [type='radio']):not(:checked):not(:indeterminate) {
+    background-color: var(--color-gray-700);
+    border-color: var(--color-gray-500);
+  }
+  .dark input:where([type='checkbox'], [type='radio']):focus {
+    --tw-ring-offset-color: var(--color-gray-800);
+  }
 }
 
 @layer base {
@@ -91,7 +104,16 @@
     --raw-shadow-soft-hover: 6px 6px 14px rgba(163,177,198,0.7), -6px -6px 14px rgba(255,255,255,0.95);
   }
 
+  /* Text that sets no colour of its own inherits from body, which has none: black,
+     unreadable on a dark surface. Modals portal straight under body, past any
+     wrapper. color-scheme darkens what the browser draws itself (scrollbars,
+     native dropdown lists, date pickers). */
+  .dark body {
+    color: var(--color-gray-100);
+  }
+
   .dark {
+    color-scheme: dark;
     --canvas-rgb:            30 36 50;      /* #1e2432 */
     --band-rgb:              23 28 40;      /* #171c28 */
     --raw-shadow-soft:       4px 4px 10px rgba(0,0,0,0.5), -4px -4px 10px rgba(255,255,255,0.04);

@@ -64,7 +64,7 @@ export function FeatureFormModal({ open, projectId, feature, readOnly = false, o
 
   const defaultLabel = isEdit ? 'Save Changes' : 'Create Feature'
   const submitLabel = isSubmitting ? 'Saving…' : defaultLabel
-  const inputClass = 'mt-1 block w-full rounded-md border-gray-300 shadow-xs focus:border-blue-500 focus:ring-blue-500 sm:text-sm disabled:bg-gray-100 disabled:text-gray-500 disabled:cursor-not-allowed'
+  const inputClass = 'mt-1 block w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 shadow-xs focus:border-blue-500 focus:ring-blue-500 sm:text-sm disabled:bg-gray-100 dark:disabled:bg-gray-800 disabled:text-gray-500 dark:disabled:text-gray-400 disabled:cursor-not-allowed'
   let dialogTitle = 'New Feature'
   if (readOnly) dialogTitle = 'Feature details'
   else if (isEdit) dialogTitle = 'Edit Feature'
@@ -78,12 +78,12 @@ export function FeatureFormModal({ open, projectId, feature, readOnly = false, o
         <Dialog.Overlay className="fixed inset-0 bg-black/40 z-40" />
         <Dialog.Content {...guard.contentProps}
           aria-describedby={undefined}
-          className="fixed z-50 left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 bg-white rounded-lg shadow-xl p-6 w-full max-w-md"
+          className="fixed z-50 left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 bg-white dark:bg-gray-800 rounded-lg shadow-xl p-6 w-full max-w-md"
         >
-          <Dialog.Title className="flex items-center gap-2 text-base font-semibold text-gray-900">
+          <Dialog.Title className="flex items-center gap-2 text-base font-semibold text-gray-900 dark:text-gray-100">
             {dialogTitle}
             {readOnly && (
-              <span className="text-xs font-medium text-gray-400 border border-gray-200 rounded-sm px-1.5 py-0.5">
+              <span className="text-xs font-medium text-gray-400 border border-gray-200 dark:border-gray-700 rounded-sm px-1.5 py-0.5">
                 Read-only
               </span>
             )}
@@ -92,7 +92,7 @@ export function FeatureFormModal({ open, projectId, feature, readOnly = false, o
           <form onSubmit={handleSubmit(handleFormSubmit)} className="mt-4 space-y-4">
             <fieldset disabled={readOnly} className="min-w-0 border-0 p-0 m-0 space-y-4 disabled:opacity-70">
             <div>
-              <label htmlFor="feat-title" className="block text-sm font-medium text-gray-700">
+              <label htmlFor="feat-title" className="block text-sm font-medium text-gray-700 dark:text-gray-300">
                 Title <span className="text-red-500">*</span>
               </label>
               <input
@@ -101,11 +101,11 @@ export function FeatureFormModal({ open, projectId, feature, readOnly = false, o
                 autoFocus
                 className={inputClass}
               />
-              {errors.title && <p className="mt-1 text-xs text-red-600">{errors.title.message}</p>}
+              {errors.title && <p className="mt-1 text-xs text-red-600 dark:text-red-400">{errors.title.message}</p>}
             </div>
 
             <div>
-              <label htmlFor="feat-desc" className="block text-sm font-medium text-gray-700">Description</label>
+              <label htmlFor="feat-desc" className="block text-sm font-medium text-gray-700 dark:text-gray-300">Description</label>
               <textarea
                 id="feat-desc"
                 {...register('description')}
@@ -116,7 +116,7 @@ export function FeatureFormModal({ open, projectId, feature, readOnly = false, o
             </div>
 
             <div>
-              <label htmlFor="feat-id" className="block text-sm font-medium text-gray-700">
+              <label htmlFor="feat-id" className="block text-sm font-medium text-gray-700 dark:text-gray-300">
                 ID <span className="text-gray-400 font-normal">(1–999999, optional)</span>
               </label>
               <input
@@ -128,7 +128,7 @@ export function FeatureFormModal({ open, projectId, feature, readOnly = false, o
                 className={inputClass}
                 placeholder="optional"
               />
-              {errors.id && <p className="mt-1 text-xs text-red-600">{errors.id.message}</p>}
+              {errors.id && <p className="mt-1 text-xs text-red-600 dark:text-red-400">{errors.id.message}</p>}
             </div>
 
             <Controller
@@ -158,14 +158,14 @@ export function FeatureFormModal({ open, projectId, feature, readOnly = false, o
             )}
 
             {errors.root && (
-              <p role="alert" className="text-xs text-red-600">{errors.root.message}</p>
+              <p role="alert" className="text-xs text-red-600 dark:text-red-400">{errors.root.message}</p>
             )}
 
             <div className="flex justify-end gap-3 pt-2">
               <button
                 type="button"
                 onClick={guard.requestClose}
-                className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50"
+                className="px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md hover:bg-gray-50 dark:hover:bg-gray-600"
               >
                 {readOnly ? 'Close' : 'Cancel'}
               </button>

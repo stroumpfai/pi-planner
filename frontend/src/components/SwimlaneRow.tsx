@@ -34,7 +34,7 @@ function FeatureDropZone({ swimlaneId, piId, isEmpty, sprints, currentColumn }: 
       <div
         ref={setNodeRef}
         className={`shrink-0 border-r border-white/50 dark:border-white/5 p-2 transition-colors ${
-          isOver ? 'bg-blue-50/80 ring-1 ring-blue-200' : ''
+          isOver ? 'bg-blue-50/80 dark:bg-blue-900/30 ring-1 ring-blue-200' : ''
         }`}
         style={{ width: 'var(--feature-col-width, 192px)' }}
       >
@@ -145,7 +145,7 @@ export function SwimlaneRow({ swimline, sprints, features, projectId, piId, curr
       <div
         ref={setHeadRef}
         className={`flex items-center gap-2 px-3 py-2 bg-band border-b border-white/60 dark:border-white/10 transition-colors ${
-          headIsOver ? 'bg-blue-50/80 ring-1 ring-inset ring-blue-300' : ''
+          headIsOver ? 'bg-blue-50/80 dark:bg-blue-900/30 ring-1 ring-inset ring-blue-300' : ''
         }`}
       >
         {canEditBoard && (
@@ -164,7 +164,7 @@ export function SwimlaneRow({ swimline, sprints, features, projectId, piId, curr
         <button
           type="button"
           onClick={() => toggleCollapsed(piId, swimline.system_id)}
-          className="text-gray-500 hover:text-gray-700 text-xs w-4"
+          className="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 text-xs w-4"
           aria-label={collapsed ? 'Expand swimlane' : 'Collapse swimlane'}
         >
           {collapsed ? '▶' : '▼'}

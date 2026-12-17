@@ -219,7 +219,7 @@ export function PIEventModal({ open, piId, event, piRange, onClose }: Props) {
                 <button
                   type="button"
                   onClick={guard.requestClose}
-                  className="px-3 py-1.5 text-sm text-gray-600 dark:text-gray-400 hover:text-gray-800"
+                  className="px-3 py-1.5 text-sm text-gray-600 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200"
                 >
                   Cancel
                 </button>

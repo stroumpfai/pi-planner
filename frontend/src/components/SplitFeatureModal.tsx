@@ -176,7 +176,7 @@ export function SplitFeatureModal({ open, projectId, featureId, currentPiId, cur
             )}
 
             <div className="flex justify-end gap-2 pt-1">
-              <button type="button" onClick={handleClose} className="px-3 py-1.5 text-sm text-gray-600 dark:text-gray-400 hover:text-gray-800">
+              <button type="button" onClick={handleClose} className="px-3 py-1.5 text-sm text-gray-600 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200">
                 Cancel
               </button>
               <button

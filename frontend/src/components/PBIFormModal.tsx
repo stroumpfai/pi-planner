@@ -171,7 +171,7 @@ export function PBIFormModal({ open, projectId, pbi, defaultType = 'story', read
     }
   }
 
-  const inputClass = 'mt-1 block w-full rounded-md border-gray-300 shadow-xs focus:border-blue-500 focus:ring-blue-500 sm:text-sm disabled:bg-gray-100 disabled:text-gray-500 disabled:cursor-not-allowed'
+  const inputClass = 'mt-1 block w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 shadow-xs focus:border-blue-500 focus:ring-blue-500 sm:text-sm disabled:bg-gray-100 dark:disabled:bg-gray-800 disabled:text-gray-500 dark:disabled:text-gray-400 disabled:cursor-not-allowed'
 
   // Esc, an outside click and Cancel ask first when something was entered (UX backlog #6).
   const guard = useDiscardGuard({ open, onClose: handleClose, isDirty })
@@ -182,12 +182,12 @@ export function PBIFormModal({ open, projectId, pbi, defaultType = 'story', read
         <Dialog.Overlay className="fixed inset-0 bg-black/40 z-40" />
         <Dialog.Content {...guard.contentProps}
           aria-describedby={undefined}
-          className="fixed z-50 left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 bg-white rounded-lg shadow-xl p-6 w-full max-w-md"
+          className="fixed z-50 left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 bg-white dark:bg-gray-800 rounded-lg shadow-xl p-6 w-full max-w-md"
         >
-          <Dialog.Title className="flex items-center gap-2 text-base font-semibold text-gray-900">
+          <Dialog.Title className="flex items-center gap-2 text-base font-semibold text-gray-900 dark:text-gray-100">
             {dialogTitle}
             {readOnly && (
-              <span className="text-xs font-medium text-gray-400 border border-gray-200 rounded-sm px-1.5 py-0.5">
+              <span className="text-xs font-medium text-gray-400 border border-gray-200 dark:border-gray-700 rounded-sm px-1.5 py-0.5">
                 Read-only
               </span>
             )}
@@ -196,14 +196,14 @@ export function PBIFormModal({ open, projectId, pbi, defaultType = 'story', read
           <form onSubmit={handleSubmit(handleFormSubmit)} className="mt-4 space-y-4">
             <fieldset disabled={readOnly} className="min-w-0 border-0 p-0 m-0 space-y-4 disabled:opacity-70">
             {/* Type toggle */}
-            <div className="flex rounded-md border border-gray-300 overflow-hidden w-fit">
+            <div className="flex rounded-md border border-gray-300 dark:border-gray-600 overflow-hidden w-fit">
               <button
                 type="button"
                 onClick={() => switchType('story')}
                 className={`px-4 py-1.5 text-sm font-medium transition-colors ${
                   itemType === 'story'
                     ? 'bg-blue-600 text-white'
-                    : 'bg-white text-gray-600 hover:bg-gray-50'
+                    : 'bg-white dark:bg-gray-700 text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-600'
                 }`}
               >
                 PBI
@@ -211,10 +211,10 @@ export function PBIFormModal({ open, projectId, pbi, defaultType = 'story', read
               <button
                 type="button"
                 onClick={() => switchType('bug')}
-                className={`px-4 py-1.5 text-sm font-medium border-l border-gray-300 transition-colors ${
+                className={`px-4 py-1.5 text-sm font-medium border-l border-gray-300 dark:border-gray-600 transition-colors ${
                   itemType === 'bug'
                     ? 'bg-red-600 text-white'
-                    : 'bg-white text-gray-600 hover:bg-gray-50'
+                    : 'bg-white dark:bg-gray-700 text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-600'
                 }`}
               >
                 Bug
@@ -222,7 +222,7 @@ export function PBIFormModal({ open, projectId, pbi, defaultType = 'story', read
             </div>
 
             <div>
-              <label htmlFor="pbi-title" className="block text-sm font-medium text-gray-700">
+              <label htmlFor="pbi-title" className="block text-sm font-medium text-gray-700 dark:text-gray-300">
                 Title <span className="text-red-500">*</span>
               </label>
               <input
@@ -231,11 +231,11 @@ export function PBIFormModal({ open, projectId, pbi, defaultType = 'story', read
                 autoFocus
                 className={inputClass}
               />
-              {errors.title && <p className="mt-1 text-xs text-red-600">{errors.title.message}</p>}
+              {errors.title && <p className="mt-1 text-xs text-red-600 dark:text-red-400">{errors.title.message}</p>}
             </div>
 
             <div>
-              <label htmlFor="pbi-desc" className="block text-sm font-medium text-gray-700">Description</label>
+              <label htmlFor="pbi-desc" className="block text-sm font-medium text-gray-700 dark:text-gray-300">Description</label>
               <textarea
                 id="pbi-desc"
                 {...register('description')}
@@ -247,7 +247,7 @@ export function PBIFormModal({ open, projectId, pbi, defaultType = 'story', read
 
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <p className="block text-sm font-medium text-gray-700">
+                <p className="block text-sm font-medium text-gray-700 dark:text-gray-300">
                   Effort <span className="text-gray-400 font-normal">(pts)</span>
                 </p>
                 <div className="flex flex-wrap gap-1 mt-1">
@@ -257,7 +257,7 @@ export function PBIFormModal({ open, projectId, pbi, defaultType = 'story', read
                     className={`px-2 py-1 text-xs rounded border transition-colors ${
                       effortValue == null
                         ? 'bg-gray-600 text-white border-gray-600'
-                        : 'bg-white text-gray-600 border-gray-300 hover:bg-gray-50'
+                        : 'bg-white dark:bg-gray-700 text-gray-600 dark:text-gray-300 border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-600'
                     }`}
                   >
                     —
@@ -270,7 +270,7 @@ export function PBIFormModal({ open, projectId, pbi, defaultType = 'story', read
                       className={`px-2 py-1 text-xs rounded border transition-colors ${
                         effortValue === v
                           ? 'bg-blue-600 text-white border-blue-600'
-                          : 'bg-white text-gray-600 border-gray-300 hover:bg-gray-50'
+                          : 'bg-white dark:bg-gray-700 text-gray-600 dark:text-gray-300 border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-600'
                       }`}
                     >
                       {v === 0.5 ? '½' : v}
@@ -279,7 +279,7 @@ export function PBIFormModal({ open, projectId, pbi, defaultType = 'story', read
                 </div>
               </div>
               <div>
-                <label htmlFor="pbi-id" className="block text-sm font-medium text-gray-700">
+                <label htmlFor="pbi-id" className="block text-sm font-medium text-gray-700 dark:text-gray-300">
                   ID <span className="text-gray-400 font-normal">(1–999999)</span>
                 </label>
                 <input
@@ -291,7 +291,7 @@ export function PBIFormModal({ open, projectId, pbi, defaultType = 'story', read
                   className={inputClass}
                   placeholder="optional"
                 />
-                {errors.id && <p className="mt-1 text-xs text-red-600">{errors.id.message}</p>}
+                {errors.id && <p className="mt-1 text-xs text-red-600 dark:text-red-400">{errors.id.message}</p>}
               </div>
             </div>
 
@@ -311,7 +311,7 @@ export function PBIFormModal({ open, projectId, pbi, defaultType = 'story', read
               />
               {/* A nested fieldset disables DateInput without it needing a prop. */}
               <fieldset disabled={!dateEnabled} className="min-w-0 border-0 p-0 m-0">
-                <label htmlFor="pbi-completed-on" className="block text-sm font-medium text-gray-700">
+                <label htmlFor="pbi-completed-on" className="block text-sm font-medium text-gray-700 dark:text-gray-300">
                   Completed on
                 </label>
                 <DateInput
@@ -322,7 +322,7 @@ export function PBIFormModal({ open, projectId, pbi, defaultType = 'story', read
                   className={inputClass}
                 />
                 {errors.completed_on && (
-                  <p className="mt-1 text-xs text-red-600">{errors.completed_on.message}</p>
+                  <p className="mt-1 text-xs text-red-600 dark:text-red-400">{errors.completed_on.message}</p>
                 )}
               </fieldset>
             </div>
@@ -341,14 +341,14 @@ export function PBIFormModal({ open, projectId, pbi, defaultType = 'story', read
             )}
 
             {errors.root && (
-              <p role="alert" className="text-xs text-red-600">{errors.root.message}</p>
+              <p role="alert" className="text-xs text-red-600 dark:text-red-400">{errors.root.message}</p>
             )}
 
             <div className="flex justify-end gap-3 pt-2">
               <button
                 type="button"
                 onClick={guard.requestClose}
-                className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50"
+                className="px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md hover:bg-gray-50 dark:hover:bg-gray-600"
               >
                 {readOnly ? 'Close' : 'Cancel'}
               </button>

@@ -35,8 +35,8 @@ export default function App() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50">
-        <span className="text-gray-500 text-sm">Loading…</span>
+      <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-900">
+        <span className="text-gray-500 dark:text-gray-400 text-sm">Loading…</span>
       </div>
     )
   }

@@ -331,14 +331,14 @@ function projectIds(features: readonly Feature[], pbis: readonly PBI[]): Project
 function PreviewTable({ preview }: { readonly preview: ImportPreview }) {
   return (
     <table className="w-full text-sm">
-      <tbody className="divide-y divide-gray-100">
+      <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
         <tr>
           <td className="py-1.5 text-gray-500">Rows in file</td>
-          <td className="py-1.5 text-right font-medium text-gray-800">{preview.totalRows}</td>
+          <td className="py-1.5 text-right font-medium text-gray-800 dark:text-gray-200">{preview.totalRows}</td>
         </tr>
         <tr>
           <td className="py-1.5 text-gray-500">Removed (filtered out)</td>
-          <td className="py-1.5 text-right font-medium text-gray-800">{preview.removedRows}</td>
+          <td className="py-1.5 text-right font-medium text-gray-800 dark:text-gray-200">{preview.removedRows}</td>
         </tr>
         {preview.epicCount > 0 && (
           <tr>
@@ -346,20 +346,20 @@ function PreviewTable({ preview }: { readonly preview: ImportPreview }) {
               Epics
               <span className="block text-xs text-gray-400">not imported as items — their titles are stored on their features</span>
             </td>
-            <td className="py-1.5 text-right font-medium text-gray-800 align-top">{preview.epicCount}</td>
+            <td className="py-1.5 text-right font-medium text-gray-800 dark:text-gray-200 align-top">{preview.epicCount}</td>
           </tr>
         )}
         <tr>
           <td className="py-1.5 text-gray-500">Features to import</td>
-          <td className="py-1.5 text-right font-medium text-gray-800">{preview.featureCount}</td>
+          <td className="py-1.5 text-right font-medium text-gray-800 dark:text-gray-200">{preview.featureCount}</td>
         </tr>
         <tr>
           <td className="py-1.5 text-gray-500">Stories to import</td>
-          <td className="py-1.5 text-right font-medium text-gray-800">{preview.storyCount}</td>
+          <td className="py-1.5 text-right font-medium text-gray-800 dark:text-gray-200">{preview.storyCount}</td>
         </tr>
         {preview.needsParentCount > 0 && (
           <tr>
-            <td className="py-1.5 text-amber-700 text-xs">
+            <td className="py-1.5 text-amber-700 dark:text-amber-400 text-xs">
               {preview.needsParentCount} {preview.needsParentCount === 1 ? 'item needs' : 'items need'} a
               parent or an ID and won&apos;t be imported — the review lists them, to fix in your tracker
             </td>
@@ -372,7 +372,7 @@ function PreviewTable({ preview }: { readonly preview: ImportPreview }) {
               States found{' '}
               <span className="block text-xs text-gray-400">{preview.stateValues.join(', ')}</span>
             </td>
-            <td className="py-1.5 text-right font-medium text-gray-800 align-top">
+            <td className="py-1.5 text-right font-medium text-gray-800 dark:text-gray-200 align-top">
               {preview.stateValues.length}
             </td>
           </tr>
@@ -471,7 +471,7 @@ function ReparentPanel({
 }) {
   const placed = moves.filter((m) => m.isPlaced).length
   return (
-    <div className="mt-4 border border-gray-200 rounded-md p-3">
+    <div className="mt-4 border border-gray-200 dark:border-gray-700 rounded-md p-3">
       <label className="flex items-start gap-2 cursor-pointer">
         <input
           type="checkbox"
@@ -479,7 +479,7 @@ function ReparentPanel({
           checked={apply}
           onChange={(e) => onToggle(e.target.checked)}
         />
-        <span className="text-xs text-gray-700">
+        <span className="text-xs text-gray-700 dark:text-gray-300">
           <span className="font-medium">
             {moves.length} {moves.length === 1 ? 'story has' : 'stories have'} moved to a different
             feature in this file
@@ -495,7 +495,7 @@ function ReparentPanel({
         {moves.slice(0, 8).map((m) => (
           <li key={m.systemId} className="text-xs text-gray-500">
             <span className="font-mono text-gray-400">[{m.storyId}]</span> {m.title}:{' '}
-            {m.fromTitle} → <span className="text-gray-700">{m.toTitle}</span>
+            {m.fromTitle} → <span className="text-gray-700 dark:text-gray-300">{m.toTitle}</span>
           </li>
         ))}
         {moves.length > 8 && (
@@ -504,7 +504,7 @@ function ReparentPanel({
       </ul>
 
       {apply && placed > 0 && (
-        <p className="mt-2 text-xs text-amber-700 bg-amber-50 border border-amber-100 rounded-sm px-2 py-1">
+        <p className="mt-2 text-xs text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/20 border border-amber-100 dark:border-amber-900/50 rounded-sm px-2 py-1">
           {placed} of {moves.length === 1 ? 'these' : 'them'} {placed === 1 ? 'is' : 'are'} placed in
           a sprint and will lose that placement.
         </p>
@@ -527,7 +527,7 @@ function IterationPanel({
   readonly onToggle: (v: boolean) => void
 }) {
   return (
-    <div className="mt-4 border border-gray-200 rounded-md p-3">
+    <div className="mt-4 border border-gray-200 dark:border-gray-700 rounded-md p-3">
       <label className="flex items-start gap-2 cursor-pointer">
         <input
           type="checkbox"
@@ -535,7 +535,7 @@ function IterationPanel({
           checked={apply}
           onChange={(e) => onToggle(e.target.checked)}
         />
-        <span className="text-xs text-gray-700">
+        <span className="text-xs text-gray-700 dark:text-gray-300">
           <span className="font-medium">Place items on the PI board from Iteration Path</span>
           <span className="block text-gray-500 mt-0.5">
             {rowCount} {rowCount === 1 ? 'row has' : 'rows have'} an Iteration Path. A path matching
@@ -545,7 +545,7 @@ function IterationPanel({
         </span>
       </label>
       {apply && anyPathSet === false && (
-        <p className="mt-2 text-xs text-amber-700 bg-amber-50 border border-amber-100 rounded-sm px-2 py-1">
+        <p className="mt-2 text-xs text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/20 border border-amber-100 dark:border-amber-900/50 rounded-sm px-2 py-1">
           No PI or sprint in this project has an iteration path yet, so nothing can be placed.
           Set them in Edit PI first.
         </p>
@@ -570,13 +570,13 @@ function IterationOutcome({ result }: { readonly result: CsvImportResult }) {
         </p>
       )}
       {skipped > 0 && (
-        <p className="text-xs text-amber-600">
+        <p className="text-xs text-amber-600 dark:text-amber-400">
           {skipped} {skipped === 1 ? 'placement' : 'placements'} left alone — see the reasons
           under &quot;Left alone&quot;
         </p>
       )}
       {unmatched.length > 0 && (
-        <div className="text-xs text-gray-600 bg-gray-50 border border-gray-200 rounded-sm px-2 py-1">
+        <div className="text-xs text-gray-600 dark:text-gray-300 bg-gray-50 dark:bg-gray-900/40 border border-gray-200 dark:border-gray-700 rounded-sm px-2 py-1">
           <p>
             {unmatchedRows} {unmatchedRows === 1 ? 'row has an Iteration Path' : 'rows have Iteration Paths'}{' '}
             matching no PI or sprint — not placed:
@@ -610,7 +610,7 @@ function TypeChangePanel({
   const placed = promotions.filter((c) => c.isPlaced).length
 
   return (
-    <div className="mt-4 border border-gray-200 rounded-md p-3">
+    <div className="mt-4 border border-gray-200 dark:border-gray-700 rounded-md p-3">
       {promotions.length > 0 && (
         <label className="flex items-start gap-2 cursor-pointer">
           <input
@@ -619,7 +619,7 @@ function TypeChangePanel({
             checked={apply}
             onChange={(e) => onToggle(e.target.checked)}
           />
-          <span className="text-xs text-gray-700">
+          <span className="text-xs text-gray-700 dark:text-gray-300">
             <span className="font-medium">
               {promotions.length} {promotions.length === 1 ? 'story is' : 'stories are'} a feature in
               this file
@@ -641,14 +641,14 @@ function TypeChangePanel({
       </ul>
 
       {apply && placed > 0 && (
-        <p className="mt-2 text-xs text-amber-700 bg-amber-50 border border-amber-100 rounded-sm px-2 py-1">
+        <p className="mt-2 text-xs text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/20 border border-amber-100 dark:border-amber-900/50 rounded-sm px-2 py-1">
           {placed} of {promotions.length === 1 ? 'these' : 'them'} {placed === 1 ? 'is' : 'are'}{' '}
           placed in a sprint. A feature is not placed in a sprint, so that placement goes.
         </p>
       )}
 
       {demotions.length > 0 && (
-        <p className={`text-xs text-gray-600 bg-gray-50 border border-gray-200 rounded-sm px-2 py-1 ${promotions.length > 0 ? 'mt-2' : ''}`}>
+        <p className={`text-xs text-gray-600 dark:text-gray-300 bg-gray-50 dark:bg-gray-900/40 border border-gray-200 dark:border-gray-700 rounded-sm px-2 py-1 ${promotions.length > 0 ? 'mt-2' : ''}`}>
           {demotions.length} {demotions.length === 1 ? 'feature is' : 'features are'} a story in this
           file ({demotions.map((c) => c.userId).join(', ')}). Not converted — a feature can hold
           stories, groups and later-PI parts with nowhere to go. Change it in the app first if you
@@ -663,7 +663,7 @@ function ErrorList({ errors }: { readonly errors: { row: number; message: string
   return (
     <ul className="space-y-1 mt-3 max-h-48 overflow-y-auto">
       {errors.map((e) => (
-        <li key={e.row} className="text-xs text-red-700 bg-red-50 border border-red-100 rounded-sm px-2 py-1">
+        <li key={e.row} className="text-xs text-red-700 dark:text-red-400 bg-red-50 dark:bg-red-900/30 border border-red-100 dark:border-red-900/50 rounded-sm px-2 py-1">
           <span className="font-mono font-medium">Row {e.row}:</span> {e.message}
         </li>
       ))}
@@ -683,7 +683,7 @@ function ResultRow({ label, value }: { readonly label: string; readonly value: n
   return (
     <tr>
       <td className="py-1 text-gray-500">{label}</td>
-      <td className="py-1 text-right font-medium text-gray-800">{value}</td>
+      <td className="py-1 text-right font-medium text-gray-800 dark:text-gray-200">{value}</td>
     </tr>
   )
 }
@@ -708,10 +708,10 @@ function ReconcileList({
         return (
           <li
             key={c.systemId}
-            className={`flex items-center justify-between gap-3 p-2.5 rounded-lg border ${willRemove ? 'border-red-300 bg-red-50' : 'border-gray-200'}`}
+            className={`flex items-center justify-between gap-3 p-2.5 rounded-lg border ${willRemove ? 'border-red-300 dark:border-red-700 bg-red-50 dark:bg-red-900/30' : 'border-gray-200 dark:border-gray-700'}`}
           >
             <div className="min-w-0">
-              <p className="text-sm text-gray-900 truncate">
+              <p className="text-sm text-gray-900 dark:text-gray-100 truncate">
                 <span className="font-mono text-xs text-gray-500">[{c.userId}]</span> {c.title}
               </p>
               <p className="text-xs text-gray-400">
@@ -721,7 +721,7 @@ function ReconcileList({
                 {isForced && ' — removed with its parent feature'}
               </p>
               {(c.storyCount > 0 || c.continuationCount > 0) && (
-                <p className={`text-xs ${willRemove ? 'text-red-600' : 'text-gray-400'}`}>
+                <p className={`text-xs ${willRemove ? 'text-red-600 dark:text-red-400' : 'text-gray-400'}`}>
                   takes {c.continuationCount > 0 && (
                     <>{c.continuationCount} later-PI {c.continuationCount === 1 ? 'part' : 'parts'}
                       {c.storyCount > 0 && ' and '}</>
@@ -730,7 +730,7 @@ function ReconcileList({
                 </p>
               )}
             </div>
-            <label className="flex items-center gap-1.5 shrink-0 text-xs text-gray-600">
+            <label className="flex items-center gap-1.5 shrink-0 text-xs text-gray-600 dark:text-gray-300">
               <input
                 type="checkbox"
                 className="accent-red-600"
@@ -759,13 +759,13 @@ const ACTION_LABEL: Record<string, string> = {
 }
 
 const ACTION_TONE: Record<string, string> = {
-  created: 'text-green-700 bg-green-50',
-  updated: 'text-blue-700 bg-blue-50',
-  moved: 'text-blue-700 bg-blue-50',
-  retyped: 'text-blue-700 bg-blue-50',
-  deleted: 'text-red-700 bg-red-50',
+  created: 'text-green-700 dark:text-green-400 bg-green-50 dark:bg-green-900/20',
+  updated: 'text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-900/30',
+  moved: 'text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-900/30',
+  retyped: 'text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-900/30',
+  deleted: 'text-red-700 dark:text-red-400 bg-red-50 dark:bg-red-900/30',
   placed: 'text-indigo-700 bg-indigo-50',
-  skipped: 'text-gray-600 bg-gray-100',
+  skipped: 'text-gray-600 dark:text-gray-300 bg-gray-100 dark:bg-gray-700',
 }
 
 const ACTION_ORDER = ['deleted', 'retyped', 'moved', 'created', 'placed', 'updated', 'skipped']
@@ -807,7 +807,7 @@ function ReviewList({ plan, truncated }: { readonly plan: PlannedChange[]; reado
           </span>
         ))}
         {unchanged.length > 0 && (
-          <span className="text-xs rounded-full px-2 py-0.5 text-gray-600 bg-gray-100">
+          <span className="text-xs rounded-full px-2 py-0.5 text-gray-600 dark:text-gray-300 bg-gray-100 dark:bg-gray-700">
             {unchanged.length} unchanged
           </span>
         )}
@@ -818,7 +818,7 @@ function ReviewList({ plan, truncated }: { readonly plan: PlannedChange[]; reado
           Every row in this file matches what the project already holds.
         </p>
       ) : (
-        <ul className="divide-y divide-gray-100 max-h-104 overflow-y-auto border border-gray-200 rounded-md">
+        <ul className="divide-y divide-gray-100 dark:divide-gray-700 max-h-104 overflow-y-auto border border-gray-200 dark:border-gray-700 rounded-md">
           {ordered.map((c, i) => (
             <ChangeRow key={`${c.action}-${c.user_id ?? 'x'}-${i}`} change={c} />
           ))}
@@ -830,13 +830,13 @@ function ReviewList({ plan, truncated }: { readonly plan: PlannedChange[]; reado
           <button
             type="button"
             onClick={() => setShowUnchanged((v) => !v)}
-            className="mt-2 text-xs text-gray-500 hover:text-gray-700"
+            className="mt-2 text-xs text-gray-500 hover:text-gray-700 dark:hover:text-gray-200"
           >
             {showUnchanged ? '▾' : '▸'} {unchanged.length}{' '}
             {unchanged.length === 1 ? 'row' : 'rows'} unchanged
           </button>
           {showUnchanged && (
-            <ul className="mt-1 divide-y divide-gray-100 max-h-56 overflow-y-auto border border-gray-200 rounded-md">
+            <ul className="mt-1 divide-y divide-gray-100 dark:divide-gray-700 max-h-56 overflow-y-auto border border-gray-200 dark:border-gray-700 rounded-md">
               {unchanged.map((c, i) => (
                 <ChangeRow key={`unchanged-${c.user_id ?? 'x'}-${i}`} change={c} />
               ))}
@@ -872,7 +872,7 @@ function ChangeRow({ change: c }: { readonly change: PlannedChange }) {
         {ACTION_LABEL[c.action]}
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block text-xs text-gray-800 line-clamp-2 wrap-break-word">
+        <span className="block text-xs text-gray-800 dark:text-gray-200 line-clamp-2 wrap-break-word">
           {c.user_id != null && <span className="font-mono text-gray-400">[{c.user_id}] </span>}
           {c.title}
         </span>
@@ -1120,13 +1120,13 @@ export function ImportCSVModal({ open, projectId, file, features, pbis, pis, onC
         <Dialog.Overlay className="fixed inset-0 bg-black/40 z-40" />
         <Dialog.Content
           aria-describedby={undefined}
-          className={`fixed z-50 left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 bg-white rounded-lg shadow-xl p-6 w-full ${showReview ? 'max-w-2xl' : 'max-w-md'}`}
+          className={`fixed z-50 left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 bg-white dark:bg-gray-800 rounded-lg shadow-xl p-6 w-full ${showReview ? 'max-w-2xl' : 'max-w-md'}`}
         >
 
           {/* ── Preview ────────────────────────────────────────────────────── */}
           {showPreview && (
             <>
-              <Dialog.Title className="text-base font-semibold text-gray-900 mb-4">
+              <Dialog.Title className="text-base font-semibold text-gray-900 dark:text-gray-100 mb-4">
                 Import CSV
               </Dialog.Title>
 
@@ -1171,14 +1171,14 @@ export function ImportCSVModal({ open, projectId, file, features, pbis, pis, onC
                   )}
 
                   {candidates.length > 0 && !preview.hasErrors && (
-                    <p className="mt-4 text-xs text-gray-600 bg-amber-50 border border-amber-100 rounded-sm px-2 py-1.5">
+                    <p className="mt-4 text-xs text-gray-600 dark:text-gray-300 bg-amber-50 dark:bg-amber-900/20 border border-amber-100 dark:border-amber-900/50 rounded-sm px-2 py-1.5">
                       {candidates.length} removed {candidates.length === 1 ? 'item' : 'items'} already exist in this project — you&apos;ll choose what to do next.
                     </p>
                   )}
 
                   {preview.hasErrors && (
                     <div className="mt-4">
-                      <p className="text-sm font-medium text-red-700">
+                      <p className="text-sm font-medium text-red-700 dark:text-red-400">
                         {preview.errors.length} validation {preview.errors.length === 1 ? 'error' : 'errors'} — fix the CSV and re-select the file
                       </p>
                       <ErrorList errors={preview.errors} />
@@ -1198,7 +1198,7 @@ export function ImportCSVModal({ open, projectId, file, features, pbis, pis, onC
                   type="button"
                   onClick={handleClose}
                   disabled={importing}
-                  className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 disabled:opacity-50"
+                  className="px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md hover:bg-gray-50 dark:hover:bg-gray-600 disabled:opacity-50"
                 >
                   Cancel
                 </button>
@@ -1218,7 +1218,7 @@ export function ImportCSVModal({ open, projectId, file, features, pbis, pis, onC
           {/* ── Reconcile ──────────────────────────────────────────────────── */}
           {showReconcile && (
             <>
-              <Dialog.Title className="text-base font-semibold text-gray-900 mb-1">
+              <Dialog.Title className="text-base font-semibold text-gray-900 dark:text-gray-100 mb-1">
                 Removed items already in the project
               </Dialog.Title>
               <p className="text-xs text-gray-500 mb-3">
@@ -1229,7 +1229,7 @@ export function ImportCSVModal({ open, projectId, file, features, pbis, pis, onC
                 <button
                   type="button"
                   onClick={selectAllToRemove}
-                  className="text-xs font-medium text-red-600 hover:text-red-700"
+                  className="text-xs font-medium text-red-600 dark:text-red-400 hover:text-red-700 dark:hover:text-red-300"
                 >
                   Select all to remove
                 </button>
@@ -1243,7 +1243,7 @@ export function ImportCSVModal({ open, projectId, file, features, pbis, pis, onC
               />
 
               {removeCount > 0 && (
-                <p className="text-xs text-red-600 bg-red-50 border border-red-200 rounded-md px-3 py-2 mt-4">
+                <p className="text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800 rounded-md px-3 py-2 mt-4">
                   {removeCount} ticked {removeCount === 1 ? 'item' : 'items'} will delete{' '}
                   <strong>{deleteTotal} {deleteTotal === 1 ? 'item' : 'items'} in total</strong> — a
                   feature takes its stories, and the parts of it carried into later PIs. This cannot
@@ -1252,7 +1252,7 @@ export function ImportCSVModal({ open, projectId, file, features, pbis, pis, onC
               )}
 
               {keptChildCount > 0 && (
-                <p className="text-xs text-gray-600 bg-gray-50 border border-gray-200 rounded-md px-3 py-2 mt-2">
+                <p className="text-xs text-gray-600 dark:text-gray-300 bg-gray-50 dark:bg-gray-900/40 border border-gray-200 dark:border-gray-700 rounded-md px-3 py-2 mt-2">
                   {keptChildCount} child {keptChildCount === 1 ? 'row' : 'rows'} from this file
                   {keptChildCount === 1 ? ' belongs' : ' belong'} to a kept feature and will be imported too.
                 </p>
@@ -1263,7 +1263,7 @@ export function ImportCSVModal({ open, projectId, file, features, pbis, pis, onC
                   type="button"
                   onClick={() => setStep('preview')}
                   disabled={importing}
-                  className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 disabled:opacity-50"
+                  className="px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md hover:bg-gray-50 dark:hover:bg-gray-600 disabled:opacity-50"
                 >
                   Back
                 </button>
@@ -1281,7 +1281,7 @@ export function ImportCSVModal({ open, projectId, file, features, pbis, pis, onC
           {/* ── Review ─────────────────────────────────────────────────────── */}
           {showReview && (
             <>
-              <Dialog.Title className="text-base font-semibold text-gray-900 mb-1">
+              <Dialog.Title className="text-base font-semibold text-gray-900 dark:text-gray-100 mb-1">
                 What this import will do
               </Dialog.Title>
               <p className="text-xs text-gray-500 mb-3">
@@ -1305,7 +1305,7 @@ export function ImportCSVModal({ open, projectId, file, features, pbis, pis, onC
                   type="button"
                   onClick={() => setStep(candidates.length > 0 ? 'reconcile' : 'preview')}
                   disabled={importing}
-                  className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 disabled:opacity-50"
+                  className="px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md hover:bg-gray-50 dark:hover:bg-gray-600 disabled:opacity-50"
                 >
                   Back
                 </button>
@@ -1324,12 +1324,12 @@ export function ImportCSVModal({ open, projectId, file, features, pbis, pis, onC
           {/* ── Done ───────────────────────────────────────────────────────── */}
           {step === 'done' && result && (
             <>
-              <Dialog.Title className="text-base font-semibold text-gray-900 mb-4">
+              <Dialog.Title className="text-base font-semibold text-gray-900 dark:text-gray-100 mb-4">
                 Import complete
               </Dialog.Title>
 
               <table className="w-full text-sm mb-2">
-                <tbody className="divide-y divide-gray-100">
+                <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
                   <ResultRow label="Features created" value={result.created_features} />
                   <ResultRow label="Stories created" value={result.created_stories} />
                   {result.updated_features > 0 && (
@@ -1358,7 +1358,7 @@ export function ImportCSVModal({ open, projectId, file, features, pbis, pis, onC
               )}
 
               {(result.items_retype_skipped ?? 0) > 0 && (
-                <p className="text-xs text-amber-600 mt-2">
+                <p className="text-xs text-amber-600 dark:text-amber-400 mt-2">
                   {result.items_retype_skipped}{' '}
                   {result.items_retype_skipped === 1 ? 'story is' : 'stories are'} a feature in the
                   file — left as {result.items_retype_skipped === 1 ? 'a story' : 'stories'}
@@ -1366,7 +1366,7 @@ export function ImportCSVModal({ open, projectId, file, features, pbis, pis, onC
               )}
 
               {(result.items_retype_blocked ?? 0) > 0 && (
-                <p className="text-xs text-amber-600 mt-2">
+                <p className="text-xs text-amber-600 dark:text-amber-400 mt-2">
                   {result.items_retype_blocked}{' '}
                   {result.items_retype_blocked === 1 ? 'feature is' : 'features are'} a story in the
                   file — features are never converted automatically
@@ -1382,7 +1382,7 @@ export function ImportCSVModal({ open, projectId, file, features, pbis, pis, onC
               )}
 
               {(result.stories_reparent_skipped ?? 0) > 0 && (
-                <p className="text-xs text-amber-600 mt-2">
+                <p className="text-xs text-amber-600 dark:text-amber-400 mt-2">
                   {result.stories_reparent_skipped}{' '}
                   {result.stories_reparent_skipped === 1 ? 'story sits' : 'stories sit'} under a
                   different feature than the file says — left as {result.stories_reparent_skipped === 1 ? 'it is' : 'they are'}
@@ -1431,21 +1431,21 @@ export function ImportCSVModal({ open, projectId, file, features, pbis, pis, onC
           {/* ── Error ──────────────────────────────────────────────────────── */}
           {step === 'error' && (
             <>
-              <Dialog.Title className="text-base font-semibold text-red-700 mb-4">
+              <Dialog.Title className="text-base font-semibold text-red-700 dark:text-red-400 mb-4">
                 Import failed
               </Dialog.Title>
 
               {serverErrors.length > 0 ? (
                 <ErrorList errors={serverErrors} />
               ) : (
-                <p className="text-sm text-gray-600">An unexpected error occurred. Please try again.</p>
+                <p className="text-sm text-gray-600 dark:text-gray-300">An unexpected error occurred. Please try again.</p>
               )}
 
               <div className="flex justify-end mt-6">
                 <button
                   type="button"
                   onClick={handleClose}
-                  className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50"
+                  className="px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md hover:bg-gray-50 dark:hover:bg-gray-600"
                 >
                   Close
                 </button>

@@ -70,7 +70,7 @@ function Target({ action, compact, disabled }: { readonly action: TrayAction; re
         data-tray-target={action}
         className={`flex items-center gap-1.5 px-2 py-1 rounded-md text-xs ${
           disabled ? 'text-gray-300 dark:text-gray-600' : danger ? 'text-red-600 dark:text-red-400' : 'text-gray-500 dark:text-gray-400'
-        } ${isOver ? (danger ? 'bg-red-50' : 'bg-blue-50') : ''}`}
+        } ${isOver ? (danger ? 'bg-red-50 dark:bg-red-900/30' : 'bg-blue-50 dark:bg-blue-900/30') : ''}`}
       >
         <Icon />
         {label.replace('…', '').replace(' to feature zone', '')}
@@ -82,10 +82,10 @@ function Target({ action, compact, disabled }: { readonly action: TrayAction; re
     ? 'border-gray-200 text-gray-400 bg-gray-50 dark:border-gray-700 dark:bg-gray-800'
     : danger
       ? isOver
-        ? 'border-solid border-red-700 bg-red-100 text-red-900'
+        ? 'border-solid border-red-700 bg-red-100 text-red-900 dark:border-red-400 dark:bg-red-900/40 dark:text-red-200'
         : 'border-dashed border-red-300 bg-red-50 text-red-700 dark:bg-red-900/20 dark:text-red-300'
       : isOver
-        ? 'border-solid border-blue-700 bg-blue-100 text-blue-900'
+        ? 'border-solid border-blue-700 bg-blue-100 text-blue-900 dark:border-blue-400 dark:bg-blue-900/40 dark:text-blue-200'
         : 'border-dashed border-blue-300 bg-blue-50/60 text-blue-800 dark:bg-blue-900/20 dark:text-blue-200'
 
   return (

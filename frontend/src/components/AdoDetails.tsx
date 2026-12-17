@@ -14,7 +14,7 @@ interface Props {
  */
 export function AdoDetails({ fields }: Props) {
   return (
-    <section aria-labelledby="ado-details-heading" className="rounded-md bg-gray-50 px-3 py-2">
+    <section aria-labelledby="ado-details-heading" className="rounded-md bg-gray-50 dark:bg-gray-900/40 px-3 py-2">
       <h3 id="ado-details-heading" className="text-xs font-medium uppercase tracking-wide text-gray-500">
         From Azure DevOps
       </h3>
@@ -22,7 +22,7 @@ export function AdoDetails({ fields }: Props) {
         {fields.map(({ label, value }) => (
           <div key={label} className="contents">
             <dt className="text-gray-500">{label}</dt>
-            <dd className="min-w-0 wrap-break-word text-gray-800">{value || '—'}</dd>
+            <dd className="min-w-0 wrap-break-word text-gray-800 dark:text-gray-200">{value || '—'}</dd>
           </div>
         ))}
       </dl>

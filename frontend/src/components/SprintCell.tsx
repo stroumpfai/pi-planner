@@ -31,7 +31,7 @@ export function SprintCell({ swimlaneId, sprintIndex, groups, projectId, feature
       // to aim at — the same reason backlog-panel and backlog-list carry one.
       data-testid={droppableId}
       className={`m-1.5 p-2 rounded-xl min-h-16 space-y-2 transition-colors ${
-        isOver ? 'bg-blue-50/80 ring-1 ring-blue-200' : ''
+        isOver ? 'bg-blue-50/80 dark:bg-blue-900/30 ring-1 ring-blue-200' : ''
       }`}
     >
       {cellGroups.length === 0 && isOver && (

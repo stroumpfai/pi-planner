@@ -106,7 +106,7 @@ export function ChangePasswordModal({ open, onClose }: Props) {
                 type="password"
                 {...register('old_password')}
                 autoFocus
-                className="mt-1 block w-full rounded-md border-gray-300 shadow-xs focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
+                className="mt-1 block w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 shadow-xs focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
               />
               {errors.old_password && <p className="mt-1 text-xs text-red-600">{errors.old_password.message}</p>}
             </div>
@@ -119,7 +119,7 @@ export function ChangePasswordModal({ open, onClose }: Props) {
                 id="new-pwd"
                 type="password"
                 {...register('new_password')}
-                className="mt-1 block w-full rounded-md border-gray-300 shadow-xs focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
+                className="mt-1 block w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 shadow-xs focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
               />
               <PasswordStrengthBar password={newPwd ?? ''} />
               {errors.new_password && <p className="mt-1 text-xs text-red-600">{errors.new_password.message}</p>}
@@ -133,7 +133,7 @@ export function ChangePasswordModal({ open, onClose }: Props) {
                 id="confirm-pwd"
                 type="password"
                 {...register('confirm_password')}
-                className="mt-1 block w-full rounded-md border-gray-300 shadow-xs focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
+                className="mt-1 block w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 shadow-xs focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
               />
               {errors.confirm_password && <p className="mt-1 text-xs text-red-600">{errors.confirm_password.message}</p>}
             </div>

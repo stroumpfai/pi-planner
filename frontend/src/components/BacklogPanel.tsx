@@ -144,7 +144,7 @@ export function BacklogPanel({ projectId }: Props) {
         ref={setNodeRef}
         data-testid="backlog-list"
         className={`flex-1 overflow-y-auto p-2 space-y-1.5 transition-colors ${
-          isOver ? 'bg-blue-50 ring-2 ring-inset ring-blue-300' : ''
+          isOver ? 'bg-blue-50 dark:bg-blue-900/30 ring-2 ring-inset ring-blue-300' : ''
         }`}
       >
         {isLoading && <p className="text-xs text-gray-400 dark:text-gray-500 py-4 text-center">Loading…</p>}

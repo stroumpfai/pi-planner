@@ -31,7 +31,7 @@ export function WorkItemLink({ projectId, id, variant = 'card', label }: Props) 
   if (variant === 'inline') {
     return (
       <div>
-        {label && <span className="block text-sm font-medium text-gray-700">{label}</span>}
+        {label && <span className="block text-sm font-medium text-gray-700 dark:text-gray-300">{label}</span>}
         <div className="mt-1 flex items-center gap-2 min-w-0">
           <a
             href={url}

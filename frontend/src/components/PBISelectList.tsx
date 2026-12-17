@@ -73,7 +73,7 @@ function PBISelectRow({ pbi, projectId, selected, onToggle, onOpen, swimlaneId, 
           checked={selected && !isGrouped}
           onChange={onToggle}
           disabled={isGrouped}
-          className="shrink-0 ml-2 mt-2 rounded-sm border-gray-300 text-blue-600 focus:ring-blue-500 disabled:opacity-40"
+          className="shrink-0 ml-2 mt-2 rounded-sm border-gray-300 dark:border-gray-600 text-blue-600 focus:ring-blue-500 disabled:opacity-40"
         />
       }
     />

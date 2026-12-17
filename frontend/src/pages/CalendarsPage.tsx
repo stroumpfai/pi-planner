@@ -150,7 +150,7 @@ function NewCalendarForm({ onDone }: { readonly onDone: (id: string | null) => v
       />
       {error && <p role="alert" className="text-xs text-red-600">{error}</p>}
       <div className="flex justify-end gap-2">
-        <button type="button" onClick={() => onDone(null)} className="px-3 py-1 text-xs text-gray-600 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-md">
+        <button type="button" onClick={() => onDone(null)} className="px-3 py-1 text-xs text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-md">
           Cancel
         </button>
         <button type="submit" disabled={!name.trim() || create.isPending} className="px-3 py-1 text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-md disabled:opacity-50">
@@ -372,7 +372,7 @@ function CalendarHeader({ calendar, canEdit }: { readonly calendar: HolidayCalen
           <button type="submit" disabled={!name.trim() || update.isPending} className="px-3 py-1 text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-md disabled:opacity-50">
             Save
           </button>
-          <button type="button" onClick={() => setEditing(false)} className="px-3 py-1 text-xs text-gray-600 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-md">
+          <button type="button" onClick={() => setEditing(false)} className="px-3 py-1 text-xs text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-md">
             Cancel
           </button>
         </div>
