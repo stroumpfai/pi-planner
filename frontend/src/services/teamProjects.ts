@@ -70,6 +70,8 @@ export interface SprintConflict {
   readonly other_project_id: string
   readonly other_project_name: string
   readonly other_pi_name: string
+  /** The other project's sprint this one overlaps: sprints pair by date, not number (ADR 0025). */
+  readonly other_sprint_number: number
   readonly other_start_date: string
   readonly other_end_date: string
 }

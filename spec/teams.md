@@ -926,11 +926,15 @@ badge says so, and someone pushes it later.
   sprints of the projects it serves on each date (§7.0.1).
 - Alignment is checked between PIs **of different projects that overlap in time, inside both
   projects' periods** (§6.9): two projects that follow each other may keep different sprint
-  rhythms. For each
-  overlapping pair, matching sprint indices must have **identical** `start_date` and
-  `end_date`. Pairing by PI name is not reliable — dates are the only common ground.
+  rhythms. Within such a pair, **on days the team serves both projects, a sprint of one
+  that overlaps a sprint of the other must have identical `start_date` and `end_date`**
+  (ADR 0025). Sprints pair by date, not by index: different sprint counts, different
+  increment boundaries and increments offset by a sprint all align, as long as the sprints
+  themselves coincide. A sprint facing a gap in the other calendar, or an undated sprint,
+  conflicts with nothing. Pairing by PI name is not reliable — dates are the only common
+  ground.
 - **Enforcement:** a write that would break alignment is rejected — `409` with an error
-  payload naming the conflicting project, PI, sprint index and the two date ranges. "Must
+  payload naming the conflicting project, PI, both sprint numbers and the two date ranges. "Must
   align" is a constraint, not a preference; the alternative is a capacity number quietly
   attributed to the wrong fortnight.
 - Alignment is enforced **from the moment a second project is assigned**. Pre-existing

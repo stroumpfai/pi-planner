@@ -1,10 +1,18 @@
 """Sprint date alignment between the projects one team serves (§6.8).
 
-The rule: for every pair of PIs *of different projects that overlap in time*,
-matching sprint indices must carry identical dates — so the team calendar can
-take each column from whichever project is served then (ADR 0020). Pairing by PI
-name is not reliable — two teams name their increments differently, and dates
-are the only common ground.
+The rule (ADR 0025, amending ADR 0020): *on days a team serves two projects, a
+sprint of one that overlaps a sprint of the other must have identical start and
+end dates.* The two projects cut time into the same sprints wherever both are
+served, so the team calendar can take each column from whichever project is
+served then. Pairing by PI name is not reliable — two teams name their increments
+differently — and pairing by sprint *index* is not either: a 6-sprint quarter and
+a 5-sprint PI on the same two-week rhythm line up exactly, yet their sprint 3s
+are different fortnights once the increment boundaries differ. Dates are the only
+common ground.
+
+This is exactly what `team_calendar.load_calendar` relies on: it merges the
+projects' sprints by date and drops the second of two overlapping sprints, which
+is harmless only when the two were the same sprint.
 
 **Only PIs inside the period the team serves a project count.** A project that
 comes to the team on a date may have run on another cadence before it, and one
@@ -24,8 +32,9 @@ silently moving someone's sprint dates to satisfy a constraint they have just me
 for the first time would be the worst possible way to introduce it.
 
 **An undated sprint conflicts with nothing.** Undated is not misaligned; it is
-not yet placed. Only two dated sprints at the same index in two overlapping PIs
-can disagree.
+not yet placed. A dated sprint facing a gap in the other project's calendar is
+not misaligned either: nothing there to disagree with. Only two dated sprints of
+different projects that overlap on a day both are served can disagree.
 """
 
 from dataclasses import dataclass
@@ -63,7 +72,7 @@ class PIWindow:
 
 @dataclass(frozen=True)
 class AlignmentConflict:
-    """One index where two overlapping PIs disagree, with both ranges named."""
+    """Two overlapping sprints of two projects whose dates differ, both named."""
 
     sprint_index: int
     pi_name: str
@@ -73,6 +82,7 @@ class AlignmentConflict:
     other_project_id: str
     other_project_name: str
     other_pi_name: str
+    other_sprint_index: int
     other_start_date: date
     other_end_date: date
 
@@ -86,6 +96,7 @@ class AlignmentConflict:
             "other_project_id": self.other_project_id,
             "other_project_name": self.other_project_name,
             "other_pi_name": self.other_pi_name,
+            "other_sprint_number": self.other_sprint_index + 1,
             "other_start_date": self.other_start_date.isoformat(),
             "other_end_date": self.other_end_date.isoformat(),
         }
@@ -93,7 +104,7 @@ class AlignmentConflict:
     def message(self) -> str:
         return (
             f"Sprint {self.sprint_index + 1} of {self.pi_name} runs "
-            f"{fmt_date(self.start_date)}–{fmt_date(self.end_date)}, but sprint {self.sprint_index + 1} of "
+            f"{fmt_date(self.start_date)}–{fmt_date(self.end_date)}, but sprint {self.other_sprint_index + 1} of "
             f"'{self.other_project_name}' {self.other_pi_name} runs "
             f"{fmt_date(self.other_start_date)}–{fmt_date(self.other_end_date)}. Projects served by one team "
             "must keep the same sprint calendar."
@@ -122,8 +133,21 @@ def _served_together(window: PIWindow, other: PIWindow, periods: Periods | None)
     """
     if window.start is None or window.end is None or other.start is None or other.end is None:
         return False
-    start, end = max(window.start, other.start), min(window.end, other.end)
-    for project_id in (window.project_id, other.project_id):
+    return _share_a_served_day(
+        (window.start, window.end), (other.start, other.end),
+        (window.project_id, other.project_id), periods,
+    )
+
+
+def _share_a_served_day(
+    first: tuple[date, date],
+    second: tuple[date, date],
+    project_ids: tuple[str, str],
+    periods: Periods | None,
+) -> bool:
+    """Whether two date ranges share a day on which the team serves both projects."""
+    start, end = max(first[0], second[0]), min(first[1], second[1])
+    for project_id in project_ids:
         if periods is None or project_id not in periods:
             continue
         served_from, served_to = periods[project_id]
@@ -212,10 +236,12 @@ async def load_windows(db: AsyncSession, project_ids: list[str]) -> list[PIWindo
 def conflicts_between(
     mine: list[PIWindow], theirs: list[PIWindow], periods: Periods | None = None
 ) -> list[AlignmentConflict]:
-    """Every index where an overlapping pair disagrees, ``mine`` first.
+    """Every pair of overlapping sprints of two projects whose dates differ, ``mine`` first.
 
-    With *periods*, a pair counts only where it overlaps on days both projects
-    are served (ADR 0020).
+    Sprints are paired by date, never by index: increments of different lengths,
+    with different boundaries or offset by a sprint, agree as long as the
+    sprints themselves coincide. With *periods*, a pair counts only where the two
+    sprints overlap on a day both projects are served (ADR 0020).
     """
     found: list[AlignmentConflict] = []
     for window in mine:
@@ -224,24 +250,28 @@ def conflicts_between(
                 continue
             if periods is not None and not _served_together(window, other, periods):
                 continue
+            projects = (window.project_id, other.project_id)
             for index, dates in sorted(window.sprints.items()):
-                other_dates = other.sprints.get(index)
-                if other_dates is None or other_dates == dates:
-                    continue
-                found.append(
-                    AlignmentConflict(
-                        sprint_index=index,
-                        pi_name=window.pi_name,
-                        project_name=window.project_name,
-                        start_date=dates[0],
-                        end_date=dates[1],
-                        other_project_id=other.project_id,
-                        other_project_name=other.project_name,
-                        other_pi_name=other.pi_name,
-                        other_start_date=other_dates[0],
-                        other_end_date=other_dates[1],
+                for other_index, other_dates in sorted(other.sprints.items()):
+                    if other_dates == dates:
+                        continue
+                    if not _share_a_served_day(dates, other_dates, projects, periods):
+                        continue
+                    found.append(
+                        AlignmentConflict(
+                            sprint_index=index,
+                            pi_name=window.pi_name,
+                            project_name=window.project_name,
+                            start_date=dates[0],
+                            end_date=dates[1],
+                            other_project_id=other.project_id,
+                            other_project_name=other.project_name,
+                            other_pi_name=other.pi_name,
+                            other_sprint_index=other_index,
+                            other_start_date=other_dates[0],
+                            other_end_date=other_dates[1],
+                        )
                     )
-                )
     return found
 
 

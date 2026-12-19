@@ -246,9 +246,9 @@ export function AssignProjectModal({ open, teamId, assigned, onClose }: Props) {
             {conflicts.length > 0 && (
               <ul className="text-xs text-red-600 dark:text-red-400 space-y-1 pl-4 list-disc">
                 {conflicts.map((c) => (
-                  <li key={`${c.pi_name}-${c.sprint_number}-${c.other_project_id}`}>
+                  <li key={`${c.pi_name}-${c.sprint_number}-${c.other_project_id}-${c.other_pi_name}-${c.other_sprint_number}`}>
                     Sprint {c.sprint_number} of {c.pi_name} runs {fmtDate(c.start_date)} to {fmtDate(c.end_date)},
-                    but {c.other_project_name}&rsquo;s {c.other_pi_name} runs {fmtDate(c.other_start_date)}{' '}
+                    but sprint {c.other_sprint_number} of {c.other_project_name}&rsquo;s {c.other_pi_name} runs {fmtDate(c.other_start_date)}{' '}
                     to {fmtDate(c.other_end_date)}.
                   </li>
                 ))}

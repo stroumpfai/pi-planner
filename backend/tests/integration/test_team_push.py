@@ -537,6 +537,31 @@ async def test_a_second_project_joins_when_its_sprints_line_up(client, served):
     assert resp.status_code == 201, resp.text
 
 
+async def test_a_second_project_offset_by_a_sprint_joins(client, served):
+    # Its sprint 1 is PI-7's sprint 2: the same fortnight. Index pairing refused
+    # this; date pairing accepts it (ADR 0025).
+    other = await _project(client, "Data Exchange")
+    await _pi(client, other["system_id"], "Q2", {0: ("2026-04-20", "2026-05-01")})
+
+    resp = await client.post(
+        f"{_TEAMS}/{served['team']['system_id']}/projects", json={"project_id": other["system_id"]}
+    )
+    assert resp.status_code == 201, resp.text
+
+
+async def test_a_partial_overlap_names_both_sprint_numbers(client, served):
+    other = await _project(client, "Data Exchange")
+    await _pi(client, other["system_id"], "Q2", {1: ("2026-04-13", "2026-04-24")})
+
+    resp = await client.post(
+        f"{_TEAMS}/{served['team']['system_id']}/projects", json={"project_id": other["system_id"]}
+    )
+    assert resp.status_code == 409, resp.text
+    conflicts = resp.json()["detail"]["conflicts"]
+    # Named from the joining project's side: its sprint 2 straddles PI-7's 1 and 2.
+    assert [(c["sprint_number"], c["other_sprint_number"]) for c in conflicts] == [(2, 1), (2, 2)]
+
+
 async def test_breaking_alignment_after_assignment_is_rejected(client, served):
     other = await _project(client, "Data Exchange")
     other_pi = await _pi(client, other["system_id"], "Q2", {0: ("2026-04-06", "2026-04-17")})

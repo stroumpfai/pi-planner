@@ -62,6 +62,7 @@ const misaligned = {
             other_project_id: 'p-2',
             other_project_name: 'Data Exchange',
             other_pi_name: 'PI-7',
+            other_sprint_number: 1,
             other_start_date: '2026-04-13',
             other_end_date: '2026-04-24',
           },
@@ -124,7 +125,7 @@ describe('AssignProjectModal', () => {
 
     const conflict = await screen.findByText(/Sprint 2 of PI-7 runs/)
     expect(conflict).toHaveTextContent('06.04.2026')
-    expect(conflict).toHaveTextContent('Data Exchange')
+    expect(conflict).toHaveTextContent('but sprint 1 of Data Exchange’s PI-7')
     expect(conflict).toHaveTextContent('24.04.2026')
   })
 
