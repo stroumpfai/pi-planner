@@ -2,20 +2,28 @@ from datetime import datetime, timezone
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import get_session
 from app.middleware.deps import get_current_user, require_edit_lock
+from app.models.feature import Feature
+from app.models.group import Group
+from app.models.pbi import PBI
 from app.models.pi import PI
 from app.models.sprint import Sprint
+from app.models.swimline import Swimline
 from app.models.user import User
 from app.schemas import SprintResponse, SprintUpdate
+from app.schemas.group import UnscheduledGroup
+from app.schemas.sprint import SprintRemovalGroup, SprintRemovalPreview, SprintRemovalResult
 from app.services import team_push
 from app.services.effort import sprint_efforts_for_pi
 from app.services.events import broadcaster
 from app.services.iteration_placement import iteration_path_taken
 from app.services.sprint_alignment import conflicts_for_project, sibling_project_ids
+from app.services.sprint_index import MAX_SPRINTS, sprint_count
+from app.services.team_events import notify_team_achievement
 
 router = APIRouter(tags=["sprints"])
 
@@ -155,3 +163,166 @@ async def update_sprint(
     if pi:
         await broadcaster.broadcast(pi.project_id, "sprint:capacity_changed", {"system_id": sprint_id})
     return SprintResponse.model_validate(sprint).model_copy(update={"effort": effort})
+
+
+# ── Adding and removing sprints (plan-sprint-cadence.md, D3) ───────────────────
+#
+# Only at the end: inserting or reordering would renumber the indices that groups,
+# CSV iteration paths and the meeting calendar's labels depend on. Adding is an
+# ordinary write; removing is previewed, refused outside a draft, and — because a
+# sprint holds placed groups — a human act: MCP has add_sprint and no remove
+# (ADR 0021).
+
+_SPRINTS_CHANGED = "pi:sprints_changed"
+
+
+async def _pi_or_404(db: AsyncSession, pi_id: str) -> PI:
+    pi = await db.get(PI, pi_id)
+    if not pi:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="PI not found")
+    return pi
+
+
+async def _ordered_sprints(db: AsyncSession, pi_id: str) -> list[Sprint]:
+    result = await db.execute(
+        select(Sprint).where(Sprint.pi_id == pi_id).order_by(Sprint.sprint_index.asc())
+    )
+    return list(result.scalars().all())
+
+
+async def _groups_in(db: AsyncSession, pi_id: str, sprint_index: int) -> list[Group]:
+    result = await db.execute(
+        select(Group)
+        .join(Swimline, Swimline.system_id == Group.swimline_id)
+        .where(Swimline.pi_id == pi_id, Group.sprint_index == sprint_index)
+        .order_by(Group.name.asc())
+    )
+    return list(result.scalars().all())
+
+
+def _removal_refusal(pi: PI, count: int) -> tuple[str, str] | None:
+    """Why the last sprint cannot be removed, as (code, message); None when it can."""
+    if pi.state != "draft":
+        return (
+            "PI_NOT_DRAFT",
+            f"{pi.name} is not a draft: its sprints are being worked, so they can be added "
+            "to but not taken away. Move it back to Draft first.",
+        )
+    if count <= 1:
+        return ("ONLY_SPRINT", f"{pi.name} has one sprint; a PI keeps at least one.")
+    return None
+
+
+@router.post("/api/v1/pis/{pi_id}/sprints", status_code=status.HTTP_201_CREATED)
+async def add_sprint(
+    pi_id: str,
+    db: Annotated[AsyncSession, Depends(get_session)],
+    _: Annotated[User, Depends(require_edit_lock)],
+) -> SprintResponse:
+    """Append one sprint after the PI's last: no dates, no path, 0 Available."""
+    pi = await _pi_or_404(db, pi_id)
+    if pi.state == "closed":
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Closed PIs are read-only")
+    count = await sprint_count(db, pi_id)
+    if count >= MAX_SPRINTS:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail={
+                "error": "SPRINT_LIMIT",
+                "message": f"{pi.name} already has {MAX_SPRINTS} sprints, the most a PI can have.",
+            },
+        )
+    sprint = Sprint(pi_id=pi_id, sprint_index=count, available=0)
+    db.add(sprint)
+    await db.commit()
+    await db.refresh(sprint)
+    await broadcaster.broadcast(pi.project_id, _SPRINTS_CHANGED, {"pi_id": pi_id})
+    return SprintResponse.model_validate(sprint)
+
+
+@router.get("/api/v1/pis/{pi_id}/sprints/last/removal-preview")
+async def sprint_removal_preview(
+    pi_id: str,
+    db: Annotated[AsyncSession, Depends(get_session)],
+    _: Annotated[User, Depends(get_current_user)],
+) -> SprintRemovalPreview:
+    """The groups removing the last sprint would leave unscheduled, and whether it may."""
+    pi = await _pi_or_404(db, pi_id)
+    sprints = await _ordered_sprints(db, pi_id)
+    if not sprints:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="PI has no sprints")
+    last = sprints[-1]
+    index = last.sprint_index if last.sprint_index is not None else len(sprints) - 1
+    groups = await _groups_in(db, pi_id, index)
+
+    features = {
+        f.system_id: f
+        for f in (await db.execute(
+            select(Feature).where(Feature.system_id.in_({g.feature_system_id for g in groups}))
+        )).scalars().all()
+    } if groups else {}
+    efforts = dict((await db.execute(
+        select(PBI.group_id, func.coalesce(func.sum(PBI.effort), 0))
+        .where(PBI.group_id.in_([g.system_id for g in groups]))
+        .group_by(PBI.group_id)
+    )).all()) if groups else {}
+
+    refusal = _removal_refusal(pi, len(sprints))
+    return SprintRemovalPreview(
+        sprint_id=last.system_id,
+        sprint_number=index + 1,
+        removable=refusal is None,
+        reason=refusal[1] if refusal else None,
+        groups=[
+            SprintRemovalGroup(
+                system_id=g.system_id,
+                name=g.name,
+                feature_system_id=g.feature_system_id,
+                feature_id=features[g.feature_system_id].user_id if g.feature_system_id in features else None,
+                feature_title=features[g.feature_system_id].title if g.feature_system_id in features else "",
+                effort=float(efforts.get(g.system_id, 0) or 0),
+            )
+            for g in groups
+        ],
+    )
+
+
+@router.delete("/api/v1/pis/{pi_id}/sprints/last")
+async def remove_last_sprint(
+    pi_id: str,
+    db: Annotated[AsyncSession, Depends(get_session)],
+    _: Annotated[User, Depends(require_edit_lock)],
+) -> SprintRemovalResult:
+    """Remove the PI's last sprint. Its groups stay in their swimlanes, unscheduled.
+
+    Drafts only (409 PI_NOT_DRAFT): once a PI runs its sprints are being worked.
+    A PI keeps at least one sprint (409 ONLY_SPRINT).
+    """
+    pi = await _pi_or_404(db, pi_id)
+    sprints = await _ordered_sprints(db, pi_id)
+    refusal = _removal_refusal(pi, len(sprints))
+    if refusal is not None:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail={"error": refusal[0], "message": refusal[1]},
+        )
+    last = sprints[-1]
+    index = last.sprint_index if last.sprint_index is not None else len(sprints) - 1
+    groups = await _groups_in(db, pi_id, index)
+    cleared = [
+        UnscheduledGroup(system_id=g.system_id, name=g.name, sprint_number=index + 1) for g in groups
+    ]
+    now = datetime.now(timezone.utc)
+    for group in groups:
+        group.sprint_index = None
+        group.modified_at = now
+    await db.delete(last)
+    await db.commit()
+
+    await broadcaster.broadcast(pi.project_id, _SPRINTS_CHANGED, {"pi_id": pi_id})
+    await notify_team_achievement(db, pi.project_id)
+    return SprintRemovalResult(
+        removed_sprint_number=index + 1,
+        sprint_count=len(sprints) - 1,
+        unscheduled_groups=cleared,
+    )

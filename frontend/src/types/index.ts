@@ -168,6 +168,8 @@ export type SwimlineUpdate = components['schemas']['SwimlineUpdate']
 
 export type Sprint = components['schemas']['SprintResponse'] & { effort: number }
 export type SprintUpdate = components['schemas']['SprintUpdate']
+export type SprintRemovalPreview = components['schemas']['SprintRemovalPreview']
+export type SprintRemovalResult = components['schemas']['SprintRemovalResult']
 
 export type Feature = components['schemas']['FeatureResponse']
 /** A feature after a write that may move it to another PI, with the groups that lost their sprint. */

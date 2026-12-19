@@ -81,6 +81,11 @@ class PIPlanBaselineResponse(BaseModel):
     trigger: Literal["pi_started", "resaved"]
     plan: list[float | None]
     teams: list[PIPlanBaselineTeam]
+    # Sprints added to, or removed from, the PI since the plan was saved
+    # (plan-sprint-cadence.md, D3): an added one reads null in ``plan``, a removed
+    # one is gone from it, and the modal says so rather than leave a gap unexplained.
+    sprints_added: int = 0
+    sprints_removed: int = 0
 
 
 class PIForecastResponse(BaseModel):

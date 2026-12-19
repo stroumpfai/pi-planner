@@ -61,6 +61,8 @@ EXPECTED_PROJECTS_TOOLS = {
     "update_pi",
     "save_pi_plan",
     "update_sprint",
+    # Append only: no remove_sprint, a sprint holds placed groups (ADR 0021).
+    "add_sprint",
 }
 
 EXPECTED_PI_EVENTS_TOOLS = {
@@ -286,6 +288,19 @@ async def test_only_leaves_can_be_deleted_by_an_agent():
         "delete_absence", "delete_meeting", "delete_pattern_version", "delete_allocation_version",
         "delete_holiday_entry",
     }
+
+
+@pytest.mark.asyncio
+async def test_an_agent_can_add_a_sprint_but_never_remove_one():
+    """A sprint holds placed groups, so it is a container: removing one is a human
+    act in the web UI, behind its preview (ADR 0021, plan-sprint-cadence.md D3).
+    remove_pbi_from_sprint is the one "remove" near a sprint, and it removes a story."""
+    names: set[str] = set()
+    for server in (read_mcp, projects_mcp, swimlines_mcp, features_mcp, groups_mcp, workflows_mcp, pi_events_mcp, states_mcp, teams_mcp, holidays_mcp):
+        names |= await _tool_names(server)
+    assert "add_sprint" in names
+    takes_away = {n for n in names if "sprint" in n and n.startswith(("delete", "remove", "drop"))}
+    assert takes_away == {"remove_pbi_from_sprint"}
 
 
 @pytest.mark.asyncio

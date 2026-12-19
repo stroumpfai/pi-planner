@@ -30,6 +30,10 @@ vi.mock('../SprintCell', () => ({
   ),
 }))
 
+vi.mock('../GroupCard', () => ({
+  GroupCard: ({ group }: { group: Group }) => <div data-testid="group-card">{group.name}</div>,
+}))
+
 vi.mock('../CreateGroupModal', () => ({
   CreateGroupModal: ({ featureId, pbiIds, swimlaneId, onClose }: {
     featureId: string
@@ -147,6 +151,33 @@ describe('FeatureSubRow', () => {
     await userEvent.click(screen.getByText('card:Authentication'))
     await userEvent.click(screen.getByRole('button', { name: 'close modal' }))
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+})
+
+describe('FeatureSubRow — groups not in a sprint', () => {
+  const group = (name: string, sprintIndex: number | null): Group => ({
+    system_id: `g-${name}`,
+    swimline_id: 'sw-1',
+    feature_system_id: 'f-1',
+    name,
+    sprint_index: sprintIndex,
+    order_index: null,
+    is_implicit: false,
+    story_system_id: null,
+    created_at: '2026-01-01T00:00:00Z',
+    modified_at: '2026-01-01T00:00:00Z',
+  })
+
+  it('shows nothing extra when every group has a sprint', () => {
+    render(<FeatureSubRow {...defaultProps} groups={[group('Login', 1)]} />)
+    expect(screen.queryByRole('region', { name: 'Not in a sprint' })).not.toBeInTheDocument()
+  })
+
+  it('lists the unscheduled groups under the feature card, and only those', () => {
+    render(<FeatureSubRow {...defaultProps} groups={[group('Login', 1), group('Audit', null)]} />)
+    const region = screen.getByRole('region', { name: 'Not in a sprint' })
+    expect(region).toHaveTextContent('drag onto one')
+    expect(screen.getAllByTestId('group-card').map((c) => c.textContent)).toEqual(['Audit'])
   })
 })
 

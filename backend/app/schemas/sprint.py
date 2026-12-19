@@ -3,6 +3,7 @@ from datetime import date
 from pydantic import BaseModel, Field
 
 from app.schemas.common import IterationPath, UtcDatetime
+from app.schemas.group import UnscheduledGroup
 
 
 class SprintUpdate(BaseModel):
@@ -30,3 +31,34 @@ class SprintResponse(BaseModel):
     modified_at: UtcDatetime
 
     model_config = {"from_attributes": True}
+
+
+class SprintRemovalGroup(BaseModel):
+    """A group in the sprint about to be removed: it would become unscheduled."""
+
+    system_id: str
+    name: str
+    feature_system_id: str
+    feature_id: int | None
+    feature_title: str
+    effort: float
+
+
+class SprintRemovalPreview(BaseModel):
+    """What removing a PI's last sprint would do, before it is done (ADR 0019's rule).
+
+    ``removable`` is false when the removal would be refused, and ``reason`` says
+    why: the PI is not a draft, or this is its only sprint.
+    """
+
+    sprint_id: str
+    sprint_number: int
+    removable: bool
+    reason: str | None = None
+    groups: list[SprintRemovalGroup]
+
+
+class SprintRemovalResult(BaseModel):
+    removed_sprint_number: int
+    sprint_count: int
+    unscheduled_groups: list[UnscheduledGroup]

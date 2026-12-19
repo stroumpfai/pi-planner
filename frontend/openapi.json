@@ -3953,6 +3953,63 @@
             }
           }
         }
+      },
+      "post": {
+        "tags": [
+          "sprints"
+        ],
+        "summary": "Add Sprint",
+        "description": "Append one sprint after the PI's last: no dates, no path, 0 Available.",
+        "operationId": "add_sprint_api_v1_pis__pi_id__sprints_post",
+        "parameters": [
+          {
+            "name": "pi_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Pi Id"
+            }
+          },
+          {
+            "name": "pi_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Pi Session"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SprintResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/v1/sprints/{sprint_id}": {
@@ -4006,6 +4063,124 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/SprintResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/pis/{pi_id}/sprints/last/removal-preview": {
+      "get": {
+        "tags": [
+          "sprints"
+        ],
+        "summary": "Sprint Removal Preview",
+        "description": "The groups removing the last sprint would leave unscheduled, and whether it may.",
+        "operationId": "sprint_removal_preview_api_v1_pis__pi_id__sprints_last_removal_preview_get",
+        "parameters": [
+          {
+            "name": "pi_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Pi Id"
+            }
+          },
+          {
+            "name": "pi_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Pi Session"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SprintRemovalPreview"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/pis/{pi_id}/sprints/last": {
+      "delete": {
+        "tags": [
+          "sprints"
+        ],
+        "summary": "Remove Last Sprint",
+        "description": "Remove the PI's last sprint. Its groups stay in their swimlanes, unscheduled.\n\nDrafts only (409 PI_NOT_DRAFT): once a PI runs its sprints are being worked.\nA PI keeps at least one sprint (409 ONLY_SPRINT).",
+        "operationId": "remove_last_sprint_api_v1_pis__pi_id__sprints_last_delete",
+        "parameters": [
+          {
+            "name": "pi_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Pi Id"
+            }
+          },
+          {
+            "name": "pi_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Pi Session"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SprintRemovalResult"
                 }
               }
             }
@@ -18694,6 +18869,16 @@
             },
             "type": "array",
             "title": "Teams"
+          },
+          "sprints_added": {
+            "type": "integer",
+            "title": "Sprints Added",
+            "default": 0
+          },
+          "sprints_removed": {
+            "type": "integer",
+            "title": "Sprints Removed",
+            "default": 0
           }
         },
         "type": "object",
@@ -21608,6 +21793,121 @@
           "system_id"
         ],
         "title": "SprintIterationPath"
+      },
+      "SprintRemovalGroup": {
+        "properties": {
+          "system_id": {
+            "type": "string",
+            "title": "System Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "feature_system_id": {
+            "type": "string",
+            "title": "Feature System Id"
+          },
+          "feature_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Feature Id"
+          },
+          "feature_title": {
+            "type": "string",
+            "title": "Feature Title"
+          },
+          "effort": {
+            "type": "number",
+            "title": "Effort"
+          }
+        },
+        "type": "object",
+        "required": [
+          "system_id",
+          "name",
+          "feature_system_id",
+          "feature_id",
+          "feature_title",
+          "effort"
+        ],
+        "title": "SprintRemovalGroup",
+        "description": "A group in the sprint about to be removed: it would become unscheduled."
+      },
+      "SprintRemovalPreview": {
+        "properties": {
+          "sprint_id": {
+            "type": "string",
+            "title": "Sprint Id"
+          },
+          "sprint_number": {
+            "type": "integer",
+            "title": "Sprint Number"
+          },
+          "removable": {
+            "type": "boolean",
+            "title": "Removable"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/SprintRemovalGroup"
+            },
+            "type": "array",
+            "title": "Groups"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sprint_id",
+          "sprint_number",
+          "removable",
+          "groups"
+        ],
+        "title": "SprintRemovalPreview",
+        "description": "What removing a PI's last sprint would do, before it is done (ADR 0019's rule).\n\n``removable`` is false when the removal would be refused, and ``reason`` says\nwhy: the PI is not a draft, or this is its only sprint."
+      },
+      "SprintRemovalResult": {
+        "properties": {
+          "removed_sprint_number": {
+            "type": "integer",
+            "title": "Removed Sprint Number"
+          },
+          "sprint_count": {
+            "type": "integer",
+            "title": "Sprint Count"
+          },
+          "unscheduled_groups": {
+            "items": {
+              "$ref": "#/components/schemas/UnscheduledGroup"
+            },
+            "type": "array",
+            "title": "Unscheduled Groups"
+          }
+        },
+        "type": "object",
+        "required": [
+          "removed_sprint_number",
+          "sprint_count",
+          "unscheduled_groups"
+        ],
+        "title": "SprintRemovalResult"
       },
       "SprintResponse": {
         "properties": {

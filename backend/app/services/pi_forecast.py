@@ -441,12 +441,15 @@ def _baseline_response(
                 sprints=[_team_sprint(saved.get(sprint_id)) for sprint_id in sprint_ids],
             )
         )
+    today = set(sprint_ids)
     return PIPlanBaselineResponse(
         saved_at=baseline.saved_at,
         saved_by=baseline.saved_by,
         trigger="resaved" if baseline.trigger == "resaved" else "pi_started",
         plan=[plan.get(sprint_id) for sprint_id in sprint_ids],
         teams=teams,
+        sprints_added=len(today - plan.keys()),
+        sprints_removed=len(plan.keys() - today),
     )
 
 

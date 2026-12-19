@@ -166,6 +166,22 @@ describe('useSSE', () => {
     expect(qc.invalidateQueries).toHaveBeenCalledWith({ queryKey: ['pis'] })
   })
 
+  it('pi:sprints_changed refreshes the sprints, the groups and the PI', () => {
+    // Another tab added or removed a sprint: the board's columns, and the groups
+    // a removal unscheduled, are stale for everyone watching.
+    const { qc, wrapper } = makeWrapper()
+    vi.spyOn(qc, 'invalidateQueries')
+    renderHook(() => useSSE('p-1'), { wrapper })
+    MockEventSource.instance!.emit('pi:sprints_changed', { pi_id: 'pi-1' })
+    const predicates = vi.mocked(qc.invalidateQueries).mock.calls
+      .map(([filters]) => filters?.predicate)
+      .filter((p): p is NonNullable<typeof p> => !!p)
+    const hits = (key: string) => predicates.some((p) => p({ queryKey: [key] } as never))
+    expect(hits('sprints')).toBe(true)
+    expect(hits('groups')).toBe(true)
+    expect(qc.invalidateQueries).toHaveBeenCalledWith({ queryKey: ['pis'] })
+  })
+
   it('sprint:available:pushed refreshes the numbers and the staleness badges', () => {
     // A push moves what every watcher sees, not only the pusher's own screen.
     const { qc, wrapper } = makeWrapper()

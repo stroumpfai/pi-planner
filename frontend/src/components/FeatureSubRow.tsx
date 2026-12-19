@@ -6,6 +6,7 @@ import { useBoardFindStore } from '@/stores/boardFindStore'
 import { matchesFeatureQuery } from '@/utils/featureSearch'
 import { FeatureCard } from './FeatureCard'
 import { SprintCell } from './SprintCell'
+import { GroupCard } from './GroupCard'
 import { CreateGroupModal } from './CreateGroupModal'
 import type { Feature, Group, Sprint } from '@/types'
 
@@ -28,6 +29,9 @@ export function FeatureSubRow({ feature, sprints, groups, projectId, swimlaneId,
     data: { type: 'storyhome', featureId: feature.system_id, swimlaneId },
   })
   const returning = useDragStore((s) => s.featureId === feature.system_id)
+  // A group whose sprint went away (a removed sprint, a move to a shorter PI)
+  // waits here until it is dragged onto a sprint again.
+  const unscheduled = groups.filter((g) => g.sprint_index == null)
 
   // The board's find (UX backlog #8): a match is ringed, the current one more
   // strongly and scrolled to, and everything else steps back.
@@ -70,6 +74,16 @@ export function FeatureSubRow({ feature, sprints, groups, projectId, swimlaneId,
               onCreateGroup={(featureId, pbiIds) => setPendingGroup({ featureId, pbiIds })}
             />
           </div>
+          {unscheduled.length > 0 && (
+            <section aria-label="Not in a sprint" className="mt-2 space-y-1">
+              <p className="text-[11px] font-medium text-amber-700 dark:text-amber-400">
+                Not in a sprint — drag onto one
+              </p>
+              {unscheduled.map((group) => (
+                <GroupCard key={group.system_id} group={group} projectId={projectId} featureTitle={feature.title} />
+              ))}
+            </section>
+          )}
         </div>
 
         {sprints.map((sprint, column) => (

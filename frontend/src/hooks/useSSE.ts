@@ -310,6 +310,16 @@ function handleSSEEvent(
       qc.invalidateQueries({ queryKey: ['pis'] })
       break
 
+    // A sprint was added at the end of a PI, or its last one removed — whose
+    // groups are now unscheduled (plan-sprint-cadence.md, D3).
+    case 'pi:sprints_changed':
+      qc.invalidateQueries({ predicate: (q) => q.queryKey[0] === 'sprints' })
+      qc.invalidateQueries({ predicate: (q) => q.queryKey[0] === 'groups' })
+      qc.invalidateQueries({ predicate: (q) => q.queryKey[0] === 'swimlines' })
+      qc.invalidateQueries({ queryKey: ['piHolidays'] })
+      qc.invalidateQueries({ queryKey: ['pis'] })
+      break
+
     // A team push wrote Available on this project (teams.md §6.7). It moves the
     // same numbers a hand-typed capacity does, plus the staleness the badges
     // read — which has just gone to zero for everyone watching, not only for the

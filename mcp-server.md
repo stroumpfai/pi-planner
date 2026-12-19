@@ -449,9 +449,10 @@ async def edit_lock(project_id: str):
 | `create_project` | POST /api/v1/projects/ | Create a project |
 | `update_project` | PATCH /api/v1/projects/{id} | Update name / description / effort_unit |
 | `export_project` | GET /api/v1/projects/{id}/export | Export full project as JSON |
-| `create_pi` | POST /api/v1/projects/{id}/pis | Create PI (auto-creates 5 sprints) |
+| `create_pi` | POST /api/v1/projects/{id}/pis | Create PI (auto-creates `sprint_count` sprints, else the project's `sprints_per_increment`, 5 by default) |
 | `update_pi` | PATCH /api/v1/pis/{id} | Update PI fields or transition state |
 | `update_sprint` | PATCH /api/v1/sprints/{id} | Set capacity and/or dates |
+| `add_sprint` | POST /api/v1/pis/{id}/sprints | Append one empty sprint (no remove tool: a sprint is a container, ADR 0021) |
 
 ### Group 3 — Swimline Management (lock required)
 

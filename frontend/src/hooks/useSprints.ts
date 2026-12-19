@@ -1,4 +1,4 @@
-import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQueries, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { useMutation } from '@/hooks/useMutation'
 import { sprintsApi } from '@/services/sprints'
 import type { PI, SprintUpdate } from '@/types'
@@ -42,5 +42,40 @@ export const useUpdateSprint = (piId: string) => {
       qc.invalidateQueries({ queryKey: ['swimlines'] })
       qc.invalidateQueries({ queryKey: ['pis'] })
     },
+  })
+}
+
+/** Everything a PI's sprint list moves: its columns, the groups in them, the totals. */
+function invalidateSprintList(qc: QueryClient, piId: string) {
+  qc.invalidateQueries({ queryKey: key(piId) })
+  qc.invalidateQueries({ queryKey: ['groups'] })
+  qc.invalidateQueries({ queryKey: ['swimlines'] })
+  qc.invalidateQueries({ queryKey: ['piHolidays'] })
+  qc.invalidateQueries({ queryKey: ['pis'] })
+  qc.invalidateQueries({ queryKey: ['sprintRemovalPreview', piId] })
+}
+
+export const useAddSprint = (piId: string) => {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: () => sprintsApi.add(piId),
+    onSuccess: () => invalidateSprintList(qc, piId),
+  })
+}
+
+/** Read each time the removal dialog opens, never served stale. */
+export const useSprintRemovalPreview = (piId: string, enabled: boolean) =>
+  useQuery({
+    queryKey: ['sprintRemovalPreview', piId],
+    queryFn: () => sprintsApi.removalPreview(piId),
+    enabled: enabled && !!piId,
+    staleTime: 0,
+  })
+
+export const useRemoveLastSprint = (piId: string) => {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: () => sprintsApi.removeLast(piId),
+    onSuccess: () => invalidateSprintList(qc, piId),
   })
 }

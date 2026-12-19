@@ -173,11 +173,26 @@ function planningTag(data: PIForecast, block: PlanningBlock): ReactNode {
   const baseline = data.baseline
   if (!baseline) return null
   const how = baseline.trigger === 'pi_started' ? 'PI started' : 'saved again'
+  const changed = sprintsChangedNote(baseline.sprints_added ?? 0, baseline.sprints_removed ?? 0)
   return (
-    <Tag tone="green">
-      Saved {fmtDate(baseline.saved_at)} · {how}{baseline.saved_by ? ` · by ${baseline.saved_by}` : ''}
-    </Tag>
+    <>
+      <Tag tone="green">
+        Saved {fmtDate(baseline.saved_at)} · {how}{baseline.saved_by ? ` · by ${baseline.saved_by}` : ''}
+      </Tag>
+      {changed && <span className="ml-2"><Tag tone="gray">{changed}</Tag></span>}
+    </>
   )
+}
+
+/**
+ * Why the saved plan has gaps: sprints added since it was saved are not in it,
+ * and sprints removed since are gone from it (plan-sprint-cadence.md, D3).
+ */
+export function sprintsChangedNote(added: number, removed: number): string | null {
+  const parts: string[] = []
+  if (added > 0) parts.push(`${added} sprint${added === 1 ? '' : 's'} added since, not in the plan`)
+  if (removed > 0) parts.push(`${removed} sprint${removed === 1 ? '' : 's'} removed since`)
+  return parts.length > 0 ? parts.join(' · ') : null
 }
 
 /** One bar per sprint: planned until it closes, then achieved, against the forecast line. */

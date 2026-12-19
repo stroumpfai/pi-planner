@@ -3,7 +3,7 @@ import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter } from 'react-router'
-import { PIForecastModal } from '../PIForecastModal'
+import { PIForecastModal, sprintsChangedNote } from '../PIForecastModal'
 import * as piForecastService from '@/services/piForecast'
 import type { PIForecast, PIForecastTeamSprint } from '@/types'
 
@@ -91,6 +91,19 @@ describe('PIForecastModal', () => {
     // 38 ÷ 40, 42 ÷ 42, 30 ÷ 42; PI: 110 ÷ 124.
     expect(await row('PI Planning', 'Load [%]')).toEqual(['95%', '100%', '71%', '89%'])
     expect(screen.getByText(/Saved .* · PI started · by alice/)).toBeInTheDocument()
+  })
+
+  it('says when sprints were added or removed since the plan was saved', async () => {
+    const base = forecast()
+    renderModal({ ...base, baseline: { ...base.baseline!, sprints_added: 1, sprints_removed: 2 } })
+    expect(await screen.findByText('1 sprint added since, not in the plan · 2 sprints removed since')).toBeInTheDocument()
+  })
+
+  it('says nothing about sprints when the PI kept the ones it was saved with', async () => {
+    renderModal(forecast())
+    await screen.findByText(/Saved .* · PI started/)
+    expect(screen.queryByText(/added since|removed since/)).not.toBeInTheDocument()
+    expect(sprintsChangedNote(0, 0)).toBeNull()
   })
 
   it('shows the change of each live figure since the save', async () => {

@@ -387,6 +387,26 @@ async def update_sprint(
 
 
 @projects_mcp.tool()
+async def add_sprint(
+    project_id: Annotated[str, Field(description="Project system_id (UUID) — needed to acquire the edit lock")],
+    pi_id: Annotated[str, Field(description="PI system_id (UUID) to add a sprint to")],
+    ctx: Context,
+) -> dict:
+    """
+    Append one sprint after the PI's last: the next sprint_index, no dates, no
+    iteration path, 0 Available. Set those afterwards with update_sprint.
+
+    Allowed on a draft or in-progress PI, refused on a closed one (403), and past
+    26 sprints (422 SPRINT_LIMIT). There is deliberately no tool to remove a
+    sprint: a sprint holds placed groups, so taking one away is a human act in
+    the web UI, previewed there (ADR 0021).
+    Acquires the edit lock. Returns the new SprintResponse.
+    """
+    async with edit_lock(project_id):
+        return await call_backend("POST", f"/api/v1/pis/{pi_id}/sprints")
+
+
+@projects_mcp.tool()
 async def export_pi_csv(
     pi_id: Annotated[str, Field(description="PI system_id (UUID)")],
     ctx: Context,

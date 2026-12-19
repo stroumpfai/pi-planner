@@ -13,6 +13,7 @@ from mcp_server.tools.projects import (
     create_pi,
     update_pi,
     update_sprint,
+    add_sprint,
     export_pi_csv,
     export_pi_png,
     export_pi_dashboard,
@@ -324,6 +325,27 @@ async def test_create_pi_passes_sprint_count(mock_backend, mock_ctx, patch_get_h
     )
     await create_pi(project_id=PROJECT_ID, name="Semester", sprint_count=13, ctx=mock_ctx)
     assert _last_call_body(mock_backend, "/pis")["sprint_count"] == 13
+
+
+# ---------------------------------------------------------------------------
+# add_sprint
+# ---------------------------------------------------------------------------
+
+
+async def test_add_sprint_appends_under_the_lock(mock_backend, mock_ctx, patch_get_http_request):
+    _lock_mocks(mock_backend)
+    route = mock_backend.post(f"/api/v1/pis/{PI_ID}/sprints").mock(
+        return_value=httpx.Response(201, json={"system_id": "s-6", "pi_id": PI_ID, "sprint_index": 5})
+    )
+    result = await add_sprint(project_id=PROJECT_ID, pi_id=PI_ID, ctx=mock_ctx)
+    assert result["sprint_index"] == 5
+    assert route.called
+    paths = [c.request.url.path for c in mock_backend.calls]
+    assert paths == [
+        f"/api/v1/projects/{PROJECT_ID}/edit-lock/acquire",
+        f"/api/v1/pis/{PI_ID}/sprints",
+        f"/api/v1/projects/{PROJECT_ID}/edit-lock/release",
+    ]
 
 
 # ---------------------------------------------------------------------------

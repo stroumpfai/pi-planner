@@ -5,11 +5,12 @@ import { Controller, useForm } from 'react-hook-form'
 import { useQueryClient } from '@tanstack/react-query'
 import type { AxiosError } from 'axios'
 import { useUpdatePI } from '@/hooks/usePIs'
-import { useSprints } from '@/hooks/useSprints'
+import { useAddSprint, useSprints } from '@/hooks/useSprints'
 import { useTeamCapacityStatus, statusFor } from '@/hooks/useTeamPush'
 import { pisApi } from '@/services/pis'
 import { sprintsApi } from '@/services/sprints'
 import { DateInput } from './DateInput'
+import { RemoveLastSprintDialog } from './RemoveLastSprintDialog'
 import type { PI, Sprint } from '@/types'
 
 type PIFormValues = {
@@ -19,6 +20,9 @@ type PIFormValues = {
   end_date: string
   iteration_path: string
 }
+
+/** A PI has 1 to 26 sprints (plan-sprint-cadence.md, D1). */
+const MAX_SPRINTS = 26
 
 type SprintRow = {
   system_id: string
@@ -59,6 +63,8 @@ export function EditPIModal({ open, pi, projectId, onClose }: Props) {
   const { data: pushStatuses } = useTeamCapacityStatus(projectId)
   const [sprintRows, setSprintRows] = useState<SprintRow[]>([])
   const [error, setError] = useState<string | null>(null)
+  const [removing, setRemoving] = useState(false)
+  const addSprint = useAddSprint(pi.system_id)
   const qc = useQueryClient()
 
   // Available is the team's to write when one derives it (teams.md §6.4); the
@@ -67,10 +73,17 @@ export function EditPIModal({ open, pi, projectId, onClose }: Props) {
   const derived = statusFor(pushStatuses, projectId)
   const availableIsDerived = derived != null && derived.available_source !== 'manual'
 
-  // Sync sprint rows whenever the fetched sprints change or modal opens
+  // Sync sprint rows whenever the fetched sprints change. A row already shown keeps
+  // what was typed into it: adding or removing a sprint refetches the list, and
+  // must not throw away unsaved dates on the others. The dialog mounts afresh on
+  // each open, so it still starts from the server's values.
   useEffect(() => {
-    if (sprints) setSprintRows(sprints.map(toSprintRow))
+    if (!sprints) return
+    setSprintRows((rows) => sprints.map((s) => rows.find((r) => r.system_id === s.system_id) ?? toSprintRow(s)))
   }, [sprints])
+
+  const canAdd = pi.state !== 'closed' && sprintRows.length < MAX_SPRINTS
+  const canRemove = pi.state === 'draft' && sprintRows.length > 1
 
   const { register, handleSubmit, reset, control, formState: { errors, isSubmitting, isDirty } } =
     useForm<PIFormValues>({
@@ -142,7 +155,13 @@ export function EditPIModal({ open, pi, projectId, onClose }: Props) {
   const inputClass = 'block w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 shadow-xs focus:border-blue-500 focus:ring-blue-500 sm:text-sm'
 
   // Esc, an outside click and Cancel ask first when something was entered (UX backlog #6).
-  const guard = useDiscardGuard({ open, onClose: handleClose, isDirty, values: sprintRows })
+  // Only rows that differ from the server count: a sprint added or removed here
+  // is already saved, and closing loses nothing of it.
+  const editedRows = sprintRows.filter((row) => {
+    const saved = sprints?.find((s) => s.system_id === row.system_id)
+    return !saved || JSON.stringify(toSprintRow(saved)) !== JSON.stringify(row)
+  })
+  const guard = useDiscardGuard({ open, onClose: handleClose, isDirty, values: editedRows })
 
   return (
     <Dialog.Root open={open} onOpenChange={(o) => { if (!o) guard.requestClose() }}>
@@ -296,6 +315,36 @@ export function EditPIModal({ open, pi, projectId, onClose }: Props) {
                     </tbody>
                   </table>
                 </div>
+                <div className="mt-2 flex flex-wrap items-center gap-3">
+                  {pi.state !== 'closed' && (
+                    <button
+                      type="button"
+                      onClick={() => addSprint.mutate()}
+                      disabled={!canAdd || addSprint.isPending}
+                      title={canAdd ? undefined : `A PI has at most ${MAX_SPRINTS} sprints`}
+                      className="px-3 py-1.5 text-sm font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md hover:bg-gray-50 dark:hover:bg-gray-600 disabled:opacity-50"
+                    >
+                      {addSprint.isPending ? 'Adding…' : '+ Add sprint'}
+                    </button>
+                  )}
+                  {canRemove && (
+                    <button
+                      type="button"
+                      onClick={() => setRemoving(true)}
+                      className="px-3 py-1.5 text-sm font-medium text-red-700 dark:text-red-400 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md hover:bg-red-50 dark:hover:bg-gray-600"
+                    >
+                      Remove last sprint…
+                    </button>
+                  )}
+                  {pi.state === 'in_progress' && (
+                    <p className="text-xs text-gray-500 dark:text-gray-400">
+                      Sprints of a running PI can be added but not removed. To remove one, move the PI back to Draft.
+                    </p>
+                  )}
+                </div>
+                <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                  Adding or removing a sprint takes effect at once; the rest of this form is saved with Save.
+                </p>
               </div>
             )}
 
@@ -323,6 +372,14 @@ export function EditPIModal({ open, pi, projectId, onClose }: Props) {
         </Dialog.Content>
       </Dialog.Portal>
       {guard.confirm}
+      {removing && (
+        <RemoveLastSprintDialog
+          open
+          piId={pi.system_id}
+          projectId={projectId}
+          onClose={() => setRemoving(false)}
+        />
+      )}
     </Dialog.Root>
   )
 }

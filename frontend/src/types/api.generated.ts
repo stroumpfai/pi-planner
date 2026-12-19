@@ -725,7 +725,11 @@ export interface paths {
         /** List Sprints */
         get: operations["list_sprints_api_v1_pis__pi_id__sprints_get"];
         put?: never;
-        post?: never;
+        /**
+         * Add Sprint
+         * @description Append one sprint after the PI's last: no dates, no path, 0 Available.
+         */
+        post: operations["add_sprint_api_v1_pis__pi_id__sprints_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -747,6 +751,49 @@ export interface paths {
         head?: never;
         /** Update Sprint */
         patch: operations["update_sprint_api_v1_sprints__sprint_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/pis/{pi_id}/sprints/last/removal-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Sprint Removal Preview
+         * @description The groups removing the last sprint would leave unscheduled, and whether it may.
+         */
+        get: operations["sprint_removal_preview_api_v1_pis__pi_id__sprints_last_removal_preview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pis/{pi_id}/sprints/last": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove Last Sprint
+         * @description Remove the PI's last sprint. Its groups stay in their swimlanes, unscheduled.
+         *
+         *     Drafts only (409 PI_NOT_DRAFT): once a PI runs its sprints are being worked.
+         *     A PI keeps at least one sprint (409 ONLY_SPRINT).
+         */
+        delete: operations["remove_last_sprint_api_v1_pis__pi_id__sprints_last_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/projects/{project_id}/edit-lock": {
@@ -5171,6 +5218,16 @@ export interface components {
             plan: (number | null)[];
             /** Teams */
             teams: components["schemas"]["PIPlanBaselineTeam"][];
+            /**
+             * Sprints Added
+             * @default 0
+             */
+            sprints_added?: number;
+            /**
+             * Sprints Removed
+             * @default 0
+             */
+            sprints_removed?: number;
         };
         /**
          * PIPlanBaselineTeam
@@ -6357,6 +6414,52 @@ export interface components {
             system_id: string;
             /** Iteration Path */
             iteration_path?: string | null;
+        };
+        /**
+         * SprintRemovalGroup
+         * @description A group in the sprint about to be removed: it would become unscheduled.
+         */
+        SprintRemovalGroup: {
+            /** System Id */
+            system_id: string;
+            /** Name */
+            name: string;
+            /** Feature System Id */
+            feature_system_id: string;
+            /** Feature Id */
+            feature_id: number | null;
+            /** Feature Title */
+            feature_title: string;
+            /** Effort */
+            effort: number;
+        };
+        /**
+         * SprintRemovalPreview
+         * @description What removing a PI's last sprint would do, before it is done (ADR 0019's rule).
+         *
+         *     ``removable`` is false when the removal would be refused, and ``reason`` says
+         *     why: the PI is not a draft, or this is its only sprint.
+         */
+        SprintRemovalPreview: {
+            /** Sprint Id */
+            sprint_id: string;
+            /** Sprint Number */
+            sprint_number: number;
+            /** Removable */
+            removable: boolean;
+            /** Reason */
+            reason?: string | null;
+            /** Groups */
+            groups: components["schemas"]["SprintRemovalGroup"][];
+        };
+        /** SprintRemovalResult */
+        SprintRemovalResult: {
+            /** Removed Sprint Number */
+            removed_sprint_number: number;
+            /** Sprint Count */
+            sprint_count: number;
+            /** Unscheduled Groups */
+            unscheduled_groups: components["schemas"]["UnscheduledGroup"][];
         };
         /** SprintResponse */
         SprintResponse: {
@@ -9184,6 +9287,39 @@ export interface operations {
             };
         };
     };
+    add_sprint_api_v1_pis__pi_id__sprints_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pi_id: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SprintResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     update_sprint_api_v1_sprints__sprint_id__patch: {
         parameters: {
             query?: never;
@@ -9208,6 +9344,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SprintResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    sprint_removal_preview_api_v1_pis__pi_id__sprints_last_removal_preview_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pi_id: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SprintRemovalPreview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_last_sprint_api_v1_pis__pi_id__sprints_last_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pi_id: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SprintRemovalResult"];
                 };
             };
             /** @description Validation Error */
