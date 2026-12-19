@@ -32,6 +32,9 @@ class Project(Base):
     # How many sprints a new PI gets (1–26). Read once, at PI creation: after that
     # a PI has as many sprints as it has rows (plan-sprint-cadence.md, D1).
     sprints_per_increment: Mapped[int] = mapped_column(Integer, nullable=False, server_default="5", default=5)
+    # Sprint length in weeks (1–6), or null for no automatic dates. Only fills in
+    # blank sprint dates; never rewrites one (plan-sprint-cadence.md, D5).
+    sprint_length_weeks: Mapped[int | None] = mapped_column(Integer)
     # UTC, set by every CSV import that is applied, changes or not: how fresh the
     # Done figures are (spec/pi-plan-baseline.md §4). Null until the first import.
     last_csv_import_at: Mapped[datetime | None] = mapped_column(DateTime)

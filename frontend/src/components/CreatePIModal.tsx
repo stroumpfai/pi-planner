@@ -7,6 +7,8 @@ import { failureMessage, isAnnounced } from '@/services/api'
 import { useCreatePI } from '@/hooks/usePIs'
 import { useProject } from '@/hooks/useProjects'
 import { DateInput } from './DateInput'
+import { fmtDate } from '@/utils/dates'
+import { sprintDates, weeksLabel } from '@/utils/sprintDates'
 
 type FormValues = {
   name: string
@@ -14,6 +16,7 @@ type FormValues = {
   start_date: string  // ISO YYYY-MM-DD
   end_date: string
   sprint_count: string
+  generate_sprint_dates: boolean
 }
 
 /** A PI has 1 to 26 sprints (plan-sprint-cadence.md, D1). */
@@ -32,9 +35,9 @@ export function CreatePIModal({ open, projectId, onClose }: Props) {
   // Only while open: the panel keeps this dialog mounted.
   const { data: project } = useProject(projectId, { enabled: open })
   const projectSprints = project?.sprints_per_increment ?? DEFAULT_SPRINTS
-  const { register, handleSubmit, reset, resetField, control, setError, formState: { errors, isSubmitting, isDirty } } =
+  const { register, handleSubmit, reset, resetField, control, setError, watch, formState: { errors, isSubmitting, isDirty } } =
     useForm<FormValues>({
-      defaultValues: { name: '', description: '', start_date: '', end_date: '', sprint_count: String(projectSprints) },
+      defaultValues: { name: '', description: '', start_date: '', end_date: '', sprint_count: String(projectSprints), generate_sprint_dates: true },
     })
 
   // Prefilled from the project's setting once it is known, as a default: the
@@ -45,6 +48,15 @@ export function CreatePIModal({ open, projectId, onClose }: Props) {
 
   const handleClose = () => { reset(); onClose() }
 
+  // D5: with a sprint length and a start date, the server dates every sprint.
+  // Shown here first, and the end date it implies, so nothing is a surprise.
+  const weeks = project?.sprint_length_weeks ?? null
+  const [startDate, endDate, countText, generate] = watch(['start_date', 'end_date', 'sprint_count', 'generate_sprint_dates'])
+  const count = Number(countText)
+  const canGenerate = weeks != null && !!startDate && Number.isInteger(count) && count >= MIN_SPRINTS && count <= MAX_SPRINTS
+  const preview = canGenerate && generate ? sprintDates(startDate, weeks, count) : null
+  const lastEnd = preview?.[preview.length - 1]?.end_date
+
   const onSubmit = async (values: FormValues) => {
     try {
       await createPI.mutateAsync({
@@ -53,6 +65,7 @@ export function CreatePIModal({ open, projectId, onClose }: Props) {
         start_date: values.start_date || null,
         end_date: values.end_date || null,
         sprint_count: Number(values.sprint_count),
+        generate_sprint_dates: values.generate_sprint_dates,
       })
       reset()
       onClose()
@@ -60,6 +73,11 @@ export function CreatePIModal({ open, projectId, onClose }: Props) {
       const detail = (err as AxiosError<{ detail?: { error?: string } }>)?.response?.data?.detail
       if (detail?.error === 'ACTIVE_PI_EXISTS') {
         setError('root', { message: 'Close the current In Progress PI before starting another.' })
+      } else if (detail?.error === 'SPRINT_DATES_MISALIGNED') {
+        setError('root', {
+          message: `${failureMessage(err, 'The sprint dates clash with another project of the team.')} `
+            + 'Untick “Fill in sprint dates” to date the sprints by hand.',
+        })
       } else if (!isAnnounced(err)) {
         setError('root', { message: failureMessage(err, 'Could not create the PI — please try again.') })
       }
@@ -163,6 +181,38 @@ export function CreatePIModal({ open, projectId, onClose }: Props) {
               </p>
               {errors.sprint_count && <p className="mt-1 text-xs text-red-600">{errors.sprint_count.message}</p>}
             </div>
+
+            {weeks != null && (
+              <div>
+                <label className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
+                  <input type="checkbox" {...register('generate_sprint_dates')} />
+                  Fill in sprint dates ({weeksLabel(weeks)} each)
+                </label>
+                {generate && !startDate && (
+                  <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">Give a start date to have them filled in.</p>
+                )}
+                {preview && (
+                  <>
+                    <ol aria-label="Sprint dates" className="mt-2 max-h-32 overflow-y-auto rounded-md border border-gray-200 dark:border-gray-700 px-3 py-1 text-xs text-gray-600 dark:text-gray-300">
+                      {preview.map((d, i) => (
+                        <li key={d.start_date} className="flex justify-between py-0.5">
+                          <span>Sprint {i + 1}</span>
+                          <span>{fmtDate(d.start_date)} – {fmtDate(d.end_date)}</span>
+                        </li>
+                      ))}
+                    </ol>
+                    {!endDate && (
+                      <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">The PI will end on {fmtDate(lastEnd)}, with its last sprint.</p>
+                    )}
+                    {endDate && endDate !== lastEnd && (
+                      <p role="status" className="mt-1 text-xs text-amber-700 dark:text-amber-400">
+                        The last sprint ends on {fmtDate(lastEnd)}, not on the PI&rsquo;s end date ({fmtDate(endDate)}). Both are kept as shown.
+                      </p>
+                    )}
+                  </>
+                )}
+              </div>
+            )}
 
             {errors.root && (
               <p className="text-xs text-red-600">{errors.root.message}</p>

@@ -8,6 +8,7 @@ from app.schemas.group import UnscheduledGroup
 
 #: A PI has 1 to 26 sprints: 26 is a semester of one-week sprints.
 MIN_SPRINTS, MAX_SPRINTS = 1, 26
+MIN_SPRINT_WEEKS, MAX_SPRINT_WEEKS = 1, 6
 
 
 def _validate_azure_devops_url(value: str | None) -> str | None:
@@ -60,6 +61,8 @@ class ProjectCreate(BaseModel):
     work_item_path_template: str | None = Field(None, max_length=500)
     # How many sprints each new PI gets. Existing PIs keep theirs.
     sprints_per_increment: int = Field(5, ge=MIN_SPRINTS, le=MAX_SPRINTS)
+    # Weeks per sprint; null means no automatic sprint dates.
+    sprint_length_weeks: int | None = Field(None, ge=MIN_SPRINT_WEEKS, le=MAX_SPRINT_WEEKS)
 
     _normalize_url = field_validator("azure_devops_url")(_validate_azure_devops_url)
     _normalize_template = field_validator("work_item_path_template")(
@@ -74,6 +77,8 @@ class ProjectUpdate(BaseModel):
     work_item_path_template: str | None = Field(None, max_length=500)
     effort_unit: str | None = Field(None, max_length=20)
     sprints_per_increment: int | None = Field(None, ge=MIN_SPRINTS, le=MAX_SPRINTS)
+    # Sent as null, clears the length (no automatic dates); absent, keeps it.
+    sprint_length_weeks: int | None = Field(None, ge=MIN_SPRINT_WEEKS, le=MAX_SPRINT_WEEKS)
 
     _normalize_url = field_validator("azure_devops_url")(_validate_azure_devops_url)
     _normalize_template = field_validator("work_item_path_template")(
@@ -105,6 +110,7 @@ class ProjectResponse(BaseModel):
     work_item_path_template: str | None
     effort_unit: str
     sprints_per_increment: int = 5
+    sprint_length_weeks: int | None = None
     created_at: UtcDatetime
     modified_at: UtcDatetime
     # The PI whose dates cover today (UTC), or None when no PI does. Filled by

@@ -44,6 +44,13 @@ def sprints_per_increment_from(proj_data: dict[str, Any]) -> int:
     return value if isinstance(value, int) and 1 <= value <= 26 else 5
 
 
+def sprint_length_weeks_from(proj_data: dict[str, Any]) -> int | None:
+    """A serialized project's sprint length in weeks; None (no automatic dates)
+    in files from before it existed, or when the value is out of range."""
+    value = proj_data.get("sprint_length_weeks")
+    return value if isinstance(value, int) and 1 <= value <= 6 else None
+
+
 def restore_pi_structures(db: AsyncSession, proj_data: dict[str, Any], project_id: str) -> None:
     for pi in proj_data["pis"]:
         db.add(PI(
@@ -332,6 +339,7 @@ async def serialize_project(db: AsyncSession, project: Project) -> dict[str, Any
             "work_item_path_template": project.work_item_path_template,
             "effort_unit": project.effort_unit,
             "sprints_per_increment": project.sprints_per_increment,
+            "sprint_length_weeks": project.sprint_length_weeks,
             "created_at": project.created_at.isoformat(),
             "modified_at": project.modified_at.isoformat(),
             "states": [

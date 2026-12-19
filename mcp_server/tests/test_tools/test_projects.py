@@ -148,6 +148,18 @@ async def test_update_project_sets_sprints_per_increment(mock_backend, mock_ctx,
     assert body == {"sprints_per_increment": 6}
 
 
+async def test_update_project_sets_and_clears_the_sprint_length(mock_backend, mock_ctx, patch_get_http_request):
+    _lock_mocks(mock_backend)
+    mock_backend.patch(f"/api/v1/projects/{PROJECT_ID}").mock(
+        return_value=httpx.Response(200, json=PROJECT_RESP)
+    )
+    await update_project(project_id=PROJECT_ID, sprint_length_weeks=2, ctx=mock_ctx)
+    assert _last_call_body(mock_backend, f"/projects/{PROJECT_ID}", method="PATCH") == {"sprint_length_weeks": 2}
+    # 0 means "no length": the backend clears it on an explicit null.
+    await update_project(project_id=PROJECT_ID, sprint_length_weeks=0, ctx=mock_ctx)
+    assert _last_call_body(mock_backend, f"/projects/{PROJECT_ID}", method="PATCH") == {"sprint_length_weeks": None}
+
+
 async def test_update_project_omits_none_fields(mock_backend, mock_ctx, patch_get_http_request):
     _lock_mocks(mock_backend)
     mock_backend.patch(f"/api/v1/projects/{PROJECT_ID}").mock(
@@ -325,6 +337,15 @@ async def test_create_pi_passes_sprint_count(mock_backend, mock_ctx, patch_get_h
     )
     await create_pi(project_id=PROJECT_ID, name="Semester", sprint_count=13, ctx=mock_ctx)
     assert _last_call_body(mock_backend, "/pis")["sprint_count"] == 13
+
+
+async def test_create_pi_sends_generate_sprint_dates_only_to_opt_out(mock_backend, mock_ctx, patch_get_http_request):
+    _lock_mocks(mock_backend)
+    mock_backend.post(f"/api/v1/projects/{PROJECT_ID}/pis").mock(return_value=httpx.Response(201, json=PI_RESP))
+    await create_pi(project_id=PROJECT_ID, name="Q1", ctx=mock_ctx)
+    assert "generate_sprint_dates" not in _last_call_body(mock_backend, "/pis")
+    await create_pi(project_id=PROJECT_ID, name="Q1", generate_sprint_dates=False, ctx=mock_ctx)
+    assert _last_call_body(mock_backend, "/pis")["generate_sprint_dates"] is False
 
 
 # ---------------------------------------------------------------------------

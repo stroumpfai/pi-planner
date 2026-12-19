@@ -535,3 +535,18 @@ def test_existing_projects_keep_five_sprints_per_pi_after_upgrade(tmp_path):
     assert _columns(db_path, "projects")["sprints_per_increment"] is False  # NOT NULL
     with sqlite3.connect(db_path) as conn:
         assert conn.execute("SELECT sprints_per_increment FROM projects").fetchone() == (5,)
+
+
+def test_existing_projects_have_no_sprint_length_after_upgrade(tmp_path):
+    db_path = tmp_path / "migrated.sqlite"
+    _alembic("d4f6a8c0e2b1", db_path)  # head before sprint_length_weeks
+    with sqlite3.connect(db_path) as conn:
+        conn.execute(
+            "INSERT INTO projects (system_id, name, created_at, modified_at)"
+            f" VALUES ('p1', 'Billing', '{_NOW}', '{_NOW}')"
+        )
+    _alembic("head", db_path)
+
+    assert _columns(db_path, "projects")["sprint_length_weeks"] is True  # nullable
+    with sqlite3.connect(db_path) as conn:
+        assert conn.execute("SELECT sprint_length_weeks FROM projects").fetchone() == (None,)

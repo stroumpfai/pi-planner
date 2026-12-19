@@ -6,6 +6,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { useUpdateProject } from '@/hooks/useProjects'
 import { ProjectStatesModal } from './ProjectStatesModal'
+import { SprintLengthField, sprintLengthValue } from './SprintLengthField'
 import { AZURE_DEVOPS_TEMPLATE, JIRA_TEMPLATE } from '@/utils/workItemUrl'
 import type { AxiosError } from 'axios'
 import { failureMessage, isAnnounced } from '@/services/api'
@@ -34,6 +35,8 @@ const schema = z.object({
     .int('A PI has 1 to 26 sprints')
     .min(1, 'A PI has 1 to 26 sprints')
     .max(26, 'A PI has 1 to 26 sprints'),
+  // Weeks, as the select's string; '' means no automatic sprint dates (D5).
+  sprint_length_weeks: z.string().optional(),
 })
 
 type FormValues = z.infer<typeof schema>
@@ -70,10 +73,11 @@ export function EditProjectModal({ open, project, onClose }: Props) {
         work_item_path_template: project.work_item_path_template ?? '',
         effort_unit: project.effort_unit ?? 'pts',
         sprints_per_increment: project.sprints_per_increment ?? 5,
+        sprint_length_weeks: project.sprint_length_weeks == null ? '' : String(project.sprint_length_weeks),
       })
       setLinkPreset(presetFromTemplate(project.work_item_path_template))
     }
-  }, [open, project.name, project.description, project.azure_devops_url, project.work_item_path_template, project.effort_unit, project.sprints_per_increment, reset])
+  }, [open, project.name, project.description, project.azure_devops_url, project.work_item_path_template, project.effort_unit, project.sprints_per_increment, project.sprint_length_weeks, reset])
 
   const handlePresetChange = (value: LinkPreset) => {
     setLinkPreset(value)
@@ -92,6 +96,7 @@ export function EditProjectModal({ open, project, onClose }: Props) {
         work_item_path_template: values.work_item_path_template || null,
         effort_unit: values.effort_unit?.trim() || 'pts',
         sprints_per_increment: values.sprints_per_increment,
+        sprint_length_weeks: sprintLengthValue(values.sprint_length_weeks),
       })
       onClose()
     } catch (err) {
@@ -186,6 +191,8 @@ export function EditProjectModal({ open, project, onClose }: Props) {
                 How many sprints a new PI gets, 1 to 26. Applies to new PIs; existing ones keep their sprints.
               </p>
             </div>
+
+            <SprintLengthField id="edit-proj-sprint-length" registration={register('sprint_length_weeks')} />
 
             <div>
               <label htmlFor="edit-proj-link-preset" className="block text-sm font-medium text-gray-700 dark:text-gray-300">Work-item links</label>

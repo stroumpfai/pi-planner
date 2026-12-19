@@ -40,6 +40,7 @@ different projects that overlap on a day both are served can disagree.
 from dataclasses import dataclass
 from datetime import date
 
+from fastapi import HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -297,3 +298,29 @@ async def conflicts_for_project(
     mine = [w for w in await load_windows(db, [project_id]) if _inside(w, known)]
     theirs = [w for w in await load_windows(db, list(resolved)) if _inside(w, known)]
     return conflicts_between(mine, theirs, known)
+
+
+async def refuse_misalignment(db: AsyncSession, project_id: str) -> None:
+    """Sprint dates must match across the projects one team serves (§6.8, WP-7G).
+
+    Checked after the change is flushed, so the rule is stated once against the
+    would-be state rather than reimplemented against a pending diff. A team
+    serving a single project has no siblings and pays one cheap query for the
+    check; enforcement only begins once a second project is assigned.
+    """
+    siblings = await sibling_project_ids(db, project_id)
+    if not siblings:
+        return
+    await db.flush()
+    conflicts = await conflicts_for_project(db, project_id, sibling_ids=siblings)
+    if not conflicts:
+        return
+    await db.rollback()
+    raise HTTPException(
+        status_code=status.HTTP_409_CONFLICT,
+        detail={
+            "error": "SPRINT_DATES_MISALIGNED",
+            "message": conflicts[0].message(),
+            "conflicts": [conflict.as_dict() for conflict in conflicts],
+        },
+    )

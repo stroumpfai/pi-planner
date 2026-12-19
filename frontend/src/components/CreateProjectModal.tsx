@@ -4,6 +4,7 @@ import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { useCreateProject } from '@/hooks/useProjects'
+import { SprintLengthField, sprintLengthValue } from './SprintLengthField'
 import type { AxiosError } from 'axios'
 import { failureMessage, isAnnounced } from '@/services/api'
 
@@ -22,6 +23,8 @@ const schema = z.object({
     .int('A PI has 1 to 26 sprints')
     .min(1, 'A PI has 1 to 26 sprints')
     .max(26, 'A PI has 1 to 26 sprints'),
+  // Weeks, as the select's string; '' means no automatic sprint dates (D5).
+  sprint_length_weeks: z.string().optional(),
 })
 
 type FormValues = z.infer<typeof schema>
@@ -35,7 +38,7 @@ export function CreateProjectModal({ open, onClose }: Props) {
   const create = useCreateProject()
   const { register, handleSubmit, reset, setError, formState: { errors, isSubmitting, isDirty } } = useForm<FormValues>({
     resolver: zodResolver(schema),
-    defaultValues: { sprints_per_increment: 5 },
+    defaultValues: { sprints_per_increment: 5, sprint_length_weeks: '' },
   })
 
   const onSubmit = async (values: FormValues) => {
@@ -45,6 +48,7 @@ export function CreateProjectModal({ open, onClose }: Props) {
         description: values.description || null,
         azure_devops_url: values.azure_devops_url || null,
         sprints_per_increment: values.sprints_per_increment,
+        sprint_length_weeks: sprintLengthValue(values.sprint_length_weeks),
       })
       reset()
       onClose()
@@ -125,6 +129,8 @@ export function CreateProjectModal({ open, onClose }: Props) {
                 How many sprints a new PI gets, 1 to 26. 5 suits SAFe PIs; a quarter of two-week sprints has 6 or 7.
               </p>
             </div>
+
+            <SprintLengthField id="proj-sprint-length" registration={register('sprint_length_weeks')} />
 
             {errors.root && (
               <p role="alert" className="text-xs text-red-600">{errors.root.message}</p>

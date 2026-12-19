@@ -11,6 +11,7 @@ from app.models.feature import Feature
 from app.models.group import Group
 from app.models.pbi import PBI
 from app.models.pi import PI
+from app.models.project import Project
 from app.models.sprint import Sprint
 from app.models.swimline import Swimline
 from app.models.user import User
@@ -21,7 +22,8 @@ from app.services import team_push
 from app.services.effort import sprint_efforts_for_pi
 from app.services.events import broadcaster
 from app.services.iteration_placement import iteration_path_taken
-from app.services.sprint_alignment import conflicts_for_project, sibling_project_ids
+from app.services.sprint_alignment import refuse_misalignment
+from app.services.sprint_dates import next_sprint_dates
 from app.services.sprint_index import MAX_SPRINTS, sprint_count
 from app.services.team_events import notify_team_achievement
 
@@ -57,32 +59,6 @@ async def _refuse_derived_available(db: AsyncSession, project_id: str) -> None:
             ),
             "team_id": context.team.system_id,
             "team_name": context.team.name,
-        },
-    )
-
-
-async def _refuse_misalignment(db: AsyncSession, project_id: str) -> None:
-    """Sprint dates must match across the projects one team serves (§6.8, WP-7G).
-
-    Checked after the change is flushed, so the rule is stated once against the
-    would-be state rather than reimplemented against a pending diff. A team
-    serving a single project has no siblings and pays one cheap query for the
-    check; enforcement only begins once a second project is assigned.
-    """
-    siblings = await sibling_project_ids(db, project_id)
-    if not siblings:
-        return
-    await db.flush()
-    conflicts = await conflicts_for_project(db, project_id, sibling_ids=siblings)
-    if not conflicts:
-        return
-    await db.rollback()
-    raise HTTPException(
-        status_code=status.HTTP_409_CONFLICT,
-        detail={
-            "error": "SPRINT_DATES_MISALIGNED",
-            "message": conflicts[0].message(),
-            "conflicts": [conflict.as_dict() for conflict in conflicts],
         },
     )
 
@@ -154,7 +130,7 @@ async def update_sprint(
 
     sprint.modified_at = datetime.now(timezone.utc)
     if project_id and fields & {"start_date", "end_date"}:
-        await _refuse_misalignment(db, project_id)
+        await refuse_misalignment(db, project_id)
     await db.commit()
     await db.refresh(sprint)
 
@@ -219,7 +195,11 @@ async def add_sprint(
     db: Annotated[AsyncSession, Depends(get_session)],
     _: Annotated[User, Depends(require_edit_lock)],
 ) -> SprintResponse:
-    """Append one sprint after the PI's last: no dates, no path, 0 Available."""
+    """Append one sprint after the PI's last: no path, 0 Available.
+
+    Dated when the project has a sprint length and the last sprint has an end
+    date: the new one follows on from it (D5). Otherwise undated.
+    """
     pi = await _pi_or_404(db, pi_id)
     if pi.state == "closed":
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Closed PIs are read-only")
@@ -233,7 +213,13 @@ async def add_sprint(
             },
         )
     sprint = Sprint(pi_id=pi_id, sprint_index=count, available=0)
+    project = await db.get(Project, pi.project_id)
+    last = (await _ordered_sprints(db, pi_id))[-1:] if count else []
+    if project and project.sprint_length_weeks and last and last[0].end_date:
+        sprint.start_date, sprint.end_date = next_sprint_dates(last[0].end_date, project.sprint_length_weeks)
     db.add(sprint)
+    if sprint.start_date:
+        await refuse_misalignment(db, pi.project_id)
     await db.commit()
     await db.refresh(sprint)
     await broadcaster.broadcast(pi.project_id, _SPRINTS_CHANGED, {"pi_id": pi_id})

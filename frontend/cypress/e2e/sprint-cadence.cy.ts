@@ -66,4 +66,31 @@ describe('Sprints per PI', () => {
       cy.get(`[data-testid="sprintcell:${laneId}:${featureId}:5"]`).should('contain', 'Late work')
     })
   })
+  it('a two-week sprint length dates a new PI’s sprints and its end', () => {
+    cy.projectAction('Quarterly', 'Edit')
+    cy.get('[role="dialog"]').within(() => {
+      cy.get('#edit-proj-sprints').clear().type('3')
+      cy.get('#edit-proj-sprint-length').select('2 weeks')
+      cy.contains('button', /^Save$/).click()
+    })
+    cy.get('[role="dialog"]').should('not.exist')
+
+    cy.openProject('Quarterly')
+    cy.enterEditMode()
+    cy.contains('button', /\+ new pi/i).click()
+    cy.get('[role="dialog"]').within(() => {
+      cy.get('input[name="name"]').type('Q1-2027')
+      cy.get('#pi-start').type('04.01.2027').blur()
+      cy.get('[aria-label="Sprint dates"] li').should('have.length', 3)
+        .last().should('contain', '01.02.2027 – 14.02.2027')
+      cy.contains('The PI will end on 14.02.2027, with its last sprint.')
+      cy.contains('button', /^Create PI$/).click()
+    })
+    cy.get('[role="dialog"]').should('not.exist')
+    cy.contains('li', 'Q1-2027').should('contain', '14.02.2027')
+
+    cy.openPI('Q1-2027')
+    cy.contains('04.01.2027 – 17.01.2027').should('be.visible')
+    cy.contains('01.02.2027 – 14.02.2027').should('be.visible')
+  })
 })

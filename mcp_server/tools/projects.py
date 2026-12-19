@@ -62,9 +62,20 @@ async def update_project(
             ),
         ),
     ] = None,
+    sprint_length_weeks: Annotated[
+        int | None,
+        Field(
+            default=None, ge=0, le=6,
+            description=(
+                "Sprint length in weeks (1–6), or 0 for none. With a length, a new PI with a "
+                "start date gets its sprint dates filled in, and an added sprint follows on from "
+                "the last. Dates already set are never rewritten."
+            ),
+        ),
+    ] = None,
 ) -> dict:
     """
-    Update project metadata: name, description, effort unit and/or sprints per PI.
+    Update project metadata: name, description, effort unit, sprints per PI and/or sprint length.
 
     Acquires the edit lock for the duration of the update.
     Only supply the fields you want to change — unset fields are left as-is.
@@ -79,6 +90,8 @@ async def update_project(
         body["effort_unit"] = effort_unit
     if sprints_per_increment is not None:
         body["sprints_per_increment"] = sprints_per_increment
+    if sprint_length_weeks is not None:
+        body["sprint_length_weeks"] = sprint_length_weeks or None
 
     async with edit_lock(project_id):
         return await call_backend("PATCH", f"/api/v1/projects/{project_id}", json=body)
@@ -191,12 +204,26 @@ async def create_pi(
             description="How many sprints the PI gets (1–26). Omit to use the project's sprints_per_increment.",
         ),
     ] = None,
+    generate_sprint_dates: Annotated[
+        bool,
+        Field(
+            default=True,
+            description=(
+                "Fill in the sprints' dates from start_date and the project's sprint_length_weeks "
+                "(back to back; a blank end_date becomes the last sprint's end). Ignored when "
+                "either is missing. Set false to date the sprints by hand."
+            ),
+        ),
+    ] = True,
 ) -> dict:
     """
     Create a new PI (Program Increment) within a project.
 
     Automatically creates the PI's sprints — sprint_count of them, or the project's
     sprints_per_increment (5 unless changed) — as sprint_index 0 … n-1 with zero Available.
+    When the project has a sprint length and start_date is given, the sprints come dated
+    (see generate_sprint_dates); a team serving another project may then refuse the
+    dates (409 SPRINT_DATES_MISALIGNED).
     Use update_sprint afterwards to set Available, dates and iteration paths on each sprint.
     Only one PI can be in 'in_progress' state at a time — attempting to create
     a second active PI returns a 409 error.
@@ -214,6 +241,8 @@ async def create_pi(
         body["iteration_path"] = iteration_path
     if sprint_count is not None:
         body["sprint_count"] = sprint_count
+    if not generate_sprint_dates:
+        body["generate_sprint_dates"] = False
 
     async with edit_lock(project_id):
         return await call_backend(
@@ -393,8 +422,10 @@ async def add_sprint(
     ctx: Context,
 ) -> dict:
     """
-    Append one sprint after the PI's last: the next sprint_index, no dates, no
-    iteration path, 0 Available. Set those afterwards with update_sprint.
+    Append one sprint after the PI's last: the next sprint_index, no iteration
+    path, 0 Available. Dated only when the project has a sprint_length_weeks and
+    the last sprint has an end date: it then follows on from it. Set the rest
+    afterwards with update_sprint.
 
     Allowed on a draft or in-progress PI, refused on a closed one (403), and past
     26 sprints (422 SPRINT_LIMIT). There is deliberately no tool to remove a

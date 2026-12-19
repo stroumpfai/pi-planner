@@ -9,9 +9,9 @@ import { useProject } from '@/hooks/useProjects'
 vi.mock('@/hooks/usePIs')
 vi.mock('@/hooks/useProjects')
 
-function projectWithSprints(sprints_per_increment: number) {
+function projectWithSprints(sprints_per_increment: number, sprint_length_weeks: number | null = null) {
   vi.mocked(useProject).mockReturnValue({
-    data: { system_id: 'p-1', sprints_per_increment },
+    data: { system_id: 'p-1', sprints_per_increment, sprint_length_weeks },
   } as unknown as ReturnType<typeof useProject>)
 }
 
@@ -63,6 +63,7 @@ describe('CreatePIModal', () => {
         start_date: null,
         end_date: null,
         sprint_count: 5,
+        generate_sprint_dates: true,
       }),
     )
     expect(onClose).toHaveBeenCalled()
@@ -85,6 +86,7 @@ describe('CreatePIModal', () => {
         start_date: '2026-04-01',
         end_date: '2026-06-30',
         sprint_count: 5,
+        generate_sprint_dates: true,
       }),
     )
   })
@@ -165,5 +167,77 @@ describe('CreatePIModal sprint count', () => {
     await userEvent.click(screen.getByRole('button', { name: /create pi/i }))
     expect(await screen.findByText('A PI has 1 to 26 sprints')).toBeInTheDocument()
     expect(mutateAsync).not.toHaveBeenCalled()
+  })
+})
+
+describe('CreatePIModal sprint dates (D5)', () => {
+  async function typeDates(start: string, end?: string) {
+    await userEvent.type(screen.getByLabelText(/start date/i), start)
+    if (end) await userEvent.type(screen.getByLabelText(/end date/i), end)
+    await userEvent.tab()
+  }
+
+  it('offers nothing without a project sprint length', () => {
+    render(<CreatePIModal {...defaultProps} />, { wrapper: makeWrapper() })
+    expect(screen.queryByLabelText(/fill in sprint dates/i)).not.toBeInTheDocument()
+  })
+
+  it('previews the sprint dates and the end date they give', async () => {
+    projectWithSprints(3, 2)
+    render(<CreatePIModal {...defaultProps} />, { wrapper: makeWrapper() })
+    expect(screen.getByLabelText(/fill in sprint dates \(2 weeks each\)/i)).toBeChecked()
+    expect(screen.getByText(/give a start date/i)).toBeInTheDocument()
+
+    await typeDates('04.01.2027')
+    const rows = screen.getAllByRole('listitem').map((li) => li.textContent)
+    expect(rows).toEqual([
+      'Sprint 104.01.2027 – 17.01.2027',
+      'Sprint 218.01.2027 – 31.01.2027',
+      'Sprint 301.02.2027 – 14.02.2027',
+    ])
+    expect(screen.getByText('The PI will end on 14.02.2027, with its last sprint.')).toBeInTheDocument()
+  })
+
+  it('names a mismatched end date rather than changing it', async () => {
+    projectWithSprints(2, 2)
+    render(<CreatePIModal {...defaultProps} />, { wrapper: makeWrapper() })
+    await typeDates('04.01.2027', '29.01.2027')
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'The last sprint ends on 31.01.2027, not on the PI’s end date (29.01.2027).',
+    )
+  })
+
+  it('follows a changed sprint count', async () => {
+    projectWithSprints(2, 1)
+    render(<CreatePIModal {...defaultProps} />, { wrapper: makeWrapper() })
+    await typeDates('04.01.2027')
+    await userEvent.clear(screen.getByLabelText(/^sprints$/i))
+    await userEvent.type(screen.getByLabelText(/^sprints$/i), '4')
+    expect(screen.getAllByRole('listitem')).toHaveLength(4)
+  })
+
+  it('can be turned off for this PI', async () => {
+    projectWithSprints(2, 2)
+    render(<CreatePIModal {...defaultProps} />, { wrapper: makeWrapper() })
+    await userEvent.type(screen.getByLabelText(/name/i), 'Q1')
+    await typeDates('04.01.2027')
+    await userEvent.click(screen.getByLabelText(/fill in sprint dates/i))
+    expect(screen.queryByRole('list', { name: 'Sprint dates' })).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: /create pi/i }))
+    await waitFor(() => expect(mutateAsync).toHaveBeenCalledWith(expect.objectContaining({ generate_sprint_dates: false })))
+  })
+
+  it('says how to get past a clash with another project of the team', async () => {
+    projectWithSprints(2, 2)
+    mutateAsync.mockRejectedValue({
+      isAxiosError: true,
+      response: { status: 409, data: { detail: { error: 'SPRINT_DATES_MISALIGNED', message: 'Sprint 1 of Q1 runs 04.01.–17.01.2027.' } } },
+    })
+    render(<CreatePIModal {...defaultProps} />, { wrapper: makeWrapper() })
+    await userEvent.type(screen.getByLabelText(/name/i), 'Q1')
+    await typeDates('04.01.2027')
+    await userEvent.click(screen.getByRole('button', { name: /create pi/i }))
+    expect(await screen.findByText(/Sprint 1 of Q1 runs .* Untick “Fill in sprint dates”/)).toBeInTheDocument()
+    expect(onClose).not.toHaveBeenCalled()
   })
 })

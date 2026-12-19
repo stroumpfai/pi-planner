@@ -727,7 +727,10 @@ export interface paths {
         put?: never;
         /**
          * Add Sprint
-         * @description Append one sprint after the PI's last: no dates, no path, 0 Available.
+         * @description Append one sprint after the PI's last: no path, 0 Available.
+         *
+         *     Dated when the project has a sprint length and the last sprint has an end
+         *     date: the new one follows on from it (D5). Otherwise undated.
          */
         post: operations["add_sprint_api_v1_pis__pi_id__sprints_post"];
         delete?: never;
@@ -5018,6 +5021,11 @@ export interface components {
             iteration_path?: string | null;
             /** Sprint Count */
             sprint_count?: number | null;
+            /**
+             * Generate Sprint Dates
+             * @default true
+             */
+            generate_sprint_dates?: boolean;
         };
         /** PIEventCreate */
         PIEventCreate: {
@@ -5884,6 +5892,8 @@ export interface components {
              * @default 5
              */
             sprints_per_increment?: number;
+            /** Sprint Length Weeks */
+            sprint_length_weeks?: number | null;
         };
         /** ProjectHolidaysResponse */
         ProjectHolidaysResponse: {
@@ -5917,6 +5927,8 @@ export interface components {
              * @default 5
              */
             sprints_per_increment?: number;
+            /** Sprint Length Weeks */
+            sprint_length_weeks?: number | null;
             /**
              * Created At
              * Format: date-time
@@ -6010,6 +6022,8 @@ export interface components {
              * @default 5
              */
             sprints_per_increment?: number;
+            /** Sprint Length Weeks */
+            sprint_length_weeks?: number | null;
             /**
              * Created At
              * Format: date-time
@@ -6101,6 +6115,8 @@ export interface components {
             effort_unit?: string | null;
             /** Sprints Per Increment */
             sprints_per_increment?: number | null;
+            /** Sprint Length Weeks */
+            sprint_length_weeks?: number | null;
         };
         /**
          * ProjectVelocityResponse

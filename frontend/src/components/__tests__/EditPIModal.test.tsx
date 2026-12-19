@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { EditPIModal } from '../EditPIModal'
 import { useUpdatePI } from '@/hooks/usePIs'
+import { useProject } from '@/hooks/useProjects'
 import { useAddSprint, useSprints } from '@/hooks/useSprints'
 import { useTeamCapacityStatus } from '@/hooks/useTeamPush'
 import * as pisService from '@/services/pis'
@@ -11,6 +12,7 @@ import * as sprintsService from '@/services/sprints'
 import type { PI, ProjectPushStatus, Sprint } from '@/types'
 
 vi.mock('@/hooks/usePIs')
+vi.mock('@/hooks/useProjects', () => ({ useProject: vi.fn() }))
 vi.mock('@/hooks/useSprints')
 vi.mock('@/hooks/useTeamPush', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/hooks/useTeamPush')>()),
@@ -104,7 +106,13 @@ beforeEach(() => {
   vi.mocked(sprintsService.sprintsApi.update).mockResolvedValue(fakeSprint)
   vi.mocked(pisService.pisApi.setIterationPaths).mockResolvedValue({ iteration_path: null, sprints: [] })
   mockPushStatus([])
+  mockSprintLength(null)
 })
+
+const mockSprintLength = (weeks: number | null) =>
+  vi.mocked(useProject).mockReturnValue({
+    data: { sprint_length_weeks: weeks },
+  } as unknown as ReturnType<typeof useProject>)
 
 describe('EditPIModal', () => {
   it('renders the Edit PI title when open', () => {
@@ -338,5 +346,43 @@ describe('EditPIModal — adding and removing sprints', () => {
     await userEvent.click(screen.getByRole('button', { name: /^cancel$/i }))
     expect(onClose).not.toHaveBeenCalled()
     expect(screen.getByText(/discard your changes/i)).toBeInTheDocument()
+  })
+
+  describe('Fill sprint dates (D5)', () => {
+    const fill = () => screen.queryByRole('button', { name: /fill sprint dates/i })
+
+    it('is not offered without a project sprint length', () => {
+      render(<EditPIModal {...defaultProps} />, { wrapper: makeWrapper() })
+      expect(fill()).not.toBeInTheDocument()
+    })
+
+    it('waits for a start date', () => {
+      mockSprintLength(2)
+      render(<EditPIModal {...defaultProps} />, { wrapper: makeWrapper() })
+      expect(fill()).toBeDisabled()
+    })
+
+    it('rewrites the rows from the start date, and saves them only with Save', async () => {
+      mockSprintLength(2)
+      withSprints(twoSprints)
+      updateMutateAsync.mockResolvedValue(fakePI)
+      render(<EditPIModal {...defaultProps} pi={{ ...fakePI, start_date: '2027-01-04' }} />, { wrapper: makeWrapper() })
+      await userEvent.click(fill()!)
+      expect(sprintsService.sprintsApi.update).not.toHaveBeenCalled()
+
+      await userEvent.click(screen.getByRole('button', { name: /^save$/i }))
+      await waitFor(() => expect(sprintsService.sprintsApi.update).toHaveBeenCalledTimes(2))
+      const calls = vi.mocked(sprintsService.sprintsApi.update).mock.calls
+      expect(calls.map(([id, body]) => [id, body.start_date, body.end_date])).toEqual([
+        [twoSprints[0].system_id, '2027-01-04', '2027-01-17'],
+        [twoSprints[1].system_id, '2027-01-18', '2027-01-31'],
+      ])
+    })
+
+    it('is not offered on a closed PI', () => {
+      mockSprintLength(2)
+      render(<EditPIModal {...defaultProps} pi={{ ...fakePI, state: 'closed', start_date: '2027-01-04' }} />, { wrapper: makeWrapper() })
+      expect(fill()).not.toBeInTheDocument()
+    })
   })
 })

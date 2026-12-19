@@ -3959,7 +3959,7 @@
           "sprints"
         ],
         "summary": "Add Sprint",
-        "description": "Append one sprint after the PI's last: no dates, no path, 0 Available.",
+        "description": "Append one sprint after the PI's last: no path, 0 Available.\n\nDated when the project has a sprint length and the last sprint has an end\ndate: the new one follows on from it (D5). Otherwise undated.",
         "operationId": "add_sprint_api_v1_pis__pi_id__sprints_post",
         "parameters": [
           {
@@ -18238,6 +18238,11 @@
               }
             ],
             "title": "Sprint Count"
+          },
+          "generate_sprint_dates": {
+            "type": "boolean",
+            "title": "Generate Sprint Dates",
+            "default": true
           }
         },
         "type": "object",
@@ -20423,6 +20428,19 @@
             "minimum": 1.0,
             "title": "Sprints Per Increment",
             "default": 5
+          },
+          "sprint_length_weeks": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 6.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sprint Length Weeks"
           }
         },
         "type": "object",
@@ -20515,6 +20533,17 @@
             "type": "integer",
             "title": "Sprints Per Increment",
             "default": 5
+          },
+          "sprint_length_weeks": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sprint Length Weeks"
           },
           "created_at": {
             "type": "string",
@@ -20757,6 +20786,17 @@
             "type": "integer",
             "title": "Sprints Per Increment",
             "default": 5
+          },
+          "sprint_length_weeks": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sprint Length Weeks"
           },
           "created_at": {
             "type": "string",
@@ -21031,6 +21071,19 @@
               }
             ],
             "title": "Sprints Per Increment"
+          },
+          "sprint_length_weeks": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 6.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sprint Length Weeks"
           }
         },
         "type": "object",

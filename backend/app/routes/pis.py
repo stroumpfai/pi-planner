@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
@@ -44,6 +44,8 @@ from app.services.pi_report import (
     ReportOptions,
     export_pi_report,
 )
+from app.services.sprint_alignment import refuse_misalignment
+from app.services.sprint_dates import sprint_dates
 from app.services.sprint_index import sprint_count
 
 router = APIRouter(tags=["pis"])
@@ -108,9 +110,12 @@ def _iteration_path_conflict(path: str) -> HTTPException:
     )
 
 
-def _create_sprints(db: AsyncSession, pi_id: str, count: int) -> None:
+def _create_sprints(
+    db: AsyncSession, pi_id: str, count: int, dates: list[tuple[date, date]] | None = None
+) -> None:
     for i in range(count):
-        db.add(Sprint(pi_id=pi_id, sprint_index=i, available=0))
+        start, end = dates[i] if dates else (None, None)
+        db.add(Sprint(pi_id=pi_id, sprint_index=i, available=0, start_date=start, end_date=end))
 
 
 @router.get("/api/v1/projects/{project_id}/pis")
@@ -144,18 +149,27 @@ async def create_pi(
     if body.iteration_path and await iteration_path_taken(db, project_id, body.iteration_path):
         raise _iteration_path_conflict(body.iteration_path)
 
+    count = body.sprint_count or project.sprints_per_increment
+    # D5: a start date and a sprint length give every sprint its dates, and a
+    # blank end date becomes the last sprint's end. A given end date is kept even
+    # when it differs; the dialog shows the difference before saving.
+    dates = None
+    if body.generate_sprint_dates and body.start_date and project.sprint_length_weeks:
+        dates = sprint_dates(body.start_date, project.sprint_length_weeks, count)
     pi = PI(
         project_id=project_id,
         name=body.name,
         description=body.description,
         state=body.state,
         start_date=body.start_date,
-        end_date=body.end_date,
+        end_date=body.end_date or (dates[-1][1] if dates else None),
         iteration_path=body.iteration_path,
     )
     db.add(pi)
     await db.flush()  # obtain pi.system_id before creating sprints
-    _create_sprints(db, pi.system_id, body.sprint_count or project.sprints_per_increment)
+    _create_sprints(db, pi.system_id, count, dates)
+    if dates:
+        await refuse_misalignment(db, project_id)
     await db.commit()
     await db.refresh(pi)
     await broadcaster.broadcast(project_id, "pi:created", {"system_id": pi.system_id})

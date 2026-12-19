@@ -5,11 +5,13 @@ import { Controller, useForm } from 'react-hook-form'
 import { useQueryClient } from '@tanstack/react-query'
 import type { AxiosError } from 'axios'
 import { useUpdatePI } from '@/hooks/usePIs'
+import { useProject } from '@/hooks/useProjects'
 import { useAddSprint, useSprints } from '@/hooks/useSprints'
 import { useTeamCapacityStatus, statusFor } from '@/hooks/useTeamPush'
 import { pisApi } from '@/services/pis'
 import { sprintsApi } from '@/services/sprints'
 import { DateInput } from './DateInput'
+import { sprintDates, weeksLabel } from '@/utils/sprintDates'
 import { RemoveLastSprintDialog } from './RemoveLastSprintDialog'
 import type { PI, Sprint } from '@/types'
 
@@ -85,7 +87,7 @@ export function EditPIModal({ open, pi, projectId, onClose }: Props) {
   const canAdd = pi.state !== 'closed' && sprintRows.length < MAX_SPRINTS
   const canRemove = pi.state === 'draft' && sprintRows.length > 1
 
-  const { register, handleSubmit, reset, control, formState: { errors, isSubmitting, isDirty } } =
+  const { register, handleSubmit, reset, control, watch, formState: { errors, isSubmitting, isDirty } } =
     useForm<PIFormValues>({
       defaultValues: {
         name: pi.name,
@@ -97,6 +99,17 @@ export function EditPIModal({ open, pi, projectId, onClose }: Props) {
     })
 
   const handleClose = () => { reset(); setError(null); onClose() }
+
+  // D5: rewrite the rows from the start date in the form, not on the server.
+  // Nothing is saved until Save, so an alignment 409 reaches the user as usual.
+  const { data: project } = useProject(projectId, { enabled: open })
+  const weeks = project?.sprint_length_weeks ?? null
+  const formStart = watch('start_date')
+  function fillSprintDates() {
+    if (weeks == null || !formStart) return
+    const dates = sprintDates(formStart, weeks, sprintRows.length)
+    setSprintRows((rows) => rows.map((row, i) => ({ ...row, ...dates[i] })))
+  }
 
   function updateSprintRow(index: number, field: keyof Omit<SprintRow, 'system_id' | 'sprint_index'>, value: string) {
     setSprintRows((rows) => rows.map((r, i) => i === index ? { ...r, [field]: value } : r))
@@ -325,6 +338,17 @@ export function EditPIModal({ open, pi, projectId, onClose }: Props) {
                       className="px-3 py-1.5 text-sm font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md hover:bg-gray-50 dark:hover:bg-gray-600 disabled:opacity-50"
                     >
                       {addSprint.isPending ? 'Adding…' : '+ Add sprint'}
+                    </button>
+                  )}
+                  {weeks != null && pi.state !== 'closed' && (
+                    <button
+                      type="button"
+                      onClick={fillSprintDates}
+                      disabled={!formStart}
+                      title={formStart ? `Back to back, ${weeksLabel(weeks)} each` : 'Give the PI a start date first'}
+                      className="px-3 py-1.5 text-sm font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md hover:bg-gray-50 dark:hover:bg-gray-600 disabled:opacity-50"
+                    >
+                      Fill sprint dates from the start date
                     </button>
                   )}
                   {canRemove && (

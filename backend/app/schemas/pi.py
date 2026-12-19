@@ -18,6 +18,9 @@ class PICreate(BaseModel):
     # How many sprints the new PI gets (1–26). Null or absent: the project's
     # sprints_per_increment. After creation the sprint rows are the truth.
     sprint_count: int | None = Field(None, ge=1, le=26)
+    # Fill in the sprints' dates from the start date and the project's sprint
+    # length. Ignored when either is missing (plan-sprint-cadence.md, D5).
+    generate_sprint_dates: bool = True
 
 
 class PIUpdate(BaseModel):

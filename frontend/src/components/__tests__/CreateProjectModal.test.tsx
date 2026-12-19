@@ -40,7 +40,7 @@ describe('CreateProjectModal', () => {
     await userEvent.type(screen.getByLabelText(/name/i), 'Test')
     await userEvent.click(screen.getByRole('button', { name: /create project/i }))
     await waitFor(() => expect(onClose).toHaveBeenCalled())
-    expect(mockApi.create).toHaveBeenCalledWith({ name: 'Test', description: null, azure_devops_url: null, sprints_per_increment: 5 })
+    expect(mockApi.create).toHaveBeenCalledWith({ name: 'Test', description: null, azure_devops_url: null, sprints_per_increment: 5, sprint_length_weeks: null })
   })
 
   it('sends a valid Azure DevOps URL on create', async () => {
@@ -56,6 +56,7 @@ describe('CreateProjectModal', () => {
       description: null,
       azure_devops_url: 'https://dev.azure.com/org/proj',
       sprints_per_increment: 5,
+      sprint_length_weeks: null,
     })
   })
 
@@ -95,5 +96,17 @@ describe('CreateProjectModal — sprints per PI', () => {
     await userEvent.click(screen.getByRole('button', { name: /create/i }))
     await waitFor(() => expect(onClose).toHaveBeenCalled())
     expect(mockApi.create).toHaveBeenCalledWith(expect.objectContaining({ sprints_per_increment: 6 }))
+  })
+  it('has no sprint length unless one is picked', async () => {
+    const onClose = vi.fn()
+    mockApi.create = vi.fn().mockResolvedValue({ system_id: 'new', name: 'Q', description: null, azure_devops_url: null, created_at: '', modified_at: '' })
+    mockApi.list = vi.fn().mockResolvedValue([])
+    render(<CreateProjectModal open onClose={onClose} />, { wrapper: makeWrapper() })
+    expect(screen.getByLabelText(/sprint length/i)).toHaveValue('')
+    await userEvent.type(screen.getByLabelText(/name/i), 'Quarterly')
+    await userEvent.selectOptions(screen.getByLabelText(/sprint length/i), '2 weeks')
+    await userEvent.click(screen.getByRole('button', { name: /create/i }))
+    await waitFor(() => expect(onClose).toHaveBeenCalled())
+    expect(mockApi.create).toHaveBeenCalledWith(expect.objectContaining({ sprint_length_weeks: 2 }))
   })
 })

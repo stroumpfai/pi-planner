@@ -38,6 +38,7 @@ from app.services.snapshot import (
     restore_pi_structures,
     restore_states,
     serialize_project,
+    sprint_length_weeks_from,
     sprints_per_increment_from,
     take_snapshot,
 )
@@ -298,6 +299,7 @@ async def restore_snapshot(
     project.description = proj_data.get("description")
     project.effort_unit = proj_data.get("effort_unit", "pts")
     project.sprints_per_increment = sprints_per_increment_from(proj_data)
+    project.sprint_length_weeks = sprint_length_weeks_from(proj_data)
     project.azure_devops_url = proj_data.get("azure_devops_url")
     project.work_item_path_template = proj_data.get("work_item_path_template")
     project.modified_at = datetime.now(timezone.utc)

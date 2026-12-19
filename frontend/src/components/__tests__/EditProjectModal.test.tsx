@@ -46,6 +46,7 @@ describe('EditProjectModal — Azure DevOps URL', () => {
       work_item_path_template: null,
       effort_unit: 'pts',
       sprints_per_increment: 5,
+      sprint_length_weeks: null,
     })
   })
 
@@ -72,6 +73,7 @@ describe('EditProjectModal — Azure DevOps URL', () => {
       work_item_path_template: null,
       effort_unit: 'pts',
       sprints_per_increment: 5,
+      sprint_length_weeks: null,
     })
   })
 })
@@ -219,5 +221,34 @@ describe('EditProjectModal — sprints per PI', () => {
     await userEvent.click(screen.getByRole('button', { name: /save/i }))
     expect(await screen.findByText('A PI has 1 to 26 sprints')).toBeInTheDocument()
     expect(mockApi.update).not.toHaveBeenCalled()
+  })
+})
+
+describe('EditProjectModal — sprint length', () => {
+  const onClose = vi.fn()
+  beforeEach(() => {
+    vi.clearAllMocks()
+  })
+
+  it('shows the project’s length and saves a new one', async () => {
+    mockApi.update = vi.fn().mockResolvedValue(project)
+    render(<EditProjectModal open project={{ ...project, sprint_length_weeks: 2 }} onClose={onClose} />, { wrapper: makeWrapper() })
+    const field = screen.getByLabelText(/sprint length/i)
+    expect(field).toHaveValue('2')
+    expect(screen.getByText(/dates already set are never changed/i)).toBeInTheDocument()
+
+    await userEvent.selectOptions(field, '3 weeks')
+    await userEvent.click(screen.getByRole('button', { name: /save/i }))
+    await waitFor(() => expect(onClose).toHaveBeenCalled())
+    expect(mockApi.update).toHaveBeenCalledWith('proj-1', expect.objectContaining({ sprint_length_weeks: 3 }))
+  })
+
+  it('clears it with “No automatic dates”', async () => {
+    mockApi.update = vi.fn().mockResolvedValue(project)
+    render(<EditProjectModal open project={{ ...project, sprint_length_weeks: 2 }} onClose={onClose} />, { wrapper: makeWrapper() })
+    await userEvent.selectOptions(screen.getByLabelText(/sprint length/i), 'No automatic dates')
+    await userEvent.click(screen.getByRole('button', { name: /save/i }))
+    await waitFor(() => expect(onClose).toHaveBeenCalled())
+    expect(mockApi.update).toHaveBeenCalledWith('proj-1', expect.objectContaining({ sprint_length_weeks: null }))
   })
 })
