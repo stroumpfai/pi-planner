@@ -34,6 +34,16 @@ def sprint_available(payload: dict[str, Any]) -> int:
     return int(value or 0)
 
 
+def sprints_per_increment_from(proj_data: dict[str, Any]) -> int:
+    """A serialized project's sprints-per-PI setting; 5 in files from before it existed.
+
+    Out-of-range values (a hand-edited file) fall back to 5 rather than refusing
+    the file: the setting is only a default for PIs created later.
+    """
+    value = proj_data.get("sprints_per_increment", 5)
+    return value if isinstance(value, int) and 1 <= value <= 26 else 5
+
+
 def restore_pi_structures(db: AsyncSession, proj_data: dict[str, Any], project_id: str) -> None:
     for pi in proj_data["pis"]:
         db.add(PI(
@@ -321,6 +331,7 @@ async def serialize_project(db: AsyncSession, project: Project) -> dict[str, Any
             "azure_devops_url": project.azure_devops_url,
             "work_item_path_template": project.work_item_path_template,
             "effort_unit": project.effort_unit,
+            "sprints_per_increment": project.sprints_per_increment,
             "created_at": project.created_at.isoformat(),
             "modified_at": project.modified_at.isoformat(),
             "states": [

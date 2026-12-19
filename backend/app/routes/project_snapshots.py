@@ -38,6 +38,7 @@ from app.services.snapshot import (
     restore_pi_structures,
     restore_states,
     serialize_project,
+    sprints_per_increment_from,
     take_snapshot,
 )
 from app.services.snapshot_diff import diff_project_states
@@ -296,6 +297,7 @@ async def restore_snapshot(
     # 4. Restore project-level fields (keep current name to avoid unique-constraint issues).
     project.description = proj_data.get("description")
     project.effort_unit = proj_data.get("effort_unit", "pts")
+    project.sprints_per_increment = sprints_per_increment_from(proj_data)
     project.azure_devops_url = proj_data.get("azure_devops_url")
     project.work_item_path_template = proj_data.get("work_item_path_template")
     project.modified_at = datetime.now(timezone.utc)

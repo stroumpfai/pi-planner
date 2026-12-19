@@ -520,3 +520,18 @@ def test_upgrade_adds_pi_plan_baselines_and_the_import_date(tmp_path):
         }
     assert rules == {"pi_id": "CASCADE", "snapshot_id": "RESTRICT"}
     assert "UNIQUE" in indexes["uq_pi_plan_baselines_pi"]
+
+
+def test_existing_projects_keep_five_sprints_per_pi_after_upgrade(tmp_path):
+    db_path = tmp_path / "migrated.sqlite"
+    _alembic("c3e5a7b9d1f2", db_path)  # head before sprints_per_increment
+    with sqlite3.connect(db_path) as conn:
+        conn.execute(
+            "INSERT INTO projects (system_id, name, created_at, modified_at)"
+            f" VALUES ('p1', 'Billing', '{_NOW}', '{_NOW}')"
+        )
+    _alembic("head", db_path)
+
+    assert _columns(db_path, "projects")["sprints_per_increment"] is False  # NOT NULL
+    with sqlite3.connect(db_path) as conn:
+        assert conn.execute("SELECT sprints_per_increment FROM projects").fetchone() == (5,)

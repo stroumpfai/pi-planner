@@ -2,7 +2,7 @@
  * Sprint labels, shared by every team view that has a time axis (teams.md §7.0.1).
  *
  * The label is `{PI name}.{n}` with *n* **1-based**, matching the board's own
- * "Sprint 1…5" over stored indices 0–4. PI names are free text up to 100
+ * "Sprint 1…n" over stored indices 0…n-1. PI names are free text up to 100
  * characters, so this compacts well for a PI called `8` and badly for one called
  * `Release train 2026 H2` — which is why truncation is here and not in the API:
  * how much fits a column is a display question, and an agent reading the same

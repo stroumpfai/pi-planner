@@ -43,6 +43,7 @@ from app.services.snapshot import (
     is_placeholder,
     serialize_project,
     sprint_available,
+    sprints_per_increment_from,
 )
 from app.services.sprint_index import check_payload_sprints, unschedule_payload_groups
 
@@ -78,6 +79,7 @@ async def create_project(
         description=body.description,
         azure_devops_url=body.azure_devops_url,
         work_item_path_template=body.work_item_path_template,
+        sprints_per_increment=body.sprints_per_increment,
     )
     db.add(project)
     try:
@@ -121,6 +123,9 @@ async def update_project(
         project.work_item_path_template = body.work_item_path_template
     if body.effort_unit is not None:
         project.effort_unit = body.effort_unit
+    if body.sprints_per_increment is not None:
+        # A default for PIs created from now on; existing PIs keep their sprints.
+        project.sprints_per_increment = body.sprints_per_increment
     project.modified_at = datetime.now(timezone.utc)
     try:
         await db.commit()
@@ -440,6 +445,7 @@ async def import_project(
         azure_devops_url=proj_data.get("azure_devops_url"),
         work_item_path_template=proj_data.get("work_item_path_template"),
         effort_unit=proj_data.get("effort_unit", "pts"),
+        sprints_per_increment=sprints_per_increment_from(proj_data),
     )
     db.add(project)
     _add_pi_structures(db, proj_data, new_project_id, id_map)

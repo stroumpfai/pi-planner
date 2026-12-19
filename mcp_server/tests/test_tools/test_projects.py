@@ -137,6 +137,16 @@ async def test_update_project_all_fields(mock_backend, mock_ctx, patch_get_http_
     assert body == {"name": "Beta", "description": "desc", "effort_unit": "days"}
 
 
+async def test_update_project_sets_sprints_per_increment(mock_backend, mock_ctx, patch_get_http_request):
+    _lock_mocks(mock_backend)
+    mock_backend.patch(f"/api/v1/projects/{PROJECT_ID}").mock(
+        return_value=httpx.Response(200, json={**PROJECT_RESP, "sprints_per_increment": 6})
+    )
+    await update_project(project_id=PROJECT_ID, sprints_per_increment=6, ctx=mock_ctx)
+    body = _last_call_body(mock_backend, f"/projects/{PROJECT_ID}", method="PATCH")
+    assert body == {"sprints_per_increment": 6}
+
+
 async def test_update_project_omits_none_fields(mock_backend, mock_ctx, patch_get_http_request):
     _lock_mocks(mock_backend)
     mock_backend.patch(f"/api/v1/projects/{PROJECT_ID}").mock(
@@ -237,6 +247,7 @@ async def test_create_pi_minimal(mock_backend, mock_ctx, patch_get_http_request)
     assert body["state"] == "draft"
     assert "start_date" not in body
     assert "end_date" not in body
+    assert "sprint_count" not in body  # the backend takes the project's setting
 
 
 async def test_create_pi_with_dates_and_state(mock_backend, mock_ctx, patch_get_http_request):
@@ -304,6 +315,15 @@ async def test_create_pi_passes_iteration_path(mock_backend, mock_ctx, patch_get
     await create_pi(project_id=PROJECT_ID, name="PI-1", iteration_path="Planner\\PI 08", ctx=mock_ctx)
     body = _last_call_body(mock_backend, "/pis")
     assert body["iteration_path"] == "Planner\\PI 08"
+
+
+async def test_create_pi_passes_sprint_count(mock_backend, mock_ctx, patch_get_http_request):
+    _lock_mocks(mock_backend)
+    mock_backend.post(f"/api/v1/projects/{PROJECT_ID}/pis").mock(
+        return_value=httpx.Response(201, json={**PI_RESP, "sprint_count": 13})
+    )
+    await create_pi(project_id=PROJECT_ID, name="Semester", sprint_count=13, ctx=mock_ctx)
+    assert _last_call_body(mock_backend, "/pis")["sprint_count"] == 13
 
 
 # ---------------------------------------------------------------------------

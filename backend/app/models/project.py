@@ -4,7 +4,7 @@ from datetime import datetime
 from typing import TYPE_CHECKING
 from uuid import uuid4
 
-from sqlalchemy import DateTime, Index, Text, func
+from sqlalchemy import DateTime, Index, Integer, Text, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
@@ -29,6 +29,9 @@ class Project(Base):
     azure_devops_url: Mapped[str | None] = mapped_column(Text)
     work_item_path_template: Mapped[str | None] = mapped_column(Text)
     effort_unit: Mapped[str] = mapped_column(Text, nullable=False, server_default="pts", default="pts")
+    # How many sprints a new PI gets (1–26). Read once, at PI creation: after that
+    # a PI has as many sprints as it has rows (plan-sprint-cadence.md, D1).
+    sprints_per_increment: Mapped[int] = mapped_column(Integer, nullable=False, server_default="5", default=5)
     # UTC, set by every CSV import that is applied, changes or not: how fresh the
     # Done figures are (spec/pi-plan-baseline.md §4). Null until the first import.
     last_csv_import_at: Mapped[datetime | None] = mapped_column(DateTime)

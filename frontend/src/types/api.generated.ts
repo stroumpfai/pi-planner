@@ -4969,6 +4969,8 @@ export interface components {
             end_date?: string | null;
             /** Iteration Path */
             iteration_path?: string | null;
+            /** Sprint Count */
+            sprint_count?: number | null;
         };
         /** PIEventCreate */
         PIEventCreate: {
@@ -5210,6 +5212,11 @@ export interface components {
              * @default 0
              */
             total_available?: number;
+            /**
+             * Sprint Count
+             * @default 0
+             */
+            sprint_count?: number;
             /**
              * Created At
              * Format: date-time
@@ -5815,6 +5822,11 @@ export interface components {
             azure_devops_url?: string | null;
             /** Work Item Path Template */
             work_item_path_template?: string | null;
+            /**
+             * Sprints Per Increment
+             * @default 5
+             */
+            sprints_per_increment?: number;
         };
         /** ProjectHolidaysResponse */
         ProjectHolidaysResponse: {
@@ -5843,6 +5855,11 @@ export interface components {
             work_item_path_template: string | null;
             /** Effort Unit */
             effort_unit: string;
+            /**
+             * Sprints Per Increment
+             * @default 5
+             */
+            sprints_per_increment?: number;
             /**
              * Created At
              * Format: date-time
@@ -5932,6 +5949,11 @@ export interface components {
             /** Effort Unit */
             effort_unit: string;
             /**
+             * Sprints Per Increment
+             * @default 5
+             */
+            sprints_per_increment?: number;
+            /**
              * Created At
              * Format: date-time
              */
@@ -6020,6 +6042,8 @@ export interface components {
             work_item_path_template?: string | null;
             /** Effort Unit */
             effort_unit?: string | null;
+            /** Sprints Per Increment */
+            sprints_per_increment?: number | null;
         };
         /**
          * ProjectVelocityResponse

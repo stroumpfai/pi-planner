@@ -18050,6 +18050,19 @@
               }
             ],
             "title": "Iteration Path"
+          },
+          "sprint_count": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 26.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sprint Count"
           }
         },
         "type": "object",
@@ -18799,6 +18812,11 @@
           "total_available": {
             "type": "integer",
             "title": "Total Available",
+            "default": 0
+          },
+          "sprint_count": {
+            "type": "integer",
+            "title": "Sprint Count",
             "default": 0
           },
           "created_at": {
@@ -20213,6 +20231,13 @@
               }
             ],
             "title": "Work Item Path Template"
+          },
+          "sprints_per_increment": {
+            "type": "integer",
+            "maximum": 26.0,
+            "minimum": 1.0,
+            "title": "Sprints Per Increment",
+            "default": 5
           }
         },
         "type": "object",
@@ -20300,6 +20325,11 @@
           "effort_unit": {
             "type": "string",
             "title": "Effort Unit"
+          },
+          "sprints_per_increment": {
+            "type": "integer",
+            "title": "Sprints Per Increment",
+            "default": 5
           },
           "created_at": {
             "type": "string",
@@ -20537,6 +20567,11 @@
           "effort_unit": {
             "type": "string",
             "title": "Effort Unit"
+          },
+          "sprints_per_increment": {
+            "type": "integer",
+            "title": "Sprints Per Increment",
+            "default": 5
           },
           "created_at": {
             "type": "string",
@@ -20798,6 +20833,19 @@
               }
             ],
             "title": "Effort Unit"
+          },
+          "sprints_per_increment": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 26.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sprints Per Increment"
           }
         },
         "type": "object",

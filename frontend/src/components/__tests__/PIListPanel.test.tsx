@@ -4,11 +4,14 @@ import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { PIListPanel } from '../PIListPanel'
 import * as pisService from '@/services/pis'
+import * as projectsService from '@/services/projects'
 import { useAuthStore } from '@/stores/authStore'
 import { withRouter } from '@/test/router'
 
 vi.mock('@/services/pis')
+vi.mock('@/services/projects')
 const mockApi = vi.mocked(pisService.pisApi)
+const mockProjectsApi = vi.mocked(projectsService.projectsApi)
 
 const makeWrapper = () => {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
@@ -93,10 +96,13 @@ describe('PIListPanel', () => {
   it('clicking + New PI opens create PI modal', async () => {
     useAuthStore.setState({ isEditing: true })
     mockApi.list = vi.fn().mockResolvedValue([])
+    // The New PI dialog reads the project's sprints per PI once it opens.
+    mockProjectsApi.get = vi.fn().mockResolvedValue({ system_id: 'p-1', sprints_per_increment: 6 })
     render(<PIListPanel projectId="p-1" activePIId={null} />, { wrapper: makeWrapper() })
     await waitFor(() => screen.getByRole('button', { name: /\+ new pi/i }))
     await userEvent.click(screen.getByRole('button', { name: /\+ new pi/i }))
     expect(await screen.findByRole('dialog')).toBeInTheDocument()
+    expect(await screen.findByLabelText(/^sprints$/i)).toHaveValue(6)
   })
 
   it('Delete button click shows confirm dialog', async () => {

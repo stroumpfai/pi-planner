@@ -1,9 +1,11 @@
+import { useEffect } from 'react'
 import * as Dialog from '@radix-ui/react-dialog'
 import { useDiscardGuard } from '@/hooks/useDiscardGuard'
 import { Controller, useForm } from 'react-hook-form'
 import type { AxiosError } from 'axios'
 import { failureMessage, isAnnounced } from '@/services/api'
 import { useCreatePI } from '@/hooks/usePIs'
+import { useProject } from '@/hooks/useProjects'
 import { DateInput } from './DateInput'
 
 type FormValues = {
@@ -11,7 +13,13 @@ type FormValues = {
   description?: string
   start_date: string  // ISO YYYY-MM-DD
   end_date: string
+  sprint_count: string
 }
+
+/** A PI has 1 to 26 sprints (plan-sprint-cadence.md, D1). */
+const MIN_SPRINTS = 1
+const MAX_SPRINTS = 26
+const DEFAULT_SPRINTS = 5
 
 interface Props {
   readonly open: boolean
@@ -21,8 +29,19 @@ interface Props {
 
 export function CreatePIModal({ open, projectId, onClose }: Props) {
   const createPI = useCreatePI(projectId)
-  const { register, handleSubmit, reset, control, setError, formState: { errors, isSubmitting, isDirty } } =
-    useForm<FormValues>({ defaultValues: { name: '', description: '', start_date: '', end_date: '' } })
+  // Only while open: the panel keeps this dialog mounted.
+  const { data: project } = useProject(projectId, { enabled: open })
+  const projectSprints = project?.sprints_per_increment ?? DEFAULT_SPRINTS
+  const { register, handleSubmit, reset, resetField, control, setError, formState: { errors, isSubmitting, isDirty } } =
+    useForm<FormValues>({
+      defaultValues: { name: '', description: '', start_date: '', end_date: '', sprint_count: String(projectSprints) },
+    })
+
+  // Prefilled from the project's setting once it is known, as a default: the
+  // field stays pristine, so the discard guard does not ask about it.
+  useEffect(() => {
+    resetField('sprint_count', { defaultValue: String(projectSprints) })
+  }, [projectSprints, resetField])
 
   const handleClose = () => { reset(); onClose() }
 
@@ -33,6 +52,7 @@ export function CreatePIModal({ open, projectId, onClose }: Props) {
         description: values.description || null,
         start_date: values.start_date || null,
         end_date: values.end_date || null,
+        sprint_count: Number(values.sprint_count),
       })
       reset()
       onClose()
@@ -61,7 +81,7 @@ export function CreatePIModal({ open, projectId, onClose }: Props) {
         >
           <Dialog.Title className="text-base font-semibold text-gray-900 dark:text-gray-100">New PI</Dialog.Title>
 
-          <form onSubmit={handleSubmit(onSubmit)} className="mt-4 space-y-4">
+          <form onSubmit={handleSubmit(onSubmit)} noValidate className="mt-4 space-y-4">
             <div>
               <label htmlFor="pi-name" className="block text-sm font-medium text-gray-700 dark:text-gray-300">
                 Name <span className="text-red-500">*</span>
@@ -117,6 +137,31 @@ export function CreatePIModal({ open, projectId, onClose }: Props) {
                   )}
                 />
               </div>
+            </div>
+
+            <div>
+              <label htmlFor="pi-sprints" className="block text-sm font-medium text-gray-700 dark:text-gray-300">Sprints</label>
+              <input
+                id="pi-sprints"
+                type="number"
+                min={MIN_SPRINTS}
+                max={MAX_SPRINTS}
+                step={1}
+                {...register('sprint_count', {
+                  required: 'Give the number of sprints',
+                  validate: (v) => {
+                    const n = Number(v)
+                    return (Number.isInteger(n) && n >= MIN_SPRINTS && n <= MAX_SPRINTS)
+                      || `A PI has ${MIN_SPRINTS} to ${MAX_SPRINTS} sprints`
+                  },
+                })}
+                aria-describedby="pi-sprints-hint"
+                className={inputClass.replace('w-full', 'w-24')}
+              />
+              <p id="pi-sprints-hint" className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                The project&rsquo;s default is {projectSprints}.
+              </p>
+              {errors.sprint_count && <p className="mt-1 text-xs text-red-600">{errors.sprint_count.message}</p>}
             </div>
 
             {errors.root && (

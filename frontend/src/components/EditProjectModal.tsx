@@ -28,6 +28,12 @@ const schema = z.object({
     .refine((v) => !v || v.includes('{id}'), 'Must contain the {id} placeholder')
     .refine((v) => !v || (!v.includes('://') && !/\s/.test(v)), 'Must be a relative path with no spaces'),
   effort_unit: z.string().trim().max(20).optional(),
+  // A default for new PIs; existing PIs keep their sprints (plan-sprint-cadence.md, D1).
+  sprints_per_increment: z
+    .number({ error: 'Give the number of sprints' })
+    .int('A PI has 1 to 26 sprints')
+    .min(1, 'A PI has 1 to 26 sprints')
+    .max(26, 'A PI has 1 to 26 sprints'),
 })
 
 type FormValues = z.infer<typeof schema>
@@ -63,10 +69,11 @@ export function EditProjectModal({ open, project, onClose }: Props) {
         azure_devops_url: project.azure_devops_url ?? '',
         work_item_path_template: project.work_item_path_template ?? '',
         effort_unit: project.effort_unit ?? 'pts',
+        sprints_per_increment: project.sprints_per_increment ?? 5,
       })
       setLinkPreset(presetFromTemplate(project.work_item_path_template))
     }
-  }, [open, project.name, project.description, project.azure_devops_url, project.work_item_path_template, project.effort_unit, reset])
+  }, [open, project.name, project.description, project.azure_devops_url, project.work_item_path_template, project.effort_unit, project.sprints_per_increment, reset])
 
   const handlePresetChange = (value: LinkPreset) => {
     setLinkPreset(value)
@@ -84,6 +91,7 @@ export function EditProjectModal({ open, project, onClose }: Props) {
         azure_devops_url: values.azure_devops_url || null,
         work_item_path_template: values.work_item_path_template || null,
         effort_unit: values.effort_unit?.trim() || 'pts',
+        sprints_per_increment: values.sprints_per_increment,
       })
       onClose()
     } catch (err) {
@@ -161,6 +169,22 @@ export function EditProjectModal({ open, project, onClose }: Props) {
               />
               {errors.effort_unit && <p className="mt-1 text-xs text-red-600">{errors.effort_unit.message}</p>}
               <p className="mt-1 text-xs text-gray-400 dark:text-gray-500">Label shown next to effort and capacity values</p>
+            </div>
+
+            <div>
+              <label htmlFor="edit-proj-sprints" className="block text-sm font-medium text-gray-700 dark:text-gray-300">Sprints per PI</label>
+              <input
+                id="edit-proj-sprints"
+                type="number"
+                step={1}
+                {...register('sprints_per_increment', { valueAsNumber: true })}
+                aria-describedby="edit-proj-sprints-hint"
+                className="mt-1 block w-24 rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 shadow-xs focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
+              />
+              {errors.sprints_per_increment && <p className="mt-1 text-xs text-red-600">{errors.sprints_per_increment.message}</p>}
+              <p id="edit-proj-sprints-hint" className="mt-1 text-xs text-gray-400 dark:text-gray-500">
+                How many sprints a new PI gets, 1 to 26. Applies to new PIs; existing ones keep their sprints.
+              </p>
             </div>
 
             <div>

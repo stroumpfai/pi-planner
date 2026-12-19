@@ -4,8 +4,16 @@ import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { CreatePIModal } from '../CreatePIModal'
 import { useCreatePI } from '@/hooks/usePIs'
+import { useProject } from '@/hooks/useProjects'
 
 vi.mock('@/hooks/usePIs')
+vi.mock('@/hooks/useProjects')
+
+function projectWithSprints(sprints_per_increment: number) {
+  vi.mocked(useProject).mockReturnValue({
+    data: { system_id: 'p-1', sprints_per_increment },
+  } as unknown as ReturnType<typeof useProject>)
+}
 
 const makeWrapper = () => {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
@@ -24,6 +32,7 @@ beforeEach(() => {
   vi.mocked(useCreatePI).mockReturnValue({
     mutateAsync, isPending: false,
   } as unknown as ReturnType<typeof useCreatePI>)
+  projectWithSprints(5)
 })
 
 describe('CreatePIModal', () => {
@@ -53,6 +62,7 @@ describe('CreatePIModal', () => {
         description: null,
         start_date: null,
         end_date: null,
+        sprint_count: 5,
       }),
     )
     expect(onClose).toHaveBeenCalled()
@@ -74,6 +84,7 @@ describe('CreatePIModal', () => {
         description: 'Second increment',
         start_date: '2026-04-01',
         end_date: '2026-06-30',
+        sprint_count: 5,
       }),
     )
   })
@@ -122,5 +133,37 @@ describe('CreatePIModal', () => {
     rerender(<CreatePIModal {...defaultProps} open />)
 
     expect(screen.getByLabelText(/name/i)).toHaveValue('')
+  })
+})
+
+describe('CreatePIModal sprint count', () => {
+  it('is prefilled from the project and sent with the PI', async () => {
+    projectWithSprints(6)
+    render(<CreatePIModal {...defaultProps} />, { wrapper: makeWrapper() })
+    expect(screen.getByLabelText(/^sprints$/i)).toHaveValue(6)
+    expect(screen.getByText(/project’s default is 6/i)).toBeInTheDocument()
+
+    await userEvent.type(screen.getByLabelText(/name/i), 'Q3')
+    await userEvent.click(screen.getByRole('button', { name: /create pi/i }))
+    await waitFor(() => expect(mutateAsync).toHaveBeenCalledWith(expect.objectContaining({ sprint_count: 6 })))
+  })
+
+  it('can be changed for this PI', async () => {
+    render(<CreatePIModal {...defaultProps} />, { wrapper: makeWrapper() })
+    await userEvent.type(screen.getByLabelText(/name/i), 'Semester')
+    await userEvent.clear(screen.getByLabelText(/^sprints$/i))
+    await userEvent.type(screen.getByLabelText(/^sprints$/i), '13')
+    await userEvent.click(screen.getByRole('button', { name: /create pi/i }))
+    await waitFor(() => expect(mutateAsync).toHaveBeenCalledWith(expect.objectContaining({ sprint_count: 13 })))
+  })
+
+  it('refuses a count outside 1 to 26', async () => {
+    render(<CreatePIModal {...defaultProps} />, { wrapper: makeWrapper() })
+    await userEvent.type(screen.getByLabelText(/name/i), 'Too long')
+    await userEvent.clear(screen.getByLabelText(/^sprints$/i))
+    await userEvent.type(screen.getByLabelText(/^sprints$/i), '27')
+    await userEvent.click(screen.getByRole('button', { name: /create pi/i }))
+    expect(await screen.findByText('A PI has 1 to 26 sprints')).toBeInTheDocument()
+    expect(mutateAsync).not.toHaveBeenCalled()
   })
 })

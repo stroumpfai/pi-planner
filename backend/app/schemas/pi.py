@@ -15,6 +15,9 @@ class PICreate(BaseModel):
     start_date: date | None = None
     end_date: date | None = None
     iteration_path: IterationPath = None
+    # How many sprints the new PI gets (1–26). Null or absent: the project's
+    # sprints_per_increment. After creation the sprint rows are the truth.
+    sprint_count: int | None = Field(None, ge=1, le=26)
 
 
 class PIUpdate(BaseModel):
@@ -59,6 +62,8 @@ class PIResponse(BaseModel):
     iteration_path: str | None = None
     total_effort: float = 0
     total_available: int = 0
+    # How many sprints the PI has, read from its rows.
+    sprint_count: int = 0
     created_at: UtcDatetime
     modified_at: UtcDatetime
 

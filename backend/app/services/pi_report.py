@@ -681,7 +681,10 @@ def _sprint_chart_png(model: ReadoutModel) -> bytes | None:
     from app.services.rendering import Canvas
 
     n = len(model.sprints)
-    fig_w, fig_h = 6.0, 0.4 * n + 0.6
+    # 0.4 in per sprint, but never more than 6 in of rows: a PI can have up to 26
+    # sprints, and the chart must fit one A4 frame (reportlab refuses a taller image).
+    row_in = min(0.4, 6.0 / n)
+    fig_w, fig_h = 6.0, row_in * n + 0.6
     raw_max = max(
         max((s.available for s in model.sprints), default=0.0),
         max((s.effort for s in model.sprints), default=0.0),

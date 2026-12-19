@@ -45,6 +45,7 @@ describe('EditProjectModal — Azure DevOps URL', () => {
       azure_devops_url: 'https://dev.azure.com/org/proj',
       work_item_path_template: null,
       effort_unit: 'pts',
+      sprints_per_increment: 5,
     })
   })
 
@@ -70,6 +71,7 @@ describe('EditProjectModal — Azure DevOps URL', () => {
       azure_devops_url: null,
       work_item_path_template: null,
       effort_unit: 'pts',
+      sprints_per_increment: 5,
     })
   })
 })
@@ -185,5 +187,37 @@ describe('EditProjectModal — 409s', () => {
     await userEvent.click(screen.getByRole('button', { name: /save/i }))
     await waitFor(() => expect(screen.getByText('A project with this name already exists')).toBeInTheDocument())
     expect(onClose).not.toHaveBeenCalled()
+  })
+})
+
+describe('EditProjectModal — sprints per PI', () => {
+  const onClose = vi.fn()
+  beforeEach(() => {
+    vi.clearAllMocks()
+  })
+
+  it('shows the project’s setting and saves a new one', async () => {
+    mockApi.update = vi.fn().mockResolvedValue(project)
+    render(<EditProjectModal open project={{ ...project, sprints_per_increment: 6 }} onClose={onClose} />, { wrapper: makeWrapper() })
+    const field = screen.getByLabelText(/sprints per pi/i)
+    expect(field).toHaveValue(6)
+    expect(screen.getByText(/existing ones keep their sprints/i)).toBeInTheDocument()
+
+    await userEvent.clear(field)
+    await userEvent.type(field, '13')
+    await userEvent.click(screen.getByRole('button', { name: /save/i }))
+    await waitFor(() => expect(onClose).toHaveBeenCalled())
+    expect(mockApi.update).toHaveBeenCalledWith('proj-1', expect.objectContaining({ sprints_per_increment: 13 }))
+  })
+
+  it('refuses a count outside 1 to 26', async () => {
+    mockApi.update = vi.fn().mockResolvedValue(project)
+    render(<EditProjectModal open project={project} onClose={onClose} />, { wrapper: makeWrapper() })
+    const field = screen.getByLabelText(/sprints per pi/i)
+    await userEvent.clear(field)
+    await userEvent.type(field, '27')
+    await userEvent.click(screen.getByRole('button', { name: /save/i }))
+    expect(await screen.findByText('A PI has 1 to 26 sprints')).toBeInTheDocument()
+    expect(mockApi.update).not.toHaveBeenCalled()
   })
 })

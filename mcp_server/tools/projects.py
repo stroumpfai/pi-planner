@@ -26,7 +26,8 @@ async def create_project(
     Projects are the top-level container. After creation, use create_pi to add
     Program Increments and list_features to manage the backlog.
     Returns the new ProjectResponse including system_id needed for all subsequent calls.
-    Note: effort_unit defaults to 'pts' and can be changed later with update_project.
+    Note: effort_unit defaults to 'pts' and sprints_per_increment to 5; both can be
+    changed later with update_project.
     """
     return await call_backend(
                 "POST",
@@ -51,9 +52,19 @@ async def update_project(
         str | None,
         Field(default=None, max_length=20, description="Unit label for effort estimates, e.g. 'points', 'days', 'pts'"),
     ] = None,
+    sprints_per_increment: Annotated[
+        int | None,
+        Field(
+            default=None, ge=1, le=26,
+            description=(
+                "How many sprints each new PI of the project gets (1–26; 5 by default). "
+                "Existing PIs keep their sprints."
+            ),
+        ),
+    ] = None,
 ) -> dict:
     """
-    Update project metadata: name, description, and/or effort unit.
+    Update project metadata: name, description, effort unit and/or sprints per PI.
 
     Acquires the edit lock for the duration of the update.
     Only supply the fields you want to change — unset fields are left as-is.
@@ -66,6 +77,8 @@ async def update_project(
         body["description"] = description
     if effort_unit is not None:
         body["effort_unit"] = effort_unit
+    if sprints_per_increment is not None:
+        body["sprints_per_increment"] = sprints_per_increment
 
     async with edit_lock(project_id):
         return await call_backend("PATCH", f"/api/v1/projects/{project_id}", json=body)
@@ -171,11 +184,19 @@ async def create_pi(
             ),
         ),
     ] = None,
+    sprint_count: Annotated[
+        int | None,
+        Field(
+            default=None, ge=1, le=26,
+            description="How many sprints the PI gets (1–26). Omit to use the project's sprints_per_increment.",
+        ),
+    ] = None,
 ) -> dict:
     """
     Create a new PI (Program Increment) within a project.
 
-    Automatically creates the PI's sprints (5 by default; sprint_index 0 … n-1) with zero Available.
+    Automatically creates the PI's sprints — sprint_count of them, or the project's
+    sprints_per_increment (5 unless changed) — as sprint_index 0 … n-1 with zero Available.
     Use update_sprint afterwards to set Available, dates and iteration paths on each sprint.
     Only one PI can be in 'in_progress' state at a time — attempting to create
     a second active PI returns a 409 error.
@@ -191,6 +212,8 @@ async def create_pi(
         body["end_date"] = end_date
     if iteration_path is not None:
         body["iteration_path"] = iteration_path
+    if sprint_count is not None:
+        body["sprint_count"] = sprint_count
 
     async with edit_lock(project_id):
         return await call_backend(

@@ -6,6 +6,9 @@ from pydantic import BaseModel, Field, field_validator
 from app.schemas.common import UtcDatetime
 from app.schemas.group import UnscheduledGroup
 
+#: A PI has 1 to 26 sprints: 26 is a semester of one-week sprints.
+MIN_SPRINTS, MAX_SPRINTS = 1, 26
+
 
 def _validate_azure_devops_url(value: str | None) -> str | None:
     """Normalize and validate an Azure DevOps base URL.
@@ -55,6 +58,8 @@ class ProjectCreate(BaseModel):
     description: str | None = Field(None, max_length=2000)
     azure_devops_url: str | None = Field(None, max_length=2000)
     work_item_path_template: str | None = Field(None, max_length=500)
+    # How many sprints each new PI gets. Existing PIs keep theirs.
+    sprints_per_increment: int = Field(5, ge=MIN_SPRINTS, le=MAX_SPRINTS)
 
     _normalize_url = field_validator("azure_devops_url")(_validate_azure_devops_url)
     _normalize_template = field_validator("work_item_path_template")(
@@ -68,6 +73,7 @@ class ProjectUpdate(BaseModel):
     azure_devops_url: str | None = Field(None, max_length=2000)
     work_item_path_template: str | None = Field(None, max_length=500)
     effort_unit: str | None = Field(None, max_length=20)
+    sprints_per_increment: int | None = Field(None, ge=MIN_SPRINTS, le=MAX_SPRINTS)
 
     _normalize_url = field_validator("azure_devops_url")(_validate_azure_devops_url)
     _normalize_template = field_validator("work_item_path_template")(
@@ -98,6 +104,7 @@ class ProjectResponse(BaseModel):
     azure_devops_url: str | None
     work_item_path_template: str | None
     effort_unit: str
+    sprints_per_increment: int = 5
     created_at: UtcDatetime
     modified_at: UtcDatetime
     # The PI whose dates cover today (UTC), or None when no PI does. Filled by

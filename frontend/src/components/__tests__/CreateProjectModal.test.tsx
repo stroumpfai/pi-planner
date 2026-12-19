@@ -40,7 +40,7 @@ describe('CreateProjectModal', () => {
     await userEvent.type(screen.getByLabelText(/name/i), 'Test')
     await userEvent.click(screen.getByRole('button', { name: /create project/i }))
     await waitFor(() => expect(onClose).toHaveBeenCalled())
-    expect(mockApi.create).toHaveBeenCalledWith({ name: 'Test', description: null, azure_devops_url: null })
+    expect(mockApi.create).toHaveBeenCalledWith({ name: 'Test', description: null, azure_devops_url: null, sprints_per_increment: 5 })
   })
 
   it('sends a valid Azure DevOps URL on create', async () => {
@@ -55,6 +55,7 @@ describe('CreateProjectModal', () => {
       name: 'Test',
       description: null,
       azure_devops_url: 'https://dev.azure.com/org/proj',
+      sprints_per_increment: 5,
     })
   })
 
@@ -77,5 +78,22 @@ describe('CreateProjectModal', () => {
     await waitFor(() =>
       expect(screen.getByText('A project with this name already exists')).toBeInTheDocument()
     )
+  })
+})
+
+describe('CreateProjectModal — sprints per PI', () => {
+  it('starts at 5 and sends the number given', async () => {
+    const onClose = vi.fn()
+    mockApi.create = vi.fn().mockResolvedValue({ system_id: 'new', name: 'Q', description: null, azure_devops_url: null, created_at: '', modified_at: '' })
+    mockApi.list = vi.fn().mockResolvedValue([])
+    render(<CreateProjectModal open onClose={onClose} />, { wrapper: makeWrapper() })
+    const field = screen.getByLabelText(/sprints per pi/i)
+    expect(field).toHaveValue(5)
+    await userEvent.type(screen.getByLabelText(/name/i), 'Quarterly')
+    await userEvent.clear(field)
+    await userEvent.type(field, '6')
+    await userEvent.click(screen.getByRole('button', { name: /create/i }))
+    await waitFor(() => expect(onClose).toHaveBeenCalled())
+    expect(mockApi.create).toHaveBeenCalledWith(expect.objectContaining({ sprints_per_increment: 6 }))
   })
 })

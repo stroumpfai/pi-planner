@@ -16,6 +16,12 @@ const schema = z.object({
     .max(2000)
     .optional()
     .refine((v) => !v || /^https?:\/\/.+/i.test(v), 'Must be an http(s):// URL'),
+  // How many sprints each new PI gets (plan-sprint-cadence.md, D1).
+  sprints_per_increment: z
+    .number({ error: 'Give the number of sprints' })
+    .int('A PI has 1 to 26 sprints')
+    .min(1, 'A PI has 1 to 26 sprints')
+    .max(26, 'A PI has 1 to 26 sprints'),
 })
 
 type FormValues = z.infer<typeof schema>
@@ -29,6 +35,7 @@ export function CreateProjectModal({ open, onClose }: Props) {
   const create = useCreateProject()
   const { register, handleSubmit, reset, setError, formState: { errors, isSubmitting, isDirty } } = useForm<FormValues>({
     resolver: zodResolver(schema),
+    defaultValues: { sprints_per_increment: 5 },
   })
 
   const onSubmit = async (values: FormValues) => {
@@ -37,6 +44,7 @@ export function CreateProjectModal({ open, onClose }: Props) {
         name: values.name,
         description: values.description || null,
         azure_devops_url: values.azure_devops_url || null,
+        sprints_per_increment: values.sprints_per_increment,
       })
       reset()
       onClose()
@@ -100,6 +108,22 @@ export function CreateProjectModal({ open, onClose }: Props) {
               />
               {errors.azure_devops_url && <p className="mt-1 text-xs text-red-600">{errors.azure_devops_url.message}</p>}
               <p className="mt-1 text-xs text-gray-400 dark:text-gray-500">Link to the project in Azure DevOps, shown on the project card</p>
+            </div>
+
+            <div>
+              <label htmlFor="proj-sprints" className="block text-sm font-medium text-gray-700 dark:text-gray-300">Sprints per PI</label>
+              <input
+                id="proj-sprints"
+                type="number"
+                step={1}
+                {...register('sprints_per_increment', { valueAsNumber: true })}
+                aria-describedby="proj-sprints-hint"
+                className="mt-1 block w-24 rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 shadow-xs focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
+              />
+              {errors.sprints_per_increment && <p className="mt-1 text-xs text-red-600">{errors.sprints_per_increment.message}</p>}
+              <p id="proj-sprints-hint" className="mt-1 text-xs text-gray-400 dark:text-gray-500">
+                How many sprints a new PI gets, 1 to 26. 5 suits SAFe PIs; a quarter of two-week sprints has 6 or 7.
+              </p>
             </div>
 
             {errors.root && (

@@ -13,11 +13,11 @@ const PROJECTS_KEY = ['projects'] as const
 export const useProjects = ({ fresh = false }: { fresh?: boolean } = {}) =>
   useQuery({ queryKey: PROJECTS_KEY, queryFn: projectsApi.list, refetchOnMount: fresh ? 'always' : true })
 
-export const useProject = (projectId: string) =>
+export const useProject = (projectId: string, { enabled = true }: { enabled?: boolean } = {}) =>
   useQuery({
     queryKey: [...PROJECTS_KEY, projectId],
     queryFn: () => projectsApi.get(projectId),
-    enabled: !!projectId,
+    enabled: enabled && !!projectId,
   })
 
 export const useEffortUnit = (projectId: string): string => {

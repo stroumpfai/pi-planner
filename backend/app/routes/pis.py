@@ -44,16 +44,18 @@ from app.services.pi_report import (
     ReportOptions,
     export_pi_report,
 )
+from app.services.sprint_index import sprint_count
 
 router = APIRouter(tags=["pis"])
-
-SPRINT_COUNT = 5
-
 
 async def _pi_response(db: AsyncSession, pi: PI) -> PIResponse:
     effort, available = await pi_effort_and_available(db, pi.system_id)
     return PIResponse.model_validate(pi).model_copy(
-        update={"total_effort": effort, "total_available": available}
+        update={
+            "total_effort": effort,
+            "total_available": available,
+            "sprint_count": await sprint_count(db, pi.system_id),
+        }
     )
 
 
@@ -106,8 +108,8 @@ def _iteration_path_conflict(path: str) -> HTTPException:
     )
 
 
-def _create_sprints(db: AsyncSession, pi_id: str) -> None:
-    for i in range(SPRINT_COUNT):
+def _create_sprints(db: AsyncSession, pi_id: str, count: int) -> None:
+    for i in range(count):
         db.add(Sprint(pi_id=pi_id, sprint_index=i, available=0))
 
 
@@ -133,7 +135,8 @@ async def create_pi(
     db: Annotated[AsyncSession, Depends(get_session)],
     _: Annotated[User, Depends(require_edit_lock)],
 ) -> PIResponse:
-    if not await db.get(Project, project_id):
+    project = await db.get(Project, project_id)
+    if not project:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
 
     if body.state == "in_progress":
@@ -152,7 +155,7 @@ async def create_pi(
     )
     db.add(pi)
     await db.flush()  # obtain pi.system_id before creating sprints
-    _create_sprints(db, pi.system_id)
+    _create_sprints(db, pi.system_id, body.sprint_count or project.sprints_per_increment)
     await db.commit()
     await db.refresh(pi)
     await broadcaster.broadcast(project_id, "pi:created", {"system_id": pi.system_id})
