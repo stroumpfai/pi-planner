@@ -19,6 +19,10 @@ export default defineConfig({
     // Overridable so the E2E runner can point a throwaway dev server at its own
     // isolated backend instead of the developer's (see scripts/e2e.sh).
     port: Number(process.env.VITE_PORT) || 5173,
+    // No live-reload socket for the E2E runner. When that socket drops, as it does
+    // under four parallel stacks, Vite's client reloads the page, and a test that
+    // was halfway through a dialog fails with nothing wrong in the app.
+    ...(process.env.VITE_NO_RELOAD ? { ws: false as const } : {}),
     proxy: {
       '/api': {
         target: process.env.VITE_API_TARGET || 'http://localhost:8000',

@@ -17,6 +17,8 @@
 # Every stack is fully isolated (own ports, own SQLite file, own vite cache), which
 # is what makes sharding safe despite the suite's global POST /test/reset. Slices
 # come from scripts/e2e-shard.py, weighted by scripts/e2e-timings.json.
+# The dev servers run without Vite's live-reload socket (VITE_NO_RELOAD): when it
+# drops under load, Vite reloads the page in the middle of a test.
 #
 set -euo pipefail
 
@@ -102,6 +104,10 @@ cleanup() {
   if [[ $code -ne 0 && -f "$WORKDIR/backend.log" ]]; then
     echo "==> backend log (last 30 lines)"; tail -30 "$WORKDIR/backend.log"
   fi
+  # A page that reloads by itself mid-test is the dev server's doing; its log says why.
+  if [[ $code -ne 0 && -f "$WORKDIR/vite.log" ]]; then
+    echo "==> vite log (last 30 lines)"; tail -30 "$WORKDIR/vite.log"
+  fi
   rm -rf "$WORKDIR"
   exit $code
 }
@@ -160,7 +166,7 @@ echo "==> starting backend on :$BACKEND_PORT"
 echo "==> starting frontend on :$FRONTEND_PORT"
 (cd "$ROOT/frontend" && VITE_PORT="$FRONTEND_PORT" \
   VITE_API_TARGET="http://localhost:$BACKEND_PORT" \
-  VITE_CACHE_DIR="$WORKDIR/vite-cache" \
+  VITE_CACHE_DIR="$WORKDIR/vite-cache" VITE_NO_RELOAD=1 \
   exec npx vite >"$WORKDIR/vite.log" 2>&1) &
 
 echo "==> waiting for both servers"

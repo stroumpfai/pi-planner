@@ -198,6 +198,9 @@ seeds `testuser` and `testuser2`, runs the suite and tears it all down.
 about 1.9 s each and nothing in them is a fixed sleep, so a single stack needs ~5 min
 and the only real lever is running slices at once. Because every stack has its own
 ports, SQLite file and vite cache, the global `test/reset` in one cannot touch another.
+The stacks' dev servers run without Vite's live-reload socket (`VITE_NO_RELOAD`): under
+four stacks that socket drops now and then, Vite's client reloads the page, and whichever
+test had a dialog open failed with nothing wrong in the app.
 
 ```bash
 scripts/e2e.sh --parallel 4          # four stacks (ports 8901–8904 / 5901–5904), ~1.5 min
