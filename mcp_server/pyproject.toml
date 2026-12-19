@@ -13,7 +13,7 @@ requires-python = ">=3.12"
 dependencies = [
     # A fastmcp major is a migration, not a bump: 3 -> 4 moved the MCP SDK to 2.x
     # and changed auth behaviour (plan-mcp-update.md). Lift <5 deliberately.
-    "fastmcp>=4.2.7,<5",
+    "fastmcp>=4.2.10,<5",
     "httpx>=0.28.1",
     "pyjwt>=2.15.0",
     "argon2-cffi>=25.1.0",
