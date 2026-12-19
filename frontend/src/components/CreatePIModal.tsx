@@ -6,6 +6,7 @@ import type { AxiosError } from 'axios'
 import { failureMessage, isAnnounced } from '@/services/api'
 import { useCreatePI } from '@/hooks/usePIs'
 import { useProject } from '@/hooks/useProjects'
+import { termOf } from '@/utils/incrementTerm'
 import { DateInput } from './DateInput'
 import { fmtDate } from '@/utils/dates'
 import { sprintDates, weeksLabel } from '@/utils/sprintDates'
@@ -35,6 +36,7 @@ export function CreatePIModal({ open, projectId, onClose }: Props) {
   // Only while open: the panel keeps this dialog mounted.
   const { data: project } = useProject(projectId, { enabled: open })
   const projectSprints = project?.sprints_per_increment ?? DEFAULT_SPRINTS
+  const t = termOf(project)
   const { register, handleSubmit, reset, resetField, control, setError, watch, formState: { errors, isSubmitting, isDirty } } =
     useForm<FormValues>({
       defaultValues: { name: '', description: '', start_date: '', end_date: '', sprint_count: String(projectSprints), generate_sprint_dates: true },
@@ -72,14 +74,14 @@ export function CreatePIModal({ open, projectId, onClose }: Props) {
     } catch (err) {
       const detail = (err as AxiosError<{ detail?: { error?: string } }>)?.response?.data?.detail
       if (detail?.error === 'ACTIVE_PI_EXISTS') {
-        setError('root', { message: 'Close the current In Progress PI before starting another.' })
+        setError('root', { message: `Close the current In Progress ${t.one} before starting another.` })
       } else if (detail?.error === 'SPRINT_DATES_MISALIGNED') {
         setError('root', {
           message: `${failureMessage(err, 'The sprint dates clash with another project of the team.')} `
             + 'Untick “Fill in sprint dates” to date the sprints by hand.',
         })
       } else if (!isAnnounced(err)) {
-        setError('root', { message: failureMessage(err, 'Could not create the PI — please try again.') })
+        setError('root', { message: failureMessage(err, `Could not create the ${t.one} — please try again.`) })
       }
     }
   }
@@ -97,7 +99,7 @@ export function CreatePIModal({ open, projectId, onClose }: Props) {
           aria-describedby={undefined}
           className="fixed z-50 left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 bg-white dark:bg-gray-800 rounded-lg shadow-xl p-6 w-full max-w-md"
         >
-          <Dialog.Title className="text-base font-semibold text-gray-900 dark:text-gray-100">New PI</Dialog.Title>
+          <Dialog.Title className="text-base font-semibold text-gray-900 dark:text-gray-100">New {t.One}</Dialog.Title>
 
           <form onSubmit={handleSubmit(onSubmit)} noValidate className="mt-4 space-y-4">
             <div>
@@ -108,7 +110,7 @@ export function CreatePIModal({ open, projectId, onClose }: Props) {
                 id="pi-name"
                 {...register('name', { required: 'Name is required' })}
                 autoFocus
-                placeholder="e.g. Q2-2026 or PI-5"
+                placeholder={`e.g. Q2-2026 or ${t.One}-5`}
                 className={inputClass}
               />
               {errors.name && <p className="mt-1 text-xs text-red-600">{errors.name.message}</p>}
@@ -170,7 +172,7 @@ export function CreatePIModal({ open, projectId, onClose }: Props) {
                   validate: (v) => {
                     const n = Number(v)
                     return (Number.isInteger(n) && n >= MIN_SPRINTS && n <= MAX_SPRINTS)
-                      || `A PI has ${MIN_SPRINTS} to ${MAX_SPRINTS} sprints`
+                      || `${t.AOne} has ${MIN_SPRINTS} to ${MAX_SPRINTS} sprints`
                   },
                 })}
                 aria-describedby="pi-sprints-hint"
@@ -202,11 +204,11 @@ export function CreatePIModal({ open, projectId, onClose }: Props) {
                       ))}
                     </ol>
                     {!endDate && (
-                      <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">The PI will end on {fmtDate(lastEnd)}, with its last sprint.</p>
+                      <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">The {t.one} will end on {fmtDate(lastEnd)}, with its last sprint.</p>
                     )}
                     {endDate && endDate !== lastEnd && (
                       <p role="status" className="mt-1 text-xs text-amber-700 dark:text-amber-400">
-                        The last sprint ends on {fmtDate(lastEnd)}, not on the PI&rsquo;s end date ({fmtDate(endDate)}). Both are kept as shown.
+                        The last sprint ends on {fmtDate(lastEnd)}, not on the {t.one}&rsquo;s end date ({fmtDate(endDate)}). Both are kept as shown.
                       </p>
                     )}
                   </>
@@ -225,7 +227,7 @@ export function CreatePIModal({ open, projectId, onClose }: Props) {
               </button>
               <button type="submit" disabled={isSubmitting}
                 className="px-4 py-2 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-md disabled:opacity-50">
-                {isSubmitting ? 'Creating…' : 'Create PI'}
+                {isSubmitting ? 'Creating…' : `Create ${t.One}`}
               </button>
             </div>
           </form>

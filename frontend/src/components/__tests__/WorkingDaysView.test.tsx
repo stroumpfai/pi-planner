@@ -110,7 +110,7 @@ describe('WorkingDaysView', () => {
     })
     render(<WorkingDaysView teamId="t-1" />, { wrapper: wrapper() })
 
-    expect(await screen.findByText(/sprints in closed PIs are not recomputed/i)).toBeInTheDocument()
+    expect(await screen.findByText(/sprints in closed increments are not recomputed/i)).toBeInTheDocument()
   })
 
   it('does not warn about a version that has not taken effect yet', async () => {
@@ -121,7 +121,7 @@ describe('WorkingDaysView', () => {
     render(<WorkingDaysView teamId="t-1" />, { wrapper: wrapper() })
 
     await screen.findByText('Katrin Hofstetter')
-    expect(screen.queryByText(/closed PIs are not recomputed/i)).not.toBeInTheDocument()
+    expect(screen.queryByText(/closed increments are not recomputed/i)).not.toBeInTheDocument()
   })
 
   it('opens a member\'s Versions drawer from their row, with a new version starting on the view\'s date', async () => {

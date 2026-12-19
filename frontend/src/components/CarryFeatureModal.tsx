@@ -60,8 +60,8 @@ export function CarryFeatureModal({ feature, projectId, onClose }: Props) {
     })
   }
 
-  const thisPi = pis.find((p) => p.system_id === feature?.pi_id)?.name ?? 'this PI'
-  const targetPi = target.candidatePIs.find((p) => p.system_id === target.targetPiId)?.name ?? 'the target PI'
+  const thisPi = pis.find((p) => p.system_id === feature?.pi_id)?.name ?? `this ${target.term.one}`
+  const targetPi = target.candidatePIs.find((p) => p.system_id === target.targetPiId)?.name ?? `the target ${target.term.one}`
   const going = picked.size
   const staying = stories.length - going
   const wholeMove = going > 0 && staying === 0
@@ -99,7 +99,7 @@ export function CarryFeatureModal({ feature, projectId, onClose }: Props) {
         <Dialog.Overlay className="fixed inset-0 bg-black/30 z-40" />
         <Dialog.Content className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-50 bg-white dark:bg-gray-900 rounded-lg shadow-xl p-6 w-full max-w-lg max-h-[90vh] overflow-y-auto">
           <Dialog.Title className="text-base font-semibold text-gray-900 dark:text-gray-100 mb-1 wrap-break-word">
-            Carry {label} to a later PI
+            Carry {label} to a later {target.term.one}
           </Dialog.Title>
           <Dialog.Description className="text-xs text-gray-500 dark:text-gray-400 mb-4">
             Planned stories stay where they are planned; the ones you tick go, unsprinted.

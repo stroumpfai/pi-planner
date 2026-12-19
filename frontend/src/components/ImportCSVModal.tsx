@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import * as Dialog from '@radix-ui/react-dialog'
 import type { AxiosError } from 'axios'
 import { parseImportCSV, buildPreview, goneFeatureIds, completedOnFor, isoDateFor } from '@/utils/csvParser'
@@ -10,6 +10,8 @@ import { DateFormatChoice } from './DateFormatChoice'
 import { NeedsParentReport } from './NeedsParentReport'
 import type { DateSample } from './DateFormatChoice'
 import { useCsvImport, useCsvDryRun } from '@/hooks/useCsvImport'
+import { useIncrementTerm } from '@/hooks/useIncrementTerm'
+import { DEFAULT_TERM, type IncrementTerm } from '@/utils/incrementTerm'
 import { useAnyIterationPath } from '@/hooks/useSprints'
 import type { CsvImportResult, CsvImportRequest, Feature, PBI, PI, PlannedChange } from '@/types'
 
@@ -274,19 +276,23 @@ function storyCandidate(
   }
 }
 
+/** What the project calls its increments (D6), for this dialog's many panels. */
+const TermContext = createContext<IncrementTerm>(DEFAULT_TERM)
+
 /** Match Removed rows (by ID) against items already in the project. */
 function computeCandidates(
   removedItems: ParsedRow[],
   features: readonly Feature[],
   pbis: readonly PBI[],
   pis: readonly PI[],
+  t: IncrementTerm,
 ): RemovalCandidate[] {
   const featureById = new Map<number, Feature>()
   for (const f of features) if (f.id != null) featureById.set(f.id, f)
   const pbiById = new Map<number, PBI>()
   for (const p of pbis) if (p.id != null) pbiById.set(p.id, p)
   const piName = (piId: string | null) =>
-    pis.find((p) => p.system_id === piId)?.name ?? 'a PI'
+    pis.find((p) => p.system_id === piId)?.name ?? t.aOne
 
   const candidates: RemovalCandidate[] = []
   const seen = new Set<number>()
@@ -526,6 +532,7 @@ function IterationPanel({
   readonly apply: boolean
   readonly onToggle: (v: boolean) => void
 }) {
+  const t = useContext(TermContext)
   return (
     <div className="mt-4 border border-gray-200 dark:border-gray-700 rounded-md p-3">
       <label className="flex items-start gap-2 cursor-pointer">
@@ -536,18 +543,18 @@ function IterationPanel({
           onChange={(e) => onToggle(e.target.checked)}
         />
         <span className="text-xs text-gray-700 dark:text-gray-300">
-          <span className="font-medium">Place items on the PI board from Iteration Path</span>
+          <span className="font-medium">Place items on the {t.One} board from Iteration Path</span>
           <span className="block text-gray-500 mt-0.5">
             {rowCount} {rowCount === 1 ? 'row has' : 'rows have'} an Iteration Path. A path matching
-            a PI or sprint (set in Edit PI) places the item there; anything else stays where it
+            {t.aOne} or sprint (set in Edit {t.One}) places the item there; anything else stays where it
             is, and new items go to the backlog. Untick to leave every placement alone.
           </span>
         </span>
       </label>
       {apply && anyPathSet === false && (
         <p className="mt-2 text-xs text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/20 border border-amber-100 dark:border-amber-900/50 rounded-sm px-2 py-1">
-          No PI or sprint in this project has an iteration path yet, so nothing can be placed.
-          Set them in Edit PI first.
+          No {t.one} or sprint in this project has an iteration path yet, so nothing can be placed.
+          Set them in Edit {t.One} first.
         </p>
       )}
     </div>
@@ -556,6 +563,7 @@ function IterationPanel({
 
 /** Where iteration placement landed, and the paths it could not match. */
 function IterationOutcome({ result }: { readonly result: CsvImportResult }) {
+  const t = useContext(TermContext)
   const placed = result.items_placed ?? 0
   const skipped = result.placements_skipped ?? 0
   const unmatched = result.unmatched_iterations ?? []
@@ -566,7 +574,7 @@ function IterationOutcome({ result }: { readonly result: CsvImportResult }) {
     <div className="mt-3 space-y-1">
       {placed > 0 && (
         <p className="text-xs text-gray-500">
-          {placed} {placed === 1 ? 'item' : 'items'} placed on the PI board from Iteration Path
+          {placed} {placed === 1 ? 'item' : 'items'} placed on the {t.One} board from Iteration Path
         </p>
       )}
       {skipped > 0 && (
@@ -579,7 +587,7 @@ function IterationOutcome({ result }: { readonly result: CsvImportResult }) {
         <div className="text-xs text-gray-600 dark:text-gray-300 bg-gray-50 dark:bg-gray-900/40 border border-gray-200 dark:border-gray-700 rounded-sm px-2 py-1">
           <p>
             {unmatchedRows} {unmatchedRows === 1 ? 'row has an Iteration Path' : 'rows have Iteration Paths'}{' '}
-            matching no PI or sprint — not placed:
+            matching no {t.one} or sprint — not placed:
           </p>
           <ul className="mt-0.5 max-h-20 overflow-y-auto">
             {unmatched.slice(0, 8).map((u) => (
@@ -605,6 +613,7 @@ function TypeChangePanel({
   readonly apply: boolean
   readonly onToggle: (v: boolean) => void
 }) {
+  const t = useContext(TermContext)
   const promotions = changes.filter((c) => c.promotion)
   const demotions = changes.filter((c) => !c.promotion)
   const placed = promotions.filter((c) => c.isPlaced).length
@@ -651,7 +660,7 @@ function TypeChangePanel({
         <p className={`text-xs text-gray-600 dark:text-gray-300 bg-gray-50 dark:bg-gray-900/40 border border-gray-200 dark:border-gray-700 rounded-sm px-2 py-1 ${promotions.length > 0 ? 'mt-2' : ''}`}>
           {demotions.length} {demotions.length === 1 ? 'feature is' : 'features are'} a story in this
           file ({demotions.map((c) => c.userId).join(', ')}). Not converted — a feature can hold
-          stories, groups and later-PI parts with nowhere to go. Change it in the app first if you
+          stories, groups and later-{t.one} parts with nowhere to go. Change it in the app first if you
           want the move.
         </p>
       )}
@@ -700,6 +709,7 @@ function ReconcileList({
   readonly forced: Set<string>          // stories forced to Remove because their feature is removed
   readonly onToggle: (systemId: string, remove: boolean) => void
 }) {
+  const t = useContext(TermContext)
   return (
     <ul className="space-y-1.5 max-h-64 overflow-y-auto">
       {candidates.map((c) => {
@@ -723,7 +733,7 @@ function ReconcileList({
               {(c.storyCount > 0 || c.continuationCount > 0) && (
                 <p className={`text-xs ${willRemove ? 'text-red-600 dark:text-red-400' : 'text-gray-400'}`}>
                   takes {c.continuationCount > 0 && (
-                    <>{c.continuationCount} later-PI {c.continuationCount === 1 ? 'part' : 'parts'}
+                    <>{c.continuationCount} later-{t.one} {c.continuationCount === 1 ? 'part' : 'parts'}
                       {c.storyCount > 0 && ' and '}</>
                   )}
                   {c.storyCount > 0 && `${c.storyCount} ${c.storyCount === 1 ? 'story' : 'stories'}`}
@@ -887,6 +897,7 @@ function ChangeRow({ change: c }: { readonly change: PlannedChange }) {
 // ── Main modal ────────────────────────────────────────────────────────────────
 
 export function ImportCSVModal({ open, projectId, file, features, pbis, pis, onClose }: Props) {
+  const term = useIncrementTerm(projectId)
   const [step, setStep] = useState<Step>('preview')
   const [preview, setPreview] = useState<ImportPreview | null>(null)
   const [parsed, setParsed] = useState<ParseResult | null>(null)
@@ -916,6 +927,8 @@ export function ImportCSVModal({ open, projectId, file, features, pbis, pis, onC
   projectItems.current = { features, pbis }
   const projectPIs = useRef(pis)
   projectPIs.current = pis
+  const termRef = useRef(term)
+  termRef.current = term
   const projectIdRef = useRef(projectId)
   projectIdRef.current = projectId
 
@@ -950,7 +963,7 @@ export function ImportCSVModal({ open, projectId, file, features, pbis, pis, onC
       if (nextPreview.hasCompletionColumns && nextPreview.dateFormat.kind === 'ambiguous') {
         setChosenFormat(loadDateFormat(projectIdRef.current, nextPreview.dateFormat.candidates))
       }
-      setCandidates(computeCandidates(parseResult.removedItems, f, p, projectPIs.current))
+      setCandidates(computeCandidates(parseResult.removedItems, f, p, projectPIs.current, termRef.current))
       setReparents(computeReparents(parseResult.rows, f, p))
       setTypeChanges(computeTypeChanges(parseResult.rows, f, p))
     })
@@ -1115,6 +1128,7 @@ export function ImportCSVModal({ open, projectId, file, features, pbis, pis, onC
   const showReview = step === 'review' || importing
 
   return (
+    <TermContext.Provider value={term}>
     <Dialog.Root open={open} onOpenChange={(o) => { if (!o) handleClose() }}>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 bg-black/40 z-40" />
@@ -1246,7 +1260,7 @@ export function ImportCSVModal({ open, projectId, file, features, pbis, pis, onC
                 <p className="text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800 rounded-md px-3 py-2 mt-4">
                   {removeCount} ticked {removeCount === 1 ? 'item' : 'items'} will delete{' '}
                   <strong>{deleteTotal} {deleteTotal === 1 ? 'item' : 'items'} in total</strong> — a
-                  feature takes its stories, and the parts of it carried into later PIs. This cannot
+                  feature takes its stories, and the parts of it carried into later {term.many}. This cannot
                   be undone.
                 </p>
               )}
@@ -1456,5 +1470,6 @@ export function ImportCSVModal({ open, projectId, file, features, pbis, pis, onC
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>
+    </TermContext.Provider>
   )
 }

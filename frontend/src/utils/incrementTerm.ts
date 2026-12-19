@@ -14,6 +14,10 @@ export interface IncrementTerm {
   readonly Many: string
   readonly one: string
   readonly many: string
+  /** "a PI", "an increment": mid-sentence, with its article. */
+  readonly aOne: string
+  /** "A PI", "An increment": to start a sentence. */
+  readonly AOne: string
 }
 
 /** Each form is 1 to 20 characters. */
@@ -40,7 +44,11 @@ function midSentence(text: string): string {
 }
 
 export function makeTerm(one: string, many: string): IncrementTerm {
-  return { One: one, Many: many, one: midSentence(one), many: midSentence(many) }
+  const aOne = withArticle(midSentence(one))
+  return {
+    One: one, Many: many, one: midSentence(one), many: midSentence(many),
+    aOne, AOne: aOne.charAt(0).toUpperCase() + aOne.slice(1),
+  }
 }
 
 export const DEFAULT_TERM = makeTerm('PI', 'PIs')
@@ -59,4 +67,15 @@ export function withArticle(word: string): string {
   // By the first letter, and never "an" before an acronym ("a PI"): right for
   // every preset and most custom words, which is all a display label needs.
   return /^[aeiou]/i.test(word) && !isAcronym(word.split(' ')[0]) ? `an ${word}` : `a ${word}`
+}
+
+/**
+ * Fills a fixed text's placeholders with the term, for strings defined once at
+ * module level: `{PI}`/`{PIs}` at the start of a sentence or in a title,
+ * `{pi}`/`{pis}` mid-sentence.
+ */
+export function inTerm(text: string, t: IncrementTerm): string {
+  return text
+    .replace(/\{PIs\}/g, t.Many).replace(/\{PI\}/g, t.One)
+    .replace(/\{pis\}/g, t.many).replace(/\{pi\}/g, t.one)
 }

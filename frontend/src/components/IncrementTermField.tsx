@@ -1,6 +1,6 @@
 import type { FieldErrors, UseFormRegister } from 'react-hook-form'
 import { z } from 'zod'
-import { MAX_TERM_LENGTH, TERM_PRESETS } from '@/utils/incrementTerm'
+import { DEFAULT_TERM, MAX_TERM_LENGTH, TERM_PRESETS } from '@/utils/incrementTerm'
 
 /** The term's part of a project form: a preset by its singular, or 'custom'. */
 export const termFormSchema = {
@@ -28,7 +28,7 @@ export function termFormValues(
 ): TermFormValues {
   const one = project?.increment_term
   const many = project?.increment_term_plural
-  if (!one || !many) return { term_preset: 'PI', term_one: '', term_many: '' }
+  if (!one || !many) return { term_preset: DEFAULT_TERM.One, term_one: '', term_many: '' }
   const preset = TERM_PRESETS.find((p) => p.one === one && p.many === many)
   return preset
     ? { term_preset: preset.one, term_one: '', term_many: '' }
@@ -39,7 +39,7 @@ export function termFormValues(
 export function termBody(values: TermFormValues): { increment_term: string | null; increment_term_plural: string | null } {
   if (values.term_preset === 'custom') return { increment_term: values.term_one, increment_term_plural: values.term_many }
   const preset = TERM_PRESETS.find((p) => p.one === values.term_preset)
-  if (!preset || preset.one === 'PI') return { increment_term: null, increment_term_plural: null }
+  if (!preset || preset.one === DEFAULT_TERM.One) return { increment_term: null, increment_term_plural: null }
   return { increment_term: preset.one, increment_term_plural: preset.many }
 }
 

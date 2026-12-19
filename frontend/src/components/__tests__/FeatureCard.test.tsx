@@ -12,6 +12,10 @@ import { useSwimlinesForPI } from '@/hooks/useSwimlinesAndGroups'
 import { useEffortUnit } from '@/hooks/useProjects'
 import type { Feature } from '@/types'
 
+vi.mock('@/hooks/useIncrementTerm', async () => {
+  const { DEFAULT_TERM } = await import('@/utils/incrementTerm')
+  return { useIncrementTerm: () => DEFAULT_TERM }
+})
 vi.mock('@/hooks/useFeatures')
 vi.mock('@/hooks/usePIs')
 vi.mock('@/hooks/usePBIs')

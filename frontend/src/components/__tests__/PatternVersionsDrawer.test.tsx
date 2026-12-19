@@ -174,7 +174,7 @@ describe('PatternVersionsDrawer', () => {
 
     const form = within(drawer()).getByRole('form', { name: 'Delete version' })
     expect(form).toHaveTextContent('Its days go back to the version from 01.01.2026')
-    expect(await within(form).findByText(/1 sprint is in a closed PI/)).toBeInTheDocument()
+    expect(await within(form).findByText(/1 sprint is in a closed increment/)).toBeInTheDocument()
     expect(form).toHaveTextContent('(+2.0)')
     expect(previewCalls()[0][1]).toEqual({ action: 'delete', version_id: 'v-2' })
 

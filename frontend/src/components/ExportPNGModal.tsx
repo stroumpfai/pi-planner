@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { DEFAULT_TERM, inTerm, type IncrementTerm } from '@/utils/incrementTerm'
 import * as Dialog from '@radix-ui/react-dialog'
 import * as Tooltip from '@radix-ui/react-tooltip'
 import { fetchPIPNG, DEFAULT_EXPORT_PNG_OPTIONS } from '@/services/pis'
@@ -59,7 +60,7 @@ const LAYOUTS: readonly LayoutInfo[] = [
   {
     value: 'forecast',
     label: 'Forecast',
-    description: 'Best for sharing what the team can deliver this PI, against the plan and what was done',
+    description: 'Best for sharing what the team can deliver this {pi}, against the plan and what was done',
     sample: forecastSample,
     needsSwimlanes: false,
   },
@@ -94,7 +95,7 @@ const OPTIONS: readonly OptionInfo[] = [
   },
   {
     key: 'showPiEffort', id: 'export-pi-effort', section: 'General', layouts: BOARD,
-    label: 'PI effort', description: 'Show total effort and capacity in the PI title bar',
+    label: '{PI} effort', description: 'Show total effort and capacity in the {pi} title bar',
   },
   {
     key: 'showSprintEffort', id: 'export-sprint-effort', section: 'Sprints & events', layouts: TIMELINE,
@@ -129,7 +130,7 @@ const OPTIONS: readonly OptionInfo[] = [
   {
     key: 'showForecastSummary', id: 'export-forecast-summary', section: 'Forecast', layouts: ['forecast'],
     label: 'Summary panel',
-    description: 'Add the panel beside the chart: the team, the PI forecast, planned, room left and the basis',
+    description: 'Add the panel beside the chart: the team, the {pi} forecast, planned, room left and the basis',
   },
   {
     key: 'showProvenance', id: 'export-provenance', section: 'Forecast', layouts: ['forecast'],
@@ -239,13 +240,14 @@ interface OptionSectionProps {
   readonly opts: ExportPNGOptions
   readonly disabledReason: (option: OptionInfo) => string | null
   readonly onToggle: (key: ToggleKey) => void
+  readonly t: IncrementTerm
 }
 
 /**
  * One section of options. A section the layout does not use at all folds to its heading and
  * says so; its options keep their values meanwhile (spec/png-export.md §2.2).
  */
-function OptionSection({ section, layout, opts, disabledReason, onToggle }: OptionSectionProps) {
+function OptionSection({ section, layout, opts, disabledReason, onToggle, t }: OptionSectionProps) {
   const options = OPTIONS.filter((o) => o.section === section)
   const used = options.some((o) => o.layouts.includes(layout.value))
   const heading = 'text-[11px] font-semibold uppercase tracking-wider'
@@ -264,8 +266,8 @@ function OptionSection({ section, layout, opts, disabledReason, onToggle }: Opti
         <ToggleRow
           key={option.key}
           id={option.id}
-          label={option.label}
-          description={option.description}
+          label={inTerm(option.label, t)}
+          description={inTerm(option.description, t)}
           checked={opts[option.key]}
           disabledReason={disabledReason(option)}
           onChange={() => onToggle(option.key)}
@@ -320,9 +322,10 @@ interface PreviewPaneProps {
   readonly layoutLabel: string
   readonly isUpdating: boolean
   readonly isError: boolean
+  readonly t: IncrementTerm
 }
 
-function PreviewPane({ imageUrl, isSample, layoutLabel, isUpdating, isError }: PreviewPaneProps) {
+function PreviewPane({ imageUrl, isSample, layoutLabel, isUpdating, isError, t }: PreviewPaneProps) {
   const [enlarged, setEnlarged] = useState(false)
 
   let status = ''
@@ -332,7 +335,7 @@ function PreviewPane({ imageUrl, isSample, layoutLabel, isUpdating, isError }: P
   let caption: string | null = null
   if (isSample) {
     caption =
-      `This PI has no swimlanes yet, so this is a sample PI showing what the ${layoutLabel} ` +
+      `This ${t.one} has no swimlanes yet, so this is a sample ${t.one} showing what the ${layoutLabel} ` +
       'layout looks like. Your export will contain your own data, and the options you pick ' +
       'are not applied to this sample.'
   } else if (imageUrl && isError) {
@@ -409,6 +412,8 @@ interface Props {
   readonly isEmpty?: boolean
   /** The layout to open on, over the saved one (the forecast modal opens on Forecast). */
   readonly initialLayout?: ExportPNGLayout
+  /** What the project calls its increments (D6). */
+  readonly term?: IncrementTerm
   readonly open: boolean
   readonly onClose: () => void
 }
@@ -418,7 +423,7 @@ interface Props {
  * sections, and a live preview of exactly what is saved. It keeps one size whatever is
  * selected.
  */
-export function ExportPNGModal({ piId, piName, projectName, isEmpty = false, initialLayout, open, onClose }: Props) {
+export function ExportPNGModal({ piId, piName, projectName, isEmpty = false, initialLayout, term: t = DEFAULT_TERM, open, onClose }: Props) {
   const initial = (): ExportPNGOptions => {
     const saved = loadOptions()
     return initialLayout ? { ...saved, layout: initialLayout } : saved
@@ -489,7 +494,7 @@ export function ExportPNGModal({ piId, piName, projectName, isEmpty = false, ini
               ))}
             </div>
             <p id="export-layout-description" className="text-xs text-gray-600 dark:text-gray-300 mt-2">
-              {layout.description}
+              {inTerm(layout.description, t)}
             </p>
           </fieldset>
 
@@ -504,6 +509,7 @@ export function ExportPNGModal({ piId, piName, projectName, isEmpty = false, ini
                     opts={opts}
                     disabledReason={disabledReason}
                     onToggle={toggle}
+                    t={t}
                   />
                 ))}
               </Tooltip.Provider>
@@ -515,6 +521,7 @@ export function ExportPNGModal({ piId, piName, projectName, isEmpty = false, ini
               layoutLabel={layout.label}
               isUpdating={preview.isUpdating}
               isError={preview.isError}
+              t={t}
             />
           </div>
 

@@ -111,8 +111,8 @@ export function ChangeEffect({ effect, loading, error, unit, footnote }: Props) 
       {(reachesPast || closed > 0) && (
         <p className="mt-2 text-xs text-amber-600 dark:text-amber-400">
           ⚠ {closed > 0
-            ? `${closed === 1 ? '1 sprint is' : `${closed} sprints are`} in a closed PI and will not be recomputed.`
-            : 'This reaches into the past: sprints in closed PIs are not recomputed.'}
+            ? `${closed === 1 ? '1 sprint is' : `${closed} sprints are`} in a closed increment and will not be recomputed.`
+            : 'This reaches into the past: sprints in closed increments are not recomputed.'}
         </p>
       )}
     </Box>

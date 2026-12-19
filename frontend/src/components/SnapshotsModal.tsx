@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useIncrementTerm } from '@/hooks/useIncrementTerm'
 import * as Dialog from '@radix-ui/react-dialog'
 import { useQueryClient } from '@tanstack/react-query'
 import { useAuthStore } from '@/stores/authStore'
@@ -86,6 +87,7 @@ function SnapshotRow({ projectId, snapshot, canEdit }: SnapshotRowProps) {
   const queryClient = useQueryClient()
 
   const restoreSnapshot = useRestoreSnapshot(projectId)
+  const t = useIncrementTerm(projectId)
   const deleteSnapshot = useDeleteSnapshot(projectId)
 
   const handleRestore = () => {
@@ -118,7 +120,7 @@ function SnapshotRow({ projectId, snapshot, canEdit }: SnapshotRowProps) {
             {snapshot.name}
             {snapshot.pi_plan_of && (
               <span className="ml-2 text-[11px] font-medium px-1.5 py-0.5 rounded-sm bg-green-100 text-green-800 dark:bg-green-900/40 dark:text-green-300">
-                PI plan
+                {t.One} plan
               </span>
             )}
           </p>
@@ -142,7 +144,7 @@ function SnapshotRow({ projectId, snapshot, canEdit }: SnapshotRowProps) {
               onClick={() => setConfirmDelete(true)}
               disabled={busy || !!snapshot.pi_plan_of}
               title={snapshot.pi_plan_of
-                ? `Holds the saved plan of ${snapshot.pi_plan_of}. It goes with the PI, or is replaced by Save plan again.`
+                ? `Holds the saved plan of ${snapshot.pi_plan_of}. It goes with the ${t.one}, or is replaced by Save plan again.`
                 : undefined}
               className="px-3 py-1 text-xs font-medium text-red-600 dark:text-red-400 bg-white dark:bg-gray-800 border border-red-200 dark:border-red-900 rounded-md hover:bg-red-50 dark:hover:bg-red-900/30 disabled:opacity-40"
             >
@@ -155,7 +157,7 @@ function SnapshotRow({ projectId, snapshot, canEdit }: SnapshotRowProps) {
       <ConfirmDialog
         open={confirmRestore}
         title={`Restore "${snapshot.name}"?`}
-        description="This will overwrite ALL current project data — PIs, features, PBIs, swimlanes, sprints and groups — with the contents of this snapshot. A safety snapshot of the current state will be taken automatically before restoring, so you can undo this if needed."
+        description={`This will overwrite ALL current project data — ${t.many}, features, PBIs, swimlanes, sprints and groups — with the contents of this snapshot. A safety snapshot of the current state will be taken automatically before restoring, so you can undo this if needed.`}
         confirmLabel="Restore"
         onConfirm={handleRestore}
         onCancel={() => setConfirmRestore(false)}

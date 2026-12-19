@@ -223,7 +223,7 @@ describe('EditProjectModal — sprints per PI', () => {
     await userEvent.clear(field)
     await userEvent.type(field, '27')
     await userEvent.click(screen.getByRole('button', { name: /save/i }))
-    expect(await screen.findByText('A PI has 1 to 26 sprints')).toBeInTheDocument()
+    expect(await screen.findByText('1 to 26 sprints')).toBeInTheDocument()
     expect(mockApi.update).not.toHaveBeenCalled()
   })
 })

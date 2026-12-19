@@ -53,9 +53,10 @@ const forecast = (overrides: Partial<PIForecast> = {}): PIForecast => ({
   ...overrides,
 })
 
-function renderModal(data: PIForecast, canEdit = false, onExportPng = vi.fn()) {
+function renderModal(data: PIForecast, canEdit = false, onExportPng = vi.fn(), term?: [string, string]) {
   mockApi.get.mockResolvedValue(data)
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  if (term) qc.setQueryData(['projects', 'proj-1'], { system_id: 'proj-1', increment_term: term[0], increment_term_plural: term[1] })
   render(
     <QueryClientProvider client={qc}>
       <MemoryRouter>
@@ -187,6 +188,13 @@ describe('PIForecastModal', () => {
     expect(screen.getByText('0.87 SP/PD')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Change window' })).toHaveAttribute('href', '/teams/team-1/achievement')
     expect(screen.getByRole('link', { name: 'Team Capacity' })).toHaveAttribute('href', '/teams/team-1/capacity')
+  })
+
+  it('says the word the project uses for its increments (D6)', async () => {
+    renderModal(forecast(), false, vi.fn(), ['Quarter', 'Quarters'])
+    expect(await screen.findByText('Quarter forecast')).toBeInTheDocument()
+    expect(await row('Quarter Planning', 'Plan [SP]')).toHaveLength(4)
+    expect(screen.getByRole('columnheader', { name: /^Quarter\s*Σ/ })).toBeInTheDocument()
   })
 
   it('says when no team serves the project, and still shows plan and done', async () => {

@@ -154,3 +154,31 @@ describe('PIListPanel', () => {
     expect(mockApi.update).toHaveBeenCalledWith(fakePI.system_id, { state: 'in_progress' })
   })
 })
+
+describe('PIListPanel — a project that says Quarter (D6)', () => {
+  const quarterWrapper = () => {
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    qc.setQueryData(['projects', 'p-1'], { system_id: 'p-1', increment_term: 'Quarter', increment_term_plural: 'Quarters' })
+    return ({ children }: { children: React.ReactNode }) => (
+      <QueryClientProvider client={qc}>{withRouter(children, '/projects/p-1')}</QueryClientProvider>
+    )
+  }
+
+  it('offers New Quarter, and says when there are none', async () => {
+    useAuthStore.setState({ isEditing: true })
+    mockApi.list = vi.fn().mockResolvedValue([])
+    render(<PIListPanel projectId="p-1" activePIId={null} />, { wrapper: quarterWrapper() })
+    expect(await screen.findByText('No quarters yet')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '+ New Quarter' })).toBeInTheDocument()
+  })
+
+  it('names the state change and the delete by the term', async () => {
+    useAuthStore.setState({ isEditing: true })
+    mockApi.list = vi.fn().mockResolvedValue([fakePI])
+    render(<PIListPanel projectId="p-1" activePIId={null} />, { wrapper: quarterWrapper() })
+    expect(await screen.findByRole('button', { name: 'Start Quarter' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: /^Delete$/ }))
+    expect(await screen.findByRole('heading', { name: 'Delete Quarter' })).toBeInTheDocument()
+  })
+})
+

@@ -167,7 +167,7 @@ describe('Team members', () => {
     memberTab('Working days').click()
 
     // The seeded version took effect on 1 Jan 2026, which is in the past.
-    cy.contains('sprints in closed PIs are not recomputed').should('be.visible')
+    cy.contains('sprints in closed increments are not recomputed').should('be.visible')
 
     halfDay('Tomas Bergerat', 'Sat am').click()
     halfDay('Tomas Bergerat', 'Sat am').should('have.attr', 'aria-checked', 'true')

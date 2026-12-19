@@ -4,6 +4,7 @@ import type { JSX, RefObject } from 'react'
 import { useDragStore } from '@/stores/dragStore'
 import { inTrayZone, TRAY_HEIGHT_PX, TRAY_TARGETS, TRAY_WIDTH_CSS, type TrayAction, type TrayDropData, type TrayItem } from '@/utils/boardDrop'
 import { useSettingsStore } from '@/stores/settingsStore'
+import { DEFAULT_TERM, type IncrementTerm } from '@/utils/incrementTerm'
 
 export type { TrayAction, TrayDropData, TrayItem } from '@/utils/boardDrop'
 
@@ -14,13 +15,17 @@ interface Props {
   readonly viewportRef: RefObject<HTMLElement | null>
   /** Whether a later open PI exists — without one, "Next PI" cannot take a drop. */
   readonly nextPiAvailable: boolean
+  /** What the project calls its increments, for "Next PI…" (D6). */
+  readonly term?: IncrementTerm
 }
 
-const LABELS: Record<TrayAction, string> = {
-  return: 'Return to feature zone',
-  backlog: 'Backlog',
-  nextpi: 'Next PI…',
-  delete: 'Delete…',
+function labels(t: IncrementTerm): Record<TrayAction, string> {
+  return {
+    return: 'Return to feature zone',
+    backlog: 'Backlog',
+    nextpi: `Next ${t.One}…`,
+    delete: 'Delete…',
+  }
 }
 
 function ReturnIcon() {
@@ -53,7 +58,7 @@ function DeleteIcon() {
 
 const ICONS: Record<TrayAction, () => JSX.Element> = { return: ReturnIcon, backlog: ReturnIcon, nextpi: NextIcon, delete: DeleteIcon }
 
-function Target({ action, compact, disabled }: { readonly action: TrayAction; readonly compact: boolean; readonly disabled?: boolean }) {
+function Target({ action, compact, disabled, t }: { readonly action: TrayAction; readonly compact: boolean; readonly disabled?: boolean; readonly t: IncrementTerm }) {
   const { setNodeRef, isOver } = useDroppable({
     id: `tray:${action}`,
     data: { type: 'tray', action } satisfies TrayDropData,
@@ -61,7 +66,7 @@ function Target({ action, compact, disabled }: { readonly action: TrayAction; re
   })
   const Icon = ICONS[action]
   const danger = action === 'delete'
-  const label = disabled && action === 'nextpi' ? 'No later PI' : LABELS[action]
+  const label = disabled && action === 'nextpi' ? `No later ${t.one}` : labels(t)[action]
 
   if (compact) {
     return (
@@ -131,8 +136,8 @@ function BottomDock({ children, scrollHints }: { readonly children: JSX.Element;
 }
 
 /** One target, with the divider that sets Delete apart from the moves. */
-function TargetSlot({ action, compact, nextPiAvailable }: { readonly action: TrayAction; readonly compact: boolean; readonly nextPiAvailable: boolean }) {
-  const target = <Target action={action} compact={compact} disabled={action === 'nextpi' && !nextPiAvailable} />
+function TargetSlot({ action, compact, nextPiAvailable, t }: { readonly action: TrayAction; readonly compact: boolean; readonly nextPiAvailable: boolean; readonly t: IncrementTerm }) {
+  const target = <Target action={action} compact={compact} disabled={action === 'nextpi' && !nextPiAvailable} t={t} />
   if (action !== 'delete') return target
   return (
     <>
@@ -154,7 +159,7 @@ function TargetSlot({ action, compact, nextPiAvailable }: { readonly action: Tra
  * since there is no pointer to bring near the edge. Tray and rail leave the
  * bottom corners to the board, which auto-scrolls a feature dragged there.
  */
-export function ActionTray({ viewportRef, nextPiAvailable }: Props) {
+export function ActionTray({ viewportRef, nextPiAvailable, term = DEFAULT_TERM }: Props) {
   const keepRail = useSettingsStore((s) => s.keepActionRail)
   const setKeepRail = useSettingsStore((s) => s.setKeepActionRail)
   const dragged = useDragStore((s) => s.draggingType)
@@ -209,7 +214,7 @@ export function ActionTray({ viewportRef, nextPiAvailable }: Props) {
         >
           <span className="text-xs text-gray-500 dark:text-gray-400 whitespace-nowrap">Drop to</span>
           {targets.map((action) => (
-            <TargetSlot key={action} action={action} compact={false} nextPiAvailable={nextPiAvailable} />
+            <TargetSlot key={action} action={action} compact={false} nextPiAvailable={nextPiAvailable} t={term} />
           ))}
         </div>
       </BottomDock>
@@ -226,7 +231,7 @@ export function ActionTray({ viewportRef, nextPiAvailable }: Props) {
         className="flex items-center gap-1 px-3 h-[30px] bg-white dark:bg-gray-900 border-t border-x rounded-t-lg border-gray-200 dark:border-gray-700"
       >
         {targets.map((action) => (
-          <TargetSlot key={action} action={action} compact nextPiAvailable={nextPiAvailable} />
+          <TargetSlot key={action} action={action} compact nextPiAvailable={nextPiAvailable} t={term} />
         ))}
         <button
           type="button"

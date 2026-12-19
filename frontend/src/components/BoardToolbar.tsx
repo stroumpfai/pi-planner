@@ -1,6 +1,7 @@
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
 import { CapacityBar } from './CapacityBar'
 import { StalenessBadge } from './StalenessBadge'
+import { useIncrementTerm } from '@/hooks/useIncrementTerm'
 import type { PI, ProjectPushStatus } from '@/types'
 import { PANEL_HEADER_HEIGHT } from '@/utils/boardLayout'
 
@@ -70,12 +71,13 @@ export function BoardToolbar({
   exportingCsv, onExportCsv, onExportPng, onReports, onForecast,
   canEdit, onAddEvent, onAddSwimlane,
 }: Props) {
+  const t = useIncrementTerm(pi?.project_id)
   // Its own raised surface, not the canvas the sprint headers sit on: this row
   // speaks for the whole PI, and must not read as one more row of the grid.
   return (
     <div className={`${PANEL_HEADER_HEIGHT} relative z-20 flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-[9px] border-b border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 shadow-soft-sm shrink-0`}>
       <div className="flex items-center gap-2 shrink-0">
-        <h2 className="text-sm font-semibold text-gray-800 dark:text-gray-200">{pi?.name ?? 'PI Board'}</h2>
+        <h2 className="text-sm font-semibold text-gray-800 dark:text-gray-200">{pi?.name ?? `${t.One} Board`}</h2>
         {pi?.state && <PIStateBadge state={pi.state} />}
         {/* Where a planner learns the board is behind its team. It opens
             nothing here — the push lives with the team that moved (§6.7). */}
@@ -87,7 +89,7 @@ export function BoardToolbar({
             used={pi.total_effort ?? 0}
             available={pi.total_available ?? 0}
             unit={effortUnit}
-            label="PI capacity"
+            label={`${t.One} capacity`}
           />
         </div>
       )}
@@ -147,7 +149,7 @@ export function BoardToolbar({
             <DropdownMenu.Group>
               <DropdownMenu.Label className={MENU_LABEL}>Planning</DropdownMenu.Label>
               <DropdownMenu.Item className={MENU_ITEM} onSelect={onForecast}>
-                PI forecast… <span className="text-xs text-gray-400">forecast vs plan</span>
+                {t.One} forecast… <span className="text-xs text-gray-400">forecast vs plan</span>
               </DropdownMenu.Item>
             </DropdownMenu.Group>
             <DropdownMenu.Separator className="my-1 h-px bg-gray-100 dark:bg-gray-700" />

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useIncrementTerm } from '@/hooks/useIncrementTerm'
 import * as Dialog from '@radix-ui/react-dialog'
 import { useClearBacklog, useClearAllFeatures } from '@/hooks/useFeatures'
 import { toast } from '@/stores/toastStore'
@@ -14,6 +15,7 @@ interface Props {
 }
 
 export function ClearBacklogModal({ open, projectId, backlogCount, totalCount, onClose }: Props) {
+  const t = useIncrementTerm(projectId)
   const [mode, setMode] = useState<Mode>('backlog')
 
   const clearBacklog = useClearBacklog(projectId)
@@ -66,7 +68,7 @@ export function ClearBacklogModal({ open, projectId, backlogCount, totalCount, o
                   <span className="ml-2 text-xs font-normal text-gray-500">({backlogCount} feature{backlogCount === 1 ? '' : 's'})</span>
                 </p>
                 <p className="text-xs text-gray-500 mt-0.5">
-                  Delete all backlog features and their PBIs. Features assigned to a PI are kept.
+                  Delete all backlog features and their PBIs. Features assigned to {t.aOne} are kept.
                 </p>
               </div>
             </label>
@@ -88,7 +90,7 @@ export function ClearBacklogModal({ open, projectId, backlogCount, totalCount, o
                   <span className="ml-2 text-xs font-normal text-gray-500">({totalCount} feature{totalCount === 1 ? '' : 's'})</span>
                 </p>
                 <p className="text-xs text-gray-500 mt-0.5">
-                  Delete all features and PBIs in this project, including those in PIs. The board structure is kept.
+                  Delete all features and PBIs in this project, including those in {t.many}. The board structure is kept.
                 </p>
               </div>
             </label>

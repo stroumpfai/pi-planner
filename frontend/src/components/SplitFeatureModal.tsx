@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useIncrementTerm } from '@/hooks/useIncrementTerm'
 import * as Dialog from '@radix-ui/react-dialog'
 import { usePIs } from '@/hooks/usePIs'
 import { useSwimlinesForPI } from '@/hooks/useSwimlinesAndGroups'
@@ -52,6 +53,7 @@ export function useMoveTarget(open: boolean, projectId: string, currentPiId: str
   const [targetSwimlineId, setTargetSwimlineId] = useState('')
 
   const { data: pis = [] } = usePIs(projectId)
+  const term = useIncrementTerm(projectId)
   const { data: swimlines = [] } = useSwimlinesForPI(targetPiId)
   const { data: currentSwimlines = [] } = useSwimlinesForPI(currentPiId ?? '')
 
@@ -72,7 +74,7 @@ export function useMoveTarget(open: boolean, projectId: string, currentPiId: str
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [targetPiId, swimlineIds, sourceName])
 
-  return { candidatePIs, swimlines, targetPiId, setTargetPiId, targetSwimlineId, setTargetSwimlineId }
+  return { candidatePIs, swimlines, targetPiId, setTargetPiId, targetSwimlineId, setTargetSwimlineId, term }
 }
 
 export const moveInputClass = 'w-full border border-gray-300 dark:border-gray-600 rounded-sm px-3 py-2 text-sm focus:outline-hidden focus:ring-2 focus:ring-blue-500 bg-white dark:bg-gray-800 dark:text-gray-100'
@@ -83,7 +85,7 @@ export function MoveTargetFields({ target, idPrefix }: { readonly target: Return
     <>
       <div>
         <label htmlFor={`${idPrefix}-target-pi`} className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-          Target PI <span className="text-red-500">*</span>
+          Target {target.term.One} <span className="text-red-500">*</span>
         </label>
         <select
           id={`${idPrefix}-target-pi`}
@@ -93,7 +95,7 @@ export function MoveTargetFields({ target, idPrefix }: { readonly target: Return
           autoFocus
           className={moveInputClass}
         >
-          <option value="" disabled>Select a PI…</option>
+          <option value="" disabled>Select {target.term.aOne}…</option>
           {target.candidatePIs.map((pi) => (
             <option key={pi.system_id} value={pi.system_id}>{pi.name}</option>
           ))}
@@ -162,10 +164,10 @@ export function SplitFeatureModal({ open, projectId, featureId, currentPiId, cur
         <Dialog.Overlay className="fixed inset-0 bg-black/30 z-40" />
         <Dialog.Content className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-50 bg-white dark:bg-gray-900 rounded-lg shadow-xl p-6 w-80">
           <Dialog.Title className="text-base font-semibold text-gray-900 dark:text-gray-100 mb-1">
-            Move to PI
+            Move to {target.term.One}
           </Dialog.Title>
           <Dialog.Description className="text-xs text-gray-500 dark:text-gray-400 mb-4">
-            {pbiIds.length} PBI{pbiIds.length === 1 ? '' : 's'} will move to the target PI, unsprinted.
+            {pbiIds.length} PBI{pbiIds.length === 1 ? '' : 's'} will move to the target {target.term.one}, unsprinted.
           </Dialog.Description>
 
           <form onSubmit={handleSubmit} className="space-y-4">

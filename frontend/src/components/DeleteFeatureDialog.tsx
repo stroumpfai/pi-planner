@@ -1,4 +1,5 @@
 import { useRef } from 'react'
+import { useIncrementTerm } from '@/hooks/useIncrementTerm'
 import * as Dialog from '@radix-ui/react-dialog'
 import { useDeletionPreview } from '@/hooks/useFeatures'
 import type { Feature, FeatureStory } from '@/types'
@@ -46,6 +47,7 @@ function StoryList({ stories }: { readonly stories: readonly FeatureStory[] }) {
  */
 export function DeleteFeatureDialog({ feature, pending = false, onConfirm, onCancel }: Props) {
   const cancelRef = useRef<HTMLButtonElement>(null)
+  const t = useIncrementTerm(feature?.project_id)
   const { data: preview, isLoading, isError } = useDeletionPreview(feature?.system_id ?? null)
   const own = preview?.features.find((f) => !f.is_continuation)
   const continuations = preview?.features.filter((f) => f.is_continuation) ?? []
@@ -80,11 +82,11 @@ export function DeleteFeatureDialog({ feature, pending = false, onConfirm, onCan
           {continuations.length > 0 && (
             <div role="alert" className="mt-3 text-sm rounded-md border border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-700 dark:bg-amber-900/30 dark:text-amber-100 px-3 py-2 space-y-2">
               <p className="font-semibold">
-                It continues in {continuations.map((c) => c.pi_name ?? 'another PI').join(', ')}, which goes too
+                It continues in {continuations.map((c) => c.pi_name ?? `another ${t.one}`).join(', ')}, which goes too
               </p>
               {continuations.map((c) => (
                 <div key={c.system_id}>
-                  {continuations.length > 1 && <p className="text-xs font-semibold">{c.pi_name ?? 'Another PI'}</p>}
+                  {continuations.length > 1 && <p className="text-xs font-semibold">{c.pi_name ?? `Another ${t.one}`}</p>}
                   {c.stories.length > 0 ? <StoryList stories={c.stories} /> : <p className="text-xs">No stories.</p>}
                 </div>
               ))}

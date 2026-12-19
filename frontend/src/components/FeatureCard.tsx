@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useIncrementTerm } from '@/hooks/useIncrementTerm'
 import { Link } from 'react-router'
 import { useDraggable } from '@dnd-kit/core'
 import { useCanEditBoard } from '@/hooks/useCanEditBoard'
@@ -68,6 +69,7 @@ function toggleLabel(total: number, toPlace: number): string {
 }
 
 export function FeatureCard({ feature, projectId, onCreateGroup }: Props) {
+  const t = useIncrementTerm(projectId)
   const [expanded, setExpanded] = useState(false)
   const [selectedPbiIds, setSelectedPbiIds] = useState<Set<string>>(new Set())
   const [splitModalOpen, setSplitModalOpen] = useState(false)
@@ -94,7 +96,7 @@ export function FeatureCard({ feature, projectId, onCreateGroup }: Props) {
 
   const continuedFrom = allFeatures.find((f) => f.system_id === feature.continued_from_feature_id)
   const continuations = allFeatures.filter((f) => f.continued_from_feature_id === feature.system_id)
-  const piName = (piId: string | null) => pis.find((p) => p.system_id === piId)?.name ?? 'another PI'
+  const piName = (piId: string | null) => pis.find((p) => p.system_id === piId)?.name ?? `another ${t.one}`
   const relatedPIs = lineagePIs(feature, allFeatures)
   // A continuation can be cancelled only when it is a leaf (not split further downstream).
   const canCancelContinuation = isEditing && !!continuedFrom && continuations.length === 0
@@ -268,7 +270,7 @@ export function FeatureCard({ feature, projectId, onCreateGroup }: Props) {
               onClick={() => setSplitModalOpen(true)}
               className="w-full mt-1 text-xs border border-blue-400 text-blue-600 rounded-sm px-2 py-1 hover:bg-blue-50 dark:hover:bg-blue-900/30"
             >
-              → Move {picked.length} PBI{picked.length === 1 ? '' : 's'} to PI
+              → Move {picked.length} PBI{picked.length === 1 ? '' : 's'} to {t.One}
             </button>
           )}
           {isEditing && picked.length === 0 && (

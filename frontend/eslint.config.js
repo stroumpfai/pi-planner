@@ -53,6 +53,26 @@ export default defineConfig([
     },
   },
   {
+    // A project may call its increments Quarters (plan-sprint-cadence.md, D6): text
+    // that names one goes through useIncrementTerm / termOf, never a literal "PI".
+    // Pages that span projects say PI on purpose, with a disable comment saying why.
+    files: ['src/components/**/*.tsx', 'src/pages/**/*.tsx'],
+    ignores: ['**/__tests__/**', '**/*.test.tsx'],
+    rules: {
+      'no-restricted-syntax': ['error',
+        // "PI" or "PIs" as a word — not "PI Planner", the app's name, and not an
+        // inTerm() placeholder such as "{PI}".
+        ...['JSXText[value=/(?<!\\{)\\bPIs?\\b(?!\\}| Planner)/]',
+          'Literal[value=/(?<!\\{)\\bPIs?\\b(?!\\}| Planner)/]',
+          'TemplateElement[value.raw=/(?<!\\{)\\bPIs?\\b(?!\\}| Planner)/]',
+        ].map((selector) => ({
+          selector,
+          message: 'Name the increment with useIncrementTerm(projectId) or termOf(project): a project may call its PIs Quarters (D6).',
+        })),
+      ],
+    },
+  },
+  {
     // Test files often define inline mock components without a display name.
     files: ['**/*.test.ts', '**/*.test.tsx', '**/__tests__/**'],
     rules: {

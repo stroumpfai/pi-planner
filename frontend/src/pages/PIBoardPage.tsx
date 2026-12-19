@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from 'react'
+import { useIncrementTerm } from '@/hooks/useIncrementTerm'
 import { useQueryClient } from '@tanstack/react-query'
 import {
   DndContext,
@@ -148,6 +149,7 @@ export function PIBoardPage({ projectId, piId }: Props) {
   const collapsedLanes = useSwimlaneCollapseStore((s) => s.collapsed)
 
   const { data: pis } = usePIs(projectId)
+  const term = useIncrementTerm(projectId)
   const { data: project } = useProject(projectId)
   const { data: swimlines } = useSwimlinesForPI(piId)
   const { data: sprints, isLoading: sprintsLoading } = useSprints(piId)
@@ -484,7 +486,7 @@ export function PIBoardPage({ projectId, piId }: Props) {
               </div>
             </BoardScrollSurface>
           </div>
-          {canEdit && <ActionTray viewportRef={boardViewportRef} nextPiAvailable={nextPiAvailable} />}
+          {canEdit && <ActionTray viewportRef={boardViewportRef} nextPiAvailable={nextPiAvailable} term={term} />}
           </div>
         </div>
       </div>
@@ -592,6 +594,7 @@ export function PIBoardPage({ projectId, piId }: Props) {
         piId={piId}
         event={eventModal.event}
         piRange={pi?.start_date && pi.end_date ? { from: pi.start_date, to: pi.end_date, label: pi.name } : undefined}
+        term={term}
         onClose={() => setEventModal({ open: false })}
       />
 
@@ -603,6 +606,7 @@ export function PIBoardPage({ projectId, piId }: Props) {
           projectName={project?.name}
           isEmpty={swimlines?.length === 0}
           initialLayout={exportPngLayout}
+          term={term}
           onClose={() => setExportPngOpen(false)}
         />
       )}
@@ -613,6 +617,7 @@ export function PIBoardPage({ projectId, piId }: Props) {
           piId={piId}
           piName={pi.name}
           projectName={project?.name}
+          term={term}
           onClose={() => setReportsOpen(false)}
         />
       )}

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { termOf } from '@/utils/incrementTerm'
 import { useDiscardGuard } from '@/hooks/useDiscardGuard'
 import * as Dialog from '@radix-ui/react-dialog'
 import { useForm } from 'react-hook-form'
@@ -33,9 +34,9 @@ const schema = z.object({
   // A default for new PIs; existing PIs keep their sprints (plan-sprint-cadence.md, D1).
   sprints_per_increment: z
     .number({ error: 'Give the number of sprints' })
-    .int('A PI has 1 to 26 sprints')
-    .min(1, 'A PI has 1 to 26 sprints')
-    .max(26, 'A PI has 1 to 26 sprints'),
+    .int('1 to 26 sprints')
+    .min(1, '1 to 26 sprints')
+    .max(26, '1 to 26 sprints'),
   // Weeks, as the select's string; '' means no automatic sprint dates (D5).
   sprint_length_weeks: z.string().optional(),
   ...termFormSchema,
@@ -89,6 +90,8 @@ export function EditProjectModal({ open, project, onClose }: Props) {
     else if (value === 'none') setValue('work_item_path_template', '')
     // 'custom' keeps the current value so the user can edit it below.
   }
+
+  const t = termOf(termBody({ term_preset: watch('term_preset'), term_one: watch('term_one'), term_many: watch('term_many') }))
 
   const onSubmit = async (values: FormValues) => {
     try {
@@ -181,7 +184,7 @@ export function EditProjectModal({ open, project, onClose }: Props) {
             </div>
 
             <div>
-              <label htmlFor="edit-proj-sprints" className="block text-sm font-medium text-gray-700 dark:text-gray-300">Sprints per PI</label>
+              <label htmlFor="edit-proj-sprints" className="block text-sm font-medium text-gray-700 dark:text-gray-300">Sprints per {t.One}</label>
               <input
                 id="edit-proj-sprints"
                 type="number"
@@ -192,11 +195,11 @@ export function EditProjectModal({ open, project, onClose }: Props) {
               />
               {errors.sprints_per_increment && <p className="mt-1 text-xs text-red-600">{errors.sprints_per_increment.message}</p>}
               <p id="edit-proj-sprints-hint" className="mt-1 text-xs text-gray-400 dark:text-gray-500">
-                How many sprints a new PI gets, 1 to 26. Applies to new PIs; existing ones keep their sprints.
+                How many sprints a new {t.one} gets, 1 to 26. Applies to new {t.many}; existing ones keep their sprints.
               </p>
             </div>
 
-            <SprintLengthField id="edit-proj-sprint-length" registration={register('sprint_length_weeks')} />
+            <SprintLengthField term={t} id="edit-proj-sprint-length" registration={register('sprint_length_weeks')} />
 
             <IncrementTermField idPrefix="edit-proj" register={register} preset={watch('term_preset')} errors={errors} />
 

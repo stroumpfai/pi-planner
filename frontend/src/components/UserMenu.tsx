@@ -118,6 +118,8 @@ export function UserMenu({ displayName }: Props) {
             <DisplayToggle label="Show IDs" checked={showIds} onChange={setShowIds} />
             <DisplayToggle label="Show effort unit" checked={showEffortUnit} onChange={setShowEffortUnit} />
             <DisplayToggle label="Show feature name in sprint card" checked={showFeatureNameInCard} onChange={setShowFeatureNameInCard} />
+            {/* Every project's board, whatever it calls its increments: hence "PI" (D6). */}
+            {/* eslint-disable-next-line no-restricted-syntax */}
             <DisplayToggle label="Show PI events" checked={showPIEvents} onChange={setShowPIEvents} />
             <DisplayToggle label="Show event lines" checked={showEventLines} onChange={setShowEventLines} />
             <DisplayToggle label="Show progress icon" checked={showProgressIcon} onChange={setShowProgressIcon} />

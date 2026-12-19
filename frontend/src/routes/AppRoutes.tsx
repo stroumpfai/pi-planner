@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { termOf } from '@/utils/incrementTerm'
 import { Navigate, Route, Routes, useNavigate } from 'react-router'
 import { PIListPanel } from '@/components/PIListPanel'
 import { usePIs } from '@/hooks/usePIs'
@@ -44,15 +45,15 @@ function ProjectWorkspace() {
   const projectId = routeProjectId ?? ''
   const navigate = useNavigate()
   const focusMode = useSettingsStore((s) => s.focusMode)
-  const { error: projectError } = useProject(projectId)
+  const { data: project, error: projectError } = useProject(projectId)
   const { data: pis } = usePIs(projectId)
 
   const piMissing = piId !== null && pis !== undefined && !pis.some((p) => p.system_id === piId)
   useEffect(() => {
     if (!piMissing) return
-    toast.info('That PI no longer exists — showing the backlog')
+    toast.info(`That ${termOf(project).one} no longer exists — showing the backlog`)
     navigate(paths.project(projectId), { replace: true })
-  }, [piMissing, projectId, navigate])
+  }, [piMissing, projectId, navigate, project])
 
   if (isNotFoundError(projectError)) return <NotFoundPage what="project" />
 

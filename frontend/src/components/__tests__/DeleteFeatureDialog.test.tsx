@@ -5,6 +5,10 @@ import { DeleteFeatureDialog } from '../DeleteFeatureDialog'
 import { useDeletionPreview } from '@/hooks/useFeatures'
 import type { Feature, FeatureDeletionPreview, FeatureStory } from '@/types'
 
+vi.mock('@/hooks/useIncrementTerm', async () => {
+  const { DEFAULT_TERM } = await import('@/utils/incrementTerm')
+  return { useIncrementTerm: () => DEFAULT_TERM }
+})
 vi.mock('@/hooks/useFeatures')
 
 const FEATURE = { system_id: 'f-1', id: 101, title: 'Checkout' } as Feature

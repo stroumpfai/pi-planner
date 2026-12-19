@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { DEFAULT_TERM, type IncrementTerm } from '@/utils/incrementTerm'
 import * as Dialog from '@radix-ui/react-dialog'
 import { fetchPIReport, DEFAULT_REPORT_OPTIONS, REPORT_FORMAT_FILES } from '@/services/pis'
 import type { ReportOptions, ReportType, ReportFormat } from '@/services/pis'
@@ -100,11 +101,13 @@ interface Props {
   readonly piName: string
   /** Leads the default filename; undefined while the project is loading. */
   readonly projectName?: string
+  /** What the project calls its increments (D6). */
+  readonly term?: IncrementTerm
   readonly open: boolean
   readonly onClose: () => void
 }
 
-export function ReportsModal({ piId, piName, projectName, open, onClose }: Props) {
+export function ReportsModal({ piId, piName, projectName, term: t = DEFAULT_TERM, open, onClose }: Props) {
   const [opts, setOpts] = useState<ReportOptions>(loadOptions)
   const [exporting, setExporting] = useState(false)
   const file = REPORT_FORMAT_FILES[opts.format]
@@ -152,7 +155,7 @@ export function ReportsModal({ piId, piName, projectName, open, onClose }: Props
             Export report
           </Dialog.Title>
           <Dialog.Description className="text-xs text-gray-500 dark:text-gray-400 mb-4">
-            Generate a management report for this PI. The preview shows the result. Settings are saved for next time.
+            Generate a management report for this {t.one}. The preview shows the result. Settings are saved for next time.
           </Dialog.Description>
 
           <div className="grid gap-6 md:grid-cols-[360px_minmax(0,1fr)]">
@@ -188,7 +191,7 @@ export function ReportsModal({ piId, piName, projectName, open, onClose }: Props
                     id="report-type-team"
                     name="report-type"
                     label="Team"
-                    description="Members, working days and absences for this PI"
+                    description={`Members, working days and absences for this ${t.one}`}
                     checked={opts.reportType === 'team'}
                     onSelect={() => setReportType('team')}
                   />

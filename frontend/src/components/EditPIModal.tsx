@@ -12,6 +12,7 @@ import { pisApi } from '@/services/pis'
 import { sprintsApi } from '@/services/sprints'
 import { DateInput } from './DateInput'
 import { sprintDates, weeksLabel } from '@/utils/sprintDates'
+import { termOf } from '@/utils/incrementTerm'
 import { RemoveLastSprintDialog } from './RemoveLastSprintDialog'
 import type { PI, Sprint } from '@/types'
 
@@ -104,6 +105,7 @@ export function EditPIModal({ open, pi, projectId, onClose }: Props) {
   // Nothing is saved until Save, so an alignment 409 reaches the user as usual.
   const { data: project } = useProject(projectId, { enabled: open })
   const weeks = project?.sprint_length_weeks ?? null
+  const t = termOf(project)
   const formStart = watch('start_date')
   function fillSprintDates() {
     if (weeks == null || !formStart) return
@@ -184,7 +186,7 @@ export function EditPIModal({ open, pi, projectId, onClose }: Props) {
           aria-describedby={undefined}
           className="fixed z-50 left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 bg-white dark:bg-gray-800 rounded-lg shadow-xl p-6 w-full max-w-3xl max-h-[90vh] overflow-y-auto"
         >
-          <Dialog.Title className="text-base font-semibold text-gray-900 dark:text-gray-100">Edit PI</Dialog.Title>
+          <Dialog.Title className="text-base font-semibold text-gray-900 dark:text-gray-100">Edit {t.One}</Dialog.Title>
 
           <form onSubmit={handleSubmit(onSubmit)} className="mt-4 space-y-5">
             {/* ── PI fields ── */}
@@ -220,12 +222,12 @@ export function EditPIModal({ open, pi, projectId, onClose }: Props) {
               <input
                 id="pi-edit-iteration"
                 {...register('iteration_path')}
-                placeholder="e.g. Project\PI 08"
+                placeholder={`e.g. Project\\${t.One} 08`}
                 aria-describedby="pi-edit-iteration-hint"
                 className={`mt-1 font-mono ${inputClass}`}
               />
               <p id="pi-edit-iteration-hint" className="mt-1 text-xs text-gray-500 dark:text-gray-400">
-                The Azure DevOps iteration this PI is. CSV import places items whose Iteration Path
+                The Azure DevOps iteration this {t.one} is. CSV import places items whose Iteration Path
                 matches it, or a sprint&apos;s path below.
               </p>
             </div>
@@ -233,7 +235,7 @@ export function EditPIModal({ open, pi, projectId, onClose }: Props) {
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <label htmlFor="pi-edit-start" className="block text-sm font-medium text-gray-700 dark:text-gray-300">
-                  PI start date
+                  {t.One} start date
                 </label>
                 <Controller
                   name="start_date"
@@ -245,7 +247,7 @@ export function EditPIModal({ open, pi, projectId, onClose }: Props) {
               </div>
               <div>
                 <label htmlFor="pi-edit-end" className="block text-sm font-medium text-gray-700 dark:text-gray-300">
-                  PI end date
+                  {t.One} end date
                 </label>
                 <Controller
                   name="end_date"
@@ -334,7 +336,7 @@ export function EditPIModal({ open, pi, projectId, onClose }: Props) {
                       type="button"
                       onClick={() => addSprint.mutate()}
                       disabled={!canAdd || addSprint.isPending}
-                      title={canAdd ? undefined : `A PI has at most ${MAX_SPRINTS} sprints`}
+                      title={canAdd ? undefined : `${t.AOne} has at most ${MAX_SPRINTS} sprints`}
                       className="px-3 py-1.5 text-sm font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md hover:bg-gray-50 dark:hover:bg-gray-600 disabled:opacity-50"
                     >
                       {addSprint.isPending ? 'Adding…' : '+ Add sprint'}
@@ -345,7 +347,7 @@ export function EditPIModal({ open, pi, projectId, onClose }: Props) {
                       type="button"
                       onClick={fillSprintDates}
                       disabled={!formStart}
-                      title={formStart ? `Back to back, ${weeksLabel(weeks)} each` : 'Give the PI a start date first'}
+                      title={formStart ? `Back to back, ${weeksLabel(weeks)} each` : `Give the ${t.one} a start date first`}
                       className="px-3 py-1.5 text-sm font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md hover:bg-gray-50 dark:hover:bg-gray-600 disabled:opacity-50"
                     >
                       Fill sprint dates from the start date
@@ -362,7 +364,7 @@ export function EditPIModal({ open, pi, projectId, onClose }: Props) {
                   )}
                   {pi.state === 'in_progress' && (
                     <p className="text-xs text-gray-500 dark:text-gray-400">
-                      Sprints of a running PI can be added but not removed. To remove one, move the PI back to Draft.
+                      Sprints of a running {t.one} can be added but not removed. To remove one, move the {t.one} back to Draft.
                     </p>
                   )}
                 </div>

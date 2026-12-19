@@ -93,4 +93,31 @@ describe('Sprints per PI', () => {
     cy.contains('04.01.2027 – 17.01.2027').should('be.visible')
     cy.contains('01.02.2027 – 14.02.2027').should('be.visible')
   })
+  it('a project that says Quarter says it in the planner, and the routes still say pis', () => {
+    cy.projectAction('Quarterly', 'Edit')
+    cy.get('[role="dialog"]').within(() => {
+      cy.get('#edit-proj-term').select('Quarter / Quarters')
+      cy.contains('label', 'Sprints per Quarter')
+      cy.contains('button', /^Save$/).click()
+    })
+    cy.get('[role="dialog"]').should('not.exist')
+
+    cy.openProject('Quarterly')
+    cy.contains('No quarters yet')
+    cy.enterEditMode()
+    cy.contains('button', /^\+ New Quarter$/).click()
+    cy.get('[role="dialog"]').within(() => {
+      cy.contains('h2', 'New Quarter')
+      cy.get('input[name="name"]').type('Q1-2027')
+      cy.contains('button', /^Create Quarter$/).click()
+    })
+    cy.contains('li', 'Q1-2027').contains('button', /^Start Quarter$/)
+
+    cy.openPI('Q1-2027')
+    cy.location('pathname').should('match', /\/pis\//)
+    cy.contains('Quarter capacity')
+    cy.contains('button', 'Toolbox').click()
+    cy.contains('[role="menuitem"]', 'Quarter forecast…')
+  })
 })
+

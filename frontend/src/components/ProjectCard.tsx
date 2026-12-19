@@ -1,4 +1,5 @@
 import { Link } from 'react-router'
+import { termOf } from '@/utils/incrementTerm'
 import { paths } from '@/routes/paths'
 import { ActionsMenu, type Action } from '@/components/ActionsMenu'
 import { StalenessBadge } from '@/components/StalenessBadge'
@@ -94,7 +95,7 @@ export function ProjectCard({ project, team, variant, pushStatus, actions }: Pro
             </span>
           </p>
         ) : (
-          <p className="text-xs text-gray-400 dark:text-gray-500">No current PI</p>
+          <p className="text-xs text-gray-400 dark:text-gray-500">No current {termOf(project).one}</p>
         )}
         {variant === 'projects' ? (
           <div className="flex items-center gap-1.5 min-w-0">

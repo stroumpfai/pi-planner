@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import { useUpdatePI } from '@/hooks/usePIs'
+import { useIncrementTerm } from '@/hooks/useIncrementTerm'
+import type { IncrementTerm } from '@/utils/incrementTerm'
 import { ConfirmDialog } from './ConfirmDialog'
 import type { PI, PIState } from '@/types'
 import type { AxiosError } from 'axios'
@@ -11,10 +13,12 @@ interface Action {
   destructive?: boolean
 }
 
-const ACTIONS: Record<PIState, Action | null> = {
-  draft:       { label: 'Start PI',  nextState: 'in_progress', confirm: 'Transition this PI to In Progress?' },
-  in_progress: { label: 'Close PI',  nextState: 'closed',      confirm: 'Close this PI? It will become read-only.', destructive: true },
-  closed:      null,
+function actions(t: IncrementTerm): Record<PIState, Action | null> {
+  return {
+    draft:       { label: `Start ${t.One}`, nextState: 'in_progress', confirm: `Transition this ${t.one} to In Progress?` },
+    in_progress: { label: `Close ${t.One}`, nextState: 'closed',      confirm: `Close this ${t.one}? It will become read-only.`, destructive: true },
+    closed:      null,
+  }
 }
 
 interface Props {
@@ -26,7 +30,7 @@ interface Props {
 export function PIStateButton({ pi, projectId, onError }: Props) {
   const [confirming, setConfirming] = useState(false)
   const updatePI = useUpdatePI(projectId)
-  const action = ACTIONS[pi.state as PIState]
+  const action = actions(useIncrementTerm(projectId))[pi.state as PIState]
 
   if (!action) return null
 

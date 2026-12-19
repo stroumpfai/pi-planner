@@ -1,4 +1,5 @@
 import * as Dialog from '@radix-ui/react-dialog'
+import { termOf } from '@/utils/incrementTerm'
 import { useDiscardGuard } from '@/hooks/useDiscardGuard'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -21,9 +22,9 @@ const schema = z.object({
   // How many sprints each new PI gets (plan-sprint-cadence.md, D1).
   sprints_per_increment: z
     .number({ error: 'Give the number of sprints' })
-    .int('A PI has 1 to 26 sprints')
-    .min(1, 'A PI has 1 to 26 sprints')
-    .max(26, 'A PI has 1 to 26 sprints'),
+    .int('1 to 26 sprints')
+    .min(1, '1 to 26 sprints')
+    .max(26, '1 to 26 sprints'),
   // Weeks, as the select's string; '' means no automatic sprint dates (D5).
   sprint_length_weeks: z.string().optional(),
   ...termFormSchema,
@@ -42,6 +43,8 @@ export function CreateProjectModal({ open, onClose }: Props) {
     resolver: zodResolver(schema),
     defaultValues: { sprints_per_increment: 5, sprint_length_weeks: '', ...termFormValues() },
   })
+
+  const t = termOf(termBody({ term_preset: watch('term_preset'), term_one: watch('term_one'), term_many: watch('term_many') }))
 
   const onSubmit = async (values: FormValues) => {
     try {
@@ -88,7 +91,7 @@ export function CreateProjectModal({ open, onClose }: Props) {
                 {...register('name')}
                 autoFocus
                 className="mt-1 block w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 shadow-xs focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
-                placeholder="e.g. PI Planning 2026"
+                placeholder="e.g. Customer Portal"
               />
               {errors.name && <p className="mt-1 text-xs text-red-600">{errors.name.message}</p>}
             </div>
@@ -118,7 +121,7 @@ export function CreateProjectModal({ open, onClose }: Props) {
             </div>
 
             <div>
-              <label htmlFor="proj-sprints" className="block text-sm font-medium text-gray-700 dark:text-gray-300">Sprints per PI</label>
+              <label htmlFor="proj-sprints" className="block text-sm font-medium text-gray-700 dark:text-gray-300">Sprints per {t.One}</label>
               <input
                 id="proj-sprints"
                 type="number"
@@ -129,11 +132,11 @@ export function CreateProjectModal({ open, onClose }: Props) {
               />
               {errors.sprints_per_increment && <p className="mt-1 text-xs text-red-600">{errors.sprints_per_increment.message}</p>}
               <p id="proj-sprints-hint" className="mt-1 text-xs text-gray-400 dark:text-gray-500">
-                How many sprints a new PI gets, 1 to 26. 5 suits SAFe PIs; a quarter of two-week sprints has 6 or 7.
+                How many sprints a new {t.one} gets, 1 to 26. 5 suits a SAFe increment; a quarter of two-week sprints has 6 or 7.
               </p>
             </div>
 
-            <SprintLengthField id="proj-sprint-length" registration={register('sprint_length_weeks')} />
+            <SprintLengthField term={t} id="proj-sprint-length" registration={register('sprint_length_weeks')} />
 
             <IncrementTermField idPrefix="proj" register={register} preset={watch('term_preset')} errors={errors} />
 

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { fmtDate } from '@/utils/dates'
 import { usePIs, useDeletePI } from '@/hooks/usePIs'
+import { useIncrementTerm } from '@/hooks/useIncrementTerm'
 import { useAuthStore } from '@/stores/authStore'
 import { paths } from '@/routes/paths'
 import { PIStateBadge } from './PIStateBadge'
@@ -19,6 +20,7 @@ interface Props {
 }
 
 export function PIListPanel({ projectId, activePIId }: Props) {
+  const t = useIncrementTerm(projectId)
   const [showCreate, setShowCreate] = useState(false)
   const [editTarget, setEditTarget] = useState<PI | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<PI | null>(null)
@@ -41,10 +43,10 @@ export function PIListPanel({ projectId, activePIId }: Props) {
         <button
           onClick={() => setShowCreate(true)}
           disabled={!isEditing}
-          title={isEditing ? undefined : 'Request Edit Mode to create PIs'}
+          title={isEditing ? undefined : `Request Edit Mode to create ${t.many}`}
           className="text-xs text-blue-600 hover:text-blue-800 disabled:text-gray-300 dark:disabled:text-gray-600 disabled:cursor-not-allowed font-medium"
         >
-          + New PI
+          + New {t.One}
         </button>
       </div>
 
@@ -71,7 +73,7 @@ export function PIListPanel({ projectId, activePIId }: Props) {
         </ul>
 
         {isLoading && <p className="text-xs text-gray-400 dark:text-gray-500 px-4 py-3">Loading…</p>}
-        {!isLoading && pis?.length === 0 && <p className="text-xs text-gray-400 dark:text-gray-500 px-4 py-4">No PIs yet</p>}
+        {!isLoading && pis?.length === 0 && <p className="text-xs text-gray-400 dark:text-gray-500 px-4 py-4">No {t.many} yet</p>}
         {!isLoading && !!pis?.length && (
           <ul className="divide-y divide-white/50 dark:divide-white/8">
             {pis?.map((pi) => {
@@ -147,7 +149,7 @@ export function PIListPanel({ projectId, activePIId }: Props) {
 
       <ConfirmDialog
         open={deleteTarget !== null}
-        title="Delete PI"
+        title={`Delete ${t.One}`}
         description={`"${deleteTarget?.name}" and all its swimlanes will be permanently deleted.`}
         confirmLabel="Delete"
         destructive

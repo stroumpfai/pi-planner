@@ -2,6 +2,8 @@ import { Fragment, type ReactNode } from 'react'
 import * as Dialog from '@radix-ui/react-dialog'
 import { Link } from 'react-router'
 import { usePIForecast, useSavePIPlan } from '@/hooks/usePIForecast'
+import { useIncrementTerm } from '@/hooks/useIncrementTerm'
+import type { IncrementTerm } from '@/utils/incrementTerm'
 import { paths } from '@/routes/paths'
 import { toast } from '@/stores/toastStore'
 import type { PIForecast, PIForecastTeam, PIForecastTeamSprint } from '@/types'
@@ -165,14 +167,14 @@ function TeamRows({
   )
 }
 
-function planningTag(data: PIForecast, block: PlanningBlock): ReactNode {
+function planningTag(data: PIForecast, block: PlanningBlock, t: IncrementTerm): ReactNode {
   if (block.source === 'none') return <Tag tone="gray">No plan saved</Tag>
   if (block.source === 'live') {
-    return <Tag tone="gray">{data.pi_state === 'draft' ? 'Live · saved when the PI starts' : 'Live · no plan saved'}</Tag>
+    return <Tag tone="gray">{data.pi_state === 'draft' ? `Live · saved when the ${t.one} starts` : 'Live · no plan saved'}</Tag>
   }
   const baseline = data.baseline
   if (!baseline) return null
-  const how = baseline.trigger === 'pi_started' ? 'PI started' : 'saved again'
+  const how = baseline.trigger === 'pi_started' ? `${t.One} started` : 'saved again'
   const changed = sprintsChangedNote(baseline.sprints_added ?? 0, baseline.sprints_removed ?? 0)
   return (
     <>
@@ -272,10 +274,11 @@ function ExportPngButton({ onClick }: { readonly onClick: () => void }) {
 }
 
 function SidePanel({
-  data, block, team, onExportPng,
+  data, block, team, t, onExportPng,
 }: {
   readonly data: PIForecast
   readonly block: PlanningBlock
+  readonly t: IncrementTerm
   readonly team: PIForecastTeam | undefined
   readonly onExportPng: () => void
 }) {
@@ -307,7 +310,7 @@ function SidePanel({
         </p>
       </div>
       <div>
-        <p className="text-[11px] font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">PI forecast</p>
+        <p className="text-[11px] font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">{t.One} forecast</p>
         <p className="text-3xl font-bold text-gray-900 dark:text-gray-100">
           {num(forecast, fmtWhole)} <span className="text-sm font-medium text-gray-500">{unit}</span>
         </p>
@@ -321,7 +324,7 @@ function SidePanel({
       <dl className="grid grid-cols-[1fr_auto] gap-y-1 text-sm">
         <dt className="text-gray-600 dark:text-gray-300">Planned</dt>
         <dd className="font-semibold">{planned === null ? DASH : `${fmtWhole(planned)} ${unit}`}</dd>
-        <dt className="text-gray-600 dark:text-gray-300">{room !== null && room < 0 ? 'Over the forecast' : 'Room left in PI'}</dt>
+        <dt className="text-gray-600 dark:text-gray-300">{room !== null && room < 0 ? 'Over the forecast' : `Room left in ${t.one}`}</dt>
         <dd className={`font-bold ${room !== null && room < 0 ? 'text-orange-700 dark:text-orange-400' : 'text-green-700 dark:text-green-400'}`}>
           {room === null ? DASH : `${fmtWhole(Math.abs(room))} ${unit}`}
         </dd>
@@ -357,10 +360,11 @@ function SidePanel({
 }
 
 function ForecastTable({
-  data, block, piName, canSave, saving, onSave,
+  data, block, piName, t, canSave, saving, onSave,
 }: {
   readonly data: PIForecast
   readonly block: PlanningBlock
+  readonly t: IncrementTerm
   readonly piName: string
   readonly canSave: boolean
   readonly saving: boolean
@@ -394,7 +398,7 @@ function ForecastTable({
             </th>
           ))}
           <th scope="col" className="px-3 pb-2 text-right font-normal align-top bg-gray-50 dark:bg-gray-800/60 border-l border-gray-200 dark:border-gray-700">
-            <span className="block text-sm font-semibold text-gray-900 dark:text-gray-100">PI</span>
+            <span className="block text-sm font-semibold text-gray-900 dark:text-gray-100">{t.One}</span>
             <span className="block text-xs text-gray-500">Σ {data.sprints.length} sprints</span>
           </th>
         </tr>
@@ -416,8 +420,8 @@ function ForecastTable({
       )}
 
       <tbody>
-        <BlockHeader span={span} title="PI Planning">
-          {planningTag(data, block)}
+        <BlockHeader span={span} title={`${t.One} Planning`}>
+          {planningTag(data, block, t)}
           {canSave && (
             <button
               type="button"
@@ -498,6 +502,7 @@ function Legend() {
 export function PIForecastModal({ open, piId, projectId, piName, canEdit, onExportPng, onClose }: Props) {
   const { data, isLoading, isError } = usePIForecast(piId, open)
   const save = useSavePIPlan(piId, projectId)
+  const t = useIncrementTerm(projectId)
   const block = data ? planningBlock(data) : null
   const canSave = canEdit && data?.pi_state === 'in_progress'
 
@@ -513,7 +518,7 @@ export function PIForecastModal({ open, piId, projectId, piName, canEdit, onExpo
               </Dialog.Title>
               <Dialog.Description className="text-xs text-gray-500 dark:text-gray-400 max-w-3xl">
                 A sprint that is not over shows its planned effort against the forecast; a closed sprint shows what was
-                done, committed and uncommitted. The PI column sums each row; its Done figures count closed sprints only.
+                done, committed and uncommitted. The {t.One} column sums each row; its Done figures count closed sprints only.
               </Dialog.Description>
             </div>
             <Dialog.Close className="text-sm text-gray-500 hover:text-gray-800 dark:hover:text-gray-200" aria-label="Close">
@@ -527,12 +532,13 @@ export function PIForecastModal({ open, piId, projectId, piName, canEdit, onExpo
             <div className="space-y-3">
               <Legend />
               <section className="flex border border-gray-200 dark:border-gray-700 rounded-xl overflow-hidden">
-                <SidePanel data={data} block={block} team={data.teams[0]} onExportPng={onExportPng} />
+                <SidePanel data={data} block={block} team={data.teams[0]} t={t} onExportPng={onExportPng} />
                 <div className="flex-1 min-w-0 p-5 overflow-x-auto">
                   <ForecastTable
                     data={data}
                     block={block}
                     piName={piName}
+                    t={t}
                     canSave={canSave}
                     saving={save.isPending}
                     onSave={() => save.mutate(undefined, {

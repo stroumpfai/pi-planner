@@ -280,7 +280,7 @@ export function WorkingDaysView({ teamId, focusMemberId = null }: Props) {
                 {backdated && canEdit && (
                   <p className="mt-2 text-xs text-amber-600 dark:text-amber-400">
                     This version took effect on {fmtDate(version.effective_from)}. Editing it changes
-                    the past — sprints in closed PIs are not recomputed.
+                    the past — sprints in closed increments are not recomputed.
                   </p>
                 )}
               </li>

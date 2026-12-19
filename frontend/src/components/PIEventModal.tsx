@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { DEFAULT_TERM, type IncrementTerm } from '@/utils/incrementTerm'
 import { useDiscardGuard } from '@/hooks/useDiscardGuard'
 import * as Dialog from '@radix-ui/react-dialog'
 import { useCreatePIEvent, useDeletePIEvent, useUpdatePIEvent } from '@/hooks/usePIEvents'
@@ -13,10 +14,12 @@ interface Props {
   readonly event?: PIEvent
   /** The PI's dates: the calendar shades and opens on them, and a date outside gets a warning. */
   readonly piRange?: DateRangeHighlight
+  /** What the project calls its increments (D6). */
+  readonly term?: IncrementTerm
   readonly onClose: () => void
 }
 
-export function PIEventModal({ open, piId, event, piRange, onClose }: Props) {
+export function PIEventModal({ open, piId, event, piRange, term: t = DEFAULT_TERM, onClose }: Props) {
   const isEdit = !!event
 
   const [name, setName] = useState(event?.name ?? '')
@@ -136,7 +139,7 @@ export function PIEventModal({ open, piId, event, piRange, onClose }: Props) {
               {outsidePI && piRange && (
                 <p className="mt-1 text-xs text-amber-800 bg-amber-50 border border-amber-200 dark:text-amber-200 dark:bg-amber-900/30 dark:border-amber-800 rounded-sm px-2 py-1.5">
                   Outside {piRange.label} ({toInputDate(piRange.from)} – {toInputDate(piRange.to)}). You can still save it,
-                  but it won&apos;t appear on this PI&apos;s Timeline.
+                  but it won&apos;t appear on this {t.one}&apos;s Timeline.
                 </p>
               )}
             </div>

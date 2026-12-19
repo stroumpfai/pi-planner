@@ -290,7 +290,7 @@ function ProjectPreview({ preview, error, fallbackName, included }: PreviewProps
       <div
         className={`grid ${REVIEW_COLUMNS} gap-2 px-3 py-1.5 bg-band/40 text-[10.5px] uppercase tracking-[0.04em] text-gray-500 dark:text-gray-400 rounded-t-lg`}
       >
-        <span>{preview.project_name} · PI.sprint</span>
+        <span>{preview.project_name} · increment.sprint</span>
         <span>Current</span>
         <span>Proposed</span>
         <span>Δ</span>
@@ -311,7 +311,7 @@ function ProjectPreview({ preview, error, fallbackName, included }: PreviewProps
       </ul>
       {preview.sprints.length === 0 && (
         <p className="px-3 py-2 text-xs text-gray-400 dark:text-gray-500">
-          No open sprint to update — a closed PI keeps the numbers it was closed with.
+          No open sprint to update — a closed increment keeps the numbers it was closed with.
         </p>
       )}
     </section>

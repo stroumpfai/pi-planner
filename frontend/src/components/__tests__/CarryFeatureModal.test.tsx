@@ -7,6 +7,10 @@ import { useSwimlinesForPI } from '@/hooks/useSwimlinesAndGroups'
 import { useCarryFeature, useCarryPlan } from '@/hooks/useFeatures'
 import type { CarryStory, Feature } from '@/types'
 
+vi.mock('@/hooks/useIncrementTerm', async () => {
+  const { DEFAULT_TERM } = await import('@/utils/incrementTerm')
+  return { useIncrementTerm: () => DEFAULT_TERM }
+})
 vi.mock('@/hooks/usePIs')
 vi.mock('@/hooks/useSwimlinesAndGroups')
 vi.mock('@/hooks/useFeatures')
