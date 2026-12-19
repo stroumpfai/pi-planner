@@ -92,6 +92,7 @@ export function FeatureSubRow({ feature, sprints, groups, projectId, swimlaneId,
           swimlaneId={swimlaneId}
           featureId={pendingGroup.featureId}
           pbiIds={pendingGroup.pbiIds}
+          sprintCount={sprints.length}
           onClose={() => setPendingGroup(null)}
         />
       )}

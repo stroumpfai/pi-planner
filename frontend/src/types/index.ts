@@ -167,12 +167,6 @@ export type SwimlineCreate = components['schemas']['SwimlineCreate']
 export type SwimlineUpdate = components['schemas']['SwimlineUpdate']
 
 export type Sprint = components['schemas']['SprintResponse'] & { effort: number }
-export interface SprintCreate {
-  sprint_index: number
-  available: number
-  start_date?: string | null
-  end_date?: string | null
-}
 export type SprintUpdate = components['schemas']['SprintUpdate']
 
 export type Feature = components['schemas']['FeatureResponse']

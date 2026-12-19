@@ -15677,7 +15677,6 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 4.0,
                 "minimum": 0.0
               },
               {
@@ -15820,7 +15819,6 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 4.0,
                 "minimum": 0.0
               },
               {
@@ -19490,7 +19488,6 @@
         "properties": {
           "sprint_index": {
             "type": "integer",
-            "maximum": 4.0,
             "minimum": 0.0,
             "title": "Sprint Index"
           }

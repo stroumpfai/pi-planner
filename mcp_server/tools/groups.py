@@ -33,7 +33,7 @@ async def create_group(
     ctx: Context,
     sprint_index: Annotated[
         int | None,
-        Field(default=None, ge=0, le=4, description="Sprint index (0–4) to assign this group to"),
+        Field(default=None, ge=0, description="Sprint index (0 … n-1, from list_sprints) to assign this group to"),
     ] = None,
     pbi_ids: Annotated[
         list[str] | None,
@@ -80,7 +80,7 @@ async def update_group(
     ] = None,
     sprint_index: Annotated[
         int | None,
-        Field(default=None, ge=0, le=4, description="New sprint index (0–4). Pass null to unassign from sprint."),
+        Field(default=None, ge=0, description="New sprint index (0 … n-1, from list_sprints). Pass null to unassign from sprint."),
     ] = _UNSET,
     order_index: Annotated[
         int | None,

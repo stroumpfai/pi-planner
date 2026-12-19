@@ -436,7 +436,7 @@ async def place_pbi_in_sprint(
     project_id: Annotated[str, Field(pattern=_UUID_RE, description="Project system_id (UUID) — needed to acquire the edit lock")],
     sprint_index: Annotated[
         int,
-        Field(ge=0, le=4, description="Sprint index (0–4) within the PI to assign this PBI to"),
+        Field(ge=0, description="Sprint index within the PI (0 … n-1, from list_sprints) to assign this PBI to"),
     ],
     ctx: Context,
 ) -> dict:

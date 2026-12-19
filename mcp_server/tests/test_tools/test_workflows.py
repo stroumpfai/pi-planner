@@ -146,6 +146,24 @@ async def test_set_sprint_capacities_updates_all_five(mock_backend, mock_ctx, pa
     assert len(patch_calls) == 5
 
 
+async def test_set_sprint_capacities_takes_one_value_per_sprint_of_a_longer_pi(
+    mock_backend, mock_ctx, patch_get_http_request
+):
+    seven = [
+        {"system_id": f"sprint-{i}", "sprint_index": i, "available": 0, "effort": 0} for i in range(7)
+    ]
+    _lock_mocks(mock_backend)
+    mock_backend.get(f"/api/v1/pis/{PI_ID}/sprints").mock(return_value=httpx.Response(200, json=seven))
+    for i in range(7):
+        mock_backend.patch(f"/api/v1/sprints/sprint-{i}").mock(
+            return_value=httpx.Response(200, json={**seven[i], "available": 10 + i})
+        )
+    result = await set_sprint_capacities(
+        project_id=PROJECT_ID, pi_id=PI_ID, capacities=[10, 11, 12, 13, 14, 15, 16], ctx=mock_ctx
+    )
+    assert [s["available"] for s in result["sprints"]] == [10, 11, 12, 13, 14, 15, 16]
+
+
 async def test_propose_pbi_sprint_plan_no_writes(mock_backend, mock_ctx, patch_get_http_request):
     """propose_pbi_sprint_plan must make no writes — no lock acquired, no POST/PATCH/DELETE."""
     mock_backend.get(f"/api/v1/pis/{PI_ID}/sprints").mock(

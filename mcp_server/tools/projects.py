@@ -175,7 +175,7 @@ async def create_pi(
     """
     Create a new PI (Program Increment) within a project.
 
-    Automatically creates 5 sprints (sprint_index 0–4) with zero Available.
+    Automatically creates the PI's sprints (5 by default; sprint_index 0 … n-1) with zero Available.
     Use update_sprint afterwards to set Available, dates and iteration paths on each sprint.
     Only one PI can be in 'in_progress' state at a time — attempting to create
     a second active PI returns a 409 error.

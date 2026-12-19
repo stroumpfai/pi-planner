@@ -21,6 +21,7 @@ const defaultProps = {
   swimlaneId: 'sw-1',
   featureId: 'f-1',
   pbiIds: [],
+  sprintCount: 5,
   onClose: vi.fn(),
 }
 
@@ -62,6 +63,23 @@ describe('CreateGroupModal', () => {
     expect(mutateAsync).toHaveBeenCalledWith(
       expect.objectContaining({ name: 'Sprint Group', feature_system_id: 'f-1' }),
     )
+  })
+
+  it('offers one sprint option per sprint of the PI', () => {
+    render(<CreateGroupModal {...defaultProps} sprintCount={7} />, { wrapper: makeWrapper() })
+    const options = screen.getAllByRole('option')
+    expect(options.map((o) => o.textContent)).toEqual(
+      ['Sprint 1', 'Sprint 2', 'Sprint 3', 'Sprint 4', 'Sprint 5', 'Sprint 6', 'Sprint 7'],
+    )
+  })
+
+  it('submits the chosen sprint index', async () => {
+    mutateAsync.mockResolvedValue({})
+    render(<CreateGroupModal {...defaultProps} sprintCount={7} />, { wrapper: makeWrapper() })
+    await userEvent.type(screen.getByLabelText(/name/i), 'Late')
+    await userEvent.selectOptions(screen.getByLabelText(/sprint/i), 'Sprint 7')
+    await userEvent.click(screen.getByRole('button', { name: /^create$/i }))
+    expect(mutateAsync).toHaveBeenCalledWith(expect.objectContaining({ sprint_index: 6 }))
   })
 
   it('shows error message on mutation failure', async () => {

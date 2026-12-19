@@ -15,6 +15,7 @@ from app.models.swimline import Swimline
 from app.models.user import User
 from app.schemas import GroupCreate, GroupResponse, GroupUpdate
 from app.services.events import broadcaster
+from app.services.sprint_index import require_sprint_index
 from app.services.team_events import notify_team_achievement
 
 router = APIRouter(tags=["groups"])
@@ -84,6 +85,7 @@ async def create_group(
             },
         )
 
+    await require_sprint_index(db, swimline.pi_id, body.sprint_index)
     pbis = await _validate_pbis_for_feature(db, body.pbi_ids, body.feature_system_id)
 
     group = Group(
@@ -144,6 +146,9 @@ async def update_group(
             group.is_implicit = False
             group.story_system_id = None
     if "sprint_index" in fields:
+        swimline = await db.get(Swimline, group.swimline_id)
+        if swimline:
+            await require_sprint_index(db, swimline.pi_id, body.sprint_index)
         group.sprint_index = body.sprint_index
     if "order_index" in fields:
         group.order_index = body.order_index

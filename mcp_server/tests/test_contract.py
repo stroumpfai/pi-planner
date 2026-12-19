@@ -321,14 +321,18 @@ async def test_create_feature_user_id_bounds():
     assert "999999" in schema_str, f"user_id le=999999 constraint missing: {user_id_schema}"
 
 
+def _assert_sprint_index_has_no_upper_bound(sprint_schema: dict) -> None:
+    """A PI has as many sprints as it has rows, so only the backend knows the last
+    index: the tool keeps ge=0 and leaves the rest to SPRINT_NOT_IN_PI."""
+    schema_str = str(sprint_schema)
+    assert "'minimum': 0" in schema_str, f"sprint_index ge=0 missing: {sprint_schema}"
+    assert "maximum" not in schema_str, f"sprint_index must not cap the index: {sprint_schema}"
+
+
 @pytest.mark.asyncio
 async def test_place_pbi_sprint_index_bounds():
     schema = await _get_tool_schema(features_mcp, "place_pbi_in_sprint")
-    props = schema.get("properties", {})
-    sprint_schema = props.get("sprint_index", {})
-    schema_str = str(sprint_schema)
-    assert "4" in schema_str, f"sprint_index le=4 missing: {sprint_schema}"
-    assert "0" in schema_str, f"sprint_index ge=0 missing: {sprint_schema}"
+    _assert_sprint_index_has_no_upper_bound(schema.get("properties", {}).get("sprint_index", {}))
 
 
 @pytest.mark.asyncio
@@ -341,10 +345,7 @@ async def test_create_swimline_name_max_length():
 @pytest.mark.asyncio
 async def test_create_group_sprint_index_bounds():
     schema = await _get_tool_schema(groups_mcp, "create_group")
-    props = schema.get("properties", {})
-    sprint_schema = props.get("sprint_index", {})
-    schema_str = str(sprint_schema)
-    assert "4" in schema_str, f"sprint_index le=4 missing: {sprint_schema}"
+    _assert_sprint_index_has_no_upper_bound(schema.get("properties", {}).get("sprint_index", {}))
 
 
 @pytest.mark.asyncio
@@ -352,8 +353,10 @@ async def test_set_sprint_capacities_length_constraint():
     schema = await _get_tool_schema(workflows_mcp, "set_sprint_capacities")
     props = schema.get("properties", {})
     cap_schema = props.get("capacities", {})
-    schema_str = str(cap_schema)
-    assert "5" in schema_str, f"capacities min/maxItems=5 missing: {cap_schema}"
+    # One value per sprint: 1 to 26, the bounds of a PI's sprint count. The exact
+    # length is checked against list_sprints before the lock is taken.
+    assert cap_schema.get("minItems") == 1, cap_schema
+    assert cap_schema.get("maxItems") == 26, cap_schema
 
 
 # ---------------------------------------------------------------------------

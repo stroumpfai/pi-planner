@@ -8,12 +8,12 @@ interface Props {
   readonly swimlaneId: string
   readonly featureId: string
   readonly pbiIds: string[]
+  /** How many sprints the PI has: the options are Sprint 1 … Sprint n. */
+  readonly sprintCount: number
   readonly onClose: () => void
 }
 
-const SPRINT_LABELS = ['Sprint 1', 'Sprint 2', 'Sprint 3', 'Sprint 4', 'Sprint 5']
-
-export function CreateGroupModal({ open, swimlaneId, featureId, pbiIds, onClose }: Props) {
+export function CreateGroupModal({ open, swimlaneId, featureId, pbiIds, sprintCount, onClose }: Props) {
   const [name, setName] = useState('')
   const [sprintIndex, setSprintIndex] = useState<number>(0)
   const [error, setError] = useState<string | null>(null)
@@ -87,8 +87,8 @@ export function CreateGroupModal({ open, swimlaneId, featureId, pbiIds, onClose 
                 onChange={(e) => setSprintIndex(Number(e.target.value))}
                 className="w-full border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 rounded-sm px-3 py-2 text-sm focus:outline-hidden focus:ring-2 focus:ring-blue-500"
               >
-                {SPRINT_LABELS.map((label, i) => (
-                  <option key={label} value={i}>{label}</option>
+                {Array.from({ length: sprintCount }, (_, i) => (
+                  <option key={i} value={i}>Sprint {i + 1}</option>
                 ))}
               </select>
             </div>

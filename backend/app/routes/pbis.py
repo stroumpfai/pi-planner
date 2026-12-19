@@ -12,6 +12,7 @@ from app.models.group import Group
 from app.models.pbi import PBI
 from app.models.project import Project
 from app.models.project_state import ProjectState
+from app.models.swimline import Swimline
 from app.models.user import User
 from app.schemas import PBICreate, PBIResponse, PBIUpdate, PlaceStoryRequest, PlaceStoryResponse
 from app.schemas.group import GroupResponse
@@ -24,6 +25,7 @@ from app.services.project_state import (
     state_item_type_for_pbi,
     validate_state_id,
 )
+from app.services.sprint_index import require_sprint_index
 from app.services.team_events import notify_team_achievement
 from app.services.validation import is_user_id_available
 
@@ -274,6 +276,9 @@ async def place_story_in_sprint(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail={"error": "FEATURE_NOT_IN_SWIMLANE", "message": "Parent feature has no swimlane"},
         )
+    swimlane = await db.get(Swimline, feature.swimlane_id)
+    if swimlane:
+        await require_sprint_index(db, swimlane.pi_id, body.sprint_index)
 
     group = Group(
         swimline_id=feature.swimlane_id,

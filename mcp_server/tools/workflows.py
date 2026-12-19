@@ -27,7 +27,8 @@ class PBIInput(BaseModel):
 
 class SprintAssignment(BaseModel):
     pbi_id: str = Field(..., pattern=_UUID_RE)
-    sprint_index: int = Field(..., ge=0, le=4)
+    # The backend refuses an index past the PI's last sprint (SPRINT_NOT_IN_PI).
+    sprint_index: int = Field(..., ge=0)
 
 
 @workflows_mcp.tool()
@@ -155,20 +156,24 @@ async def set_sprint_capacities(
     capacities: Annotated[
         list[Annotated[int, Field(ge=0)]],
         Field(
-            min_length=5,
-            max_length=5,
-            description="Exactly 5 Available values, 0 or more (one per sprint, index 0–4).",
+            min_length=1,
+            max_length=26,
+            description=(
+                "One Available value per sprint of the PI, in sprint order, 0 or more. "
+                "The list must be as long as the PI's sprint list (list_sprints)."
+            ),
         ),
     ],
     ctx: Context,
 ) -> dict:
     """
-    Set the Available budget on all 5 sprints of a PI in one call.
+    Set the Available budget on every sprint of a PI in one call.
 
-    Pass a list of exactly 5 whole numbers — one per sprint in order (sprint 0 first).
+    Pass one whole number per sprint, in order (sprint 0 first); a PI's sprint count
+    is the length of list_sprints. A list of another length is refused.
     A value may be 0: a sprint spanning a shutdown genuinely has no budget.
     Fetches sprint IDs from the backend, then acquires the lock once and updates all sprints.
-    More efficient than calling update_sprint 5 times separately.
+    More efficient than calling update_sprint once per sprint.
 
     **Refused on a project whose Available is derived from a team** (409
     AVAILABLE_IS_DERIVED): use push_team_capacity, which writes the numbers the

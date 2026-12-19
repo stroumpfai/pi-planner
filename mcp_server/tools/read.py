@@ -78,7 +78,8 @@ async def list_sprints(
     """
     List all sprints in a PI with their effort totals and Available budget.
 
-    Returns 5 sprints (sprint_index 0–4) each with available, current effort,
+    Returns the PI's sprints (sprint_index 0 … n-1; a PI has 5 by default but may
+    have more or fewer) each with available, current effort,
     optional date range, and iteration_path (the Azure DevOps iteration CSV
     import matches; null when not mapped). Use this to understand utilisation before
     assigning PBIs to sprints.

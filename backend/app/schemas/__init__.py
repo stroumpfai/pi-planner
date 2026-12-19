@@ -58,7 +58,7 @@ from app.schemas.pi import (
 from app.schemas.pi_event import PIEventCreate, PIEventResponse, PIEventUpdate
 from app.schemas.project import ProjectCreate, ProjectResponse, ProjectUpdate
 from app.schemas.snapshot import SnapshotCreate, SnapshotDiffResponse, SnapshotResponse
-from app.schemas.sprint import SprintCreate, SprintResponse, SprintUpdate
+from app.schemas.sprint import SprintResponse, SprintUpdate
 from app.schemas.swimline import SwimlineCreate, SwimlineReorder, SwimlineResponse, SwimlineUpdate
 from app.schemas.team import (
     HALF_DAY_FIELDS,
@@ -128,7 +128,7 @@ __all__ = [
     "PIIterationPaths", "PIIterationPathsResponse", "SprintIterationPath",
     "PIEventCreate", "PIEventUpdate", "PIEventResponse",
     "SwimlineCreate", "SwimlineUpdate", "SwimlineResponse", "SwimlineReorder",
-    "SprintCreate", "SprintUpdate", "SprintResponse",
+    "SprintUpdate", "SprintResponse",
     "FeatureCreate", "FeatureUpdate", "FeatureResponse", "FeatureSplitRequest", "BulkDeleteResponse",
     "FeatureStory", "CarryStory", "FeatureCarryPlan", "FeatureCarryRequest",
     "DeletedFeature", "FeatureDeletionPreview",

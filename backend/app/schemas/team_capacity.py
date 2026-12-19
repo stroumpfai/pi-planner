@@ -68,7 +68,7 @@ class CapacitySprint(BaseModel):
     pi_id: str
     pi_name: str
     pi_state: str
-    # 1-based, matching the board's own "Sprint 1…5" over stored indices 0–4.
+    # 1-based, matching the board's own "Sprint 1…n" over stored indices 0…n-1.
     sprint_number: int
     label: str
     start_date: date | None

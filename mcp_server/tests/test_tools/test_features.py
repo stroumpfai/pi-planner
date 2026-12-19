@@ -275,6 +275,26 @@ async def test_place_pbi_in_sprint(mock_backend, mock_ctx, patch_get_http_reques
     assert body == {"sprint_index": 0}
 
 
+async def test_place_pbi_in_sprint_passes_on_the_backend_refusal_of_an_index_past_the_pi(
+    mock_backend, mock_ctx, patch_get_http_request
+):
+    """The tool no longer caps the index: a PI can have more than 5 sprints, and only
+    the backend knows how many. Its refusal reaches the agent with the real count."""
+    from mcp_server.backend import MCPBackendError
+    _lock_mocks(mock_backend)
+    mock_backend.post(f"/api/v1/pbis/{PBI_ID}/place").mock(
+        return_value=httpx.Response(422, json={"detail": {
+            "error": "SPRINT_NOT_IN_PI",
+            "message": "Sprint index 7 is not in this PI: it has 6 sprints (indices 0–5).",
+        }})
+    )
+    with pytest.raises(MCPBackendError) as excinfo:
+        await place_pbi_in_sprint(pbi_id=PBI_ID, project_id=PROJECT_ID, sprint_index=7, ctx=mock_ctx)
+    assert excinfo.value.code == "VALIDATION_ERROR"
+    assert "SPRINT_NOT_IN_PI" in excinfo.value.message
+    assert "it has 6 sprints" in excinfo.value.message
+
+
 async def test_remove_pbi_from_sprint(mock_backend, mock_ctx, patch_get_http_request):
     _lock_mocks(mock_backend)
     mock_backend.delete(f"/api/v1/pbis/{PBI_ID}/place").mock(
