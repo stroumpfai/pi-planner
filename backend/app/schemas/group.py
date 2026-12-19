@@ -36,6 +36,18 @@ class GroupResponse(BaseModel):
     model_config = {"from_attributes": True}
 
 
+class UnscheduledGroup(BaseModel):
+    """A group that landed past its PI's last sprint and was made unscheduled.
+
+    It stays in its swimlane with its stories; only its sprint is cleared
+    (plan-sprint-cadence.md, D7). ``sprint_number`` is the 1-based sprint it had.
+    """
+
+    system_id: str
+    name: str
+    sprint_number: int
+
+
 class PlaceStoryRequest(BaseModel):
     sprint_index: int = Field(..., ge=0)
 

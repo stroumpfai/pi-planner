@@ -1,3 +1,4 @@
+import copy
 from datetime import datetime, timezone
 from typing import Annotated, Any
 
@@ -41,6 +42,7 @@ from app.services.snapshot import (
 )
 from app.services.snapshot_diff import diff_project_states
 from app.services.snapshot_diff_html import render_diff_html
+from app.services.sprint_index import check_payload_sprints, unschedule_payload_groups
 from app.services.team_events import notify_team_achievement
 
 router = APIRouter(prefix="/api/v1/projects/{project_id}/snapshots", tags=["project-snapshots"])
@@ -235,6 +237,13 @@ async def restore_snapshot(
     # whole project, which would silently overwrite that editor's work.
     project = await _get_project_or_404(db, project_id)
     snapshot = await _get_snapshot_or_404(db, project_id, snapshot_id)
+    # A copy: the payload is normalised below, and the stored snapshot must not change.
+    proj_data = copy.deepcopy(snapshot.snapshot_data["project"])
+    # Checked before anything is wiped. A snapshot is written from the database, so
+    # this fails only for data no PI could hold (D7); a group past its PI's last
+    # sprint, equally impossible from the database, comes back unscheduled.
+    check_payload_sprints(proj_data)
+    unschedule_payload_groups(proj_data)
 
     # 1. Auto safety-snapshot of the current state before we wipe anything.
     safety_name = (
@@ -259,7 +268,6 @@ async def restore_snapshot(
     await db.flush()
 
     # 3. Rebuild in place from the snapshot payload, preserving original system_ids.
-    proj_data = snapshot.snapshot_data["project"]
 
     restore_pi_structures(db, proj_data, project_id)
     await db.flush()

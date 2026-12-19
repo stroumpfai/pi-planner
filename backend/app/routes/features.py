@@ -26,6 +26,8 @@ from app.schemas import (
     FeatureSplitRequest,
     FeatureUpdate,
 )
+from app.schemas.feature import FeatureMoveResponse
+from app.schemas.group import UnscheduledGroup
 from app.services.effort import feature_efforts
 from app.services.events import broadcaster
 from app.services.feature_carry import carry_plan, deletion_preview
@@ -33,6 +35,7 @@ from app.services.feature_delete import delete_features
 from app.services.pbi_delete import detach_pbi_from_group
 from app.services.placement import pi_in_project, swimline_in_project
 from app.services.project_state import resolve_state_assignment, validate_state_id
+from app.services.sprint_index import unschedule_out_of_range
 from app.services.team_events import notify_team_achievement
 from app.services.validation import is_user_id_available
 
@@ -60,6 +63,13 @@ async def _enrich(db: AsyncSession, feature: Feature) -> FeatureResponse:
     )
 
 
+async def _moved(
+    db: AsyncSession, feature: Feature, unscheduled: list[UnscheduledGroup]
+) -> FeatureMoveResponse:
+    enriched = await _enrich(db, feature)
+    return FeatureMoveResponse(**enriched.model_dump(), unscheduled_groups=unscheduled)
+
+
 async def _apply_metadata_fields(
     db: AsyncSession, feature: Feature, body: FeatureUpdate, fields: set[str]
 ) -> None:
@@ -82,7 +92,14 @@ async def _apply_metadata_fields(
         feature.state_id = assignment.state_id
 
 
-async def _apply_move_to_swimlane(db: AsyncSession, feature: Feature, body: FeatureUpdate, fields: set[str]) -> None:
+async def _apply_move_to_swimlane(
+    db: AsyncSession, feature: Feature, body: FeatureUpdate, fields: set[str]
+) -> list[UnscheduledGroup]:
+    """Move the feature and its groups to the body's swimlane.
+
+    Groups keep their sprint where the new PI has it; a group past its last
+    sprint becomes unscheduled, and is returned so the caller can say so (D7).
+    """
     if body.swimlane_id is None:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail="swimlane_id required")
     # The swimlane names the board, so it must be one of this project's: its PI is
@@ -97,10 +114,12 @@ async def _apply_move_to_swimlane(db: AsyncSession, feature: Feature, body: Feat
     )).scalars().all()
     for g in groups:
         g.swimline_id = body.swimlane_id
+    unscheduled = await unschedule_out_of_range(db, groups, swimline.pi_id)
 
     feature.location = "pi"
     feature.swimlane_id = body.swimlane_id
     feature.pi_id = swimline.pi_id
+    return unscheduled
 
 
 async def _apply_move_to_backlog(db: AsyncSession, feature: Feature) -> None:
@@ -197,9 +216,10 @@ async def update_feature(
     body: FeatureUpdate,
     db: Annotated[AsyncSession, Depends(get_session)],
     _: Annotated[User, Depends(require_edit_lock)],
-) -> FeatureResponse:
+) -> FeatureMoveResponse:
     feature = await _get_feature_or_404(db, feature_id)
     fields = body.model_fields_set
+    unscheduled: list[UnscheduledGroup] = []
 
     await _apply_metadata_fields(db, feature, body, fields)
 
@@ -207,7 +227,7 @@ async def update_feature(
     moving_to_backlog = "location" in fields and body.location == "backlog"
 
     if moving_to_swimlane:
-        await _apply_move_to_swimlane(db, feature, body, fields)
+        unscheduled = await _apply_move_to_swimlane(db, feature, body, fields)
     elif moving_to_backlog:
         await _apply_move_to_backlog(db, feature)
     else:
@@ -220,7 +240,7 @@ async def update_feature(
     await broadcaster.broadcast(feature.project_id, event, {"system_id": feature_id})
     if moving_to_swimlane or moving_to_backlog:
         await notify_team_achievement(db, feature.project_id)
-    return await _enrich(db, feature)
+    return await _moved(db, feature, unscheduled)
 
 
 async def _move_stories(
@@ -230,18 +250,18 @@ async def _move_stories(
     target_swimline_id: str,
     selected_ids: set[str],
     all_pbi_ids: set[str],
-) -> FeatureResponse:
+) -> FeatureMoveResponse:
     """Move these stories of *feature* to a later PI: the whole feature when they are
     all of its stories, else a continuation holding them. Commits and broadcasts."""
     if selected_ids == all_pbi_ids:
         # Every PBI is moving — no split needed, just relocate the whole feature.
         update_body = FeatureUpdate(swimlane_id=target_swimline_id, pi_id=target_pi_id)
-        await _apply_move_to_swimlane(db, feature, update_body, update_body.model_fields_set)
+        unscheduled = await _apply_move_to_swimlane(db, feature, update_body, update_body.model_fields_set)
         feature.modified_at = datetime.now(timezone.utc)
         await db.commit()
         await db.refresh(feature)
         await broadcaster.broadcast(feature.project_id, "feature:moved", {"system_id": feature.system_id})
-        return await _enrich(db, feature)
+        return await _moved(db, feature, unscheduled)
 
     new_feature = Feature(
         project_id=feature.project_id,
@@ -287,7 +307,7 @@ async def _move_stories(
         await broadcaster.broadcast(feature.project_id, "group:deleted", {"system_id": group_id})
     await notify_team_achievement(db, feature.project_id)
 
-    return await _enrich(db, new_feature)
+    return await _moved(db, new_feature, [])
 
 
 @router.post("/api/v1/features/{feature_id}/split")
@@ -296,7 +316,7 @@ async def split_feature(
     body: FeatureSplitRequest,
     db: Annotated[AsyncSession, Depends(get_session)],
     _: Annotated[User, Depends(require_edit_lock)],
-) -> FeatureResponse:
+) -> FeatureMoveResponse:
     feature = await _get_feature_or_404(db, feature_id)
     if feature.location != "pi":
         raise HTTPException(
@@ -376,7 +396,7 @@ async def carry_feature(
     body: FeatureCarryRequest,
     db: Annotated[AsyncSession, Depends(get_session)],
     _: Annotated[User, Depends(require_edit_lock)],
-) -> FeatureResponse:
+) -> FeatureMoveResponse:
     """Carry a feature's unplanned stories to a later PI.
 
     Planned stories stay, so this makes a continuation unless every story goes,

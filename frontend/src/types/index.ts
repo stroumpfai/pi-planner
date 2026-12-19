@@ -170,6 +170,9 @@ export type Sprint = components['schemas']['SprintResponse'] & { effort: number 
 export type SprintUpdate = components['schemas']['SprintUpdate']
 
 export type Feature = components['schemas']['FeatureResponse']
+/** A feature after a write that may move it to another PI, with the groups that lost their sprint. */
+export type FeatureMove = components['schemas']['FeatureMoveResponse']
+export type UnscheduledGroup = components['schemas']['UnscheduledGroup']
 export type FeatureCreate = components['schemas']['FeatureCreate']
 export type FeatureUpdate = components['schemas']['FeatureUpdate']
 export type FeatureSplitRequest = components['schemas']['FeatureSplitRequest']

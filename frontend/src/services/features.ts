@@ -5,6 +5,7 @@ import type {
   FeatureCarryRequest,
   FeatureCreate,
   FeatureDeletionPreview,
+  FeatureMove,
   FeatureSplitRequest,
   FeatureUpdate,
 } from '@/types'
@@ -24,10 +25,10 @@ export const featuresApi = {
     api.post<Feature>(`/projects/${projectId}/features`, body).then((r) => r.data),
 
   update: (featureId: string, body: FeatureUpdate) =>
-    api.patch<Feature>(`/features/${featureId}`, body).then((r) => r.data),
+    api.patch<FeatureMove>(`/features/${featureId}`, body).then((r) => r.data),
 
   split: (featureId: string, body: FeatureSplitRequest) =>
-    api.post<Feature>(`/features/${featureId}/split`, body).then((r) => r.data),
+    api.post<FeatureMove>(`/features/${featureId}/split`, body).then((r) => r.data),
 
   /** Which stories carrying the feature to a later PI would take, and which stay (ADR 0021). */
   carryPlan: (featureId: string) =>
@@ -35,7 +36,7 @@ export const featuresApi = {
 
   /** Carry unplanned stories to a later PI; planned ones are refused (STORY_PLANNED). */
   carry: (featureId: string, body: FeatureCarryRequest) =>
-    api.post<Feature>(`/features/${featureId}/carry`, body).then((r) => r.data),
+    api.post<FeatureMove>(`/features/${featureId}/carry`, body).then((r) => r.data),
 
   /** Everything deleting the feature takes, its continuations included. */
   deletionPreview: (featureId: string) =>

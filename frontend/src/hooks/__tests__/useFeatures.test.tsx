@@ -12,6 +12,7 @@ import {
   useClearAllFeatures,
 } from '../useFeatures'
 import * as featuresService from '@/services/features'
+import { useToastStore } from '@/stores/toastStore'
 
 vi.mock('@/services/features')
 const mockApi = vi.mocked(featuresService.featuresApi)
@@ -82,6 +83,37 @@ describe('useFeatures mutations', () => {
     expect(mockApi.update).toHaveBeenCalledWith('f-1', { title: 'Renamed' })
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['features', 'p-1'] })
     expect(invalidateSpy).not.toHaveBeenCalledWith({ queryKey: ['sprints'] })
+  })
+
+  it('useUpdateFeature names the groups a move left unscheduled', async () => {
+    mockApi.update = vi.fn().mockResolvedValue({
+      system_id: 'f-1',
+      unscheduled_groups: [{ system_id: 'g-1', name: 'Late', sprint_number: 6 }],
+    })
+    const push = vi.spyOn(useToastStore.getState(), 'push')
+    const { wrapper } = makeWrapper()
+    const { result } = renderHook(() => useUpdateFeature('p-1'), { wrapper })
+
+    await act(async () => {
+      await result.current.mutateAsync({ featureId: 'f-1', body: { swimlane_id: 'sw-1' } })
+    })
+
+    expect(push).toHaveBeenCalledWith(expect.stringContaining('“Late” (was Sprint 6)'), 'info')
+    push.mockRestore()
+  })
+
+  it('useUpdateFeature says nothing when every group fit', async () => {
+    mockApi.update = vi.fn().mockResolvedValue({ system_id: 'f-1', unscheduled_groups: [] })
+    const push = vi.spyOn(useToastStore.getState(), 'push')
+    const { wrapper } = makeWrapper()
+    const { result } = renderHook(() => useUpdateFeature('p-1'), { wrapper })
+
+    await act(async () => {
+      await result.current.mutateAsync({ featureId: 'f-1', body: { swimlane_id: 'sw-1' } })
+    })
+
+    expect(push).not.toHaveBeenCalled()
+    push.mockRestore()
   })
 
   it('useUpdateFeature broadly invalidates when the feature is moved', async () => {

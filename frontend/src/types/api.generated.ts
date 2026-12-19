@@ -3957,6 +3957,68 @@ export interface components {
             /** Group Count */
             group_count: number;
         };
+        /**
+         * FeatureMoveResponse
+         * @description A feature after a write that can move it to another PI.
+         *
+         *     ``unscheduled_groups`` names the groups that were placed past the new PI's
+         *     last sprint and are now unscheduled (plan-sprint-cadence.md, D7). Empty when
+         *     nothing moved, or everything fit.
+         */
+        FeatureMoveResponse: {
+            /** System Id */
+            system_id: string;
+            /** Id */
+            id?: number | null;
+            /** Title */
+            title: string;
+            /** Description */
+            description: string | null;
+            /**
+             * Effort
+             * @default 0
+             */
+            effort?: number;
+            /** Location */
+            location: string;
+            /** Pi Id */
+            pi_id: string | null;
+            /** Swimlane Id */
+            swimlane_id: string | null;
+            /** Continued From Feature Id */
+            continued_from_feature_id: string | null;
+            /** State Id */
+            state_id?: string | null;
+            /** State */
+            state?: string | null;
+            /** Epic Id */
+            epic_id?: number | null;
+            /** Epic Title */
+            epic_title?: string | null;
+            /** Area Path */
+            area_path?: string | null;
+            /** State Changed On */
+            state_changed_on?: string | null;
+            /**
+             * Is Placeholder
+             * @default false
+             */
+            is_placeholder?: boolean;
+            /** Project Id */
+            project_id: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Modified At
+             * Format: date-time
+             */
+            modified_at: string;
+            /** Unscheduled Groups */
+            unscheduled_groups?: components["schemas"]["UnscheduledGroup"][];
+        };
         /** FeatureResponse */
         FeatureResponse: {
             /** System Id */
@@ -5764,6 +5826,40 @@ export interface components {
             sprints: components["schemas"]["SprintHolidays"][];
         };
         /**
+         * ProjectImportResponse
+         * @description The imported project, and the groups the file placed past their PI's last
+         *     sprint, which arrive unscheduled (plan-sprint-cadence.md, D7).
+         */
+        ProjectImportResponse: {
+            /** System Id */
+            system_id: string;
+            /** Name */
+            name: string;
+            /** Description */
+            description: string | null;
+            /** Azure Devops Url */
+            azure_devops_url: string | null;
+            /** Work Item Path Template */
+            work_item_path_template: string | null;
+            /** Effort Unit */
+            effort_unit: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Modified At
+             * Format: date-time
+             */
+            modified_at: string;
+            current_pi?: components["schemas"]["CurrentPI"] | null;
+            /** Unscheduled Groups */
+            unscheduled_groups?: components["schemas"]["UnscheduledGroup"][];
+            /** Import Notes */
+            import_notes?: string[];
+        };
+        /**
          * ProjectPushResult
          * @description One row of the per-project result list (§6.7).
          *
@@ -6789,6 +6885,21 @@ export interface components {
             rows: number;
         };
         /**
+         * UnscheduledGroup
+         * @description A group that landed past its PI's last sprint and was made unscheduled.
+         *
+         *     It stays in its swimlane with its stories; only its sprint is cleared
+         *     (plan-sprint-cadence.md, D7). ``sprint_number`` is the 1-based sprint it had.
+         */
+        UnscheduledGroup: {
+            /** System Id */
+            system_id: string;
+            /** Name */
+            name: string;
+            /** Sprint Number */
+            sprint_number: number;
+        };
+        /**
          * UpcomingOverload
          * @description A member who will be over 100% from a later date, though not today (ADR 0020).
          */
@@ -7369,7 +7480,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ProjectResponse"];
+                    "application/json": components["schemas"]["ProjectImportResponse"];
                 };
             };
             /** @description Invalid or malformed import payload */
@@ -7606,7 +7717,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["FeatureResponse"];
+                    "application/json": components["schemas"]["FeatureMoveResponse"];
                 };
             };
             /** @description Validation Error */
@@ -7643,7 +7754,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["FeatureResponse"];
+                    "application/json": components["schemas"]["FeatureMoveResponse"];
                 };
             };
             /** @description Validation Error */
@@ -7713,7 +7824,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["FeatureResponse"];
+                    "application/json": components["schemas"]["FeatureMoveResponse"];
                 };
             };
             /** @description Validation Error */

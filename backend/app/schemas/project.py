@@ -4,6 +4,7 @@ from urllib.parse import urlparse
 from pydantic import BaseModel, Field, field_validator
 
 from app.schemas.common import UtcDatetime
+from app.schemas.group import UnscheduledGroup
 
 
 def _validate_azure_devops_url(value: str | None) -> str | None:
@@ -104,3 +105,12 @@ class ProjectResponse(BaseModel):
     current_pi: CurrentPI | None = None
 
     model_config = {"from_attributes": True}
+
+
+class ProjectImportResponse(ProjectResponse):
+    """The imported project, and the groups the file placed past their PI's last
+    sprint, which arrive unscheduled (plan-sprint-cadence.md, D7)."""
+
+    unscheduled_groups: list[UnscheduledGroup] = Field(default_factory=list)
+    # The same, as sentences the import menu shows (like a team import's notes).
+    import_notes: list[str] = Field(default_factory=list)

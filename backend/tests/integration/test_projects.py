@@ -673,7 +673,7 @@ async def test_import_dangling_group_feature_reference(client: AsyncClient):
             "end_date": None,
             "created_at": "2026-01-01T00:00:00+00:00",
             "modified_at": "2026-01-01T00:00:00+00:00",
-            "sprints": [],
+            "sprints": [{"system_id": "sp-uuid", "sprint_index": 0, "available": 0}],
             "swimlines": [
                 {
                     "system_id": "sl-uuid",

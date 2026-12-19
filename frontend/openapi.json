@@ -801,7 +801,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ProjectResponse"
+                  "$ref": "#/components/schemas/ProjectImportResponse"
                 }
               }
             }
@@ -1169,7 +1169,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/FeatureResponse"
+                  "$ref": "#/components/schemas/FeatureMoveResponse"
                 }
               }
             }
@@ -1286,7 +1286,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/FeatureResponse"
+                  "$ref": "#/components/schemas/FeatureMoveResponse"
                 }
               }
             }
@@ -1414,7 +1414,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/FeatureResponse"
+                  "$ref": "#/components/schemas/FeatureMoveResponse"
                 }
               }
             }
@@ -15164,6 +15164,190 @@
         "title": "FeatureDeletionPreview",
         "description": "Everything deleting a feature removes: the feature first, then each continuation."
       },
+      "FeatureMoveResponse": {
+        "properties": {
+          "system_id": {
+            "type": "string",
+            "title": "System Id"
+          },
+          "id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "effort": {
+            "type": "number",
+            "title": "Effort",
+            "default": 0
+          },
+          "location": {
+            "type": "string",
+            "title": "Location"
+          },
+          "pi_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pi Id"
+          },
+          "swimlane_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Swimlane Id"
+          },
+          "continued_from_feature_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Continued From Feature Id"
+          },
+          "state_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "State Id"
+          },
+          "state": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "State"
+          },
+          "epic_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Epic Id"
+          },
+          "epic_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Epic Title"
+          },
+          "area_path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Area Path"
+          },
+          "state_changed_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "State Changed On"
+          },
+          "is_placeholder": {
+            "type": "boolean",
+            "title": "Is Placeholder",
+            "default": false
+          },
+          "project_id": {
+            "type": "string",
+            "title": "Project Id"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "modified_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Modified At"
+          },
+          "unscheduled_groups": {
+            "items": {
+              "$ref": "#/components/schemas/UnscheduledGroup"
+            },
+            "type": "array",
+            "title": "Unscheduled Groups"
+          }
+        },
+        "type": "object",
+        "required": [
+          "system_id",
+          "title",
+          "description",
+          "location",
+          "pi_id",
+          "swimlane_id",
+          "continued_from_feature_id",
+          "project_id",
+          "created_at",
+          "modified_at"
+        ],
+        "title": "FeatureMoveResponse",
+        "description": "A feature after a write that can move it to another PI.\n\n``unscheduled_groups`` names the groups that were placed past the new PI's\nlast sprint and are now unscheduled (plan-sprint-cadence.md, D7). Empty when\nnothing moved, or everything fit."
+      },
       "FeatureResponse": {
         "properties": {
           "system_id": {
@@ -20070,6 +20254,102 @@
         ],
         "title": "ProjectHolidaysResponse"
       },
+      "ProjectImportResponse": {
+        "properties": {
+          "system_id": {
+            "type": "string",
+            "title": "System Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "azure_devops_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Azure Devops Url"
+          },
+          "work_item_path_template": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Work Item Path Template"
+          },
+          "effort_unit": {
+            "type": "string",
+            "title": "Effort Unit"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "modified_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Modified At"
+          },
+          "current_pi": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CurrentPI"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "unscheduled_groups": {
+            "items": {
+              "$ref": "#/components/schemas/UnscheduledGroup"
+            },
+            "type": "array",
+            "title": "Unscheduled Groups"
+          },
+          "import_notes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Import Notes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "system_id",
+          "name",
+          "description",
+          "azure_devops_url",
+          "work_item_path_template",
+          "effort_unit",
+          "created_at",
+          "modified_at"
+        ],
+        "title": "ProjectImportResponse",
+        "description": "The imported project, and the groups the file placed past their PI's last\nsprint, which arrive unscheduled (plan-sprint-cadence.md, D7)."
+      },
       "ProjectPushResult": {
         "properties": {
           "project_id": {
@@ -22719,6 +22999,30 @@
         ],
         "title": "UnmatchedIteration",
         "description": "An Iteration Path value that matched no PI or sprint, and how many rows had it."
+      },
+      "UnscheduledGroup": {
+        "properties": {
+          "system_id": {
+            "type": "string",
+            "title": "System Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "sprint_number": {
+            "type": "integer",
+            "title": "Sprint Number"
+          }
+        },
+        "type": "object",
+        "required": [
+          "system_id",
+          "name",
+          "sprint_number"
+        ],
+        "title": "UnscheduledGroup",
+        "description": "A group that landed past its PI's last sprint and was made unscheduled.\n\nIt stays in its swimlane with its stories; only its sprint is cleared\n(plan-sprint-cadence.md, D7). ``sprint_number`` is the 1-based sprint it had."
       },
       "UpcomingOverload": {
         "properties": {

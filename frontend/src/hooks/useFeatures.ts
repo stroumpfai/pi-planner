@@ -1,7 +1,15 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useMutation } from '@/hooks/useMutation'
 import { featuresApi } from '@/services/features'
-import type { FeatureCarryRequest, FeatureCreate, FeatureSplitRequest, FeatureUpdate } from '@/types'
+import { toast } from '@/stores/toastStore'
+import { unscheduledGroupsMessage } from '@/utils/unscheduledGroups'
+import type { FeatureCarryRequest, FeatureCreate, FeatureMove, FeatureSplitRequest, FeatureUpdate } from '@/types'
+
+/** Say which groups a move left unscheduled; silent when every group fit. */
+function reportUnscheduled(moved: FeatureMove) {
+  const message = unscheduledGroupsMessage(moved.unscheduled_groups)
+  if (message) toast.info(message)
+}
 
 const prefix = (projectId: string) => ['features', projectId] as const
 const key = (projectId: string, sort: string) => [...prefix(projectId), sort] as const
@@ -35,7 +43,8 @@ export const useUpdateFeature = (projectId: string) => {
   return useMutation({
     mutationFn: ({ featureId, body }: { featureId: string; body: FeatureUpdate }) =>
       featuresApi.update(featureId, body),
-    onSuccess: (_data, { body }) => {
+    onSuccess: (data, { body }) => {
+      reportUnscheduled(data)
       qc.invalidateQueries({ queryKey: prefix(projectId) })
       // Feature move operations may delete groups and affect the Available bars
       if ('location' in body || 'swimlane_id' in body) {
@@ -66,7 +75,10 @@ export const useSplitFeature = (projectId: string) => {
   return useMutation({
     mutationFn: ({ featureId, body }: { featureId: string; body: FeatureSplitRequest }) =>
       featuresApi.split(featureId, body),
-    onSuccess: () => invalidateBoard(qc, projectId),
+    onSuccess: (data) => {
+      reportUnscheduled(data)
+      invalidateBoard(qc, projectId)
+    },
   })
 }
 
@@ -84,7 +96,10 @@ export const useCarryFeature = (projectId: string) => {
   return useMutation({
     mutationFn: ({ featureId, body }: { featureId: string; body: FeatureCarryRequest }) =>
       featuresApi.carry(featureId, body),
-    onSuccess: () => invalidateBoard(qc, projectId),
+    onSuccess: (data) => {
+      reportUnscheduled(data)
+      invalidateBoard(qc, projectId)
+    },
   })
 }
 

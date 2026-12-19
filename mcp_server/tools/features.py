@@ -145,7 +145,9 @@ async def move_feature(
 
     To move to a PI: provide swimlane_id (the target swimline's system_id).
       The PI is derived automatically from the swimline.
-      Existing groups are carried over to the new swimlane.
+      Existing groups are carried over to the new swimlane, keeping their sprint;
+      a group past the new PI's last sprint becomes unscheduled and is listed in
+      `unscheduled_groups` (with the sprint_number it had) — tell the user.
     To return to backlog: provide location='backlog'.
       All groups are deleted and PI/swimlane assignment is cleared.
     Provide exactly one of swimlane_id or location='backlog'.
@@ -191,6 +193,9 @@ async def split_feature(
     than two PIs.
     Acquires the edit lock for the duration of the operation.
     Returns the FeatureResponse of the continuation feature (or the original, whole-move case).
+    A group placed past the last sprint of the PI it lands in becomes unscheduled
+    (it stays in its swimlane with its stories): `unscheduled_groups` lists each
+    one with the sprint_number it had; tell the user about them.
     """
     body = {
         "target_pi_id": target_pi_id,
@@ -281,6 +286,9 @@ async def carry_feature_to_pi(
     Use split_feature to carry stories regardless of where they are planned.
     Acquires the edit lock for the duration of the operation.
     Returns the FeatureResponse of the continuation (or of the feature, when it moved whole).
+    A group placed past the last sprint of the PI it lands in becomes unscheduled
+    (it stays in its swimlane with its stories): `unscheduled_groups` lists each
+    one with the sprint_number it had; tell the user about them.
     """
     body: dict[str, Any] = {"target_pi_id": target_pi_id}
     if target_swimline_id is not None:

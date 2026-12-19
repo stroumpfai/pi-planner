@@ -4,6 +4,7 @@ from typing import Any, Literal
 from pydantic import BaseModel, Field, field_validator
 
 from app.schemas.common import UtcDatetime
+from app.schemas.group import UnscheduledGroup
 
 FeatureLocation = Literal["backlog", "pi"]
 
@@ -71,6 +72,17 @@ class FeatureResponse(BaseModel):
         if v is None or isinstance(v, str):
             return v
         return str(getattr(v, "value", None) or "") or None
+
+
+class FeatureMoveResponse(FeatureResponse):
+    """A feature after a write that can move it to another PI.
+
+    ``unscheduled_groups`` names the groups that were placed past the new PI's
+    last sprint and are now unscheduled (plan-sprint-cadence.md, D7). Empty when
+    nothing moved, or everything fit.
+    """
+
+    unscheduled_groups: list[UnscheduledGroup] = Field(default_factory=list)
 
 
 class BulkDeleteResponse(BaseModel):

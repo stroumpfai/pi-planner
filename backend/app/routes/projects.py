@@ -31,6 +31,7 @@ from app.models.swimline import Swimline
 from app.models.team import TeamProject
 from app.models.user import User
 from app.schemas import ProjectCreate, ProjectResponse, ProjectUpdate
+from app.schemas.project import ProjectImportResponse
 from app.services.activity import log_activity
 from app.services.assignment_scope import forget_assignments
 from app.services.current_pi import project_response, project_responses
@@ -43,6 +44,7 @@ from app.services.snapshot import (
     serialize_project,
     sprint_available,
 )
+from app.services.sprint_index import check_payload_sprints, unschedule_payload_groups
 
 router = APIRouter(prefix="/api/v1/projects", tags=["projects"])
 
@@ -411,7 +413,7 @@ async def import_project(
     file: UploadFile,
     db: Annotated[AsyncSession, Depends(get_session)],
     _: Annotated[User, Depends(require_editor_or_above)],
-) -> ProjectResponse:
+) -> ProjectImportResponse:
     raw = await file.read(_IMPORT_MAX_BYTES + 1)
     if len(raw) > _IMPORT_MAX_BYTES:
         raise HTTPException(
@@ -424,6 +426,8 @@ async def import_project(
         raise HTTPException(status_code=422, detail={"error": "INVALID_JSON", "message": str(exc)})
 
     proj_data = _validate_import_payload(payload)
+    check_payload_sprints(proj_data)
+    unscheduled = unschedule_payload_groups(proj_data)
     resolved_name = await _unique_project_name(db, proj_data["name"])
 
     new_project_id = str(uuid4())
@@ -466,7 +470,16 @@ async def import_project(
     # No SSE broadcast: brand-new project has no subscribers yet.
     await db.refresh(project)
     # An imported project arrives with its PIs, so it can already be in one.
-    return await project_response(db, project)
+    response = await project_response(db, project)
+    return ProjectImportResponse(
+        **response.model_dump(),
+        unscheduled_groups=[g.model_copy(update={"system_id": id_map[g.system_id]}) for g in unscheduled],
+        import_notes=[
+            f"Group '{g.name}' was in sprint {g.sprint_number}, past its PI's last sprint, "
+            "and was imported unscheduled."
+            for g in unscheduled
+        ],
+    )
 
 
 @router.get("/{project_id}/export")
