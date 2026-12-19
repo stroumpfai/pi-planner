@@ -85,7 +85,9 @@ Every user has one role, enforced by every API endpoint:
 - **Name**: Required, max 100 characters (e.g., "Q2-2026")
 - **State**: `draft` | `in_progress` | `closed`
 - **Start/End Date**: Informational only
-- **5 fixed sprints** per PI (indices 0–4), each with capacity and optional dates
+- **Sprints**: 1 to 26 per PI, indexed 0 … n-1 without gaps, each with capacity and optional
+  dates. A new PI gets the project's *sprints per increment*; afterwards sprints are added at
+  the end or, in a draft, the last one removed (§4.1, ADR 0026)
 
 #### Swimlane
 - **System ID**: UUID
@@ -97,13 +99,21 @@ Every user has one role, enforced by every API endpoint:
 - **System ID**: UUID
 - **Name**: User-provided, required, max 100 chars, unique per swimlane (or auto-generated for implicit groups)
 - **Feature ID**: Single Feature (all PBIs in group must belong to same Feature)
-- **Sprint Index**: 0–4
+- **Sprint Index**: an index of the PI's sprints, or empty (unscheduled)
 - **Swimlane ID**: FK to parent swimlane
 - **`is_implicit`**: Boolean — `true` when auto-created by direct story placement
 
 #### Project
 - **System ID**: UUID
 - **Name**: Required, unique per tenant, max 100 chars
+- **Cadence** (ADR 0026), a default for new PIs only; changing it never changes an existing PI:
+  - **Sprints per increment**: 1–26, default 5
+  - **Sprint length**: 1–6 weeks, or none. It fills in a new PI's sprint dates from its start
+    date; existing dates are never moved
+  - **Increment name**: singular and plural (presets PI, Quarter, Semester, Cycle, Release,
+    Increment, or custom, up to 20 characters each), default "PI". Display only: the screens,
+    error messages, reports, dashboard and PNG use it; the API, MCP tool names, CSV columns and
+    export format keep saying PI
 
 ### 2.2 Dual-ID System
 
@@ -201,6 +211,13 @@ Every Feature and PBI has two identifiers:
 - **Closed PIs**: Read-only (no modifications)
 - **Only one PI can be "In Progress"** at a time; transitioning a new PI auto-closes the previous one (requires confirmation)
 - Multiple Draft PIs allowed
+- **Sprints of a PI** (ADR 0026): *Edit PI* adds a sprint at the end (draft or in progress, up
+  to 26) and removes the last one (draft only, never the only sprint). The removal is previewed:
+  groups placed in that sprint are named, then become unscheduled in their swimlane, shown
+  under their feature card. With a sprint length set, *Fill sprint dates from the start date*
+  rewrites the rows in the form; nothing is saved until Save
+- **A group past a PI's last sprint** — after moving or carrying its feature to a shorter PI,
+  restoring a snapshot or importing a project — becomes unscheduled, and the user is told which
 - **Starting a PI saves its plan**: Draft → In Progress stores the effort placed per sprint
   and the team's forecast, with a project snapshot of the items. *Save plan again* replaces it
   mid-PI; only the latest save is kept. See [`pi-plan-baseline.md`](pi-plan-baseline.md)
@@ -215,7 +232,7 @@ Every Feature and PBI has two identifiers:
   *Export › CSV file, PNG image…, Reports…* (the PNG layouts, the Forecast one included, and the
   dialog: [`png-export.md`](png-export.md))
 
-#### Sprint Column Headers (5 fixed columns)
+#### Sprint Column Headers (one column per sprint of the PI)
 - Sprint number and date range
 - **Capacity**: User-set story points
 - **Total effort**: Sum of all group efforts (derived)
@@ -266,7 +283,7 @@ is dragged. Its targets depend on what is dragged:
 - One item per drag; the feature card's checkbox selection keeps its own buttons.
 
 #### Swimlanes
-- Span entire PI (Feature zone + 5 sprint columns)
+- Span entire PI (Feature zone + every sprint column)
 - **Header** (collapsible): name, feature count, capacity bar, context menu (rename, delete, reorder)
 - **Body**: Feature zone + sprint columns with groups
 

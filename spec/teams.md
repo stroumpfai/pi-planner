@@ -1042,8 +1042,8 @@ different, and a zero here would look like a team with no capacity rather than a
 no dates.
 
 **Sprint labels: `{PI name}.{n}`**, where *n* is the **1-based** sprint number — `Q3-2026.4`
-for the fourth sprint, matching the board's own "Sprint 1…5" numbering over stored indices
-0–4. Where the header has room, the date range goes beneath. ⚠️ PI names are free text up to
+for the fourth sprint, matching the board's own "Sprint 1…n" numbering over stored indices
+0 … n-1. Where the header has room, the date range goes beneath. ⚠️ PI names are free text up to
 100 characters, so this compacts well for a PI called `8` and badly for one called
 `Release train 2026 H2`; the label truncates on the PI part and never on the sprint number,
 which is the half that disambiguates adjacent columns.

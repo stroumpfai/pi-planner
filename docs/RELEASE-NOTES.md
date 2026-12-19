@@ -1,4 +1,4 @@
-<!-- since: 036fc33 — scripts/release-notes.sh moves this marker.
+<!-- since: 95db89b — scripts/release-notes.sh moves this marker.
      Format (read by backend/app/services/release_notes.py):
      - "# Unreleased" and "# X.Y.Z — YYYY-MM-DD" are the only level-1 headings.
        "Unreleased" is a working area and is never shown in the app.
@@ -8,6 +8,16 @@
      - To release: rename "# Unreleased" to "# X.Y.Z — date" and open a new empty one. -->
 
 # Unreleased
+
+### Planning cadence
+
+- A project chooses how many sprints its PIs get, from 1 to 26 (5 by default), in New project and Edit project. A new PI takes that number, which New PI lets you change; existing PIs keep their sprints
+- Edit PI adds a sprint at the end, and in a draft removes the last one. The removal names the groups placed in that sprint first; they become unscheduled and wait under their feature card to be dragged onto a sprint again
+- A project can set a sprint length, from 1 to 6 weeks. New PI then fills in the sprint dates from the start date, and Edit PI offers Fill sprint dates from the start date. Dates already set are never moved
+- A project can call its increments something else: Quarter, Semester, Cycle, Release, Increment, or a word of your own. Screens, messages, reports, the dashboard and PNG exports use it; team views say "increment"
+- A group that ends up past a PI's last sprint, when its feature moves or is carried to a shorter PI or a snapshot or project file is loaded, becomes unscheduled, and you are told which
+- Teams serving several projects: sprints now have to match by date, not by number. Projects with different sprint counts, or PIs that start a sprint apart, align as long as their overlapping sprints have the same dates
+- MCP: create_pi takes a sprint count, update_project the cadence settings and the increment name, and add_sprint adds a sprint. Removing a sprint is done in the web UI
 
 ### Team achievement
 
@@ -23,6 +33,7 @@
 - Each saved plan keeps a project snapshot of its items, labelled PI plan in the snapshots list. It cannot be deleted on its own; it goes with its PI
 - PIs already in progress have no saved plan: open PI forecast and Save plan to record one
 - MCP: get_pi_forecast reads a PI's forecast and saved plan; save_pi_plan saves it again
+- PI forecast has Export PNG…, which opens the PNG dialog on a new Forecast layout: the chart and table, with export date, summary panel and provenance tags as options. The PNG dialog now shows the layouts as a gallery and keeps one size whatever is selected
 
 ### Fixes
 

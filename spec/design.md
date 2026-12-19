@@ -240,6 +240,10 @@ CREATE TABLE projects (
   system_id   TEXT PRIMARY KEY,
   name        TEXT NOT NULL UNIQUE,
   description TEXT,
+  sprints_per_increment INTEGER NOT NULL DEFAULT 5,  -- 1–26, read when a PI is created (ADR 0026)
+  sprint_length_weeks   INTEGER,                     -- 1–6 or NULL: no generated sprint dates
+  increment_term        TEXT,                        -- display name, NULL = "PI"; set with
+  increment_term_plural TEXT,                        --   its plural or not at all
   created_at  TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   modified_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
@@ -315,7 +319,7 @@ CREATE TABLE groups (
   swimlane_id       TEXT NOT NULL,
   feature_system_id TEXT NOT NULL,
   name              TEXT NOT NULL,
-  sprint_index      INTEGER,            -- 0–4
+  sprint_index      INTEGER,            -- an index of the PI's sprints; NULL = unscheduled
   order_index       INTEGER,
   is_implicit       BOOLEAN NOT NULL DEFAULT FALSE,
   story_system_id   TEXT,              -- FK to pbis; only set for implicit groups
@@ -332,7 +336,7 @@ CREATE UNIQUE INDEX uq_implicit_group_story ON groups(story_system_id) WHERE is_
 CREATE TABLE sprints (
   system_id    TEXT PRIMARY KEY,
   pi_id        TEXT NOT NULL,
-  sprint_index INTEGER,                 -- 0–4
+  sprint_index INTEGER,                 -- 0 … n-1, contiguous per PI; the rows are the count (ADR 0026)
   capacity     INTEGER NOT NULL DEFAULT 0,
   start_date   DATE,
   end_date     DATE,
@@ -496,6 +500,9 @@ DELETE /groups/{id}
 
 # Sprints
 GET    /pis/{id}/sprints
+POST   /pis/{id}/sprints                              # append one sprint (≤ 26)
+GET    /pis/{id}/sprints/last/removal-preview         # groups the removal unschedules
+DELETE /pis/{id}/sprints/last                         # draft only, never the only sprint
 PATCH  /sprints/{id}
 
 # Edit lock
