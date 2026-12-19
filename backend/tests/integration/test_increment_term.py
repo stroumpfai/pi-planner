@@ -89,3 +89,47 @@ async def test_export_import_and_restore_carry_the_term(client):
     restored = await client.post(f"/api/v1/projects/{pid}/snapshots/{snap['system_id']}/restore")
     assert restored.status_code == 200, restored.text
     assert restored.json()["increment_term_plural"] == "Cycles"
+
+
+async def _quarter(client) -> tuple[str, str]:
+    """A "Quarter" project and its one Quarter, with its sprints."""
+    project = await _project(client, "Quarterly", increment_term="Quarter", increment_term_plural="Quarters")
+    resp = await client.post(f"/api/v1/projects/{project['system_id']}/pis", json={"name": "Q1"})
+    assert resp.status_code == 201, resp.text
+    return project["system_id"], resp.json()["system_id"]
+
+
+@pytest.mark.asyncio
+async def test_errors_name_the_projects_increments(client):
+    pid, pi_id = await _quarter(client)
+    await client.patch(f"/api/v1/pis/{pi_id}", json={"state": "in_progress"})
+    second = await client.post(f"/api/v1/projects/{pid}/pis", json={"name": "Q2", "state": "in_progress"})
+    assert second.status_code >= 400
+    assert second.json()["detail"]["message"].startswith("Another quarter is already in progress")
+
+    await client.patch(f"/api/v1/pis/{pi_id}", json={"state": "closed"})
+    resp = await client.patch(f"/api/v1/pis/{pi_id}", json={"name": "Renamed"})
+    assert resp.status_code == 403
+    assert "Closed quarters are read-only" in resp.text
+
+
+@pytest.mark.asyncio
+async def test_exports_name_the_projects_increments(client):
+    _, pi_id = await _quarter(client)
+    readiness = await client.get(f"/api/v1/pis/{pi_id}/report?report_type=readiness")
+    assert readiness.status_code == 200, readiness.text
+    readout = await client.get(f"/api/v1/pis/{pi_id}/report?report_type=readout")
+    assert readout.status_code == 200, readout.text
+    assert "# Quarter Planning Readout — Q1" in readout.text
+
+    dashboard = await client.get(f"/api/v1/pis/{pi_id}/export/html")
+    assert dashboard.status_code == 200
+    assert "Quarter Dashboard</title>" in dashboard.text
+
+
+@pytest.mark.asyncio
+async def test_a_project_without_a_term_still_says_pi(client):
+    project = await _project(client, "Plain")
+    pi = (await client.post(f"/api/v1/projects/{project['system_id']}/pis", json={"name": "PI 1"})).json()
+    readout = await client.get(f"/api/v1/pis/{pi['system_id']}/report?report_type=readout")
+    assert "# PI Planning Readout — PI 1" in readout.text

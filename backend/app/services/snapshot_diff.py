@@ -25,6 +25,7 @@ from datetime import datetime, timezone
 from typing import Any
 
 from app.models.pi_event import event_color_from
+from app.services.increment_term import DEFAULT_TERM, IncrementTerm, a_or_an, payload_term
 
 # Entity types in a stable presentation order. Each maps to the tracked,
 # planning-relevant fields whose changes count as a "changed" entity — volatile
@@ -253,7 +254,8 @@ def diff_project_states(
         "changes": changes,
         "labels": lookups,
     }
-    diff["narrative"] = render_narrative(diff)
+    # A whole-project export carries the project's term (D6); the diff's words follow it.
+    diff["narrative"] = render_narrative(diff, payload_term(current_project))
     return diff
 
 
@@ -266,14 +268,16 @@ _ENTITY_SINGULAR = {
 }
 
 
-def _fmt_ref(field: str, value: Any, lookups: dict[str, dict[str, Any]]) -> str:
+def _fmt_ref(
+    field: str, value: Any, lookups: dict[str, dict[str, Any]], term: IncrementTerm = DEFAULT_TERM,
+) -> str:
     """Render a field value for the narrative, resolving id references to names."""
     if value is None:
         if field in ("pi_id", "swimlane_id", "location"):
             return "backlog" if field != "swimlane_id" else "—"
         return "—"
     if field == "pi_id":
-        return lookups["pi"].get(value) or "a PI"
+        return lookups["pi"].get(value) or a_or_an(term.lower_one)
     if field == "swimlane_id":
         return lookups["swimline"].get(value) or "a swimlane"
     if field in ("group_id", "story_system_id", "feature_system_id",
@@ -294,11 +298,12 @@ def _entity_name(entity_type: str, item: dict[str, Any]) -> str:
 
 
 def _narrative_entity_lines(entity_type: str, changes: dict[str, Any], summary: dict[str, Any],
-                            lookups: dict[str, dict[str, Any]]) -> list[str]:
-    singular = _ENTITY_SINGULAR[entity_type]
+                            lookups: dict[str, dict[str, Any]], term: IncrementTerm) -> list[str]:
+    singular = term.one if entity_type == "pis" else _ENTITY_SINGULAR[entity_type]
+    heading = term.many if entity_type == "pis" else entity_type.capitalize()
     lines = [
         "",
-        f'{entity_type.capitalize()}: {summary["added"]} added, '
+        f'{heading}: {summary["added"]} added, '
         f'{summary["removed"]} removed, {summary["changed"]} changed.',
     ]
     for item in changes["added"]:
@@ -307,22 +312,22 @@ def _narrative_entity_lines(entity_type: str, changes: dict[str, Any], summary: 
         lines.append(f"  − {singular} {_entity_name(entity_type, item)} removed")
     for item in changes["changed"]:
         deltas = ", ".join(
-            f'{field} {_fmt_ref(field, d["from"], lookups)} → '
-            f'{_fmt_ref(field, d["to"], lookups)}'
+            f'{field} {_fmt_ref(field, d["from"], lookups, term)} → '
+            f'{_fmt_ref(field, d["to"], lookups, term)}'
             for field, d in item["fields"].items()
         )
         lines.append(f"  ~ {singular} {_entity_name(entity_type, item)} — {deltas}")
     return lines
 
 
-def render_narrative(diff: dict[str, Any]) -> str:
+def render_narrative(diff: dict[str, Any], term: IncrementTerm = DEFAULT_TERM) -> str:
     """A compact, human/LLM-readable summary of the diff dict."""
     meta = diff["baseline_snapshot"]
     lookups = diff.get("labels", {"pi": {}, "swimline": {}})
     scope = diff["scope"]
     scope_str = (
         "whole project" if scope["type"] == "project"
-        else f'PI "{scope.get("pi_name") or scope.get("pi_id")}"'
+        else f'{term.one} "{scope.get("pi_name") or scope.get("pi_id")}"'
     )
     lines: list[str] = [
         f'Comparison against snapshot "{meta.get("name")}" ({meta.get("created_at") or ""}).',
@@ -347,6 +352,6 @@ def render_narrative(diff: dict[str, Any]) -> str:
     for t in ENTITY_ORDER:
         c = diff["changes"][t]
         if c["added"] or c["removed"] or c["changed"]:
-            lines += _narrative_entity_lines(t, c, diff["summary"][t], lookups)
+            lines += _narrative_entity_lines(t, c, diff["summary"][t], lookups, term)
 
     return "\n".join(lines)

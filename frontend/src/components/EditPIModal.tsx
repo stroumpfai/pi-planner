@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useDiscardGuard } from '@/hooks/useDiscardGuard'
 import * as Dialog from '@radix-ui/react-dialog'
 import { Controller, useForm } from 'react-hook-form'
@@ -76,13 +76,24 @@ export function EditPIModal({ open, pi, projectId, onClose }: Props) {
   const derived = statusFor(pushStatuses, projectId)
   const availableIsDerived = derived != null && derived.available_source !== 'manual'
 
-  // Sync sprint rows whenever the fetched sprints change. A row already shown keeps
-  // what was typed into it: adding or removing a sprint refetches the list, and
-  // must not throw away unsaved dates on the others. The dialog mounts afresh on
-  // each open, so it still starts from the server's values.
+  // Sync sprint rows whenever the fetched sprints change. A row the user typed
+  // into keeps what was typed: adding or removing a sprint refetches the list, and
+  // must not throw away unsaved dates on the others. Every other row follows the
+  // server, so a refetch never makes a row look edited. `shownFrom` is the server
+  // copy each row was taken from; the dialog mounts afresh on each open.
+  const [shownFrom, setShownFrom] = useState<SprintRow[]>([])
+  const shownFromRef = useRef<SprintRow[]>([])
   useEffect(() => {
     if (!sprints) return
-    setSprintRows((rows) => sprints.map((s) => rows.find((r) => r.system_id === s.system_id) ?? toSprintRow(s)))
+    const before = shownFromRef.current
+    const next = sprints.map(toSprintRow)
+    shownFromRef.current = next
+    setShownFrom(next)
+    setSprintRows((rows) => next.map((fresh) => {
+      const row = rows.find((r) => r.system_id === fresh.system_id)
+      const was = before.find((r) => r.system_id === fresh.system_id)
+      return row && was && JSON.stringify(row) !== JSON.stringify(was) ? row : fresh
+    }))
   }, [sprints])
 
   const canAdd = pi.state !== 'closed' && sprintRows.length < MAX_SPRINTS
@@ -170,11 +181,11 @@ export function EditPIModal({ open, pi, projectId, onClose }: Props) {
   const inputClass = 'block w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 shadow-xs focus:border-blue-500 focus:ring-blue-500 sm:text-sm'
 
   // Esc, an outside click and Cancel ask first when something was entered (UX backlog #6).
-  // Only rows that differ from the server count: a sprint added or removed here
-  // is already saved, and closing loses nothing of it.
+  // Only rows that differ from the server copy they were taken from count: a sprint
+  // added or removed here is already saved, and closing loses nothing of it.
   const editedRows = sprintRows.filter((row) => {
-    const saved = sprints?.find((s) => s.system_id === row.system_id)
-    return !saved || JSON.stringify(toSprintRow(saved)) !== JSON.stringify(row)
+    const was = shownFrom.find((s) => s.system_id === row.system_id)
+    return !was || JSON.stringify(was) !== JSON.stringify(row)
   })
   const guard = useDiscardGuard({ open, onClose: handleClose, isDirty, values: editedRows })
 

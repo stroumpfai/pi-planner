@@ -16,6 +16,7 @@ from __future__ import annotations
 import html
 from typing import Any
 
+from app.services.increment_term import DEFAULT_TERM, IncrementTerm
 from app.services.snapshot_diff import ENTITY_ORDER, _fmt_ref, _num
 
 # Human headings per entity type (diff keys are plural/lowercase).
@@ -42,20 +43,22 @@ def _entity_title(entity_type: str, item: dict[str, Any]) -> str:
     return item.get("name") or "(unnamed)"
 
 
-def _render_field_deltas(fields: dict[str, dict[str, Any]], lookups: dict[str, dict[str, Any]]) -> str:
+def _render_field_deltas(
+    fields: dict[str, dict[str, Any]], lookups: dict[str, dict[str, Any]], term: IncrementTerm,
+) -> str:
     rows = []
     for field, d in fields.items():
         rows.append(
             f'<div class="delta"><span class="fname">{_esc(field)}</span>'
-            f'<span class="from">{_esc(_fmt_ref(field, d["from"], lookups))}</span>'
+            f'<span class="from">{_esc(_fmt_ref(field, d["from"], lookups, term))}</span>'
             f'<span class="arrow">→</span>'
-            f'<span class="to">{_esc(_fmt_ref(field, d["to"], lookups))}</span></div>'
+            f'<span class="to">{_esc(_fmt_ref(field, d["to"], lookups, term))}</span></div>'
         )
     return "".join(rows)
 
 
 def _render_entity_section(
-    entity_type: str, changes: dict[str, Any], lookups: dict[str, dict[str, Any]]
+    entity_type: str, changes: dict[str, Any], lookups: dict[str, dict[str, Any]], term: IncrementTerm,
 ) -> str:
     added, removed, changed = changes["added"], changes["removed"], changes["changed"]
     if not (added or removed or changed):
@@ -76,10 +79,10 @@ def _render_entity_section(
         items_html.append(
             f'<li class="row changed"><span class="tag">~ changed</span>'
             f'<span class="name">{_esc(_entity_title(entity_type, item))}</span>'
-            f'<div class="deltas">{_render_field_deltas(item["fields"], lookups)}</div></li>'
+            f'<div class="deltas">{_render_field_deltas(item["fields"], lookups, term)}</div></li>'
         )
 
-    heading = _ENTITY_HEADING.get(entity_type, entity_type.capitalize())
+    heading = term.many if entity_type == "pis" else _ENTITY_HEADING.get(entity_type, entity_type.capitalize())
     count = f"{len(added)}+ · {len(removed)}− · {len(changed)}~"
     return f"""
 <section>
@@ -88,12 +91,12 @@ def _render_entity_section(
 </section>"""
 
 
-def _render_header(diff: dict[str, Any]) -> str:
+def _render_header(diff: dict[str, Any], term: IncrementTerm) -> str:
     meta = diff["baseline_snapshot"]
     scope = diff["scope"]
     scope_str = (
         "Whole project" if scope["type"] == "project"
-        else f'PI: {_esc(scope.get("pi_name") or scope.get("pi_id"))}'
+        else f'{_esc(term.one)}: {_esc(scope.get("pi_name") or scope.get("pi_id"))}'
     )
     te = diff["summary"]["total_effort"]
     delta = te["delta"]
@@ -149,13 +152,13 @@ def _render_refresh_script(refresh_seconds: int) -> str:
 </script>"""
 
 
-def render_diff_html(diff: dict[str, Any], refresh_seconds: int = 0) -> str:
-    """Render the diff dict as a self-contained HTML page."""
+def render_diff_html(diff: dict[str, Any], refresh_seconds: int = 0, term: IncrementTerm = DEFAULT_TERM) -> str:
+    """Render the diff dict as a self-contained HTML page, naming increments by *term* (D6)."""
     lookups = diff.get("labels", {"pi": {}, "swimline": {}})
-    sections = [_render_entity_section(t, diff["changes"][t], lookups) for t in ENTITY_ORDER]
+    sections = [_render_entity_section(t, diff["changes"][t], lookups, term) for t in ENTITY_ORDER]
     sections = [s for s in sections if s]
     body = "\n".join(
-        [_render_header(diff)]
+        [_render_header(diff, term)]
         + (sections if sections else [_render_empty()])
     )
     return _PAGE.format(css=_CSS, body=body, script=_render_refresh_script(refresh_seconds))

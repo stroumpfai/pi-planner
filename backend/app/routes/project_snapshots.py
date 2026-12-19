@@ -29,6 +29,7 @@ from app.services.activity import log_activity
 from app.services.current_pi import project_response
 from app.services.date_format import fmt_stamp
 from app.services.events import broadcaster
+from app.services.increment_term import project_term
 from app.services.pi_plan import lift_project_baselines, restore_lifted_baselines
 from app.services.snapshot import (
     increment_term_from,
@@ -186,7 +187,7 @@ async def diff_snapshot_html(
 ) -> HTMLResponse:
     """Self-contained HTML rendering of the snapshot diff (twin of /diff)."""
     diff = await _build_diff(db, project_id, snapshot_id, pi_id)
-    return HTMLResponse(render_diff_html(diff, refresh_seconds))
+    return HTMLResponse(render_diff_html(diff, refresh_seconds, await project_term(db, project_id)))
 
 
 @router.delete("/{snapshot_id}", status_code=status.HTTP_204_NO_CONTENT)

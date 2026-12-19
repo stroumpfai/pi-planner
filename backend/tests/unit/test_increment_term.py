@@ -19,3 +19,17 @@ def test_mid_sentence_forms_keep_acronyms():
     assert IncrementTerm("Quarter", "Quarters").lower_one == "quarter"
     assert IncrementTerm("Release Train", "Release Trains").lower_many == "release trains"
     assert IncrementTerm("ART Cycle", "ART Cycles").lower_one == "ART cycle"
+
+
+def test_the_snapshot_narrative_names_the_projects_increments() -> None:
+    from app.services.increment_term import IncrementTerm
+    from app.services.snapshot_diff import ENTITY_ORDER, render_narrative
+
+    none = {"added": 0, "removed": 0, "changed": 0}
+    diff = {
+        "baseline_snapshot": {"name": "Start"},
+        "scope": {"type": "pi", "pi_name": "Q1"},
+        "summary": {"total_effort": {"from": 0, "to": 0, "delta": 0}, **{t: none for t in ENTITY_ORDER}},
+    }
+    text = render_narrative(diff, IncrementTerm("Quarter", "Quarters"))
+    assert 'Scope: Quarter "Q1".' in text

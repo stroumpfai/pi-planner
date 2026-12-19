@@ -339,6 +339,17 @@ describe('EditPIModal — adding and removing sprints', () => {
     expect(screen.queryByText(/discard your changes/i)).not.toBeInTheDocument()
   })
 
+  it('lets an untouched row follow the server, so a refetch is no edit', async () => {
+    const onClose = vi.fn()
+    withSprints(twoSprints)
+    const { rerender } = render(<EditPIModal {...defaultProps} onClose={onClose} />, { wrapper: makeWrapper() })
+    withSprints([twoSprints[0], { ...twoSprints[1], iteration_path: 'Proj\\Moved' }])
+    rerender(<EditPIModal {...defaultProps} onClose={onClose} />)
+    expect(screen.getByLabelText('Sprint 2 iteration path')).toHaveValue('Proj\\Moved')
+    await userEvent.click(screen.getByRole('button', { name: /^cancel$/i }))
+    expect(onClose).toHaveBeenCalled()
+  })
+
   it('still asks before closing over a typed sprint edit', async () => {
     const onClose = vi.fn()
     render(<EditPIModal {...defaultProps} onClose={onClose} />, { wrapper: makeWrapper() })

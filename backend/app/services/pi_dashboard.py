@@ -43,6 +43,7 @@ from app.services.effort import (
     sprint_swimline_item_counts,
     sprint_utilization,
 )
+from app.services.increment_term import DEFAULT_TERM, IncrementTerm, term_of
 from app.services.pi_export import (
     _UTIL_COLORS,
     _event_x,
@@ -103,6 +104,8 @@ class DashboardModel:
     heat: dict[tuple[int, str], float]
     comp: dict[tuple[int, str], tuple[int, int]]
     milestones: list[_Milestone]
+    #: What the project calls its increments, for the page title (D6).
+    term: IncrementTerm = DEFAULT_TERM
 
 
 # ── data gathering ───────────────────────────────────────────────────────────
@@ -182,6 +185,7 @@ async def build_dashboard_model(db: AsyncSession, pi: PI) -> DashboardModel:
         heat=heat,
         comp=comp,
         milestones=milestones,
+        term=term_of(project),
     )
 
 
@@ -227,6 +231,7 @@ def render_dashboard_html(model: DashboardModel, opts: DashboardOptions) -> str:
     script = _render_refresh_script(opts.refresh_seconds)
     return _PAGE.format(
         title=_esc(model.pi_name),
+        term=_esc(model.term.one),
         css=_CSS,
         body=body,
         script=script,
@@ -531,7 +536,7 @@ _PAGE = """<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{title} · PI Dashboard</title>
+<title>{title} · {term} Dashboard</title>
 <style>{css}</style>
 </head>
 <body>

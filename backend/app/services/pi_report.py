@@ -36,6 +36,7 @@ from app.services.effort import (
     sprint_utilization,
     swimline_efforts,
 )
+from app.services.increment_term import DEFAULT_TERM, IncrementTerm, project_term
 from app.services.pi_export import _pbi_label  # reuse the PBI label helper
 
 REPORT_TYPES = ("readiness", "readout", "breakdown", "team")
@@ -83,6 +84,7 @@ class Finding:
 class ReadinessModel:
     pi_name: str
     findings: list[Finding]
+    term: IncrementTerm = DEFAULT_TERM
 
     @property
     def total_issues(self) -> int:
@@ -128,6 +130,7 @@ class ReadoutModel:
     swimlanes: list[SwimlaneLoad]
     sprints: list[SprintLoad]
     milestones: list[Milestone]
+    term: IncrementTerm = DEFAULT_TERM
 
     @property
     def over_capacity(self) -> list[SprintLoad]:
@@ -179,6 +182,7 @@ class BreakdownSection:
 class BreakdownModel:
     pi_name: str
     sections: list[BreakdownSection]
+    term: IncrementTerm = DEFAULT_TERM
 
 
 # ── data gathering ───────────────────────────────────────────────────────────
@@ -286,7 +290,7 @@ async def build_readiness_model(db: AsyncSession, pi: PI, show_ids: bool) -> Rea
         Finding("Orphaned PBIs (broken group link)", "error", orphaned),
         Finding("Duplicate or invalid user IDs (project-wide)", "error", id_issues),
     ]
-    return ReadinessModel(pi_name=pi.name, findings=findings)
+    return ReadinessModel(pi_name=pi.name, findings=findings, term=await project_term(db, pi.project_id))
 
 
 async def _user_id_issues(db: AsyncSession, project_id: str) -> list[str]:
@@ -358,6 +362,7 @@ async def build_readout_model(db: AsyncSession, pi: PI) -> ReadoutModel:
         swimlanes=swimlane_loads,
         sprints=sprints,
         milestones=milestones,
+        term=await project_term(db, pi.project_id),
     )
 
 
@@ -462,7 +467,7 @@ async def build_breakdown_model(
         if unplaced:
             sections.append(BreakdownSection(sprint_number=None, features=unplaced))
 
-    return BreakdownModel(pi_name=pi.name, sections=sections)
+    return BreakdownModel(pi_name=pi.name, sections=sections, term=await project_term(db, pi.project_id))
 
 
 # ── formatting helpers ───────────────────────────────────────────────────────
@@ -510,7 +515,7 @@ def _state_suffix(state: str | None, show_states: bool) -> str:
 def render_readiness_markdown(model: ReadinessModel) -> str:
     lines: list[str] = [f"# Readiness Report — {model.pi_name}", "", f"_Generated {_now_str()}_", ""]
     if model.total_issues == 0:
-        lines += ["**✓ No issues found — this PI is ready.**", ""]
+        lines += [f"**✓ No issues found — this {model.term.lower_one} is ready.**", ""]
     else:
         lines += [
             f"**⚠ {model.total_issues} issue(s) found across {model.actionable_checks} checks.**",
@@ -533,7 +538,7 @@ _SEVERITY_ICON: dict[str, str] = {"error": "🔴", "warn": "🟠", "info": "🔵
 def render_readout_markdown(model: ReadoutModel) -> str:
     u = model.effort_unit
     lines: list[str] = [
-        f"# PI Planning Readout — {model.pi_name}",
+        f"# {model.term.one} Planning Readout — {model.pi_name}",
         "",
         f"_Generated {_now_str()}_",
         "",
@@ -628,7 +633,7 @@ def render_breakdown_markdown(model: BreakdownModel, show_ids: bool, show_states
 
     lines: list[str] = [f"# Sprint Breakdown — {model.pi_name}", "", f"_Generated {_now_str()}_", ""]
     if not model.sections:
-        lines += ["_This PI has no sprints and no items._", ""]
+        lines += [f"_This {model.term.lower_one} has no sprints and no items._", ""]
 
     for section in model.sections:
         lines += [f"## {section.title}", ""]
@@ -743,7 +748,8 @@ def render_readiness_pdf(model: ReadinessModel) -> bytes:
         Spacer(1, 12),
     ]
     if model.total_issues == 0:
-        story.append(Paragraph("<b>No issues found — this PI is ready.</b>", styles["Normal"]))
+        one = _esc(model.term.lower_one)
+        story.append(Paragraph(f"<b>No issues found — this {one} is ready.</b>", styles["Normal"]))
     else:
         story.append(Paragraph(
             f"<b>{model.total_issues} issue(s) found across {model.actionable_checks} checks.</b>",
@@ -765,7 +771,7 @@ def render_readiness_pdf(model: ReadinessModel) -> bytes:
             ))
         story.append(Spacer(1, 8))
 
-    return _build_pdf(story)
+    return _build_pdf(story, term=model.term)
 
 
 def render_readout_pdf(model: ReadoutModel) -> bytes:
@@ -776,7 +782,7 @@ def render_readout_pdf(model: ReadoutModel) -> bytes:
     styles = getSampleStyleSheet()
     u = model.effort_unit
     story: list[object] = [
-        Paragraph(f"PI Planning Readout — {_esc(model.pi_name)}", styles["Title"]),
+        Paragraph(f"{_esc(model.term.one)} Planning Readout — {_esc(model.pi_name)}", styles["Title"]),
         Paragraph(f"Generated {_now_str()}", styles["Italic"]),
         Spacer(1, 12),
         Paragraph(f"<b>Dates:</b> {_fmt_date(model.start_date)} → {_fmt_date(model.end_date)}",
@@ -833,7 +839,7 @@ def render_readout_pdf(model: ReadoutModel) -> bytes:
     else:
         story.append(Paragraph("<i>No milestones defined.</i>", styles["Normal"]))
 
-    return _build_pdf(story)
+    return _build_pdf(story, term=model.term)
 
 
 def render_breakdown_pdf(model: BreakdownModel, show_ids: bool, show_states: bool) -> bytes:
@@ -848,7 +854,8 @@ def render_breakdown_pdf(model: BreakdownModel, show_ids: bool, show_states: boo
         Spacer(1, 12),
     ]
     if not model.sections:
-        story.append(Paragraph("<i>This PI has no sprints and no items.</i>", styles["Normal"]))
+        one = _esc(model.term.lower_one)
+        story.append(Paragraph(f"<i>This {one} has no sprints and no items.</i>", styles["Normal"]))
 
     for section in model.sections:
         story.append(Paragraph(_esc(section.title), styles["Heading2"]))
@@ -876,7 +883,7 @@ def render_breakdown_pdf(model: BreakdownModel, show_ids: bool, show_states: boo
             story.append(_grid(Table(rows, colWidths=_breakdown_col_widths(columns), hAlign="LEFT")))
             story.append(Spacer(1, 10))
 
-    return _build_pdf(story)
+    return _build_pdf(story, term=model.term)
 
 
 def _breakdown_col_widths(columns: list[str]) -> list[float]:
@@ -924,12 +931,14 @@ def _brand_line() -> object:
     return line
 
 
-def _build_pdf(story: list[object], pagesize: tuple[float, float] | None = None) -> bytes:
+def _build_pdf(
+    story: list[object], pagesize: tuple[float, float] | None = None, term: IncrementTerm = DEFAULT_TERM,
+) -> bytes:
     from reportlab.lib.pagesizes import A4
     from reportlab.platypus import SimpleDocTemplate
 
     buf = io.BytesIO()
-    doc = SimpleDocTemplate(buf, pagesize=pagesize or A4, title="PI Report", creator=APP_NAME,
+    doc = SimpleDocTemplate(buf, pagesize=pagesize or A4, title=f"{term.one} Report", creator=APP_NAME,
                             topMargin=48, bottomMargin=48, leftMargin=48, rightMargin=48)
     doc.build([_brand_line(), *story])
     buf.seek(0)

@@ -33,6 +33,7 @@ from app.services.export_naming import (
     content_disposition,
     export_filename,
 )
+from app.services.increment_term import IncrementTerm, project_term, term_of
 from app.services.iteration_placement import first_conflicting_path, iteration_path_taken
 from app.services.pi_dashboard import DashboardOptions, export_pi_dashboard
 from app.services.pi_export import PNGExportOptions, export_pi_csv, export_pi_png
@@ -77,11 +78,12 @@ async def _export_disposition(
     return content_disposition(name, disposition)
 
 
-def _assert_not_closed(pi: PI) -> None:
+async def _assert_not_closed(db: AsyncSession, pi: PI) -> None:
     if pi.state == "closed":
+        term = await project_term(db, pi.project_id)
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Closed PIs are read-only",
+            detail=f"Closed {term.lower_many} are read-only",
         )
 
 
@@ -91,21 +93,22 @@ async def _check_no_active_pi(db: AsyncSession, project_id: str, exclude_pi_id: 
         q = q.where(PI.system_id != exclude_pi_id)
     result = await db.execute(q)
     if result.scalar_one_or_none():
+        term = await project_term(db, project_id)
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail={
                 "error": "ACTIVE_PI_EXISTS",
-                "message": "Another PI is already in progress. Close it before starting a new one.",
+                "message": f"Another {term.lower_one} is already in progress. Close it before starting a new one.",
             },
         )
 
 
-def _iteration_path_conflict(path: str) -> HTTPException:
+def _iteration_path_conflict(path: str, term: IncrementTerm) -> HTTPException:
     return HTTPException(
         status_code=status.HTTP_409_CONFLICT,
         detail={
             "error": "ITERATION_PATH_TAKEN",
-            "message": f'Another PI or sprint in this project already has iteration path "{path}"',
+            "message": f'Another {term.lower_one} or sprint in this project already has iteration path "{path}"',
         },
     )
 
@@ -147,7 +150,7 @@ async def create_pi(
     if body.state == "in_progress":
         await _check_no_active_pi(db, project_id)
     if body.iteration_path and await iteration_path_taken(db, project_id, body.iteration_path):
-        raise _iteration_path_conflict(body.iteration_path)
+        raise _iteration_path_conflict(body.iteration_path, term_of(project))
 
     count = body.sprint_count or project.sprints_per_increment
     # D5: a start date and a sprint length give every sprint its dates, and a
@@ -193,7 +196,7 @@ async def update_pi(
     current_user: Annotated[User, Depends(require_edit_lock)],
 ) -> PIResponse:
     pi = await _get_or_404(db, pi_id)
-    _assert_not_closed(pi)
+    await _assert_not_closed(db, pi)
 
     fields = body.model_fields_set
 
@@ -216,7 +219,7 @@ async def update_pi(
         if body.iteration_path and await iteration_path_taken(
             db, pi.project_id, body.iteration_path, exclude_pi_id=pi.system_id
         ):
-            raise _iteration_path_conflict(body.iteration_path)
+            raise _iteration_path_conflict(body.iteration_path, await project_term(db, pi.project_id))
         pi.iteration_path = body.iteration_path
 
     pi.modified_at = datetime.now(timezone.utc)
@@ -250,7 +253,7 @@ async def set_iteration_paths(
     same edit both claiming one path, which separate requests can each let past.
     """
     pi = await _get_or_404(db, pi_id)
-    _assert_not_closed(pi)
+    await _assert_not_closed(db, pi)
 
     sprints = {
         s.system_id: s
@@ -262,7 +265,7 @@ async def set_iteration_paths(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail={
                 "error": "SPRINT_NOT_IN_PI",
-                "message": "Every sprint must belong to this PI",
+                "message": f"Every sprint must belong to this {(await project_term(db, pi.project_id)).lower_one}",
                 "details": {"sprint_ids": unknown},
             },
         )
@@ -273,7 +276,7 @@ async def set_iteration_paths(
         db, pi.project_id, pi_id, [body.iteration_path, *intended.values()]
     )
     if conflict is not None:
-        raise _iteration_path_conflict(conflict)
+        raise _iteration_path_conflict(conflict, await project_term(db, pi.project_id))
 
     now = datetime.now(timezone.utc)
     if pi.iteration_path != body.iteration_path:

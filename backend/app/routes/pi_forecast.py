@@ -13,6 +13,7 @@ from app.middleware.deps import get_current_user, require_edit_lock
 from app.models.pi import PI
 from app.models.user import User
 from app.schemas.pi_forecast import PIForecastResponse
+from app.services.increment_term import project_term
 from app.services.pi_forecast import announce_plan_saved, pi_forecast_response, save_pi_plan
 
 router = APIRouter(tags=["pi-forecast"])
@@ -52,14 +53,15 @@ async def save_pi_plan_again(
     pi = await _pi_or_404(db, pi_id)
     if pi.state != "in_progress":
         code = "PI_CLOSED" if pi.state == "closed" else "PI_NOT_STARTED"
+        term = await project_term(db, pi.project_id)
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail={
                 "error": code,
                 "message": (
-                    "A closed PI's plan cannot be saved again."
+                    f"A closed {term.lower_one}'s plan cannot be saved again."
                     if pi.state == "closed"
-                    else "A draft PI's plan is saved when the PI starts."
+                    else f"A draft {term.lower_one}'s plan is saved when the {term.lower_one} starts."
                 ),
             },
         )

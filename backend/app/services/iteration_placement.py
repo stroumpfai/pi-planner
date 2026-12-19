@@ -24,6 +24,7 @@ from app.models.pi import PI
 from app.models.sprint import Sprint
 from app.models.swimline import Swimline
 from app.services.continuation import lineage_members
+from app.services.increment_term import project_term
 from app.services.pbi_delete import detach_pbi_from_group
 
 NEEDS_SWIMLANE = "Needs Swimlane"
@@ -242,7 +243,8 @@ async def place_feature(db: AsyncSession, feature: Feature, target: IterationTar
     if len(members) > 1:
         if any(m.location == "pi" and m.pi_id == pi.system_id for m in members):
             return _UNCHANGED
-        return _skipped(f"split across PIs, not moved to {pi.name} — a split is a board decision")
+        many = (await project_term(db, pi.project_id)).lower_many
+        return _skipped(f"split across {many}, not moved to {pi.name} — a split is a board decision")
 
     on_board = feature.location == "pi" and feature.pi_id is not None
     if on_board and feature.pi_id == pi.system_id:
@@ -341,7 +343,7 @@ async def _part_in(db: AsyncSession, feature: Feature, pi: PI) -> Feature | Outc
     members = await lineage_members(db, feature)
     if len(members) == 1:
         feature_pi = await db.get(PI, feature.pi_id) if feature.pi_id else None
-        name = feature_pi.name if feature_pi else "another PI"
+        name = feature_pi.name if feature_pi else f"another {(await project_term(db, pi.project_id)).lower_one}"
         return _skipped(f"not placed in {pi.name} — its feature is in {name}")
 
     parts = [m for m in members if m.location == "pi" and m.pi_id == pi.system_id]
@@ -406,5 +408,5 @@ async def _carry_to_part(
     if target.sprint_index is not None:
         await _place_directly(db, pbi, part, target.sprint_index)
 
-    origin = current_pi.name if current_pi else "another PI"
+    origin = current_pi.name if current_pi else f"another {(await project_term(db, pi.project_id)).lower_one}"
     return _placed(f"{origin} → {pi.name} · {sprint_label(target.sprint_index)}")

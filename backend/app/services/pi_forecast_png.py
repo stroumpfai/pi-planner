@@ -21,6 +21,7 @@ from app.models.pi import PI
 from app.schemas.pi_forecast import PIForecastResponse, PIForecastTeam, PIForecastTeamSprint
 from app.services.clock import utc_today
 from app.services.date_format import fmt_date, fmt_sprint_range, fmt_stamp
+from app.services.increment_term import DEFAULT_TERM, IncrementTerm, project_term
 from app.services.pi_forecast import pi_forecast_response
 from app.services.rendering import Canvas, DataAxes, HAlign, text_width_in
 
@@ -274,22 +275,27 @@ def _field(figures: PIForecastTeamSprint | None, name: Literal["available_pd", "
     return getattr(figures, name) if figures is not None else None
 
 
-def _planning_tags(data: PIForecastResponse, block: PlanningBlock, provenance: bool) -> list[tuple[str, Tone]]:
+def _planning_tags(
+    data: PIForecastResponse, block: PlanningBlock, provenance: bool, term: IncrementTerm,
+) -> list[tuple[str, Tone]]:
     if block.source == "none":
         return [("No plan saved", "gray")]  # a fact, not provenance: always shown
     if not provenance:
         return []
     if block.source == "live":
-        return [("Live · saved when the PI starts" if data.pi_state == "draft" else "Live · no plan saved", "gray")]
+        live = f"Live · saved when the {term.lower_one} starts" if data.pi_state == "draft" else "Live · no plan saved"
+        return [(live, "gray")]
     baseline = data.baseline
     if baseline is None:
         return []
-    how = "PI started" if baseline.trigger == "pi_started" else "saved again"
+    how = f"{term.one} started" if baseline.trigger == "pi_started" else "saved again"
     by = f" · by {baseline.saved_by}" if baseline.saved_by else ""
     return [(f"Saved {fmt_date(baseline.saved_at.date())} · {how}{by}", "green")]
 
 
-def table_lines(data: PIForecastResponse, block: PlanningBlock, *, provenance: bool) -> list[TableLine]:
+def table_lines(
+    data: PIForecastResponse, block: PlanningBlock, *, provenance: bool, term: IncrementTerm = DEFAULT_TERM,
+) -> list[TableLine]:
     """The table under the chart, block by block, as the modal lays it out."""
     unit = data.effort_unit
     saved = block.source == "saved"
@@ -304,7 +310,7 @@ def table_lines(data: PIForecastResponse, block: PlanningBlock, *, provenance: b
     if not data.teams:
         lines.append(Block("Forecast", [("No team serves this project", "gray")]))
 
-    lines.append(Block("PI Planning", _planning_tags(data, block, provenance)))
+    lines.append(Block(f"{term.one} Planning", _planning_tags(data, block, provenance, term)))
     for planned_team in block.teams:
         lines.extend(team_rows(planned_team.figures, unit))
     planned_total = sum_known(block.plan)
@@ -533,7 +539,9 @@ class _Columns:
         return self.pi + _PI_W
 
 
-def _sprint_header(sheet: _Sheet, cols: _Columns, top: float, data: PIForecastResponse, pi_name: str) -> None:
+def _sprint_header(
+    sheet: _Sheet, cols: _Columns, top: float, data: PIForecastResponse, pi_name: str, term: IncrementTerm,
+) -> None:
     sheet.text(cols.x0 + _INSET, top + 0.14, _fit(pi_name, _LABEL_W - 2 * _INSET, 6.5), size=6.5, color=_MUTED)
     for i, sprint in enumerate(data.sprints):
         x = cols.sprint(i) + _INSET
@@ -543,7 +551,7 @@ def _sprint_header(sheet: _Sheet, cols: _Columns, top: float, data: PIForecastRe
         status, color = _STATUS[sprint.status]
         sheet.text(x, top + 0.5, status, size=6.5, bold=True, color=color)
     right = cols.right - _INSET
-    sheet.text(right, top + 0.14, "PI", size=8, bold=True, ha="right")
+    sheet.text(right, top + 0.14, _fit(term.one, _SPRINT_W, 8, True), size=8, bold=True, ha="right")
     sheet.text(right, top + 0.32, f"Σ {len(data.sprints)} sprints", size=6.5, color=_MUTED, ha="right")
 
 
@@ -667,7 +675,7 @@ def _panel_height(summaries: Sequence[_Summary]) -> float:
     return sum(3.35 for _ in summaries)
 
 
-def _panel(sheet: _Sheet, top: float, unit: str, summaries: Sequence[_Summary]) -> None:
+def _panel(sheet: _Sheet, top: float, unit: str, summaries: Sequence[_Summary], term: IncrementTerm) -> None:
     x = 0.1
     w = _PANEL_W - 0.2
     if not summaries:
@@ -681,7 +689,7 @@ def _panel(sheet: _Sheet, top: float, unit: str, summaries: Sequence[_Summary]) 
         share = share_range(s.team.live) or dash
         sheet.text(x, y + 0.36, f"{share}% of the team · unit {unit}", size=6.5, color=_MUTED)
 
-        sheet.text(x, y + 0.66, "PI FORECAST", size=6, bold=True, color=_MUTED)
+        sheet.text(x, y + 0.66, _fit(f"{term.one} forecast".upper(), w, 6, True), size=6, bold=True, color=_MUTED)
         figure = fmt_whole(s.forecast) if s.forecast is not None else dash
         sheet.text(x, y + 0.92, figure, size=20, bold=True)
         sheet.text(x + _width(figure, 20, True) + 0.06, y + 0.97, unit, size=8, color=_MUTED)
@@ -697,7 +705,8 @@ def _panel(sheet: _Sheet, top: float, unit: str, summaries: Sequence[_Summary]) 
         sheet.text(x, y + 1.65, "Planned", size=7.5, color="#4b5563")
         sheet.text(x + w, y + 1.65, planned, size=7.5, bold=True, ha="right")
         over = room is not None and room < 0
-        sheet.text(x, y + 1.85, "Over the forecast" if over else "Room left in PI", size=7.5, color="#4b5563")
+        room_label = "Over the forecast" if over else _fit(f"Room left in {term.lower_one}", w * 0.6, 7.5)
+        sheet.text(x, y + 1.85, room_label, size=7.5, color="#4b5563")
         room_text = f"{fmt_whole(abs(room))} {unit}" if room is not None else dash
         sheet.text(x + w, y + 1.85, room_text, size=7.5, bold=True, color=_DOWN if over else _UP, ha="right")
 
@@ -726,10 +735,11 @@ def render_forecast_png(
     show_summary: bool = False,
     show_provenance: bool = True,
     show_export_date: bool = False,
+    term: IncrementTerm = DEFAULT_TERM,
 ) -> bytes:
     """The forecast modal's chart and table (and its left panel, with ``show_summary``)."""
     block = planning_block(data)
-    lines = table_lines(data, block, provenance=show_provenance)
+    lines = table_lines(data, block, provenance=show_provenance, term=term)
     summaries = _summaries(data, block)
 
     panel_w = _PANEL_W + _PANEL_GAP if show_summary else 0.0
@@ -747,7 +757,7 @@ def render_forecast_png(
 
     _legend(sheet, cols.x0 + _INSET, _TITLE_H + _LEGEND_H / 2)
     if show_summary:
-        _panel(sheet, content_top, data.effort_unit, summaries)
+        _panel(sheet, content_top, data.effort_unit, summaries, term)
         sheet.line(_PANEL_W + _PANEL_GAP / 2, content_top, _PANEL_W + _PANEL_GAP / 2, content_top + body_h,
                    color=_RULE, linewidth=0.8)
 
@@ -755,7 +765,7 @@ def render_forecast_png(
     sheet.rect(cols.pi, content_top, _PI_W, table_h, fill=_PI_FILL, zorder=0.5)
     sheet.line(cols.pi, content_top, cols.pi, content_top + table_h, color=_RULE, linewidth=0.8, zorder=0.6)
 
-    _sprint_header(sheet, cols, content_top, data, pi_name)
+    _sprint_header(sheet, cols, content_top, data, pi_name, term)
     _chart(sheet, cols, content_top + _HEAD_H, data, block)
     _table(sheet, cols, content_top + _HEAD_H + _CHART_H, lines)
 
@@ -778,4 +788,5 @@ async def export_forecast_png(
     return render_forecast_png(
         data, pi.name,
         show_summary=show_summary, show_provenance=show_provenance, show_export_date=show_export_date,
+        term=await project_term(db, pi.project_id),
     )

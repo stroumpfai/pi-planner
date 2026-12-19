@@ -49,6 +49,7 @@ from app.services.holidays import (
     entry_half_days,
     load_team_holidays,
 )
+from app.services.increment_term import term_of
 from app.services.occurrences import ScheduleRule, describe, half_days
 from app.services.team_capacity import (
     HALVES,
@@ -188,6 +189,8 @@ class TeamReportModel:
     show_weekend: bool = False
     changes: list[PatternChange] = field(default_factory=list)
     holidays: list[HolidayLine] = field(default_factory=list)
+    # The window in a sentence: "PI", or what the project calls its increments (D6).
+    period: str = "PI"
 
     @property
     def counted(self) -> list[MemberReportRow]:
@@ -392,6 +395,7 @@ async def build_team_report_model(
     subject: str,
     project_name: str | None = None,
     window: tuple[date, date] | None = None,
+    period: str = "PI",
 ) -> TeamReportModel:
     """Everything the renderers draw, for *team* over *columns*.
 
@@ -402,6 +406,7 @@ async def build_team_report_model(
     window = window or window_of(columns)
     model = TeamReportModel(
         subject=subject,
+        period=period,
         project_name=project_name,
         team_name=team.name if team is not None else None,
         window=window,
@@ -559,7 +564,7 @@ def render_team_markdown(model: TeamReportModel) -> str:
         [
             [
                 row.name, row.role or "", row.organisation or "",
-                _active_text(row) + ("" if row.active_in_window else " (not active during this PI)"),
+                _active_text(row) + ("" if row.active_in_window else f" (not active during this {model.period})"),
                 "yes" if row.counts_towards_capacity else "no",
                 _num(row.hours_per_day), _focus(row.focus),
             ]
@@ -578,7 +583,7 @@ def render_team_markdown(model: TeamReportModel) -> str:
         [[row.name, *_pattern_row(model, row, _MD_CELL)] for row in model.members],
     )
     if model.changes:
-        lines += ["", "### Changes during this PI", ""]
+        lines += ["", f"### Changes during this {model.period}", ""]
         lines += _md_table(
             ["Name", "From", *day_names, *_PER_DAY],
             [
@@ -609,7 +614,7 @@ def render_team_markdown(model: TeamReportModel) -> str:
             lines += [f"- {entry}" for entry in row.absences]
             lines += [""]
     elif model.window is not None:
-        lines += ["", "_No absences in this PI._"]
+        lines += ["", f"_No absences in this {model.period}._"]
     return "\n".join(lines).rstrip() + "\n"
 
 
@@ -671,7 +676,7 @@ def render_team_pdf(model: TeamReportModel) -> bytes:
         [
             para(_esc(row.name)), para(_esc(row.role or "")), para(_esc(row.organisation or "")),
             para(_esc(_active_text(row))
-                 + ("" if row.active_in_window else "<br/><i>not active during this PI</i>")),
+                 + ("" if row.active_in_window else f"<br/><i>not active during this {model.period}</i>")),
             "yes" if row.counts_towards_capacity else "no",
             _num(row.hours_per_day), _focus(row.focus),
         ]
@@ -693,7 +698,7 @@ def render_team_pdf(model: TeamReportModel) -> bytes:
     ]
     story.append(table(week))
     if model.changes:
-        story += [Spacer(1, 8), Paragraph("Changes during this PI", styles["Heading3"])]
+        story += [Spacer(1, 8), Paragraph(f"Changes during this {model.period}", styles["Heading3"])]
         changes: list[list[object]] = [["Name", "From", *day_names, *_PER_DAY]]
         changes += [
             [
@@ -726,7 +731,7 @@ def render_team_pdf(model: TeamReportModel) -> bytes:
             story += [para("• " + _esc(entry)) for entry in row.absences]
             story.append(Spacer(1, 4))
     elif model.window is not None:
-        story.append(Paragraph("No absences in this PI.", styles["Italic"]))
+        story.append(Paragraph(f"No absences in this {model.period}.", styles["Italic"]))
     return _build_pdf(story, pagesize=pagesize)
 
 
@@ -763,6 +768,7 @@ async def build_pi_team_report_model(db: AsyncSession, pi: PI) -> TeamReportMode
     return await build_team_report_model(
         db, team, await pi_columns(db, pi),
         subject=pi.name, project_name=project.name if project is not None else None,
+        period=term_of(project).lower_one,
     )
 
 

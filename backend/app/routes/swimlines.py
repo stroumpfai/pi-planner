@@ -15,6 +15,7 @@ from app.schemas import SwimlineCreate, SwimlineResponse, SwimlineUpdate
 from app.schemas.swimline import SwimlineReorder
 from app.services.effort import pi_available, swimline_efforts
 from app.services.events import broadcaster
+from app.services.increment_term import pi_term
 
 router = APIRouter(tags=["swimlines"])
 
@@ -90,9 +91,13 @@ async def create_swimline(
         await db.commit()
     except Exception:
         await db.rollback()
+        one = (await pi_term(db, pi_id)).lower_one
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
-            detail={"error": "NAME_TAKEN", "message": f"A swimline named '{body.name}' already exists in this PI"},
+            detail={
+                "error": "NAME_TAKEN",
+                "message": f"A swimline named '{body.name}' already exists in this {one}",
+            },
         )
     await db.refresh(swimline)
     await broadcaster.broadcast(pi.project_id, "swimline:created", {"system_id": swimline.system_id})
@@ -116,6 +121,7 @@ async def update_swimline(
     _: Annotated[User, Depends(require_edit_lock)],
 ) -> SwimlineResponse:
     swimline = await _get_swimline_or_404(db, swimline_id)
+    pi_id = swimline.pi_id  # read before a failed commit expires it
     fields = body.model_fields_set
 
     if "name" in fields and body.name is not None:
@@ -130,7 +136,10 @@ async def update_swimline(
         await db.rollback()
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
-            detail={"error": "NAME_TAKEN", "message": "A swimline with this name already exists in this PI"},
+            detail={
+                "error": "NAME_TAKEN",
+                "message": f"A swimline with this name already exists in this {(await pi_term(db, pi_id)).lower_one}",
+            },
         )
     await db.refresh(swimline)
 

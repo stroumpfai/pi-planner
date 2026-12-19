@@ -13,6 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models.group import Group
 from app.models.sprint import Sprint
 from app.schemas.group import UnscheduledGroup
+from app.services.increment_term import IncrementTerm, a_or_an, payload_term, pi_term
 
 #: The most sprints a PI can have: a semester of one-week sprints.
 MAX_SPRINTS = 26
@@ -31,14 +32,15 @@ async def require_sprint_index(db: AsyncSession, pi_id: str, index: int | None) 
     count = await sprint_count(db, pi_id)
     if 0 <= index < count:
         return
+    one = (await pi_term(db, pi_id)).lower_one
     raise HTTPException(
         status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
         detail={
             "error": "SPRINT_NOT_IN_PI",
             "message": (
-                f"Sprint index {index} is not in this PI: it has {count} sprints "
+                f"Sprint index {index} is not in this {one}: it has {count} sprints "
                 f"(indices 0–{count - 1})." if count else
-                f"Sprint index {index} is not in this PI: it has no sprints."
+                f"Sprint index {index} is not in this {one}: it has no sprints."
             ),
             "details": {"sprint_index": index, "sprint_count": count},
         },
@@ -64,12 +66,12 @@ async def unschedule_out_of_range(
     return cleared
 
 
-def _invalid_sprints(pi_name: str, problem: str) -> HTTPException:
+def _invalid_sprints(pi_name: str, problem: str, term: IncrementTerm) -> HTTPException:
     return HTTPException(
         status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
         detail={
             "error": "INVALID_SPRINTS",
-            "message": f"PI '{pi_name}' {problem}",
+            "message": f"{term.one} '{pi_name}' {problem}",
             "details": {"pi_name": pi_name},
         },
     )
@@ -81,13 +83,16 @@ def check_payload_sprints(proj_data: dict[str, Any]) -> None:
     Snapshots and exports are written from the database and always pass; only a
     hand-edited file fails, and it fails before anything is written.
     """
+    term = payload_term(proj_data)
     for pi in proj_data.get("pis", []):
         name = str(pi.get("name", "?"))
         indices = [s.get("sprint_index") for s in pi.get("sprints", [])]
         if not 1 <= len(indices) <= MAX_SPRINTS:
-            raise _invalid_sprints(name, f"has {len(indices)} sprints; a PI has 1 to {MAX_SPRINTS}.")
+            raise _invalid_sprints(
+                name, f"has {len(indices)} sprints; {a_or_an(term.lower_one)} has 1 to {MAX_SPRINTS}.", term,
+            )
         if sorted(i for i in indices if isinstance(i, int)) != list(range(len(indices))):
-            raise _invalid_sprints(name, "must number its sprints 0, 1, 2… without gaps or repeats.")
+            raise _invalid_sprints(name, "must number its sprints 0, 1, 2… without gaps or repeats.", term)
 
 
 def unschedule_payload_groups(proj_data: dict[str, Any]) -> list[UnscheduledGroup]:

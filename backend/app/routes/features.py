@@ -32,6 +32,7 @@ from app.services.effort import feature_efforts
 from app.services.events import broadcaster
 from app.services.feature_carry import carry_plan, deletion_preview
 from app.services.feature_delete import delete_features
+from app.services.increment_term import a_or_an, project_term
 from app.services.pbi_delete import detach_pbi_from_group
 from app.services.placement import pi_in_project, swimline_in_project
 from app.services.project_state import resolve_state_assignment, validate_state_id
@@ -106,7 +107,8 @@ async def _apply_move_to_swimlane(
     # taken from it, and a pi_id sent alongside may only agree.
     swimline = await swimline_in_project(db, body.swimlane_id, feature.project_id)
     if "pi_id" in fields and body.pi_id != swimline.pi_id:
-        raise _unprocessable("SWIMLANE_PI_MISMATCH", "Swimline does not belong to the given PI")
+        one = (await project_term(db, feature.project_id)).lower_one
+        raise _unprocessable("SWIMLANE_PI_MISMATCH", f"Swimline does not belong to the given {one}")
 
     # Carry groups to the new swimlane, preserving their sprint assignment
     groups = (await db.execute(
@@ -319,17 +321,25 @@ async def split_feature(
 ) -> FeatureMoveResponse:
     feature = await _get_feature_or_404(db, feature_id)
     if feature.location != "pi":
+        one = (await project_term(db, feature.project_id)).lower_one
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
-            detail={"error": "FEATURE_NOT_IN_PI", "message": "Feature must be in a PI to split"},
+            detail={
+                "error": "FEATURE_NOT_IN_PI",
+                "message": f"Feature must be in {a_or_an(one)} to split",
+            },
         )
 
     await pi_in_project(db, body.target_pi_id, feature.project_id)
     swimline = await swimline_in_project(db, body.target_swimline_id, feature.project_id)
     if swimline.pi_id != body.target_pi_id:
+        one = (await project_term(db, feature.project_id)).lower_one
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
-            detail={"error": "SWIMLANE_PI_MISMATCH", "message": "Swimline does not belong to target PI"},
+            detail={
+                "error": "SWIMLANE_PI_MISMATCH",
+                "message": f"Swimline does not belong to target {one}",
+            },
         )
 
     all_pbi_ids = set((await db.execute(
@@ -374,7 +384,8 @@ async def _carry_target_swimline(
         if not swimline:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Swimline not found")
         if swimline.pi_id != target_pi.system_id:
-            raise _unprocessable("SWIMLANE_PI_MISMATCH", "Swimline does not belong to target PI")
+            one = (await project_term(db, target_pi.project_id)).lower_one
+            raise _unprocessable("SWIMLANE_PI_MISMATCH", f"Swimline does not belong to target {one}")
         return swimline.system_id
     own = await db.get(Swimline, feature.swimlane_id) if feature.swimlane_id else None
     name = own.name.strip().lower() if own else None
@@ -405,14 +416,16 @@ async def carry_feature(
     """
     feature = await _get_feature_or_404(db, feature_id)
     if feature.location != "pi" or feature.pi_id is None:
-        raise _unprocessable("FEATURE_NOT_IN_PI", "Feature must be in a PI to carry")
+        one = (await project_term(db, feature.project_id)).lower_one
+        raise _unprocessable("FEATURE_NOT_IN_PI", f"Feature must be in {a_or_an(one)} to carry")
 
     target = await db.get(PI, body.target_pi_id)
     if target is None or target.project_id != feature.project_id:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="PI not found")
     current = await db.get(PI, feature.pi_id)
     if target.system_id == feature.pi_id:
-        raise _unprocessable("SAME_PI", "The feature is already in this PI")
+        one = (await project_term(db, feature.project_id)).lower_one
+        raise _unprocessable("SAME_PI", f"The feature is already in this {one}")
     if target.state == "closed":
         raise _unprocessable("PI_CLOSED", f"{target.name} is closed and takes no new work")
     if current and current.start_date and target.start_date and target.start_date < current.start_date:
@@ -433,7 +446,8 @@ async def carry_feature(
             labels = ", ".join(f"[{s.id}] {s.title}" if s.id else s.title for s in planned)
             raise _unprocessable(
                 "STORY_PLANNED",
-                f"Planned stories stay in their PI; move their card instead: {labels}",
+                f"Planned stories stay in their {(await project_term(db, feature.project_id)).lower_one}; "
+                f"move their card instead: {labels}",
             )
     if not selected:
         raise _unprocessable("NOTHING_TO_CARRY", "No unplanned, unfinished story to carry")

@@ -21,6 +21,8 @@ from app.schemas.sprint import SprintRemovalGroup, SprintRemovalPreview, SprintR
 from app.services import team_push
 from app.services.effort import sprint_efforts_for_pi
 from app.services.events import broadcaster
+from app.services.increment_term import IncrementTerm, project_term
+from app.services.increment_term import a_or_an as _a
 from app.services.iteration_placement import iteration_path_taken
 from app.services.sprint_alignment import refuse_misalignment
 from app.services.sprint_dates import next_sprint_dates
@@ -28,6 +30,11 @@ from app.services.sprint_index import MAX_SPRINTS, sprint_count
 from app.services.team_events import notify_team_achievement
 
 router = APIRouter(tags=["sprints"])
+
+
+async def _closed(db: AsyncSession, pi: PI) -> HTTPException:
+    term = await project_term(db, pi.project_id)
+    return HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=f"Closed {term.lower_many} are read-only")
 
 
 async def _get_or_404(db: AsyncSession, sprint_id: str) -> Sprint:
@@ -96,7 +103,7 @@ async def update_sprint(
 
     pi = await db.get(PI, sprint.pi_id)
     if pi and pi.state == "closed":
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Closed PIs are read-only")
+        raise await _closed(db, pi)
 
     fields = body.model_fields_set
     project_id = pi.project_id if pi else None
@@ -121,8 +128,8 @@ async def update_sprint(
                 detail={
                     "error": "ITERATION_PATH_TAKEN",
                     "message": (
-                        "Another PI or sprint in this project already has iteration path "
-                        f'"{body.iteration_path}"'
+                        f"Another {(await project_term(db, project_id)).lower_one} or sprint in this "
+                        f'project already has iteration path "{body.iteration_path}"'
                     ),
                 },
             )
@@ -176,7 +183,7 @@ async def _groups_in(db: AsyncSession, pi_id: str, sprint_index: int) -> list[Gr
     return list(result.scalars().all())
 
 
-def _removal_refusal(pi: PI, count: int) -> tuple[str, str] | None:
+def _removal_refusal(pi: PI, count: int, term: IncrementTerm) -> tuple[str, str] | None:
     """Why the last sprint cannot be removed, as (code, message); None when it can."""
     if pi.state != "draft":
         return (
@@ -185,7 +192,7 @@ def _removal_refusal(pi: PI, count: int) -> tuple[str, str] | None:
             "to but not taken away. Move it back to Draft first.",
         )
     if count <= 1:
-        return ("ONLY_SPRINT", f"{pi.name} has one sprint; a PI keeps at least one.")
+        return ("ONLY_SPRINT", f"{pi.name} has one sprint; {_a(term.lower_one)} keeps at least one.")
     return None
 
 
@@ -202,14 +209,17 @@ async def add_sprint(
     """
     pi = await _pi_or_404(db, pi_id)
     if pi.state == "closed":
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Closed PIs are read-only")
+        raise await _closed(db, pi)
     count = await sprint_count(db, pi_id)
     if count >= MAX_SPRINTS:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail={
                 "error": "SPRINT_LIMIT",
-                "message": f"{pi.name} already has {MAX_SPRINTS} sprints, the most a PI can have.",
+                "message": (
+                    f"{pi.name} already has {MAX_SPRINTS} sprints, the most "
+                    f"{_a((await project_term(db, pi.project_id)).lower_one)} can have."
+                ),
             },
         )
     sprint = Sprint(pi_id=pi_id, sprint_index=count, available=0)
@@ -253,7 +263,7 @@ async def sprint_removal_preview(
         .group_by(PBI.group_id)
     )).all()) if groups else {}
 
-    refusal = _removal_refusal(pi, len(sprints))
+    refusal = _removal_refusal(pi, len(sprints), await project_term(db, pi.project_id))
     return SprintRemovalPreview(
         sprint_id=last.system_id,
         sprint_number=index + 1,
@@ -286,7 +296,7 @@ async def remove_last_sprint(
     """
     pi = await _pi_or_404(db, pi_id)
     sprints = await _ordered_sprints(db, pi_id)
-    refusal = _removal_refusal(pi, len(sprints))
+    refusal = _removal_refusal(pi, len(sprints), await project_term(db, pi.project_id))
     if refusal is not None:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,

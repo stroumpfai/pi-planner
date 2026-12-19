@@ -235,3 +235,10 @@ def test_a_pi_with_nothing_known_still_renders() -> None:
     data = _data(teams=[], baseline=None, pi_state="draft", plan=[None] * 3, achieved=[None] * 3,
                  last_csv_import_at=None)
     assert render_forecast_png(data, "PI 09", show_summary=True).startswith(b"\x89PNG")
+
+
+def test_the_planning_block_is_named_by_the_projects_term() -> None:
+    from app.services.increment_term import IncrementTerm
+
+    lines = table_lines(_data(), planning_block(_data()), provenance=True, term=IncrementTerm("Quarter", "Quarters"))
+    assert "Quarter Planning" in [b.title for b in _blocks(lines)]

@@ -25,6 +25,7 @@ from app.services.continuation import descendant_ids, lineage_members, newest_le
 from app.services.csv_parents import NeedsParent, parentless_rows
 from app.services.events import broadcaster
 from app.services.feature_delete import FeatureDeletion, delete_features
+from app.services.increment_term import project_term
 from app.services.iteration_placement import (
     load_iteration_index,
     normalise_iteration_path,
@@ -393,7 +394,7 @@ async def _upsert_one_feature(
             "updated", "feature", row.title, user_id=row.user_id, row=row.row_number,
             changes=changed,
             detail=(
-                f"also applied to {carried} later-PI "
+                f"also applied to {carried} later-{(await project_term(db, project_id)).lower_one} "
                 f"{'part' if carried == 1 else 'parts'}" if carried else None
             ),
         )
@@ -787,7 +788,8 @@ async def _apply_removals(
     # Continuations and stories nobody listed still disappear; a plan that showed
     # only the ticked row would understate the damage exactly as the old summary did.
     for extra_id in deletion.feature_ids[len(feature_ids):]:
-        plan.add("deleted", "feature", "(carried into a later PI)", detail="with its origin")
+        one = (await project_term(db, project_id)).lower_one
+        plan.add("deleted", "feature", f"(carried into a later {one})", detail="with its origin")
     for _pbi_id, _parent in deletion.pbis:
         plan.add("deleted", "story", "(story of a deleted feature)", detail="with its feature")
     deleted_pbis: list[tuple[str, str]] = list(deletion.pbis)
