@@ -35,6 +35,10 @@ class Project(Base):
     # Sprint length in weeks (1–6), or null for no automatic dates. Only fills in
     # blank sprint dates; never rewrites one (plan-sprint-cadence.md, D5).
     sprint_length_weeks: Mapped[int | None] = mapped_column(Integer)
+    # What the project calls its increments, singular and plural, set together;
+    # null for "PI"/"PIs". Display only (plan-sprint-cadence.md, D6).
+    increment_term: Mapped[str | None] = mapped_column(Text)
+    increment_term_plural: Mapped[str | None] = mapped_column(Text)
     # UTC, set by every CSV import that is applied, changes or not: how fresh the
     # Done figures are (spec/pi-plan-baseline.md §4). Null until the first import.
     last_csv_import_at: Mapped[datetime | None] = mapped_column(DateTime)

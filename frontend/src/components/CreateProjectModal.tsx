@@ -5,6 +5,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { useCreateProject } from '@/hooks/useProjects'
 import { SprintLengthField, sprintLengthValue } from './SprintLengthField'
+import { IncrementTermField, refineTerm, termBody, termFormSchema, termFormValues } from './IncrementTermField'
 import type { AxiosError } from 'axios'
 import { failureMessage, isAnnounced } from '@/services/api'
 
@@ -25,7 +26,8 @@ const schema = z.object({
     .max(26, 'A PI has 1 to 26 sprints'),
   // Weeks, as the select's string; '' means no automatic sprint dates (D5).
   sprint_length_weeks: z.string().optional(),
-})
+  ...termFormSchema,
+}).superRefine(refineTerm)
 
 type FormValues = z.infer<typeof schema>
 
@@ -36,9 +38,9 @@ interface Props {
 
 export function CreateProjectModal({ open, onClose }: Props) {
   const create = useCreateProject()
-  const { register, handleSubmit, reset, setError, formState: { errors, isSubmitting, isDirty } } = useForm<FormValues>({
+  const { register, handleSubmit, reset, setError, watch, formState: { errors, isSubmitting, isDirty } } = useForm<FormValues>({
     resolver: zodResolver(schema),
-    defaultValues: { sprints_per_increment: 5, sprint_length_weeks: '' },
+    defaultValues: { sprints_per_increment: 5, sprint_length_weeks: '', ...termFormValues() },
   })
 
   const onSubmit = async (values: FormValues) => {
@@ -49,6 +51,7 @@ export function CreateProjectModal({ open, onClose }: Props) {
         azure_devops_url: values.azure_devops_url || null,
         sprints_per_increment: values.sprints_per_increment,
         sprint_length_weeks: sprintLengthValue(values.sprint_length_weeks),
+        ...termBody(values),
       })
       reset()
       onClose()
@@ -131,6 +134,8 @@ export function CreateProjectModal({ open, onClose }: Props) {
             </div>
 
             <SprintLengthField id="proj-sprint-length" registration={register('sprint_length_weeks')} />
+
+            <IncrementTermField idPrefix="proj" register={register} preset={watch('term_preset')} errors={errors} />
 
             {errors.root && (
               <p role="alert" className="text-xs text-red-600">{errors.root.message}</p>

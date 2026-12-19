@@ -447,7 +447,7 @@ async def edit_lock(project_id: str):
 | Tool | Endpoint | Description |
 |------|----------|-------------|
 | `create_project` | POST /api/v1/projects/ | Create a project |
-| `update_project` | PATCH /api/v1/projects/{id} | Update name / description / effort_unit / `sprints_per_increment` / `sprint_length_weeks` (0 clears) |
+| `update_project` | PATCH /api/v1/projects/{id} | Update name / description / effort_unit / `sprints_per_increment` / `sprint_length_weeks` (0 clears) / `increment_term` + `increment_term_plural` (display only; "PI" resets) |
 | `export_project` | GET /api/v1/projects/{id}/export | Export full project as JSON |
 | `create_pi` | POST /api/v1/projects/{id}/pis | Create PI (auto-creates `sprint_count` sprints, else the project's `sprints_per_increment`, 5 by default; dated from `start_date` when the project has a `sprint_length_weeks`, unless `generate_sprint_dates=false`) |
 | `update_pi` | PATCH /api/v1/pis/{id} | Update PI fields or transition state |

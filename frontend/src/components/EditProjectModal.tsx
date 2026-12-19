@@ -7,6 +7,7 @@ import { z } from 'zod'
 import { useUpdateProject } from '@/hooks/useProjects'
 import { ProjectStatesModal } from './ProjectStatesModal'
 import { SprintLengthField, sprintLengthValue } from './SprintLengthField'
+import { IncrementTermField, refineTerm, termBody, termFormSchema, termFormValues } from './IncrementTermField'
 import { AZURE_DEVOPS_TEMPLATE, JIRA_TEMPLATE } from '@/utils/workItemUrl'
 import type { AxiosError } from 'axios'
 import { failureMessage, isAnnounced } from '@/services/api'
@@ -37,7 +38,8 @@ const schema = z.object({
     .max(26, 'A PI has 1 to 26 sprints'),
   // Weeks, as the select's string; '' means no automatic sprint dates (D5).
   sprint_length_weeks: z.string().optional(),
-})
+  ...termFormSchema,
+}).superRefine(refineTerm)
 
 type FormValues = z.infer<typeof schema>
 
@@ -60,7 +62,7 @@ export function EditProjectModal({ open, project, onClose }: Props) {
   const updateProject = useUpdateProject(project.system_id)
   const [linkPreset, setLinkPreset] = useState<LinkPreset>('none')
   const [showStates, setShowStates] = useState(false)
-  const { register, handleSubmit, reset, setError, setValue, formState: { errors, isSubmitting, isDirty } } = useForm<FormValues>({
+  const { register, handleSubmit, reset, setError, setValue, watch, formState: { errors, isSubmitting, isDirty } } = useForm<FormValues>({
     resolver: zodResolver(schema),
   })
 
@@ -74,10 +76,11 @@ export function EditProjectModal({ open, project, onClose }: Props) {
         effort_unit: project.effort_unit ?? 'pts',
         sprints_per_increment: project.sprints_per_increment ?? 5,
         sprint_length_weeks: project.sprint_length_weeks == null ? '' : String(project.sprint_length_weeks),
+        ...termFormValues({ increment_term: project.increment_term, increment_term_plural: project.increment_term_plural }),
       })
       setLinkPreset(presetFromTemplate(project.work_item_path_template))
     }
-  }, [open, project.name, project.description, project.azure_devops_url, project.work_item_path_template, project.effort_unit, project.sprints_per_increment, project.sprint_length_weeks, reset])
+  }, [open, project.name, project.description, project.azure_devops_url, project.work_item_path_template, project.effort_unit, project.sprints_per_increment, project.sprint_length_weeks, project.increment_term, project.increment_term_plural, reset])
 
   const handlePresetChange = (value: LinkPreset) => {
     setLinkPreset(value)
@@ -97,6 +100,7 @@ export function EditProjectModal({ open, project, onClose }: Props) {
         effort_unit: values.effort_unit?.trim() || 'pts',
         sprints_per_increment: values.sprints_per_increment,
         sprint_length_weeks: sprintLengthValue(values.sprint_length_weeks),
+        ...termBody(values),
       })
       onClose()
     } catch (err) {
@@ -193,6 +197,8 @@ export function EditProjectModal({ open, project, onClose }: Props) {
             </div>
 
             <SprintLengthField id="edit-proj-sprint-length" registration={register('sprint_length_weeks')} />
+
+            <IncrementTermField idPrefix="edit-proj" register={register} preset={watch('term_preset')} errors={errors} />
 
             <div>
               <label htmlFor="edit-proj-link-preset" className="block text-sm font-medium text-gray-700 dark:text-gray-300">Work-item links</label>

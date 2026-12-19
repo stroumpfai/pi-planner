@@ -20441,6 +20441,32 @@
               }
             ],
             "title": "Sprint Length Weeks"
+          },
+          "increment_term": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 20,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Increment Term"
+          },
+          "increment_term_plural": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 20,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Increment Term Plural"
           }
         },
         "type": "object",
@@ -20544,6 +20570,28 @@
               }
             ],
             "title": "Sprint Length Weeks"
+          },
+          "increment_term": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Increment Term"
+          },
+          "increment_term_plural": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Increment Term Plural"
           },
           "created_at": {
             "type": "string",
@@ -20797,6 +20845,28 @@
               }
             ],
             "title": "Sprint Length Weeks"
+          },
+          "increment_term": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Increment Term"
+          },
+          "increment_term_plural": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Increment Term Plural"
           },
           "created_at": {
             "type": "string",
@@ -21084,6 +21154,32 @@
               }
             ],
             "title": "Sprint Length Weeks"
+          },
+          "increment_term": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 20,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Increment Term"
+          },
+          "increment_term_plural": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 20,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Increment Term Plural"
           }
         },
         "type": "object",

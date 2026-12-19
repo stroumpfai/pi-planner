@@ -5894,6 +5894,10 @@ export interface components {
             sprints_per_increment?: number;
             /** Sprint Length Weeks */
             sprint_length_weeks?: number | null;
+            /** Increment Term */
+            increment_term?: string | null;
+            /** Increment Term Plural */
+            increment_term_plural?: string | null;
         };
         /** ProjectHolidaysResponse */
         ProjectHolidaysResponse: {
@@ -5929,6 +5933,10 @@ export interface components {
             sprints_per_increment?: number;
             /** Sprint Length Weeks */
             sprint_length_weeks?: number | null;
+            /** Increment Term */
+            increment_term?: string | null;
+            /** Increment Term Plural */
+            increment_term_plural?: string | null;
             /**
              * Created At
              * Format: date-time
@@ -6024,6 +6032,10 @@ export interface components {
             sprints_per_increment?: number;
             /** Sprint Length Weeks */
             sprint_length_weeks?: number | null;
+            /** Increment Term */
+            increment_term?: string | null;
+            /** Increment Term Plural */
+            increment_term_plural?: string | null;
             /**
              * Created At
              * Format: date-time
@@ -6117,6 +6129,10 @@ export interface components {
             sprints_per_increment?: number | null;
             /** Sprint Length Weeks */
             sprint_length_weeks?: number | null;
+            /** Increment Term */
+            increment_term?: string | null;
+            /** Increment Term Plural */
+            increment_term_plural?: string | null;
         };
         /**
          * ProjectVelocityResponse

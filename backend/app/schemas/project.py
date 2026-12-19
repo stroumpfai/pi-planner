@@ -1,14 +1,29 @@
 from datetime import date
+from typing import Annotated, Self
 from urllib.parse import urlparse
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, StringConstraints, field_validator, model_validator
 
 from app.schemas.common import UtcDatetime
 from app.schemas.group import UnscheduledGroup
+from app.services.increment_term import MAX_TERM_LENGTH
 
 #: A PI has 1 to 26 sprints: 26 is a semester of one-week sprints.
 MIN_SPRINTS, MAX_SPRINTS = 1, 26
 MIN_SPRINT_WEEKS, MAX_SPRINT_WEEKS = 1, 6
+
+#: One form of what a project calls its increments ("Quarter", "Quarters").
+IncrementTermText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=MAX_TERM_LENGTH)]
+
+
+def _check_term_pair(model: BaseModel) -> None:
+    """The singular and plural are set together: given both or neither, and
+    either both null (back to "PI"/"PIs") or both words (D6)."""
+    given = {"increment_term", "increment_term_plural"} & model.model_fields_set
+    if len(given) == 1:
+        raise ValueError("Give increment_term and increment_term_plural together")
+    if given and (getattr(model, "increment_term") is None) != (getattr(model, "increment_term_plural") is None):
+        raise ValueError("increment_term and increment_term_plural are both null or both set")
 
 
 def _validate_azure_devops_url(value: str | None) -> str | None:
@@ -63,11 +78,19 @@ class ProjectCreate(BaseModel):
     sprints_per_increment: int = Field(5, ge=MIN_SPRINTS, le=MAX_SPRINTS)
     # Weeks per sprint; null means no automatic sprint dates.
     sprint_length_weeks: int | None = Field(None, ge=MIN_SPRINT_WEEKS, le=MAX_SPRINT_WEEKS)
+    # What the project calls its increments; null for "PI"/"PIs". Display only.
+    increment_term: IncrementTermText | None = None
+    increment_term_plural: IncrementTermText | None = None
 
     _normalize_url = field_validator("azure_devops_url")(_validate_azure_devops_url)
     _normalize_template = field_validator("work_item_path_template")(
         _validate_work_item_path_template
     )
+
+    @model_validator(mode="after")
+    def _term_pair(self) -> Self:
+        _check_term_pair(self)
+        return self
 
 
 class ProjectUpdate(BaseModel):
@@ -79,11 +102,19 @@ class ProjectUpdate(BaseModel):
     sprints_per_increment: int | None = Field(None, ge=MIN_SPRINTS, le=MAX_SPRINTS)
     # Sent as null, clears the length (no automatic dates); absent, keeps it.
     sprint_length_weeks: int | None = Field(None, ge=MIN_SPRINT_WEEKS, le=MAX_SPRINT_WEEKS)
+    # Both together; both null goes back to "PI"/"PIs". Absent: unchanged.
+    increment_term: IncrementTermText | None = None
+    increment_term_plural: IncrementTermText | None = None
 
     _normalize_url = field_validator("azure_devops_url")(_validate_azure_devops_url)
     _normalize_template = field_validator("work_item_path_template")(
         _validate_work_item_path_template
     )
+
+    @model_validator(mode="after")
+    def _term_pair(self) -> Self:
+        _check_term_pair(self)
+        return self
 
 
 class CurrentPI(BaseModel):
@@ -111,6 +142,8 @@ class ProjectResponse(BaseModel):
     effort_unit: str
     sprints_per_increment: int = 5
     sprint_length_weeks: int | None = None
+    increment_term: str | None = None
+    increment_term_plural: str | None = None
     created_at: UtcDatetime
     modified_at: UtcDatetime
     # The PI whose dates cover today (UTC), or None when no PI does. Filled by

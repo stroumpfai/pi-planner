@@ -148,6 +148,19 @@ async def test_update_project_sets_sprints_per_increment(mock_backend, mock_ctx,
     assert body == {"sprints_per_increment": 6}
 
 
+async def test_update_project_sets_the_increment_term_and_pi_resets_it(mock_backend, mock_ctx, patch_get_http_request):
+    _lock_mocks(mock_backend)
+    mock_backend.patch(f"/api/v1/projects/{PROJECT_ID}").mock(return_value=httpx.Response(200, json=PROJECT_RESP))
+    await update_project(project_id=PROJECT_ID, increment_term="Quarter", increment_term_plural="Quarters", ctx=mock_ctx)
+    assert _last_call_body(mock_backend, f"/projects/{PROJECT_ID}", method="PATCH") == {
+        "increment_term": "Quarter", "increment_term_plural": "Quarters",
+    }
+    await update_project(project_id=PROJECT_ID, increment_term="PI", increment_term_plural="PIs", ctx=mock_ctx)
+    assert _last_call_body(mock_backend, f"/projects/{PROJECT_ID}", method="PATCH") == {
+        "increment_term": None, "increment_term_plural": None,
+    }
+
+
 async def test_update_project_sets_and_clears_the_sprint_length(mock_backend, mock_ctx, patch_get_http_request):
     _lock_mocks(mock_backend)
     mock_backend.patch(f"/api/v1/projects/{PROJECT_ID}").mock(

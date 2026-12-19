@@ -40,7 +40,7 @@ describe('CreateProjectModal', () => {
     await userEvent.type(screen.getByLabelText(/name/i), 'Test')
     await userEvent.click(screen.getByRole('button', { name: /create project/i }))
     await waitFor(() => expect(onClose).toHaveBeenCalled())
-    expect(mockApi.create).toHaveBeenCalledWith({ name: 'Test', description: null, azure_devops_url: null, sprints_per_increment: 5, sprint_length_weeks: null })
+    expect(mockApi.create).toHaveBeenCalledWith({ name: 'Test', description: null, azure_devops_url: null, sprints_per_increment: 5, sprint_length_weeks: null, increment_term: null, increment_term_plural: null })
   })
 
   it('sends a valid Azure DevOps URL on create', async () => {
@@ -57,6 +57,8 @@ describe('CreateProjectModal', () => {
       azure_devops_url: 'https://dev.azure.com/org/proj',
       sprints_per_increment: 5,
       sprint_length_weeks: null,
+      increment_term: null,
+      increment_term_plural: null,
     })
   })
 

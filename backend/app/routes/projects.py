@@ -40,6 +40,7 @@ from app.services.pi_plan import delete_project_baselines
 from app.services.snapshot import (
     ado_feature_fields,
     ado_pbi_fields,
+    increment_term_from,
     is_placeholder,
     serialize_project,
     sprint_available,
@@ -82,6 +83,8 @@ async def create_project(
         work_item_path_template=body.work_item_path_template,
         sprints_per_increment=body.sprints_per_increment,
         sprint_length_weeks=body.sprint_length_weeks,
+        increment_term=body.increment_term,
+        increment_term_plural=body.increment_term_plural,
     )
     db.add(project)
     try:
@@ -131,6 +134,10 @@ async def update_project(
     if "sprint_length_weeks" in body.model_fields_set:
         # Null clears it. Either way only blank dates are ever filled from it (D5).
         project.sprint_length_weeks = body.sprint_length_weeks
+    if "increment_term" in body.model_fields_set:
+        # The schema has checked that both forms came, and agree on null.
+        project.increment_term = body.increment_term
+        project.increment_term_plural = body.increment_term_plural
     project.modified_at = datetime.now(timezone.utc)
     try:
         await db.commit()
@@ -452,6 +459,7 @@ async def import_project(
         effort_unit=proj_data.get("effort_unit", "pts"),
         sprints_per_increment=sprints_per_increment_from(proj_data),
         sprint_length_weeks=sprint_length_weeks_from(proj_data),
+        **increment_term_from(proj_data),
     )
     db.add(project)
     _add_pi_structures(db, proj_data, new_project_id, id_map)

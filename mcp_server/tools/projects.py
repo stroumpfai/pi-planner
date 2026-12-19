@@ -73,9 +73,25 @@ async def update_project(
             ),
         ),
     ] = None,
+    increment_term: Annotated[
+        str | None,
+        Field(
+            default=None, min_length=1, max_length=20,
+            description=(
+                "What the project calls one increment in the UI and exports, e.g. 'Quarter'. "
+                "Give it with increment_term_plural. 'PI' goes back to the default. Display "
+                "only: the tools keep saying PI."
+            ),
+        ),
+    ] = None,
+    increment_term_plural: Annotated[
+        str | None,
+        Field(default=None, min_length=1, max_length=20, description="The plural of increment_term, e.g. 'Quarters'."),
+    ] = None,
 ) -> dict:
     """
-    Update project metadata: name, description, effort unit, sprints per PI and/or sprint length.
+    Update project metadata: name, description, effort unit, sprints per PI, sprint
+    length and/or what the project calls its increments.
 
     Acquires the edit lock for the duration of the update.
     Only supply the fields you want to change — unset fields are left as-is.
@@ -92,6 +108,11 @@ async def update_project(
         body["sprints_per_increment"] = sprints_per_increment
     if sprint_length_weeks is not None:
         body["sprint_length_weeks"] = sprint_length_weeks or None
+    if increment_term is not None or increment_term_plural is not None:
+        # The backend refuses one form without the other; "PI" is stored as the default.
+        default = increment_term == "PI"
+        body["increment_term"] = None if default else increment_term
+        body["increment_term_plural"] = None if default else increment_term_plural
 
     async with edit_lock(project_id):
         return await call_backend("PATCH", f"/api/v1/projects/{project_id}", json=body)

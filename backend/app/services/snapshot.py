@@ -15,6 +15,7 @@ from app.models.project_state import ProjectState
 from app.models.sprint import Sprint
 from app.models.swimline import Swimline
 from app.services.effort import feature_efforts
+from app.services.increment_term import MAX_TERM_LENGTH
 
 
 def _opt_date(value: str | None) -> date | None:
@@ -49,6 +50,17 @@ def sprint_length_weeks_from(proj_data: dict[str, Any]) -> int | None:
     in files from before it existed, or when the value is out of range."""
     value = proj_data.get("sprint_length_weeks")
     return value if isinstance(value, int) and 1 <= value <= 6 else None
+
+
+def increment_term_from(proj_data: dict[str, Any]) -> dict[str, str | None]:
+    """A serialized project's increment term, as model fields. Both forms or
+    neither: a file with one, a blank or an over-long one reads as "PI"."""
+    one, many = proj_data.get("increment_term"), proj_data.get("increment_term_plural")
+    valid = all(isinstance(v, str) and 0 < len(v.strip()) <= MAX_TERM_LENGTH for v in (one, many))
+    return {
+        "increment_term": one.strip() if valid and isinstance(one, str) else None,
+        "increment_term_plural": many.strip() if valid and isinstance(many, str) else None,
+    }
 
 
 def restore_pi_structures(db: AsyncSession, proj_data: dict[str, Any], project_id: str) -> None:
@@ -340,6 +352,8 @@ async def serialize_project(db: AsyncSession, project: Project) -> dict[str, Any
             "effort_unit": project.effort_unit,
             "sprints_per_increment": project.sprints_per_increment,
             "sprint_length_weeks": project.sprint_length_weeks,
+            "increment_term": project.increment_term,
+            "increment_term_plural": project.increment_term_plural,
             "created_at": project.created_at.isoformat(),
             "modified_at": project.modified_at.isoformat(),
             "states": [

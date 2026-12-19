@@ -87,8 +87,18 @@ def build_auth(config: Settings) -> AuthProvider:
     return MultiAuth(server=oauth, verifiers=[api_key_auth])
 
 
+# Display-only wording (plan-sprint-cadence.md, D6): agents talk to people, who
+# may know a project's increments as quarters or semesters.
+INSTRUCTIONS = (
+    "A project may call its increments by another name than PI: its increment_term and "
+    "increment_term_plural (from get_project or list_projects), such as Quarter/Quarters. "
+    "Use that name when talking to people about the project. The tools, ids and fields "
+    "still say PI (create_pi, pi_id)."
+)
+
 mcp = FastMCP(
     "pi-planner",
+    instructions=INSTRUCTIONS,
     lifespan=lifespan,
     auth=build_auth(settings),
 )

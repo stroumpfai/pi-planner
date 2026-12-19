@@ -19,7 +19,9 @@ async def list_projects(ctx: Context) -> dict:
     Call this first to discover available projects and get their system_id values,
     which are needed for all subsequent project-scoped calls.
     Returns a list of ProjectResponse objects with system_id, name, description,
-    effort_unit, and timestamps.
+    effort_unit, the sprint cadence (sprints_per_increment, sprint_length_weeks),
+    what the project calls its increments (increment_term and increment_term_plural;
+    null means "PI"/"PIs") and timestamps.
     """
     return await call_backend("GET", "/api/v1/projects/")
 
@@ -32,7 +34,10 @@ async def get_project(
     """
     Get a single project by ID.
 
-    Returns name, description, effort_unit, and timestamps.
+    Returns name, description, effort_unit, the sprint cadence
+    (sprints_per_increment, sprint_length_weeks), what the project calls its
+    increments (increment_term and increment_term_plural; null means "PI"/"PIs"
+    — say that word to people, though the tools keep saying PI) and timestamps.
     Use list_projects first to find the correct project_id.
     """
     return await call_backend("GET", f"/api/v1/projects/{project_id}")

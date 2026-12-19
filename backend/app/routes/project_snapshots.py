@@ -31,6 +31,7 @@ from app.services.date_format import fmt_stamp
 from app.services.events import broadcaster
 from app.services.pi_plan import lift_project_baselines, restore_lifted_baselines
 from app.services.snapshot import (
+    increment_term_from,
     restore_continuations_and_stories,
     restore_features,
     restore_groups,
@@ -300,6 +301,8 @@ async def restore_snapshot(
     project.effort_unit = proj_data.get("effort_unit", "pts")
     project.sprints_per_increment = sprints_per_increment_from(proj_data)
     project.sprint_length_weeks = sprint_length_weeks_from(proj_data)
+    for field, value in increment_term_from(proj_data).items():
+        setattr(project, field, value)
     project.azure_devops_url = proj_data.get("azure_devops_url")
     project.work_item_path_template = proj_data.get("work_item_path_template")
     project.modified_at = datetime.now(timezone.utc)

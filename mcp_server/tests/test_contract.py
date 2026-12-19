@@ -480,3 +480,11 @@ async def test_pi_event_tools_accept_only_the_event_colours():
     for tool in ("create_pi_event", "update_pi_event"):
         schema = await _get_tool_schema(pi_events_mcp, tool)
         assert _color_enums(schema) == [palette], tool
+
+
+def test_the_server_tells_agents_a_project_may_rename_its_increments():
+    """D6: the tools say PI, people may say Quarter. Agents are told which to use where."""
+    from mcp_server.server import mcp
+
+    assert mcp.instructions is not None
+    assert "increment_term" in mcp.instructions and "still say PI" in mcp.instructions

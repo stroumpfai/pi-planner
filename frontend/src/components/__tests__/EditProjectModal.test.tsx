@@ -47,6 +47,8 @@ describe('EditProjectModal — Azure DevOps URL', () => {
       effort_unit: 'pts',
       sprints_per_increment: 5,
       sprint_length_weeks: null,
+      increment_term: null,
+      increment_term_plural: null,
     })
   })
 
@@ -74,6 +76,8 @@ describe('EditProjectModal — Azure DevOps URL', () => {
       effort_unit: 'pts',
       sprints_per_increment: 5,
       sprint_length_weeks: null,
+      increment_term: null,
+      increment_term_plural: null,
     })
   })
 })
@@ -250,5 +254,54 @@ describe('EditProjectModal — sprint length', () => {
     await userEvent.click(screen.getByRole('button', { name: /save/i }))
     await waitFor(() => expect(onClose).toHaveBeenCalled())
     expect(mockApi.update).toHaveBeenCalledWith('proj-1', expect.objectContaining({ sprint_length_weeks: null }))
+  })
+})
+
+describe('EditProjectModal — what increments are called', () => {
+  const onClose = vi.fn()
+  beforeEach(() => {
+    vi.clearAllMocks()
+  })
+
+  const save = async () => {
+    await userEvent.click(screen.getByRole('button', { name: /save/i }))
+    await waitFor(() => expect(onClose).toHaveBeenCalled())
+  }
+
+  it('starts on PI and saves a preset with both forms', async () => {
+    mockApi.update = vi.fn().mockResolvedValue(project)
+    render(<EditProjectModal open project={project} onClose={onClose} />, { wrapper: makeWrapper() })
+    const field = screen.getByLabelText(/increments are called/i)
+    expect(field).toHaveValue('PI')
+    await userEvent.selectOptions(field, 'Quarter / Quarters')
+    await save()
+    expect(mockApi.update).toHaveBeenCalledWith('proj-1', expect.objectContaining({
+      increment_term: 'Quarter', increment_term_plural: 'Quarters',
+    }))
+  })
+
+  it('shows a custom term in its own fields and needs both', async () => {
+    mockApi.update = vi.fn().mockResolvedValue(project)
+    const custom = { ...project, increment_term: 'Release Train', increment_term_plural: 'Release Trains' }
+    render(<EditProjectModal open project={custom} onClose={onClose} />, { wrapper: makeWrapper() })
+    expect(screen.getByLabelText(/increments are called/i)).toHaveValue('custom')
+    expect(screen.getByLabelText('Singular')).toHaveValue('Release Train')
+
+    await userEvent.clear(screen.getByLabelText('Plural'))
+    await userEvent.click(screen.getByRole('button', { name: /save/i }))
+    expect(await screen.findByText('Give the plural')).toBeInTheDocument()
+    expect(mockApi.update).not.toHaveBeenCalled()
+  })
+
+  it('goes back to PI by storing no term', async () => {
+    mockApi.update = vi.fn().mockResolvedValue(project)
+    const semester = { ...project, increment_term: 'Semester', increment_term_plural: 'Semesters' }
+    render(<EditProjectModal open project={semester} onClose={onClose} />, { wrapper: makeWrapper() })
+    expect(screen.getByLabelText(/increments are called/i)).toHaveValue('Semester')
+    await userEvent.selectOptions(screen.getByLabelText(/increments are called/i), 'PI / PIs')
+    await save()
+    expect(mockApi.update).toHaveBeenCalledWith('proj-1', expect.objectContaining({
+      increment_term: null, increment_term_plural: null,
+    }))
   })
 })
