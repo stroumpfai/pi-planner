@@ -146,3 +146,30 @@ def test_the_window_spans_the_dated_columns_only():
     columns = [ReportColumn("a", START, END), ReportColumn("b"), ReportColumn("c", date(2026, 10, 19), date(2026, 10, 30))]
     assert window_of(columns) == (START, date(2026, 10, 30))
     assert window_of([ReportColumn("b")]) is None
+
+
+# ── a long increment's Absences table is cut into readable tables ───────────────
+
+
+def test_a_six_sprint_increment_keeps_one_absences_table():
+    from app.services.team_report import sprint_column_slices
+
+    assert sprint_column_slices(6) == [slice(0, 6)]
+
+
+def test_twenty_six_sprints_are_cut_into_tables_a_page_can_hold():
+    """Found in the cadence manual session: 26 sprint columns on one landscape page
+    left each header overlapping the next and the names one letter per line."""
+    from app.services.team_report import MAX_SPRINT_COLUMNS, sprint_column_slices
+
+    slices = sprint_column_slices(26)
+    covered = [i for s in slices for i in range(26)[s]]
+    assert covered == list(range(26))
+    assert all(s.stop - s.start <= MAX_SPRINT_COLUMNS for s in slices)
+    assert len(slices) > 1
+
+
+def test_an_increment_without_sprint_columns_still_gets_its_table():
+    from app.services.team_report import sprint_column_slices
+
+    assert sprint_column_slices(0) == [slice(0, 0)]

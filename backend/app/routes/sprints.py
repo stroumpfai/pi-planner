@@ -229,7 +229,17 @@ async def add_sprint(
         sprint.start_date, sprint.end_date = next_sprint_dates(last[0].end_date, project.sprint_length_weeks)
     db.add(sprint)
     if sprint.start_date:
-        await refuse_misalignment(db, pi.project_id)
+        try:
+            await refuse_misalignment(db, pi.project_id)
+        except HTTPException as exc:
+            # The dates were generated, not typed, and Add sprint has nothing to
+            # untick: say how to add the sprint anyway.
+            if isinstance(exc.detail, dict):
+                exc.detail["message"] = (
+                    f"{exc.detail['message']} To add the sprint without dates, clear the "
+                    "last sprint's end date first, then date both by hand."
+                )
+            raise
     await db.commit()
     await db.refresh(sprint)
     await broadcaster.broadcast(pi.project_id, _SPRINTS_CHANGED, {"pi_id": pi_id})

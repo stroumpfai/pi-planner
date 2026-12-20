@@ -94,6 +94,27 @@ async def test_403_raises_forbidden(mock_backend, mock_ctx, patch_get_http_reque
     assert err.code == "FORBIDDEN"
 
 
+async def test_403_carries_the_backends_reason(mock_backend, mock_ctx, patch_get_http_request):
+    """A closed increment refuses add_sprint with a 403 that has nothing to do with
+    the caller's role; the agent must be told the real reason."""
+    mock_backend.post("/api/v1/pis/p1/sprints").mock(
+        return_value=httpx.Response(403, json={"detail": "Closed quarters are read-only"})
+    )
+    with pytest.raises(MCPBackendError) as exc_info:
+        await call_backend("POST", "/api/v1/pis/p1/sprints")
+    err = exc_info.value
+    assert err.code == "FORBIDDEN"
+    assert "Closed quarters are read-only" in err.message
+    assert "role" not in err.message
+
+
+async def test_403_without_a_reason_blames_the_role(mock_backend, mock_ctx, patch_get_http_request):
+    mock_backend.post("/api/v1/projects/").mock(return_value=httpx.Response(403))
+    with pytest.raises(MCPBackendError) as exc_info:
+        await call_backend("POST", "/api/v1/projects/")
+    assert exc_info.value.message == "Your role does not permit this action."
+
+
 async def test_413_raises_too_large_with_the_backend_message(mock_backend, mock_ctx, patch_get_http_request):
     mock_backend.post("/api/v1/teams/t1/absences/import/ics").mock(
         return_value=httpx.Response(413, json={"detail": {

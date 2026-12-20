@@ -634,6 +634,19 @@ def _holiday_text(line: HolidayLine) -> str:
 _PDF_CELL: dict[Cell, str] = {FULL: '<font name="ZapfDingbats">4</font>', AM: "am", PM: "pm", OFF: "–"}
 
 
+#: The most sprint columns one Absences table of the PDF carries. A landscape A4
+#: page holds a name and about eight "<PI name>.<n>" headers side by side; a
+#: 26-sprint increment in one table left the headers overlapping.
+MAX_SPRINT_COLUMNS = 8
+
+
+def sprint_column_slices(count: int) -> list[slice]:
+    """The sprint columns of each Absences table of the PDF, in order."""
+    if count <= 0:
+        return [slice(0, 0)]
+    return [slice(i, min(i + MAX_SPRINT_COLUMNS, count)) for i in range(0, count, MAX_SPRINT_COLUMNS)]
+
+
 def render_team_pdf(model: TeamReportModel) -> bytes:
     from reportlab.lib.pagesizes import A4, landscape
     from reportlab.lib.styles import getSampleStyleSheet
@@ -712,13 +725,19 @@ def render_team_pdf(model: TeamReportModel) -> bytes:
 
     story += [Spacer(1, 12), Paragraph("Absences", styles["Heading2"]),
               Paragraph(_esc(_LEGEND), styles["Italic"]), Spacer(1, 4)]
-    per_sprint: list[list[object]] = [["Name", *[_esc(c.label) for c in model.columns]]]
-    per_sprint += [[para(_esc(row.name)), *map(sprint_text, row.sprints)] for row in model.counted]
-    per_sprint.append([para("<b>Team</b>"), *map(sprint_text, model.totals)])
-    per_sprint += [
-        [para(_esc(_marked(row))), *map(sprint_text, row.sprints)] for row in model.not_counted
-    ]
-    story.append(table(per_sprint))
+    for part in sprint_column_slices(len(model.columns)):
+        per_sprint: list[list[object]] = [["Name", *[_esc(c.label) for c in model.columns[part]]]]
+        per_sprint += [
+            [para(_esc(row.name)), *map(sprint_text, row.sprints[part])] for row in model.counted
+        ]
+        per_sprint.append([para("<b>Team</b>"), *map(sprint_text, model.totals[part])])
+        per_sprint += [
+            [para(_esc(_marked(row))), *map(sprint_text, row.sprints[part])]
+            for row in model.not_counted
+        ]
+        if part.start:
+            story.append(Spacer(1, 8))
+        story.append(table(per_sprint))
 
     if model.holidays:
         story += [Spacer(1, 8), Paragraph("Public holidays", styles["Heading3"])]

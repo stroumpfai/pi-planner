@@ -109,7 +109,7 @@ def _raise_for_error(r: httpx.Response) -> None:
             "This team write must carry the If-Match header from the row's last read.",
         )
     if r.status_code == 403:
-        raise MCPBackendError(403, "FORBIDDEN", "Your role does not permit this action.")
+        raise MCPBackendError(403, "FORBIDDEN", _forbidden_reason(r))
     if r.status_code == 413:
         detail = r.json().get("detail") if r.content else None
         message = detail.get("message") if isinstance(detail, dict) else None
@@ -121,6 +121,24 @@ def _raise_for_error(r: httpx.Response) -> None:
     if r.status_code >= 500:
         raise MCPBackendError(r.status_code, "BACKEND_ERROR", "Backend error. Try again later.")
     r.raise_for_status()
+
+
+def _forbidden_reason(r: httpx.Response) -> str:
+    """Why the backend said 403, in its own words.
+
+    Not every 403 is about the caller's role: a closed PI refuses every write
+    ("Closed quarters are read-only"), and blaming the role there sends the agent
+    and its user looking in the wrong place.
+    """
+    try:
+        detail = r.json().get("detail")
+    except Exception:
+        detail = None
+    if isinstance(detail, dict):
+        detail = detail.get("message")
+    if isinstance(detail, str) and detail:
+        return detail if detail.endswith(".") else f"{detail}."
+    return "Your role does not permit this action."
 
 
 def _raise_409(r: httpx.Response) -> None:

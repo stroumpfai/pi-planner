@@ -272,6 +272,8 @@ async def test_a_sprint_added_with_dates_that_clash_with_a_sibling_is_refused(cl
     resp = await client.post(f"/api/v1/pis/{exchange_pi['system_id']}/sprints")
     assert resp.status_code == 409, resp.text
     assert resp.json()["detail"]["error"] == "SPRINT_DATES_MISALIGNED"
+    # The refusal says how to get past it: nothing in Add sprint can be unticked.
+    assert "clear the last sprint's end date" in resp.json()["detail"]["message"]
     assert len(await _sprints(client, exchange_pi["system_id"])) == 1
 
 
