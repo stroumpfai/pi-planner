@@ -6,7 +6,7 @@ which is generated — never edit it by hand.
 
 ```bash
 scripts/check.sh                  # is this clean? — everything but the browser suite (~70s)
-scripts/check.sh --with-e2e       # add Cypress (~3 min: 4 parallel stacks); stamps main as pushable
+scripts/check.sh --with-e2e       # add Cypress (~1 min more: 4 parallel stacks); stamps main as pushable
 scripts/check.sh --quick          # static checks only, no test suites (~10s)
 ```
 
@@ -204,16 +204,29 @@ traps and the `cy.openProject` / `cy.openPI` / `cy.enterEditMode` helpers.
 `scripts/e2e.sh` stands up a throwaway backend on :8901 with its own SQLite file,
 seeds `testuser` and `testuser2`, runs the suite and tears it all down.
 
-**Speed: the suite is cut into slices, each on its own stack.** The 159 tests run
-about 1.9 s each and nothing in them is a fixed sleep, so a single stack needs ~5 min
+**Speed: the suite is cut into slices, each on its own stack.** The 217 tests run
+about 1 s each and nothing in them is a fixed sleep, so a single stack needs ~4.5 min
 and the only real lever is running slices at once. Because every stack has its own
 ports, SQLite file and vite cache, the global `test/reset` in one cannot touch another.
-The stacks' dev servers run without Vite's live-reload socket (`VITE_NO_RELOAD`): under
-four stacks that socket drops now and then, Vite's client reloads the page, and whichever
-test had a dialog open failed with nothing wrong in the app.
+
+**A headless run serves a production build, not the dev server.** Each stack runs
+`vite build` (about a second) and `vite preview`, which proxies `/api` the same way. The
+dev server sends a page as ~250 separate modules; under parallel stacks it now and then
+left a page half-loaded and blank (the app never started, nothing in the console), and
+its live-reload client reloaded pages mid-test. The build loads in a few requests, has
+no live reload, and cut the suite from ~3 min to ~1 min on four stacks. `--open` keeps
+the dev server, so a spec can be edited while it runs. Each stack also has its own
+Cypress downloads and screenshots folders, in its temporary directory: shared ones were
+emptied by whichever stack started next.
+
+**A failed test explains itself.** `cypress/support/diagnose.ts` prints the page's URL,
+the text on screen, its console and uncaught errors and its slow resources to the run's
+log, and a failed stack keeps its Cypress, backend and vite logs and screenshots in
+`$TMPDIR/pi-planner-e2e-failed/stack-<port>/`. A "never found" timeout then comes with a
+reason: that is how a 404 retry losing its query function was found (`useIncrementTerm`).
 
 ```bash
-scripts/e2e.sh --parallel 4          # four stacks (ports 8901–8904 / 5901–5904), ~1.5 min
+scripts/e2e.sh --parallel 4          # four stacks (ports 8901–8904 / 5901–5904), ~1 min
 scripts/e2e.sh --shard 2/4           # one slice — what each CI matrix job runs
 scripts/e2e.sh --summary out.json    # also write counts and per-spec times as JSON
 ```

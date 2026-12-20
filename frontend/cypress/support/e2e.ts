@@ -1,4 +1,5 @@
 import 'cypress-real-events'
+import './diagnose'
 
 // Cypress runs in Electron, a Chromium, so the export dialogs would open the
 // native "Save as" picker (showSaveFilePicker) and hang the run waiting on it.

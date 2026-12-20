@@ -17,8 +17,10 @@
 # Every stack is fully isolated (own ports, own SQLite file, own vite cache), which
 # is what makes sharding safe despite the suite's global POST /test/reset. Slices
 # come from scripts/e2e-shard.py, weighted by scripts/e2e-timings.json.
-# The dev servers run without Vite's live-reload socket (VITE_NO_RELOAD): when it
-# drops under load, Vite reloads the page in the middle of a test.
+# A headless run serves a production build of the frontend (vite preview), not the
+# dev server: one bundle instead of ~250 modules a page, and no live reload. Under
+# parallel stacks the dev server now and then left a page half-loaded and blank, or
+# reloaded it mid-test. --open keeps the dev server, for editing while it runs.
 #
 set -euo pipefail
 
@@ -108,6 +110,14 @@ cleanup() {
   if [[ $code -ne 0 && -f "$WORKDIR/vite.log" ]]; then
     echo "==> vite log (last 30 lines)"; tail -30 "$WORKDIR/vite.log"
   fi
+  # Keep what explains a failure: the Cypress log (cypress/support/diagnose.ts prints
+  # what the page saw), both servers' logs and the screenshots.
+  if [[ $code -ne 0 ]]; then
+    local keep="${TMPDIR:-/tmp}/pi-planner-e2e-failed/stack-$FRONTEND_PORT"
+    rm -rf "$keep"; mkdir -p "$keep"
+    cp -r "$WORKDIR"/{backend.log,vite.log,cypress.log,screenshots} "$keep"/ 2>/dev/null || true
+    echo "==> kept logs and screenshots in $keep"
+  fi
   rm -rf "$WORKDIR"
   exit $code
 }
@@ -164,10 +174,21 @@ echo "==> starting backend on :$BACKEND_PORT"
   --host 127.0.0.1 --port "$BACKEND_PORT" >"$WORKDIR/backend.log" 2>&1) &
 
 echo "==> starting frontend on :$FRONTEND_PORT"
-(cd "$ROOT/frontend" && VITE_PORT="$FRONTEND_PORT" \
-  VITE_API_TARGET="http://localhost:$BACKEND_PORT" \
-  VITE_CACHE_DIR="$WORKDIR/vite-cache" VITE_NO_RELOAD=1 \
-  exec npx vite >"$WORKDIR/vite.log" 2>&1) &
+if [[ "$MODE" == "open" ]]; then
+  (cd "$ROOT/frontend" && VITE_PORT="$FRONTEND_PORT" \
+    VITE_API_TARGET="http://localhost:$BACKEND_PORT" VITE_CACHE_DIR="$WORKDIR/vite-cache" \
+    exec npx vite >"$WORKDIR/vite.log" 2>&1) &
+else
+  # A build takes about a second; each stack builds its own, so stacks share nothing.
+  (cd "$ROOT/frontend" && VITE_CACHE_DIR="$WORKDIR/vite-cache" \
+    npx vite build --outDir "$WORKDIR/dist" >"$WORKDIR/vite.log" 2>&1) \
+    || { tail -30 "$WORKDIR/vite.log"; exit 1; }
+  # vite preview proxies /api as the dev server does (preview.proxy follows server.proxy).
+  (cd "$ROOT/frontend" && VITE_API_TARGET="http://localhost:$BACKEND_PORT" \
+    VITE_CACHE_DIR="$WORKDIR/vite-cache" \
+    exec npx vite preview --outDir "$WORKDIR/dist" --port "$FRONTEND_PORT" --strictPort \
+    >>"$WORKDIR/vite.log" 2>&1) &
+fi
 
 echo "==> waiting for both servers"
 for _ in $(seq 1 60); do
@@ -193,8 +214,12 @@ if [[ "$MODE" == "open" ]]; then
 fi
 
 # tee keeps the log for --summary; pipefail makes the pipeline carry cypress's status.
+# Downloads and screenshots go in this stack's own directory: in frontend/cypress/
+# they were shared by every stack, emptied by whichever started next, and watched by
+# every stack's dev server.
 rc=0
 env -u ELECTRON_RUN_AS_NODE CYPRESS_baseUrl="http://localhost:$FRONTEND_PORT" \
+  CYPRESS_downloadsFolder="$WORKDIR/downloads" CYPRESS_screenshotsFolder="$WORKDIR/screenshots" \
   npx cypress run "$@" 2>&1 | tee "$WORKDIR/cypress.log" || rc=1
 if [[ -n "$SUMMARY" ]]; then
   python3 "$ROOT/scripts/e2e-summary.py" parse "$WORKDIR/cypress.log" >"$SUMMARY" || true

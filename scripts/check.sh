@@ -3,7 +3,7 @@
 # The single definition of "clean" for this repo.
 #
 #   scripts/check.sh            # everything except the browser suite (~70s)
-#   scripts/check.sh --with-e2e # add Cypress (~3 min total: 4 parallel stacks)
+#   scripts/check.sh --with-e2e # add Cypress (~1 min more: 4 parallel stacks)
 #   scripts/check.sh --quick    # static checks only, no test suites (~20s)
 #
 # Checks run cheapest-first and the script stops at the first failure, so a
