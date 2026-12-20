@@ -399,3 +399,34 @@ describe('AchievementView', () => {
     expect(screen.queryByRole('columnheader', { name: /^Q3-2026\.1 / })).not.toBeInTheDocument()
   })
 })
+
+// plan-test-cadence.md F3: a team spans projects, so it names their increments by
+// name and never by one project's word for them, nor by "PI" (ADR 0026, rule 6).
+describe('AchievementView — a team serving a Quarter project and a PI project', () => {
+  it('shows no project’s word for its increments, and no "PI"', async () => {
+    mockApi.get.mockImplementation((url: string) => {
+      if (url.endsWith('/achievement')) {
+        return Promise.resolve({
+          data: report({
+            sprints: [
+              sprint({ pi_name: 'Q3-2026', label: 'Q3-2026.1' }),
+              sprint({ sprint_id: 's-2', pi_id: 'pi-2', pi_name: '2026.4', sprint_number: 1, label: '2026.4.1',
+                start_date: '2026-07-27', end_date: '2026-08-07' }),
+            ],
+            projects: [alpha(), beta()],
+          }),
+          headers: {},
+        })
+      }
+      if (url === '/projects/p-alpha') {
+        return Promise.resolve({ data: { ...alphaProject, increment_term: 'Quarter', increment_term_plural: 'Quarters' }, headers: {} })
+      }
+      return Promise.resolve({ data: { ...alphaProject, system_id: 'p-beta', name: 'Beta' }, headers: {} })
+    })
+    render(<AchievementView teamId="t-1" onOpenProjects={vi.fn()} />, { wrapper: wrapper() })
+
+    await screen.findByText('Q3-2026.1')
+    expect(screen.getByText('2026.4.1')).toBeInTheDocument()
+    expect(document.body.textContent).not.toMatch(/\b(PIs?|Quarters?)\b/)
+  })
+})

@@ -676,7 +676,7 @@ def render_team_pdf(model: TeamReportModel) -> bytes:
         [
             para(_esc(row.name)), para(_esc(row.role or "")), para(_esc(row.organisation or "")),
             para(_esc(_active_text(row))
-                 + ("" if row.active_in_window else f"<br/><i>not active during this {model.period}</i>")),
+                 + ("" if row.active_in_window else f"<br/><i>not active during this {_esc(model.period)}</i>")),
             "yes" if row.counts_towards_capacity else "no",
             _num(row.hours_per_day), _focus(row.focus),
         ]
@@ -698,7 +698,7 @@ def render_team_pdf(model: TeamReportModel) -> bytes:
     ]
     story.append(table(week))
     if model.changes:
-        story += [Spacer(1, 8), Paragraph(f"Changes during this {model.period}", styles["Heading3"])]
+        story += [Spacer(1, 8), Paragraph(f"Changes during this {_esc(model.period)}", styles["Heading3"])]
         changes: list[list[object]] = [["Name", "From", *day_names, *_PER_DAY]]
         changes += [
             [
@@ -731,7 +731,7 @@ def render_team_pdf(model: TeamReportModel) -> bytes:
             story += [para("• " + _esc(entry)) for entry in row.absences]
             story.append(Spacer(1, 4))
     elif model.window is not None:
-        story.append(Paragraph(f"No absences in this {model.period}.", styles["Italic"]))
+        story.append(Paragraph(f"No absences in this {_esc(model.period)}.", styles["Italic"]))
     return _build_pdf(story, pagesize=pagesize)
 
 

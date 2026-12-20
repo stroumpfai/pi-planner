@@ -471,3 +471,81 @@ async def test_summarize_project_without_an_active_pi_reads_no_sprints(mock_back
     assert result["active_pi"] is None
     assert result["sprints"] == []
     assert not [c for c in mock_backend.calls if "/sprints" in str(c.request.url)]
+
+
+async def test_summarize_project_hands_the_agent_the_projects_term(mock_backend, mock_ctx, patch_get_http_request):
+    """M3: the summary's project carries the cadence and the term, which the tool's
+    description names, so the agent can say "Quarter" to people."""
+    cadence = {
+        "sprints_per_increment": 6, "sprint_length_weeks": 2,
+        "increment_term": "Quarter", "increment_term_plural": "Quarters",
+    }
+    mock_backend.get(f"/api/v1/projects/{PROJECT_ID}").mock(
+        return_value=httpx.Response(200, json={"system_id": PROJECT_ID, "name": "ISK", **cadence})
+    )
+    mock_backend.get(f"/api/v1/projects/{PROJECT_ID}/pis").mock(return_value=httpx.Response(200, json=[]))
+    mock_backend.get(f"/api/v1/projects/{PROJECT_ID}/features").mock(return_value=httpx.Response(200, json=[]))
+    mock_backend.get(f"/api/v1/projects/{PROJECT_ID}/pbis").mock(return_value=httpx.Response(200, json=[]))
+
+    result = await summarize_project(project_id=PROJECT_ID, ctx=mock_ctx)
+    assert {key: result["project"][key] for key in cadence} == cadence
+    doc = summarize_project.__doc__ or ""
+    assert "increment_term" in doc and "sprints_per_increment" in doc
+
+
+# ── increments of any length (plan-test-cadence.md M1, M2) ───────────────────
+
+async def test_apply_pbi_sprint_plan_reports_the_real_sprint_count_of_a_refusal(
+    mock_backend, mock_ctx, patch_get_http_request
+):
+    """The agent is told why a placement failed, with the PI's own count, not a bare code."""
+    _lock_mocks(mock_backend)
+    mock_backend.post(f"/api/v1/pbis/{PBI_ID_1}/place").mock(
+        return_value=httpx.Response(422, json={"detail": {
+            "error": "SPRINT_NOT_IN_PI",
+            "message": "Sprint index 6 is not in this PI: it has 6 sprints (indices 0–5).",
+        }})
+    )
+    from mcp_server.tools.workflows import SprintAssignment
+    result = await apply_pbi_sprint_plan(
+        project_id=PROJECT_ID, assignments=[SprintAssignment(pbi_id=PBI_ID_1, sprint_index=6)], ctx=mock_ctx,
+    )
+    assert result["placed"] == 0
+    [error] = result["errors"]
+    assert error["pbi_id"] == PBI_ID_1
+    assert "SPRINT_NOT_IN_PI" in error["message"]
+    assert "it has 6 sprints" in error["message"]
+
+
+def _stories(count: int, effort: int) -> list[dict]:
+    return [
+        {**PBI_RESP_1, "system_id": f"00000000-0000-0000-0000-{n:012d}", "title": f"Story {n}", "effort": effort}
+        for n in range(count)
+    ]
+
+
+def _mock_plan_reads(mock_backend, sprint_count: int, stories: list[dict]) -> None:
+    sprints = [{"system_id": f"sprint-{i}", "sprint_index": i, "available": 10, "effort": 0} for i in range(sprint_count)]
+    mock_backend.get(f"/api/v1/pis/{PI_ID}/sprints").mock(return_value=httpx.Response(200, json=sprints))
+    mock_backend.get(f"/api/v1/projects/{PROJECT_ID}/features").mock(
+        return_value=httpx.Response(200, json=[{**FEATURE_RESP_1, "pi_id": PI_ID, "location": "pi"}])
+    )
+    mock_backend.get(f"/api/v1/projects/{PROJECT_ID}/pbis").mock(return_value=httpx.Response(200, json=stories))
+
+
+async def test_propose_pbi_sprint_plan_spreads_over_every_sprint_of_a_six_sprint_pi(
+    mock_backend, mock_ctx, patch_get_http_request
+):
+    _mock_plan_reads(mock_backend, 6, _stories(6, 10))  # one story fills one sprint
+    result = await propose_pbi_sprint_plan(project_id=PROJECT_ID, pi_id=PI_ID, ctx=mock_ctx)
+    assert sorted(a["sprint_index"] for a in result["assignments"]) == [0, 1, 2, 3, 4, 5]
+    assert result["unassigned"] == []
+    assert [s["sprint_index"] for s in result["sprint_summary"]] == [0, 1, 2, 3, 4, 5]
+
+
+async def test_propose_pbi_sprint_plan_over_a_one_sprint_pi(mock_backend, mock_ctx, patch_get_http_request):
+    _mock_plan_reads(mock_backend, 1, _stories(3, 5))
+    result = await propose_pbi_sprint_plan(project_id=PROJECT_ID, pi_id=PI_ID, ctx=mock_ctx)
+    assert [a["sprint_index"] for a in result["assignments"]] == [0, 0]
+    assert len(result["unassigned"]) == 1
+    assert result["sprint_summary"] == [{"sprint_index": 0, "available": 10, "planned_effort": 10, "remaining": 0}]

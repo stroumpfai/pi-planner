@@ -42,6 +42,34 @@ async def test_get_project_calls_correct_path(mock_backend, mock_ctx, patch_get_
     assert result["name"] == "Alpha"
 
 
+# The cadence a project plans by, and what it calls its increments (plan-test-cadence.md M3).
+CADENCE = {
+    "sprints_per_increment": 6,
+    "sprint_length_weeks": 2,
+    "increment_term": "Quarter",
+    "increment_term_plural": "Quarters",
+}
+
+
+async def test_list_projects_and_get_project_carry_the_cadence(mock_backend, mock_ctx, patch_get_http_request):
+    project = {"system_id": PROJECT_ID, "name": "Alpha", **CADENCE}
+    mock_backend.get("/api/v1/projects/").mock(return_value=httpx.Response(200, json=[project]))
+    mock_backend.get(f"/api/v1/projects/{PROJECT_ID}").mock(return_value=httpx.Response(200, json=project))
+
+    [listed] = (await list_projects(ctx=mock_ctx))["items"]
+    got = await get_project(project_id=PROJECT_ID, ctx=mock_ctx)
+    for result in (listed, got):
+        assert {key: result[key] for key in CADENCE} == CADENCE
+
+
+async def test_the_project_tools_tell_the_agent_to_say_the_projects_word():
+    for tool in (list_projects, get_project):
+        doc = tool.__doc__ or ""
+        for key in CADENCE:
+            assert key in doc, (tool.__name__, key)
+        assert '"PI"/"PIs"' in doc
+
+
 async def test_list_pis_calls_correct_path(mock_backend, mock_ctx, patch_get_http_request):
     mock_backend.get(f"/api/v1/projects/{PROJECT_ID}/pis").mock(
         return_value=httpx.Response(200, json=[{"system_id": PI_ID}])

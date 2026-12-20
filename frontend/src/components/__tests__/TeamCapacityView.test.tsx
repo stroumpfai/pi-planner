@@ -408,3 +408,35 @@ describe('TeamCapacityView minimap', () => {
     )
   })
 })
+
+// plan-test-cadence.md F3: a team spans projects, so it names their increments by
+// name and never by one project's word for them, nor by "PI" (ADR 0026, rule 6).
+describe('TeamCapacityView — a team serving a Quarter project and a PI project', () => {
+  it('shows no project’s word for its increments, and no "PI"', async () => {
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    qc.setQueryData(['projects', 'p-1'], { system_id: 'p-1', name: 'ISK Portal', increment_term: 'Quarter', increment_term_plural: 'Quarters' })
+    const row = (projectId: string, name: string) => ({
+      project_id: projectId, name, effort_unit: 'pts', share_pct: 50, available_source: 'factor' as const,
+      units_per_pd: 1, person_days: [3.45, 3.45], units: [3.45, 3.45], proposed_available: [3, 3],
+    })
+    mockApi.get.mockResolvedValue({
+      data: report({
+        sprints: [
+          sprint(),
+          sprint({ sprint_id: 's-2', pi_id: 'pi-2', pi_name: '2026.2', label: '2026.2.1', start_date: '2026-04-20', end_date: '2026-05-01' }),
+        ],
+        members: [{ member_id: 'm-1', name: 'Marta Lindqvist', counts_towards_capacity: true, cells: [alice, alice] }],
+        team: [alice, alice],
+        projects: [row('p-1', 'ISK Portal'), row('p-2', 'Payments')],
+      }),
+      headers: {},
+    })
+    render(<TeamCapacityView teamId="t-1" onOpenProjects={vi.fn()} />, {
+      wrapper: ({ children }) => <QueryClientProvider client={qc}>{children}</QueryClientProvider>,
+    })
+
+    await screen.findByText('Marta Lindqvist')
+    expect(screen.getAllByText(/Q2-2026\.1|2026\.2\.1/).length).toBeGreaterThanOrEqual(2)
+    expect(document.body.textContent).not.toMatch(/\b(PIs?|Quarters?)\b/)
+  })
+})

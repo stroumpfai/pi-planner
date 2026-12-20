@@ -413,6 +413,25 @@ describe('PIBoardPage export buttons', () => {
     expect(minWidth).toContain('2 * var(--sprint-col-min)')
   })
 
+  // plan-test-cadence.md F4: the same rule at any count a project can choose (1–26).
+  it.each([1, 13, 26])('lays out %i sprints: one header each, numbered 1…n, and a board that scrolls past them', async (count) => {
+    board.sprints = Array.from({ length: count }, (_, i) => ({
+      ...fakeSprint, system_id: `sp-${i}`, name: `Sprint ${i + 1}`, sprint_index: i, start_date: null, end_date: null,
+    }))
+    const { container } = render(<PIBoardPage projectId="proj-1" piId="pi-1" />, { wrapper: makeWrapper() })
+    await screen.findByText(`Sprint ${count}`)
+
+    const columns = [...container.querySelectorAll<HTMLElement>('[class*="min-w-(--sprint-col-min)"]')]
+    const rows = new Set(columns.map((c) => c.parentElement))
+    expect(rows.size).toBeGreaterThanOrEqual(2) // the sprint header and the swimlane
+    for (const row of rows) expect(columns.filter((c) => c.parentElement === row)).toHaveLength(count)
+    expect(screen.getAllByText(/^Sprint \d+$/).map((label) => label.textContent)).toEqual(
+      Array.from({ length: count }, (_, i) => `Sprint ${i + 1}`),
+    )
+    const minWidth = [...container.querySelectorAll<HTMLElement>('div')].find((d) => d.style.minWidth)?.style.minWidth
+    expect(minWidth).toContain(`${count} * var(--sprint-col-min)`)
+  })
+
   it('opens and closes the Available editor from a sprint column', async () => {
     board.sprints = [fakeSprint]
     useAuthStore.setState({

@@ -137,6 +137,16 @@ edit-lock enforcement, CSV import, snapshots and diffing, PI export and reports,
 and `test_migrations.py`, which walks the Alembic chain so a bad migration fails
 here rather than on deploy.
 
+A rule is tested in the file named after it (`test_add_remove_sprint.py`,
+`test_sprint_length.py`, …). `test_cadence_seams.py` holds the seams between a
+project's cadence (ADR 0026) and the features that existed before it: an increment
+of 1, 6, 11 or 26 sprints, or one that just gained or lost a sprint, going through CSV
+placement, the team calendar and push, the edit lock, the snapshot diff,
+Achievement, the PI forecast, export file names and the saved plan. It also feeds a
+term with markup through every renderer that prints it (dashboard, snapshot diff,
+Markdown and PDF reports). A new feature that reads sprints
+belongs there too.
+
 `check.sh` runs this suite in parallel (`pytest -n auto`, pytest-xdist), which cuts
 it from about 3 min to about 30s. Each test builds its own in-memory SQLite engine,
 so tests share no state across workers; keep it that way. Plain `pytest tests/`
@@ -235,6 +245,7 @@ drag, the review panel). `csv-refresh.cy.ts` lists the three it handed down.
 | `edit-lock` | Acquire, release, heartbeat, lock held by another user |
 | `swimlanes` | Swimlane CRUD, collapse/expand all, focus mode |
 | `pi-planning` | PI create, state transitions, single-in-progress rule, feature drag, grouping, group and PBI drops onto sprint cells |
+| `sprint-cadence` / `add-remove-sprint` | A project's sprints per increment, sprint length and increment name; a Quarter project from creation to a group a shorter Quarter cannot hold; a 26-sprint increment used at its far end; adding a sprint and removing the last one behind its preview |
 | `snapshots-and-states` | Snapshot create and restore; State lists add, separation, guarded delete |
 | `snapshot-diff` | The server-rendered diff page in a browser, and its auto-refresh |
 | `admin-users` | User management, password policy, reader and editor RBAC |

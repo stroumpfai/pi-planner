@@ -305,3 +305,28 @@ describe('EditProjectModal — what increments are called', () => {
     }))
   })
 })
+
+describe('EditProjectModal — cadence in the project’s own word (plan-test-cadence.md F2)', () => {
+  const onClose = vi.fn()
+  beforeEach(() => {
+    vi.clearAllMocks()
+  })
+
+  it('says the count applies to new quarters only, in the project’s word', () => {
+    const quarterly = { ...project, increment_term: 'Quarter', increment_term_plural: 'Quarters', sprints_per_increment: 6 }
+    render(<EditProjectModal open project={quarterly} onClose={onClose} />, { wrapper: makeWrapper() })
+    expect(screen.getByLabelText('Sprints per Quarter')).toHaveValue(6)
+    expect(screen.getByText(/applies to new quarters; existing ones keep their sprints/i)).toBeInTheDocument()
+  })
+
+  it('refuses a custom term over 20 characters, in the form', async () => {
+    mockApi.update = vi.fn().mockResolvedValue(project)
+    render(<EditProjectModal open project={project} onClose={onClose} />, { wrapper: makeWrapper() })
+    await userEvent.selectOptions(screen.getByLabelText(/increments are called/i), 'Custom…')
+    await userEvent.type(screen.getByLabelText('Singular'), 'Program Increment Train')  // 23 characters
+    await userEvent.type(screen.getByLabelText('Plural'), 'Trains')
+    await userEvent.click(screen.getByRole('button', { name: /save/i }))
+    expect(await screen.findByText('At most 20 characters')).toBeInTheDocument()
+    expect(mockApi.update).not.toHaveBeenCalled()
+  })
+})

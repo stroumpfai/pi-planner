@@ -390,6 +390,30 @@ describe('EditPIModal — adding and removing sprints', () => {
       ])
     })
 
+    it('dates a sprint just added along with the others (plan-test-cadence.md F5)', async () => {
+      mockSprintLength(2)
+      withSprints(twoSprints)
+      updateMutateAsync.mockResolvedValue(fakePI)
+      const props = { ...defaultProps, pi: { ...fakePI, start_date: '2027-01-04' } }
+      const { rerender } = render(<EditPIModal {...props} />, { wrapper: makeWrapper() })
+      await userEvent.click(screen.getByRole('button', { name: /add sprint/i }))
+      expect(addSprintMutate).toHaveBeenCalled()
+      // The added sprint arrives undated, as the server makes it.
+      const added = { ...fakeSprint, system_id: 's-3', sprint_index: 2, start_date: null, end_date: null }
+      withSprints([...twoSprints, added])
+      rerender(<EditPIModal {...props} />)
+
+      await userEvent.click(fill()!)
+      await userEvent.click(screen.getByRole('button', { name: /^save$/i }))
+      await waitFor(() => expect(sprintsService.sprintsApi.update).toHaveBeenCalledTimes(3))
+      const calls = vi.mocked(sprintsService.sprintsApi.update).mock.calls
+      expect(calls.map(([id, body]) => [id, body.start_date, body.end_date])).toEqual([
+        [twoSprints[0].system_id, '2027-01-04', '2027-01-17'],
+        [twoSprints[1].system_id, '2027-01-18', '2027-01-31'],
+        ['s-3', '2027-02-01', '2027-02-14'],
+      ])
+    })
+
     it('is not offered on a closed PI', () => {
       mockSprintLength(2)
       render(<EditPIModal {...defaultProps} pi={{ ...fakePI, state: 'closed', start_date: '2027-01-04' }} />, { wrapper: makeWrapper() })

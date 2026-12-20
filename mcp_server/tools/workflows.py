@@ -307,8 +307,9 @@ async def apply_pbi_sprint_plan(
     Call propose_pbi_sprint_plan first, let the user review/adjust, then call this.
     Acquires the edit lock once for the entire batch.
     Each PBI's parent feature must already be in a PI swimline.
-    PBIs that are already in a group are skipped (reported in errors).
-    Returns {"placed": n, "errors": [{"pbi_id": "...", "error": "..."}]}.
+    PBIs that are already in a group are skipped (reported in errors), as are
+    sprint indices the PI does not have: the message gives its real sprint count.
+    Returns {"placed": n, "errors": [{"pbi_id": "...", "error": "...", "message": "..."}]}.
     """
     placed = 0
     errors = []
@@ -324,7 +325,7 @@ async def apply_pbi_sprint_plan(
             except MCPBackendError as exc:
                 if exc.code == "LOCKED":
                     raise  # lock lost mid-batch — abort entirely
-                errors.append({"pbi_id": a.pbi_id, "error": exc.code})
+                errors.append({"pbi_id": a.pbi_id, "error": exc.code, "message": exc.message})
     return {"placed": placed, "errors": errors}
 
 
@@ -338,10 +339,13 @@ async def summarize_project(
 
     Read-only — no lock is acquired.
     Useful for getting an overview before planning, or for reporting current status.
+    The project carries its cadence (sprints_per_increment, sprint_length_weeks) and what
+    it calls its increments (increment_term and increment_term_plural; null means
+    "PI"/"PIs"): say that word to people, though the tools keep saying PI.
 
     Returns:
     {
-      "project": {name, effort_unit, ...},
+      "project": {name, effort_unit, sprints_per_increment, increment_term, ...},
       "active_pi": {name, state, start_date, end_date} | null,
       "sprints": [{"sprint_index": 0, "available": 50, "effort": 30, "utilisation_pct": 60}],
       "features": {"total": 12, "in_backlog": 4, "in_pi": 8},

@@ -445,3 +445,19 @@ describe('TeamProjectsView', () => {
     expect(screen.queryByRole('button', { name: 'Update projects' })).not.toBeInTheDocument()
   })
 })
+
+// plan-test-cadence.md F3: a team spans projects, so it never speaks of one
+// project's increments in that project's word, nor says "PI" (ADR 0026, rule 6).
+describe('TeamProjectsView — a team serving a Quarter project and a PI project', () => {
+  it('shows no project’s word for its increments, and no "PI"', async () => {
+    const quarterly = { ...project('p-1', 'ISK Portal'), increment_term: 'Quarter', increment_term_plural: 'Quarters' }
+    respondWith({
+      assignments: [assignment(), assignment({ system_id: 'a-2', project_id: 'p-2', project_name: 'Payments', share_pct: 30 })],
+      projects: [quarterly, project('p-2', 'Payments')],
+    })
+    view()
+
+    await rowOf('Payments')
+    expect(document.body.textContent).not.toMatch(/\b(PIs?|Quarters?)\b/)
+  })
+})

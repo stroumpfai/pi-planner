@@ -109,3 +109,43 @@ async def test_delete_group_returns_empty(mock_backend, mock_ctx, patch_get_http
     )
     result = await delete_group(group_id=GROUP_ID, project_id=PROJECT_ID, ctx=mock_ctx)
     assert result == {}
+
+
+# ── an index past the PI's last sprint (plan-test-cadence.md M1) ─────────────
+
+_PAST_THE_PI = {"detail": {
+    "error": "SPRINT_NOT_IN_PI",
+    "message": "Sprint index 6 is not in this PI: it has 6 sprints (indices 0–5).",
+}}
+
+
+async def test_create_group_passes_on_the_refusal_of_an_index_past_the_pi(
+    mock_backend, mock_ctx, patch_get_http_request
+):
+    """Only the backend knows how many sprints a PI has; its refusal reaches the agent whole."""
+    from mcp_server.backend import MCPBackendError
+    _lock_mocks(mock_backend)
+    mock_backend.post(f"/api/v1/swimlines/{SWIMLINE_ID}/groups").mock(
+        return_value=httpx.Response(422, json=_PAST_THE_PI)
+    )
+    with pytest.raises(MCPBackendError) as excinfo:
+        await create_group(
+            swimline_id=SWIMLINE_ID, project_id=PROJECT_ID,
+            name="Late", feature_id=FEATURE_ID, sprint_index=6, ctx=mock_ctx,
+        )
+    assert excinfo.value.code == "VALIDATION_ERROR"
+    assert "SPRINT_NOT_IN_PI" in excinfo.value.message
+    assert "it has 6 sprints" in excinfo.value.message
+
+
+async def test_update_group_passes_on_the_refusal_of_an_index_past_the_pi(
+    mock_backend, mock_ctx, patch_get_http_request
+):
+    from mcp_server.backend import MCPBackendError
+    _lock_mocks(mock_backend)
+    mock_backend.patch(f"/api/v1/groups/{GROUP_ID}").mock(
+        return_value=httpx.Response(422, json=_PAST_THE_PI)
+    )
+    with pytest.raises(MCPBackendError) as excinfo:
+        await update_group(group_id=GROUP_ID, project_id=PROJECT_ID, sprint_index=6, ctx=mock_ctx)
+    assert "it has 6 sprints" in excinfo.value.message
