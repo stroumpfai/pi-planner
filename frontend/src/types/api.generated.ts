@@ -3981,6 +3981,11 @@ export interface components {
             target_pi_id: string;
             /** Target Swimline Id */
             target_swimline_id?: string | null;
+            /**
+             * New Swimline Name
+             * @description Create a swimline of this name in the target PI, in the same transaction as the move
+             */
+            new_swimline_name?: string | null;
             /** Pbi Ids */
             pbi_ids?: string[] | null;
         };
@@ -4127,7 +4132,12 @@ export interface components {
             /** Target Pi Id */
             target_pi_id: string;
             /** Target Swimline Id */
-            target_swimline_id: string;
+            target_swimline_id?: string | null;
+            /**
+             * New Swimline Name
+             * @description Create a swimline of this name in the target PI, in the same transaction as the move
+             */
+            new_swimline_name?: string | null;
             /** Pbi Ids */
             pbi_ids: string[];
         };

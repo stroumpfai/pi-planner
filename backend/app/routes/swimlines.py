@@ -16,6 +16,7 @@ from app.schemas.swimline import SwimlineReorder
 from app.services.effort import pi_available, swimline_efforts
 from app.services.events import broadcaster
 from app.services.increment_term import pi_term
+from app.services.swimline_create import next_order_index
 
 router = APIRouter(tags=["swimlines"])
 
@@ -33,17 +34,6 @@ async def _get_swimline_or_404(db: AsyncSession, swimline_id: str) -> Swimline:
     if not swimline:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Swimline not found")
     return swimline
-
-
-async def _next_order_index(db: AsyncSession, pi_id: str) -> int:
-    result = await db.execute(
-        select(Swimline.order_index)
-        .where(Swimline.pi_id == pi_id)
-        .order_by(Swimline.order_index.desc())
-        .limit(1)
-    )
-    current_max = result.scalar_one_or_none()
-    return (current_max or 0) + 1
 
 
 @router.get("/api/v1/pis/{pi_id}/swimlines")
@@ -83,7 +73,7 @@ async def create_swimline(
     if not pi:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="PI not found")
 
-    order_index = body.order_index if body.order_index is not None else await _next_order_index(db, pi_id)
+    order_index = body.order_index if body.order_index is not None else await next_order_index(db, pi_id)
 
     swimline = Swimline(pi_id=pi_id, name=body.name, order_index=order_index)
     db.add(swimline)

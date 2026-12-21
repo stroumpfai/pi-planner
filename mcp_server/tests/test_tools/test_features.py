@@ -174,6 +174,14 @@ async def test_split_feature(mock_backend, mock_ctx, patch_get_http_request):
         "pbi_ids": [PBI_ID],
     }
 
+    await split_feature(
+        feature_id=FEATURE_ID, project_id=PROJECT_ID, target_pi_id=PI2_ID,
+        new_swimline_name="Team Beta", pbi_ids=[PBI_ID], ctx=mock_ctx,
+    )
+    assert _last_call_body(mock_backend, f"/features/{FEATURE_ID}/split") == {
+        "target_pi_id": PI2_ID, "new_swimline_name": "Team Beta", "pbi_ids": [PBI_ID],
+    }
+
 
 async def test_cancel_continuation(mock_backend, mock_ctx, patch_get_http_request):
     _lock_mocks(mock_backend)
@@ -214,6 +222,14 @@ async def test_carry_feature_to_pi_sends_only_what_was_given(mock_backend, mock_
     )
     assert _last_call_body(mock_backend, f"/features/{FEATURE_ID}/carry") == {
         "target_pi_id": PI2_ID, "target_swimline_id": SWIMLINE2_ID, "pbi_ids": [PBI_ID],
+    }
+
+    await carry_feature_to_pi(
+        feature_id=FEATURE_ID, project_id=PROJECT_ID, target_pi_id=PI2_ID, ctx=mock_ctx,
+        new_swimline_name="Payments",
+    )
+    assert _last_call_body(mock_backend, f"/features/{FEATURE_ID}/carry") == {
+        "target_pi_id": PI2_ID, "new_swimline_name": "Payments",
     }
 
 

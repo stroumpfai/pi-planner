@@ -15241,6 +15241,19 @@
             ],
             "title": "Target Swimline Id"
           },
+          "new_swimline_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "New Swimline Name",
+            "description": "Create a swimline of this name in the target PI, in the same transaction as the move"
+          },
           "pbi_ids": {
             "anyOf": [
               {
@@ -15706,8 +15719,28 @@
             "title": "Target Pi Id"
           },
           "target_swimline_id": {
-            "type": "string",
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Target Swimline Id"
+          },
+          "new_swimline_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "New Swimline Name",
+            "description": "Create a swimline of this name in the target PI, in the same transaction as the move"
           },
           "pbi_ids": {
             "items": {
@@ -15721,7 +15754,6 @@
         "type": "object",
         "required": [
           "target_pi_id",
-          "target_swimline_id",
           "pbi_ids"
         ],
         "title": "FeatureSplitRequest"

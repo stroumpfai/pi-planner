@@ -42,7 +42,7 @@ const SWIMLINES = [
 beforeEach(() => {
   vi.clearAllMocks()
   vi.mocked(usePIs).mockReturnValue({ data: PIS } as ReturnType<typeof usePIs>)
-  vi.mocked(useSwimlinesForPI).mockReturnValue({ data: SWIMLINES } as ReturnType<typeof useSwimlinesForPI>)
+  vi.mocked(useSwimlinesForPI).mockReturnValue({ data: SWIMLINES, isSuccess: true } as ReturnType<typeof useSwimlinesForPI>)
   vi.mocked(useSplitFeature).mockReturnValue({
     mutateAsync,
     isPending: false,
@@ -85,6 +85,22 @@ describe('SplitFeatureModal', () => {
     expect(mutateAsync).toHaveBeenCalledWith({
       featureId: 'f-1',
       body: { target_pi_id: 'pi-2', target_swimline_id: 'sw-2b', pbi_ids: ['pbi-1', 'pbi-2'] },
+    })
+  })
+
+  it('can move into a new swimline, named in the dialog', async () => {
+    mutateAsync.mockResolvedValue({})
+    render(<SplitFeatureModal {...defaultProps} />, { wrapper: makeWrapper() })
+
+    await userEvent.selectOptions(screen.getByLabelText(/target pi/i), 'pi-2')
+    await userEvent.selectOptions(screen.getByLabelText(/target swimline/i), '+ New swimline…')
+    expect(screen.getByRole('button', { name: /move 2 pbis/i })).toBeDisabled()
+    await userEvent.type(screen.getByLabelText(/new swimline name/i), 'Team Gamma')
+    await userEvent.click(screen.getByRole('button', { name: /move 2 pbis/i }))
+
+    expect(mutateAsync).toHaveBeenCalledWith({
+      featureId: 'f-1',
+      body: { target_pi_id: 'pi-2', new_swimline_name: 'Team Gamma', pbi_ids: ['pbi-1', 'pbi-2'] },
     })
   })
 
@@ -148,7 +164,7 @@ describe('SplitFeatureModal defaults', () => {
   it('preselects the swimline named like the one the stories leave', async () => {
     const current = [{ ...SWIMLINES[0], system_id: 'sw-1x', pi_id: 'pi-1', name: ' team beta ' }]
     vi.mocked(useSwimlinesForPI).mockImplementation(
-      (piId: string) => ({ data: piId === 'pi-1' ? current : SWIMLINES }) as ReturnType<typeof useSwimlinesForPI>,
+      (piId: string) => ({ data: piId === 'pi-1' ? current : SWIMLINES, isSuccess: true }) as ReturnType<typeof useSwimlinesForPI>,
     )
     render(<SplitFeatureModal {...defaultProps} currentSwimlaneId="sw-1x" />, { wrapper: makeWrapper() })
     await waitFor(() => expect(screen.getByLabelText(/target swimline/i)).toHaveValue('sw-2b'))

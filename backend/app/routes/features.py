@@ -37,6 +37,7 @@ from app.services.pbi_delete import detach_pbi_from_group
 from app.services.placement import pi_in_project, swimline_in_project
 from app.services.project_state import resolve_state_assignment, validate_state_id
 from app.services.sprint_index import unschedule_out_of_range
+from app.services.swimline_create import add_swimline_for_move
 from app.services.team_events import notify_team_achievement
 from app.services.validation import is_user_id_available
 
@@ -330,17 +331,18 @@ async def split_feature(
             },
         )
 
-    await pi_in_project(db, body.target_pi_id, feature.project_id)
-    swimline = await swimline_in_project(db, body.target_swimline_id, feature.project_id)
-    if swimline.pi_id != body.target_pi_id:
-        one = (await project_term(db, feature.project_id)).lower_one
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
-            detail={
-                "error": "SWIMLANE_PI_MISMATCH",
-                "message": f"Swimline does not belong to target {one}",
-            },
-        )
+    target_pi = await pi_in_project(db, body.target_pi_id, feature.project_id)
+    if body.target_swimline_id is not None:
+        swimline = await swimline_in_project(db, body.target_swimline_id, feature.project_id)
+        if swimline.pi_id != body.target_pi_id:
+            one = (await project_term(db, feature.project_id)).lower_one
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                detail={
+                    "error": "SWIMLANE_PI_MISMATCH",
+                    "message": f"Swimline does not belong to target {one}",
+                },
+            )
 
     all_pbi_ids = set((await db.execute(
         select(PBI.system_id).where(PBI.parent_feature_system_id == feature.system_id)
@@ -352,7 +354,32 @@ async def split_feature(
             detail={"error": "PBI_NOT_IN_FEATURE", "message": "One or more PBIs do not belong to this feature"},
         )
 
-    return await _move_stories(db, feature, body.target_pi_id, body.target_swimline_id, selected_ids, all_pbi_ids)
+    return await _move_stories_to(
+        db, feature, target_pi, body.target_swimline_id, body.new_swimline_name, selected_ids, all_pbi_ids
+    )
+
+
+async def _move_stories_to(
+    db: AsyncSession,
+    feature: Feature,
+    target_pi: PI,
+    swimline_id: str | None,
+    new_swimline_name: str | None,
+    selected_ids: set[str],
+    all_pbi_ids: set[str],
+) -> FeatureMoveResponse:
+    """``_move_stories`` into an existing swimline, or into one made for the move.
+
+    A new swimline is added only now, after every check has passed, and is committed
+    with the move, so a refused move leaves the target PI as it was.
+    """
+    if new_swimline_name is None:
+        assert swimline_id is not None
+        return await _move_stories(db, feature, target_pi.system_id, swimline_id, selected_ids, all_pbi_ids)
+    swimline = await add_swimline_for_move(db, target_pi, new_swimline_name)
+    moved = await _move_stories(db, feature, target_pi.system_id, swimline.system_id, selected_ids, all_pbi_ids)
+    await broadcaster.broadcast(feature.project_id, "swimline:created", {"system_id": swimline.system_id})
+    return moved
 
 
 def _unprocessable(error: str, message: str) -> HTTPException:
@@ -431,7 +458,11 @@ async def carry_feature(
     if current and current.start_date and target.start_date and target.start_date < current.start_date:
         raise _unprocessable("TARGET_PI_EARLIER", f"{target.name} starts before {current.name}")
 
-    swimline_id = await _carry_target_swimline(db, feature, target, body.target_swimline_id)
+    swimline_id = (
+        None
+        if body.new_swimline_name is not None
+        else await _carry_target_swimline(db, feature, target, body.target_swimline_id)
+    )
 
     plan = await carry_plan(db, feature)
     by_id = {s.system_id: s for s in plan.stories}
@@ -452,7 +483,7 @@ async def carry_feature(
     if not selected:
         raise _unprocessable("NOTHING_TO_CARRY", "No unplanned, unfinished story to carry")
 
-    return await _move_stories(db, feature, target.system_id, swimline_id, selected, set(by_id))
+    return await _move_stories_to(db, feature, target, swimline_id, body.new_swimline_name, selected, set(by_id))
 
 
 @router.get("/api/v1/features/{feature_id}/deletion-preview")

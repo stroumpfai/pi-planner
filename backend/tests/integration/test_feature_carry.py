@@ -169,6 +169,54 @@ async def test_the_target_must_be_a_later_open_pi_with_a_swimlane(client, board)
 
 
 @pytest.mark.asyncio
+async def test_carry_can_make_the_swimline_it_lands_in(client, board):
+    """An empty later PI is the usual target: the carry adds the lane in the same request."""
+    pid = board["pid"]
+    q4 = await _pi(client, pid, "Q4", "2026-10-05")
+    await _lane(client, q4["system_id"], "Existing")
+    resp = await client.post(
+        f"/api/v1/features/{board['fid']}/carry",
+        json={"target_pi_id": q4["system_id"], "new_swimline_name": "  Payments  "},
+    )
+    assert resp.status_code == 200, resp.text
+    lanes = (await client.get(f"/api/v1/pis/{q4['system_id']}/swimlines")).json()
+    assert [lane["name"] for lane in lanes] == ["Existing", "Payments"]
+    assert resp.json()["swimlane_id"] == lanes[1]["system_id"]
+    pbi = (await client.get(f"/api/v1/pbis/{board['open']['system_id']}")).json()
+    assert pbi["swimlane_id"] == lanes[1]["system_id"]
+
+
+@pytest.mark.asyncio
+async def test_a_refused_carry_leaves_no_new_swimline_behind(client, board):
+    pid = board["pid"]
+    q4 = await _pi(client, pid, "Q4", "2026-10-05")
+    resp = await client.post(
+        f"/api/v1/features/{board['fid']}/carry",
+        json={"target_pi_id": q4["system_id"], "new_swimline_name": "Payments",
+              "pbi_ids": [board["placed"]["system_id"]]},
+    )
+    assert resp.status_code == 422
+    assert resp.json()["detail"]["error"] == "STORY_PLANNED"
+    assert (await client.get(f"/api/v1/pis/{q4['system_id']}/swimlines")).json() == []
+
+
+@pytest.mark.asyncio
+async def test_a_new_swimline_must_have_a_free_name_and_not_come_with_an_id(client, board):
+    url = f"/api/v1/features/{board['fid']}/carry"
+    q3 = board["q3"]["system_id"]
+    taken = await client.post(url, json={"target_pi_id": q3, "new_swimline_name": "PAYMENTS"})
+    assert taken.status_code == 409
+    assert taken.json()["detail"]["error"] == "NAME_TAKEN"
+
+    both = await client.post(
+        url, json={"target_pi_id": q3, "new_swimline_name": "X", "target_swimline_id": board["lane3"]["system_id"]}
+    )
+    assert both.status_code == 422
+    blank = await client.post(url, json={"target_pi_id": q3, "new_swimline_name": "   "})
+    assert blank.status_code == 422
+
+
+@pytest.mark.asyncio
 async def test_a_backlog_feature_cannot_be_carried(client, project):
     pid = project["system_id"]
     q3 = await _pi(client, pid, "Q3", "2026-07-06")

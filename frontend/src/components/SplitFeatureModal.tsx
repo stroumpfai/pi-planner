@@ -44,17 +44,23 @@ export function moveTargets<T extends PIDates>(pis: readonly T[], currentPiId: s
 
 const sameName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase()
 
+/** The swimline select's value for "+ New swimline…". */
+export const NEW_SWIMLINE = '__new__'
+
 /**
  * The target PI and swimline for moving stories, as the move dialogs pick them:
- * the soonest later PI, then its swimline named like the one the stories leave.
+ * the soonest later PI, then its swimline named like the one the stories leave —
+ * or, when it has none (a later PI is often still empty), a new swimline of that
+ * name, made in the same request as the move.
  */
 export function useMoveTarget(open: boolean, projectId: string, currentPiId: string | null, currentSwimlaneId?: string | null) {
   const [targetPiId, setTargetPiId] = useState('')
   const [targetSwimlineId, setTargetSwimlineId] = useState('')
+  const [newSwimlineName, setNewSwimlineName] = useState('')
 
   const { data: pis = [] } = usePIs(projectId)
   const term = useIncrementTerm(projectId)
-  const { data: swimlines = [] } = useSwimlinesForPI(targetPiId)
+  const { data: swimlines = [], isSuccess: swimlinesLoaded } = useSwimlinesForPI(targetPiId)
   const { data: currentSwimlines = [] } = useSwimlinesForPI(currentPiId ?? '')
 
   const { candidates: candidatePIs, defaultPiId } = moveTargets(pis, currentPiId)
@@ -67,20 +73,56 @@ export function useMoveTarget(open: boolean, projectId: string, currentPiId: str
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open])
 
-  // A new target PI (or its swimlines arriving) picks the swimline named like the one the stories leave.
+  // A new target PI (or its swimlines arriving) picks the swimline named like the one
+  // the stories leave, or proposes a new one of that name when the PI has none.
   useEffect(() => {
+    if (!targetPiId || !swimlinesLoaded) {
+      setTargetSwimlineId('')
+      return
+    }
     const match = sourceName ? swimlines.find((sl) => sameName(sl.name, sourceName)) : undefined
-    setTargetSwimlineId(match?.system_id ?? '')
+    if (match) {
+      setTargetSwimlineId(match.system_id)
+      setNewSwimlineName('')
+    } else if (sourceName) {
+      setTargetSwimlineId(NEW_SWIMLINE)
+      setNewSwimlineName(sourceName)
+    } else {
+      setTargetSwimlineId('')
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [targetPiId, swimlineIds, sourceName])
+  }, [targetPiId, swimlineIds, swimlinesLoaded, sourceName])
 
-  return { candidatePIs, swimlines, targetPiId, setTargetPiId, targetSwimlineId, setTargetSwimlineId, term }
+  const creating = targetSwimlineId === NEW_SWIMLINE
+  const trimmed = newSwimlineName.trim()
+  const twin = creating ? swimlines.find((sl) => sameName(sl.name, trimmed)) : undefined
+  const newNameError = !creating
+    ? null
+    : !trimmed
+      ? 'Name the new swimline.'
+      : twin
+        ? `"${twin.name}" already exists; pick it above.`
+        : null
+  const ready = !!targetPiId && !!targetSwimlineId && newNameError === null
+
+  /** The request's swimline half: an existing lane, or the name of one to make. */
+  const swimlineBody = (): { target_swimline_id: string } | { new_swimline_name: string } =>
+    creating ? { new_swimline_name: trimmed } : { target_swimline_id: targetSwimlineId }
+
+  return {
+    candidatePIs, swimlines, targetPiId, setTargetPiId, targetSwimlineId, setTargetSwimlineId,
+    newSwimlineName, setNewSwimlineName, newNameError, ready, swimlineBody, term,
+  }
 }
 
 export const moveInputClass = 'w-full border border-gray-300 dark:border-gray-600 rounded-sm px-3 py-2 text-sm focus:outline-hidden focus:ring-2 focus:ring-blue-500 bg-white dark:bg-gray-800 dark:text-gray-100'
 
-/** The Target PI and Target Swimline selects; `idPrefix` keeps two dialogs' ids apart. */
+/**
+ * The Target PI and Target Swimline selects, and the new swimline's name when
+ * "+ New swimline…" is chosen; `idPrefix` keeps two dialogs' ids apart.
+ */
 export function MoveTargetFields({ target, idPrefix }: { readonly target: ReturnType<typeof useMoveTarget>; readonly idPrefix: string }) {
+  const creating = target.targetSwimlineId === NEW_SWIMLINE
   return (
     <>
       <div>
@@ -118,8 +160,34 @@ export function MoveTargetFields({ target, idPrefix }: { readonly target: Return
           {target.swimlines.map((sl) => (
             <option key={sl.system_id} value={sl.system_id}>{sl.name}</option>
           ))}
+          <option value={NEW_SWIMLINE}>+ New swimline…</option>
         </select>
       </div>
+
+      {creating && (
+        // Spans both columns where the fields sit in a two-column grid.
+        <div className="col-span-2">
+          <label htmlFor={`${idPrefix}-new-swimline`} className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+            New swimline name <span className="text-red-500">*</span>
+          </label>
+          <input
+            id={`${idPrefix}-new-swimline`}
+            value={target.newSwimlineName}
+            onChange={(e) => target.setNewSwimlineName(e.target.value)}
+            maxLength={100}
+            required
+            aria-invalid={target.newNameError !== null}
+            aria-describedby={`${idPrefix}-new-swimline-hint`}
+            className={moveInputClass}
+          />
+          <p
+            id={`${idPrefix}-new-swimline-hint`}
+            className={`mt-1 text-xs ${target.newNameError ? 'text-red-600 dark:text-red-400' : 'text-gray-500 dark:text-gray-400'}`}
+          >
+            {target.newNameError ?? `Added to the target ${target.term.one} with the move.`}
+          </p>
+        </div>
+      )}
     </>
   )
 }
@@ -134,7 +202,6 @@ export function SplitFeatureModal({ open, projectId, featureId, currentPiId, cur
   const [error, setError] = useState<string | null>(null)
   const split = useSplitFeature(projectId)
   const target = useMoveTarget(open, projectId, currentPiId, currentSwimlaneId)
-  const { targetPiId, targetSwimlineId } = target
 
   useEffect(() => {
     if (open) setError(null)
@@ -150,7 +217,7 @@ export function SplitFeatureModal({ open, projectId, featureId, currentPiId, cur
     try {
       await split.mutateAsync({
         featureId,
-        body: { target_pi_id: targetPiId, target_swimline_id: targetSwimlineId, pbi_ids: pbiIds },
+        body: { target_pi_id: target.targetPiId, ...target.swimlineBody(), pbi_ids: pbiIds },
       })
       handleClose()
     } catch (err: unknown) {
@@ -183,7 +250,7 @@ export function SplitFeatureModal({ open, projectId, featureId, currentPiId, cur
               </button>
               <button
                 type="submit"
-                disabled={!targetPiId || !targetSwimlineId || split.isPending}
+                disabled={!target.ready || split.isPending}
                 className="px-4 py-1.5 text-sm bg-blue-600 text-white rounded-sm hover:bg-blue-700 disabled:opacity-50"
               >
                 {split.isPending ? 'Moving…' : `Move ${pbiIds.length} PBI${pbiIds.length === 1 ? '' : 's'}`}
