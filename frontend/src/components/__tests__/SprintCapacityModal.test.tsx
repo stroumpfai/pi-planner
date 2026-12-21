@@ -3,8 +3,8 @@ import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { SprintCapacityModal } from '../SprintCapacityModal'
-import { useUpdateSprint } from '@/hooks/useSprints'
-import type { ProjectPushStatus, Sprint } from '@/types'
+import { useSetTeamAvailable, useUpdateSprint } from '@/hooks/useSprints'
+import type { Sprint, SprintTeamAvailable } from '@/types'
 
 vi.mock('@/hooks/useSprints')
 
@@ -16,6 +16,7 @@ const makeWrapper = () => {
 }
 
 const mutateAsync = vi.fn()
+const setTeamAvailable = vi.fn()
 
 const fakeSprint: Sprint = {
   system_id: 's-1',
@@ -29,15 +30,14 @@ const fakeSprint: Sprint = {
   modified_at: '2026-01-01T00:00:00Z',
 }
 
-const derivedStatus = (over: Partial<ProjectPushStatus> = {}): ProjectPushStatus => ({
-  project_id: 'p-1',
-  project_name: 'ISK Portal',
+const team = (over: Partial<SprintTeamAvailable> = {}): SprintTeamAvailable => ({
   team_id: 't-1',
   team_name: 'Platform',
-  share_pct: 70,
+  color: 'indigo',
+  available: 21,
   available_source: 'factor',
-  stale_sprints: 0,
-  last_pushed_at: '2026-04-20T09:30:00Z',
+  pushed_at: '2026-04-20T09:30:00Z',
+  load: 0,
   ...over,
 })
 
@@ -54,6 +54,10 @@ beforeEach(() => {
     mutateAsync,
     isPending: false,
   } as unknown as ReturnType<typeof useUpdateSprint>)
+  vi.mocked(useSetTeamAvailable).mockReturnValue({
+    mutateAsync: setTeamAvailable,
+    isPending: false,
+  } as unknown as ReturnType<typeof useSetTeamAvailable>)
 })
 
 describe('SprintCapacityModal', () => {
@@ -106,8 +110,7 @@ describe('SprintCapacityModal', () => {
     render(
       <SprintCapacityModal
         {...defaultProps}
-        sprint={{ ...fakeSprint, available: 21, available_pushed_at: '2026-04-20T09:30:00Z' }}
-        pushStatus={derivedStatus()}
+        sprint={{ ...fakeSprint, available: 21, team_available: [team()] }}
       />,
       { wrapper: makeWrapper() },
     )
@@ -124,8 +127,7 @@ describe('SprintCapacityModal', () => {
     render(
       <SprintCapacityModal
         {...defaultProps}
-        sprint={{ ...fakeSprint, available: 21 }}
-        pushStatus={derivedStatus()}
+        sprint={{ ...fakeSprint, available: 21, team_available: [team()] }}
       />,
       { wrapper: makeWrapper() },
     )
@@ -140,9 +142,45 @@ describe('SprintCapacityModal', () => {
 
   it('leaves Available editable on a manual project', () => {
     render(
-      <SprintCapacityModal {...defaultProps} pushStatus={derivedStatus({ available_source: 'manual' })} />,
+      <SprintCapacityModal
+        {...defaultProps}
+        sprint={{ ...fakeSprint, team_available: [team({ available_source: 'manual', pushed_at: null })] }}
+      />,
       { wrapper: makeWrapper() },
     )
     expect(screen.getByLabelText(/^Available/)).not.toHaveAttribute('readonly')
+  })
+
+  // ── Several teams: Available is per team (ADR 0028) ────────────────────────
+
+  it('types one team\'s Available and leaves the derived team\'s alone', async () => {
+    mutateAsync.mockResolvedValue({})
+    setTeamAvailable.mockResolvedValue({})
+    render(
+      <SprintCapacityModal
+        {...defaultProps}
+        sprint={{
+          ...fakeSprint,
+          available: 30,
+          team_available: [
+            team({ team_id: 't-1', team_name: 'Alpha', available: 20, available_source: 'manual', pushed_at: null }),
+            team({ team_id: 't-2', team_name: 'Beta', available: 10 }),
+          ],
+        }}
+      />,
+      { wrapper: makeWrapper() },
+    )
+
+    expect(screen.getByLabelText('Beta')).toHaveAttribute('readonly')
+    const alpha = screen.getByLabelText('Alpha')
+    await userEvent.clear(alpha)
+    await userEvent.type(alpha, '25')
+    expect(screen.getByText('35')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    await waitFor(() => expect(setTeamAvailable).toHaveBeenCalledTimes(1))
+    expect(setTeamAvailable).toHaveBeenCalledWith({ sprintId: 's-1', teamId: 't-1', available: 25 })
+    // The total is a sum, never typed: the sprint write carries dates only.
+    expect(mutateAsync.mock.calls[0][0].body).not.toHaveProperty('available')
   })
 })

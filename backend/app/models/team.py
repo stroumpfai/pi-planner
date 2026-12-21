@@ -355,8 +355,9 @@ class MeetingAttendee(Base):
 class TeamProject(Base):
     """A team's assignment to one project: the period it runs for, and the Available source.
 
-    A team serves many projects; a project is served by **at most one** team, which
-    is what the unique index on ``project_id`` enforces (teams.md §6.1).
+    A team serves many projects, and a project is served by several teams — at
+    the same time, or one after another (ADR 0028). A team serves a project
+    once: the pair is unique.
 
     The assignment runs from ``active_from`` to ``active_to``, both inclusive and
     both optional: none means since ever, or open-ended. Outside that period the
@@ -390,6 +391,11 @@ class TeamProject(Base):
     units_per_pd: Mapped[float] = mapped_column(
         Float, nullable=False, server_default=text("1.0"), default=1.0
     )
+    # The project's default team: items with no owner of their own count for it
+    # (ADR 0027). At most one assignment per project, by the partial unique index.
+    is_default: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default=text("0"), default=False
+    )
     created_at: Mapped[datetime] = mapped_column(default=_utcnow)
     # Bumped by every change to the assignment, its period or any of its
     # allocation versions: it is the one ETag the Projects tab quotes.
@@ -400,10 +406,44 @@ class TeamProject(Base):
     allocations: Mapped[list[TeamProjectAllocation]] = relationship(
         back_populates="assignment", cascade=_CASCADE, order_by="TeamProjectAllocation.effective_from"
     )
+    # The area paths whose items this team owns on the project (ADR 0027).
+    area_paths: Mapped[list[TeamProjectAreaPath]] = relationship(
+        cascade=_CASCADE, order_by="TeamProjectAreaPath.area_path", lazy="selectin"
+    )
 
     __table_args__ = (
         Index("idx_team_projects_team", "team_id"),
-        Index("uq_team_projects_project", "project_id", unique=True),
+        Index("idx_team_projects_project", "project_id"),
+        Index("uq_team_projects_team_project", "team_id", "project_id", unique=True),
+        Index(
+            "uq_team_projects_default", "project_id",
+            unique=True, sqlite_where=text("is_default = 1"),
+        ),
+    )
+
+
+class TeamProjectAreaPath(Base):
+    """An area path whose items a team owns on a project (ADR 0027).
+
+    A rule matches an item whose area path is the rule's or lies under it, on
+    whole ``\\``-separated segments and whatever the case; the longest match wins
+    (``services/ownership.py``). ``area_path`` is stored as typed. One path belongs
+    to one team per project, which the routes check: the index here only stops a
+    team listing a path twice.
+    """
+
+    __tablename__ = "team_project_area_paths"
+
+    system_id: Mapped[str] = mapped_column(Text, primary_key=True, default=lambda: str(uuid4()))
+    team_project_id: Mapped[str] = mapped_column(
+        Text, ForeignKey("team_projects.system_id", ondelete="CASCADE"), nullable=False
+    )
+    area_path: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(default=_utcnow)
+
+    __table_args__ = (
+        Index("idx_team_project_area_paths_assignment", "team_project_id"),
+        Index("uq_team_project_area_paths", "team_project_id", "area_path", unique=True),
     )
 
 

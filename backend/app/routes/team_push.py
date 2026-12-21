@@ -44,14 +44,38 @@ WindowTo = Annotated[
 ]
 
 
-async def _context_or_error(db: AsyncSession, project_id: str) -> team_push.PushContext:
-    """The project's team, or the 404/409 that says why there is nothing to push.
+TeamId = Annotated[
+    str | None,
+    Query(description="The team to push from. Required when several teams serve the project."),
+]
+
+
+async def _context_or_error(
+    db: AsyncSession, project_id: str, team_id: str | None = None
+) -> team_push.PushContext:
+    """The pushing team's context, or the 404/409/422 that says why there is nothing to push.
 
     ``manual`` is a 409 rather than an empty success on purpose: silently doing
     nothing would look like a bug, and the fix — switch the assignment to
     `factor` — is one the message can name.
     """
-    context = await team_push.load_context(db, project_id)
+    context = await team_push.load_context(db, project_id, team_id)
+    if context is None and team_id is None and len(await team_push.load_contexts(db, project_id)) > 1:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail={
+                "error": "TEAM_REQUIRED",
+                "message": "Several teams serve this project: say which one to push from (team_id).",
+            },
+        )
+    if context is None and team_id is not None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail={
+                "error": "TEAM_NOT_ON_PROJECT",
+                "message": "That team does not serve this project.",
+            },
+        )
     if context is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -98,9 +122,10 @@ async def preview_push(
     _: Annotated[User, Depends(require_edit_lock)],
     window_from: WindowFrom = None,
     window_to: WindowTo = None,
+    team_id: TeamId = None,
 ) -> PushPreview:
-    """What a push would write. Writes nothing."""
-    context = await _context_or_error(db, project_id)
+    """What a push from one team would write. Writes nothing."""
+    context = await _context_or_error(db, project_id, team_id)
     rows = await team_push.compute_rows(db, context, window_from=window_from, window_to=window_to)
     return team_push.build_preview(
         context, rows, await team_push.counted_member_names(db, context)
@@ -114,11 +139,12 @@ async def apply_push(
     user: Annotated[User, Depends(require_edit_lock)],
     window_from: WindowFrom = None,
     window_to: WindowTo = None,
+    team_id: TeamId = None,
 ) -> ProjectPushResult:
-    """Write the proposed values. Idempotent — an unchanged push writes nothing."""
-    context = await _context_or_error(db, project_id)
+    """Write one team's proposed values. Idempotent — an unchanged push writes nothing."""
+    context = await _context_or_error(db, project_id, team_id)
     rows = await team_push.compute_rows(db, context, window_from=window_from, window_to=window_to)
-    written, delta = await team_push.apply_rows(db, rows)
+    written, delta = await team_push.apply_rows(db, context, rows)
 
     if written:
         await _record(db, context, user, written, delta)
@@ -151,7 +177,7 @@ async def push_team(
 
     results: list[ProjectPushResult] = []
     for _, project in await load_assignments(db, team_id):
-        context = await team_push.load_context(db, project.system_id)
+        context = await team_push.load_context(db, project.system_id, team_id)
         if context is None:  # pragma: no cover - the join guarantees it exists
             continue
         result = await team_push.push_one(

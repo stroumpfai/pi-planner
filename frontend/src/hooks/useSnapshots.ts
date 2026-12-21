@@ -51,6 +51,9 @@ export const useRestoreSnapshot = (projectId: string) => {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: (snapshotId: string) => snapshotsApi.restore(projectId, snapshotId),
-    onSuccess: () => invalidateAllProjectData(qc, projectId),
+    onSuccess: () => {
+      invalidateAllProjectData(qc, projectId)
+      qc.invalidateQueries({ queryKey: ['projectTeams', projectId] })
+    },
   })
 }

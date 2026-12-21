@@ -10,10 +10,11 @@ import { EndAndContinueDialog } from '@/components/EndAndContinueDialog'
 import { PushProjectsModal } from '@/components/PushProjectsModal'
 import { StalenessBadge } from '@/components/StalenessBadge'
 import { useTeamMembers } from '@/hooks/useTeamMembers'
-import { useTeamProjects, useUnassignProject } from '@/hooks/useTeamProjects'
+import { useOwnershipPreview, useTeamProjects, useUnassignProject } from '@/hooks/useTeamProjects'
 import { useTeamOn } from '@/hooks/useTeams'
 import { statusFor, useTeamCapacityStatus } from '@/hooks/useTeamPush'
 import { assignmentErrorCode } from '@/services/teamProjects'
+import { describeOwnership } from '@/utils/ownership'
 import { useAuthStore } from '@/stores/authStore'
 import type { TeamAssignment } from '@/types'
 import { describeAllocation } from '@/utils/allocation'
@@ -54,6 +55,8 @@ type Open =
  * The staleness badge says how far each project has drifted from the team since
  * its last push (§6.6); this is the screen the push is launched from.
  */
+const REMOVAL = { unassign: true } as const
+
 export function TeamProjectsView({ teamId, teamName }: Props) {
   const today = todayIso()
   const [asOf, setAsOf] = useState(today)
@@ -85,6 +88,15 @@ export function TeamProjectsView({ teamId, teamName }: Props) {
     .join(', ')
   // The row a dialog was opened on, refreshed: a drawer stays open across saves.
   const current = open ? (rows.find((r) => r.project_id === open.row.project_id) ?? open.row) : null
+
+  // What leaving the project would do to its items' owners, read while the
+  // confirmation is open (ADR 0027).
+  const removal = useOwnershipPreview(
+    teamId,
+    open?.kind === 'remove' ? open.row.project_id : '',
+    open?.kind === 'remove' ? REMOVAL : null,
+  )
+  const removalLines = removal.data ? describeOwnership(removal.data) : []
 
   const confirmRemove = async () => {
     if (!current) return
@@ -242,9 +254,18 @@ export function TeamProjectsView({ teamId, teamName }: Props) {
                         ? `${row.units_per_pd} ${row.effort_unit} per PD`
                         : `— Available typed by hand (${row.effort_unit})`}
                     </p>
+                    {(row.is_default || (row.area_paths ?? []).length > 0) && (
+                      <p className="text-xs text-gray-500 dark:text-gray-400 truncate" title={(row.area_paths ?? []).join('\n') || undefined}>
+                        owns{' '}
+                        {[
+                          ...(row.is_default ? ['everything unclaimed (default team)'] : []),
+                          ...((row.area_paths ?? []).length > 0 ? [(row.area_paths ?? []).join(', ')] : []),
+                        ].join(' · ')}
+                      </p>
+                    )}
                   </div>
 
-                  <StalenessBadge status={statusFor(statuses, row.project_id)} />
+                  <StalenessBadge status={statusFor(statuses, row.project_id, teamId)} />
 
                   <div className="flex items-center gap-3 shrink-0">
                     <button
@@ -351,7 +372,10 @@ export function TeamProjectsView({ teamId, teamName }: Props) {
           description={
             'This deletes the assignment with its period and every allocation version — use it for an ' +
             'assignment entered by mistake. To stop serving the project from a date, use Change period… ' +
-            'instead. Every sprint keeps the Available it holds now. This can’t be undone.'
+            'instead. Where other teams serve the project too, this team’s Available leaves its sprints; ' +
+            'a project left with no team keeps the Available it holds now. ' +
+            (removalLines.length > 0 ? `${removalLines.join(' ')} ` : '') +
+            'This can’t be undone.'
           }
           confirmLabel="Remove"
           error={removeError}

@@ -184,6 +184,22 @@ that names an Epic without listing it (the export without Epic rows) keeps the
 title an earlier file gave it, as long as it is the same Epic; a different Epic
 shows its ID alone until a file titles it.
 
+### Area Path and the owning team
+
+On a project teams serve, the import sets each item's team from its Area Path
+(ADR 0027). A team's project assignment lists area paths; an item belongs to the
+team whose path equals its Area Path or is a parent of it, compared by whole
+segments and without case. The longest match wins.
+
+- The import wins: an item with an Area Path takes the team its path gives, whatever
+  it had before. A path no rule covers leaves the item with no team of its own, so
+  it follows its feature's team or the project's default team.
+- An item without an Area Path keeps the team set in its form.
+- The review's **Ownership** block counts the file's items per team, says how many
+  items change team, and lists each Area Path no rule covers, once, with its row
+  count. Fix the rules on the team's assignment and import again.
+- A project no team serves shows no Ownership block.
+
 ### Iteration Path
 
 Places features and stories on the PI board. It has a chapter of its own:

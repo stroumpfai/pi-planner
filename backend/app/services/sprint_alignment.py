@@ -1,5 +1,9 @@
 """Sprint date alignment between the projects one team serves (§6.8).
 
+Per team (ADR 0028): a project served by several teams is compared with each
+team's other projects, over that team's periods. Teams that share a project
+therefore tie the sprint dates of their other projects to it.
+
 The rule (ADR 0025, amending ADR 0020): *on days a team serves two projects, a
 sprint of one that overlaps a sprint of the other must have identical start and
 end dates.* The two projects cut time into the same sprints wherever both are
@@ -159,27 +163,34 @@ def _share_a_served_day(
     return start <= end
 
 
-async def team_periods(db: AsyncSession, project_ids: list[str]) -> Periods:
+async def team_periods(db: AsyncSession, project_id: str) -> list[Periods]:
+    """Per team serving *project_id*, the period of every project that team serves.
+
+    Alignment is per team (ADR 0028): two projects are compared on the days one
+    same team serves both, so each team brings its own periods. A team serving
+    only this project has nothing to align and is left out.
+    """
+    serving = select(TeamProject.team_id).where(TeamProject.project_id == project_id)
     rows = await db.execute(
-        select(TeamProject.project_id, TeamProject.active_from, TeamProject.active_to).where(
-            TeamProject.project_id.in_(project_ids)
-        )
+        select(
+            TeamProject.team_id, TeamProject.project_id,
+            TeamProject.active_from, TeamProject.active_to,
+        ).where(TeamProject.team_id.in_(serving))
     )
-    return {pid: (start, end) for pid, start, end in rows.all()}
+    by_team: dict[str, Periods] = {}
+    for team_id, pid, start, end in rows.all():
+        by_team.setdefault(team_id, {})[pid] = (start, end)
+    return [periods for periods in by_team.values() if len(periods) > 1]
 
 
 async def sibling_project_ids(db: AsyncSession, project_id: str) -> list[str]:
-    """The other projects served by the same team. Empty when there is no team."""
-    assignment = await db.scalar(
-        select(TeamProject).where(TeamProject.project_id == project_id)
-    )
-    if assignment is None:
-        return []
+    """The other projects served by this project's teams. Empty when there is no team."""
+    serving = select(TeamProject.team_id).where(TeamProject.project_id == project_id)
     rows = await db.execute(
         select(TeamProject.project_id).where(
-            TeamProject.team_id == assignment.team_id,
+            TeamProject.team_id.in_(serving),
             TeamProject.project_id != project_id,
-        )
+        ).distinct()
     )
     return [row for row in rows.scalars().all()]
 
@@ -282,22 +293,36 @@ async def conflicts_for_project(
     sibling_ids: list[str] | None = None,
     periods: Periods | None = None,
 ) -> list[AlignmentConflict]:
-    """Where *project_id* disagrees with the other projects of its team.
+    """Where *project_id* disagrees with the other projects of its teams.
 
-    Returns an empty list — after a single query, and often without even that —
-    when the team serves only this project, which is the common case. Pass
-    *sibling_ids* when the caller already knows them, as the assignment route
-    does: it is checking a project the join row for does not exist yet. Pass
-    *periods* to check a period that is not stored yet; projects it does not
-    name are read with their stored period.
+    Read from the stored assignments, team by team: each team compares this
+    project with its own other projects, over its own periods. Returns an empty
+    list — after a single query — when no team of the project serves another.
+
+    Pass *sibling_ids* and *periods* to check one team's would-be state instead,
+    as the assignment routes do: the join row may not exist yet, or its period
+    is about to change. *periods* then names every project of that team; one it
+    leaves out is taken as served without limit.
     """
-    resolved = await sibling_project_ids(db, project_id) if sibling_ids is None else sibling_ids
-    if not resolved:
+    if sibling_ids is not None:
+        views: list[Periods] = [
+            {pid: (periods or {}).get(pid, (None, None)) for pid in [project_id, *sibling_ids]}
+        ] if sibling_ids else []
+    else:
+        views = await team_periods(db, project_id)
+    if not views:
         return []
-    known = {**await team_periods(db, [project_id, *resolved]), **(periods or {})}
-    mine = [w for w in await load_windows(db, [project_id]) if _inside(w, known)]
-    theirs = [w for w in await load_windows(db, list(resolved)) if _inside(w, known)]
-    return conflicts_between(mine, theirs, known)
+    own = await load_windows(db, [project_id])
+    found: list[AlignmentConflict] = []
+    for known in views:
+        mine = [w for w in own if _inside(w, known)]
+        others = [pid for pid in known if pid != project_id]
+        theirs = [w for w in await load_windows(db, others) if _inside(w, known)]
+        for conflict in conflicts_between(mine, theirs, known):
+            # Two teams sharing the same pair of projects report it once.
+            if conflict not in found:
+                found.append(conflict)
+    return found
 
 
 async def refuse_misalignment(db: AsyncSession, project_id: str) -> None:
@@ -312,7 +337,7 @@ async def refuse_misalignment(db: AsyncSession, project_id: str) -> None:
     if not siblings:
         return
     await db.flush()
-    conflicts = await conflicts_for_project(db, project_id, sibling_ids=siblings)
+    conflicts = await conflicts_for_project(db, project_id)
     if not conflicts:
         return
     await db.rollback()

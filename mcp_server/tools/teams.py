@@ -945,13 +945,43 @@ async def assign_project(
     remaining: Annotated[bool | None, Field(default=None, description=_REMAINING)] = None,
     active_from: Annotated[str | None, Field(default=None, description="First day the team serves it. " + _PERIOD)] = None,
     active_to: Annotated[str | None, Field(default=None, description="Last day the team serves it. " + _PERIOD)] = None,
+    area_paths: Annotated[
+        list[str] | None,
+        Field(
+            default=None,
+            max_length=50,
+            description=(
+                "Area paths this team owns on the project, e.g. ['Shop\\Checkout']. An item whose "
+                "Area Path is one of them, or lies below one, belongs to this team; the longest "
+                "match wins. A path belongs to one team per project (409 AREA_PATH_TAKEN)."
+            ),
+        ),
+    ] = None,
+    is_default: Annotated[
+        bool | None,
+        Field(
+            default=None,
+            description=(
+                "true makes this the project's default team: the owner of every item no area "
+                "path rule and no explicit owner claims. A project has one; the first team "
+                "assigned is it, and naming another moves it."
+            ),
+        ),
+    ] = None,
 ) -> dict:
     """
     Assign a team to a project, for a period.
 
-    A project is served by **at most one team**; assigning one that another team
-    already serves is refused with PROJECT_ALREADY_ASSIGNED naming the holder.
-    A team serves at most 20 projects.
+    A project can be served by **several teams** at once (12 at most), each once
+    (409 TEAM_ALREADY_ASSIGNED); a team serves at most 20 projects. Each team
+    gives the project's sprints its own Available, and the sprint's Available is
+    their sum.
+
+    Who owns which item: an explicit owner on the item, else the team whose
+    area_paths match the item's Area Path, else the feature's team, else the
+    project's default team (is_default). Assigning with area_paths re-applies the
+    rules to the project's items straight away — the answer's `ownership` says
+    how many moved.
 
     The assignment runs from active_from to active_to (both optional: since
     ever / open-ended). Outside that period the team does not feed the project.
@@ -1007,6 +1037,10 @@ async def assign_project(
         body["active_from"] = active_from
     if active_to is not None:
         body["active_to"] = active_to
+    if area_paths is not None:
+        body["area_paths"] = area_paths
+    if is_default is not None:
+        body["is_default"] = is_default
     return await call_backend("POST", f"/api/v1/teams/{team_id}/projects", json=body)
 
 
@@ -1060,6 +1094,29 @@ async def update_assignment(
             ),
         ),
     ] = None,
+    area_paths: Annotated[
+        list[str] | None,
+        Field(
+            default=None,
+            max_length=50,
+            description=(
+                "Area paths this team owns on the project, e.g. ['Shop\\Checkout']. An item whose "
+                "Area Path is one of them, or lies below one, belongs to this team; the longest "
+                "match wins. A path belongs to one team per project (409 AREA_PATH_TAKEN). Replaces the team's whole list; [] clears it."
+            ),
+        ),
+    ] = None,
+    is_default: Annotated[
+        bool | None,
+        Field(
+            default=None,
+            description=(
+                "true makes this the project's default team: the owner of every item no area "
+                "path rule and no explicit owner claims. A project has one; the first team "
+                "assigned is it, and naming another moves it. false is refused while it is the default: name the new default team instead."
+            ),
+        ),
+    ] = None,
 ) -> dict:
     """
     Change a project's share, conversion factor, how its Available is produced,
@@ -1080,6 +1137,11 @@ async def update_assignment(
     alone; leave it out to keep them.
     remaining=true makes it the team's catch-all project (see assign_project) and
     drops any member list; a share or member_names ends that again.
+
+    area_paths replaces the team's area path rules on the project and re-applies
+    them to its items: items the new rules claim move to this team, items they
+    no longer claim fall back to their feature's team or the default team. Items
+    owned by hand keep their owner. is_default=true makes this the default team.
 
     Concurrency works as in update_team: the assignment is read and written inside
     one call, quoting the ETag from that read, and a STALE failure is retried once
@@ -1114,6 +1176,10 @@ async def update_assignment(
 
     if as_of is not None:
         body["as_of"] = as_of
+    if area_paths is not None:
+        body["area_paths"] = area_paths
+    if is_default is not None:
+        body["is_default"] = is_default
 
     async def attempt() -> dict:
         assignment = await _assignment_of(team_id, project_id)
@@ -2446,8 +2512,9 @@ async def push_team_capacity(
     writes and never writes anything; a wrong `units_per_pd` shows up there as
     visibly wrong numbers, which is the whole reason the push is review-then-apply.
 
-    Writes **only** `available`, and only on sprints of `draft` or `in_progress`
-    PIs. A closed PI keeps the numbers it was closed with. Rounding is half-up per
+    Writes **only this team's** Available — other teams serving the project keep
+    theirs, and the sprint's Available is the sum — and only on sprints of `draft`
+    or `in_progress` PIs. A closed PI keeps the numbers it was closed with. Rounding is half-up per
     sprint independently — so a PI's total is the sum of the stored integers, not
     the rounded sum of the floats.
 
@@ -2460,9 +2527,8 @@ async def push_team_capacity(
     it writes project data: it fails with 409 if a human editor holds the lock.
     Returns the per-project result: status, sprints updated, and the total delta.
     """
-    # The push endpoint derives the team from the project, so a wrong team_id
-    # would otherwise push the *right* numbers from a team the agent did not
-    # name. Checking here turns that into a message rather than a surprise.
+    # Several teams can serve a project: the push names its team. Checking the
+    # assignment here turns a wrong team_id into a message naming what it serves.
     served = await call_backend("GET", f"/api/v1/teams/{team_id}/projects")
     names = {row["project_id"]: row["project_name"] for row in served.get("items", [])}
     if project_id not in names:
@@ -2472,7 +2538,7 @@ async def push_team_capacity(
             "Assign it with assign_project first."
         )
 
-    params = []
+    params = [f"team_id={team_id}"]
     if date_from:
         params.append(f"from={date_from}")
     if date_to:

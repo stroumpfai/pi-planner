@@ -11,7 +11,7 @@ interface Props {
   readonly teams: readonly Team[]
   readonly projects: readonly Project[]
   readonly teamsLoading: boolean
-  readonly pushStatusOf: (projectId: string) => ProjectPushStatus | null
+  readonly pushStatusesOf: (projectId: string) => readonly ProjectPushStatus[]
   readonly projectActionsFor: (project: Project) => readonly Action[] | null
   readonly teamActionsFor: (team: Team) => readonly Action[] | null
 }
@@ -27,7 +27,7 @@ const LANE_PROJECTS = 'flex-1 basis-[520px] min-w-0 grid grid-cols-[repeat(auto-
  * Lanes keep a 12px inset, the same as the Projects perspective's grid, so the first
  * row of cards sits at the same height in both.
  */
-export function TeamsPerspective({ teams, projects, teamsLoading, pushStatusOf, projectActionsFor, teamActionsFor }: Props) {
+export function TeamsPerspective({ teams, projects, teamsLoading, pushStatusesOf, projectActionsFor, teamActionsFor }: Props) {
   const sortedTeams = useMemo(() => [...teams].sort(compareByName), [teams])
   const { served, unserved } = useMemo(() => {
     const byId = new Map(projects.map((project) => [project.system_id, project]))
@@ -46,9 +46,9 @@ export function TeamsPerspective({ teams, projects, teamsLoading, pushStatusOf, 
     <ProjectCard
       key={project.system_id}
       project={project}
-      team={team}
+      teams={team ? [team] : []}
       variant="lane"
-      pushStatus={pushStatusOf(project.system_id)}
+      pushStatuses={pushStatusesOf(project.system_id)}
       actions={projectActionsFor(project)}
     />
   )

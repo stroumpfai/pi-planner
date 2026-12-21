@@ -61,3 +61,12 @@ describe('StalenessBadge', () => {
     expect(container).toBeEmptyDOMElement()
   })
 })
+
+describe('StalenessBadge, one of several teams', () => {
+  it('names its team, in the sentence and in the quiet states', () => {
+    const { rerender } = render(<StalenessBadge status={status({ stale_sprints: 2 })} teamName="Platform" />)
+    expect(screen.getByRole('status')).toHaveTextContent('2 sprints differ from team Platform')
+    rerender(<StalenessBadge status={status()} teamName="Platform" />)
+    expect(screen.getByText('Platform: in sync')).toBeInTheDocument()
+  })
+})

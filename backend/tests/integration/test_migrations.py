@@ -566,3 +566,89 @@ def test_existing_projects_say_pi_after_upgrade(tmp_path):
     assert columns["increment_term"] is True and columns["increment_term_plural"] is True  # nullable
     with sqlite3.connect(db_path) as conn:
         assert conn.execute("SELECT increment_term, increment_term_plural FROM projects").fetchone() == (None, None)
+
+
+def test_existing_assignments_become_their_projects_default_team(tmp_path):
+    """One team per project until now: marking it keeps every figure once owners are read (ADR 0027)."""
+    db_path = tmp_path / "owners.sqlite"
+    _alembic("f6b8d0c2e4a5", db_path)  # head before item owners
+
+    with sqlite3.connect(db_path) as conn:
+        conn.execute(_insert_team("t1", "Platform"))
+        conn.execute(
+            "INSERT INTO projects (system_id, name, effort_unit, sprints_per_increment,"
+            f" created_at, modified_at) VALUES ('p1', 'Portal', 'pts', 5, '{_NOW}', '{_NOW}')"
+        )
+        conn.execute(
+            "INSERT INTO team_projects (system_id, team_id, project_id, created_at, modified_at)"
+            f" VALUES ('a1', 't1', 'p1', '{_NOW}', '{_NOW}')"
+        )
+        conn.execute(
+            "INSERT INTO features (system_id, project_id, title, location, area_path,"
+            f" is_placeholder, created_at, modified_at)"
+            f" VALUES ('f1', 'p1', 'Auth', 'backlog', 'Planner\\Team A', 0, '{_NOW}', '{_NOW}')"
+        )
+
+    _alembic("head", db_path)
+
+    with sqlite3.connect(db_path) as conn:
+        assert conn.execute("SELECT is_default FROM team_projects").fetchall() == [(1,)]
+        assert conn.execute("SELECT team_id FROM features").fetchall() == [(None,)]
+        assert _columns(db_path, "pbis")["team_id"] is True
+        assert conn.execute("SELECT count(*) FROM team_project_area_paths").fetchone() == (0,)
+        # At most one default per project.
+        conn.execute(_insert_team("t2", "Mobile"))
+        with pytest.raises(sqlite3.IntegrityError):
+            conn.execute(
+                "INSERT INTO team_projects (system_id, team_id, project_id, is_default,"
+                f" created_at, modified_at) VALUES ('a2', 't2', 'p1', 1, '{_NOW}', '{_NOW}')"
+            )
+
+
+def test_existing_sprint_values_become_their_teams_rows(tmp_path):
+    """A served project's sprints keep their Available, as their one team's rows (ADR 0028)."""
+    db_path = tmp_path / "available.sqlite"
+    _alembic("a1b2c3d4e5f7", db_path)  # head before per-team Available
+
+    with sqlite3.connect(db_path) as conn:
+        conn.execute(_insert_team("t1", "Platform"))
+        for project_id, name in (("p1", "Portal"), ("p2", "Unserved")):
+            conn.execute(
+                "INSERT INTO projects (system_id, name, effort_unit, sprints_per_increment,"
+                f" created_at, modified_at) VALUES ('{project_id}', '{name}', 'pts', 5,"
+                f" '{_NOW}', '{_NOW}')"
+            )
+            conn.execute(
+                "INSERT INTO pis (system_id, project_id, name, state, created_at, modified_at)"
+                f" VALUES ('pi-{project_id}', '{project_id}', 'PI 1', 'draft', '{_NOW}', '{_NOW}')"
+            )
+        conn.execute(
+            "INSERT INTO team_projects (system_id, team_id, project_id, is_default,"
+            f" created_at, modified_at) VALUES ('a1', 't1', 'p1', 1, '{_NOW}', '{_NOW}')"
+        )
+        conn.execute(
+            "INSERT INTO sprints (system_id, pi_id, sprint_index, available, available_pushed_at,"
+            f" created_at, modified_at) VALUES ('s1', 'pi-p1', 0, 14, '{_NOW}', '{_NOW}', '{_NOW}')"
+        )
+        conn.execute(
+            "INSERT INTO sprints (system_id, pi_id, sprint_index, available, created_at, modified_at)"
+            f" VALUES ('s2', 'pi-p1', 1, 0, '{_NOW}', '{_NOW}')"
+        )
+        conn.execute(
+            "INSERT INTO sprints (system_id, pi_id, sprint_index, available, created_at, modified_at)"
+            f" VALUES ('s3', 'pi-p2', 0, 9, '{_NOW}', '{_NOW}')"
+        )
+
+    _alembic("head", db_path)
+
+    with sqlite3.connect(db_path) as conn:
+        rows = conn.execute(
+            "SELECT sprint_id, team_project_id, available, pushed_at FROM sprint_team_available"
+            " ORDER BY sprint_id"
+        ).fetchall()
+        assert [row[:3] for row in rows] == [("s1", "a1", 14), ("s2", "a1", 0)]
+        assert rows[0][3] is not None and rows[1][3] is None
+        assert conn.execute("SELECT available FROM sprints ORDER BY system_id").fetchall() == [
+            (14,), (0,), (9,),
+        ]
+    assert "available_pushed_at" not in _columns(db_path, "sprints")

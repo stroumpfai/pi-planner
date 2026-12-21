@@ -12,7 +12,7 @@ from app.models.project import Project
 from app.models.project_snapshot import ProjectSnapshot
 from app.models.project_state import ProjectState
 from app.models.session import Session
-from app.models.sprint import Sprint
+from app.models.sprint import Sprint, SprintTeamAvailable
 from app.models.swimline import Swimline
 from app.models.team import (
     Absence,
@@ -24,6 +24,7 @@ from app.models.team import (
     TeamProject,
     TeamProjectAllocation,
     TeamProjectAllocationMember,
+    TeamProjectAreaPath,
 )
 from app.models.user import User
 
@@ -36,6 +37,7 @@ __all__ = [
     "PIPlanBaseline",
     "Swimline",
     "Sprint",
+    "SprintTeamAvailable",
     "Feature",
     "Group",
     "PBI",
@@ -54,6 +56,7 @@ __all__ = [
     "TeamProject",
     "TeamProjectAllocation",
     "TeamProjectAllocationMember",
+    "TeamProjectAreaPath",
     "HolidayCalendar",
     "HolidayEntry",
     "TeamHolidayCalendar",

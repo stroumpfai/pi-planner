@@ -7,6 +7,8 @@ import { useStates, useStatesForType } from '@/hooks/useStates'
 import { useFeature } from '@/hooks/useFeatures'
 import type { PBI, ProjectState, StateItemType } from '@/types'
 
+// No team serves the project here: the owner field draws nothing (ADR 0027).
+vi.mock('@/hooks/useProjectTeams', () => ({ useProjectTeams: () => ({ data: [] }) }))
 vi.mock('@/hooks/useStates')
 vi.mock('@/hooks/useFeatures', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/hooks/useFeatures')>()),

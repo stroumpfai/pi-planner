@@ -7,6 +7,8 @@ import type {
   AllocationVersionUpdate,
   AssignmentPeriod,
   EndAndContinue,
+  OwnershipChange,
+  OwnershipPreview,
   TeamAssignment,
   TeamAssignmentCreate,
   TeamAssignmentUpdate,
@@ -28,7 +30,9 @@ interface StaleDetail extends ApiErrorDetail {
 }
 
 export type AssignmentErrorCode =
-  | 'PROJECT_ALREADY_ASSIGNED'
+  | 'TEAM_ALREADY_ASSIGNED'
+  | 'TOO_MANY_TEAMS'
+  | 'AREA_PATH_TAKEN'
   | 'PROJECT_LIMIT_REACHED'
   | 'SPRINT_DATES_MISALIGNED'
   | 'REMAINING_TAKEN'
@@ -43,7 +47,9 @@ export type AssignmentErrorCode =
 export function assignmentErrorCode(err: unknown): AssignmentErrorCode | null {
   const detail = errorDetail(err)
   switch (detail?.error) {
-    case 'PROJECT_ALREADY_ASSIGNED':
+    case 'TEAM_ALREADY_ASSIGNED':
+    case 'TOO_MANY_TEAMS':
+    case 'AREA_PATH_TAKEN':
     case 'PROJECT_LIMIT_REACHED':
     case 'SPRINT_DATES_MISALIGNED':
     case 'REMAINING_TAKEN':
@@ -160,6 +166,15 @@ export const teamProjectsApi = {
   previewChange: (teamId: string, projectId: string, change: AllocationChange) =>
     api
       .post<AllocationChangePreview>(`${allocationsUrl(teamId, projectId)}/preview`, change)
+      .then((r) => r.data),
+
+  /**
+   * Which items would change owner if the team's area paths or default flag
+   * changed, or the team left the project (ADR 0027). Writes nothing.
+   */
+  previewOwnership: (teamId: string, projectId: string, change: OwnershipChange) =>
+    api
+      .post<OwnershipPreview>(`${projectsUrl(teamId)}/${projectId}/ownership/preview`, change)
       .then((r) => r.data),
 
   /** Remove the assignment and its whole history. Writes nothing to the project (§6.1). */

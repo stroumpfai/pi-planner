@@ -10,9 +10,15 @@ it computes over *those* dates. The two agree whenever alignment holds (§6.8),
 which is exactly what alignment is enforced for — but the push must not depend
 on that agreement to write the right row.
 
-**Only the project's period is fed** (ADR 0020). A sprint entirely outside the
-period the team serves the project is left alone — not set to 0, not listed —
-and one straddling an end counts only its days inside.
+**Only the project's period is fed** (ADR 0020). A sprint straddling an end
+counts only its days inside. One entirely outside the period gets nothing from
+this team: it is not listed, unless it still holds a value of the team's, which
+the push takes back to 0 — with several teams on a project, a number left
+behind by a team that has moved on would sit in the total beside its
+successor's (ADR 0028).
+
+**A push writes one team's row.** The sprint's total is the sum of its teams'
+rows and follows every write (``services/sprint_available.py``).
 
 **Rounding happens here, once, half-up, per sprint.** Nothing upstream rounds and
 nothing downstream re-rounds, so ``total_available`` is the sum of the stored
@@ -45,6 +51,7 @@ from app.schemas.team_push import (
 )
 from app.services.allocation_timeline import Allocation, Assignment, clamp, project_window
 from app.services.clock import utc_today
+from app.services.sprint_available import set_team_available, team_pushed_at, team_value
 from app.services.team_calendar import Served, load_served
 from app.services.team_capacity import round_half_up
 from app.services.team_capacity_report import CapacityCache, load_members, team_lookups
@@ -65,6 +72,11 @@ class PushContext:
     served: Served
     team: Team
     timeline: tuple[Assignment, ...]
+
+    @property
+    def assignment_id(self) -> str:
+        """The assignment whose rows this push reads and writes (ADR 0028)."""
+        return self.served.assignment.system_id
 
     @property
     def project(self) -> Project:
@@ -89,20 +101,35 @@ async def _context(db: AsyncSession, team: Team, project_id: str) -> PushContext
     return PushContext(served=mine, team=team, timeline=tuple(s.assignment for s in served))
 
 
-async def load_context(db: AsyncSession, project_id: str) -> PushContext | None:
-    """The team serving *project_id*, or None when no team does.
-
-    A project is served by at most one team (§6.1), so this is a lookup and not
-    a list.
-    """
-    team = await db.scalar(
+async def load_contexts(db: AsyncSession, project_id: str) -> list[PushContext]:
+    """One context per team serving *project_id*, oldest assignment first."""
+    teams = await db.execute(
         select(Team)
         .join(TeamProject, TeamProject.team_id == Team.system_id)
         .where(TeamProject.project_id == project_id)
+        .order_by(TeamProject.created_at.asc(), Team.name.asc())
     )
-    if team is None:
-        return None
-    return await _context(db, team, project_id)
+    contexts: list[PushContext] = []
+    for team in teams.scalars().all():
+        context = await _context(db, team, project_id)
+        if context is not None:
+            contexts.append(context)
+    return contexts
+
+
+async def load_context(
+    db: AsyncSession, project_id: str, team_id: str | None = None
+) -> PushContext | None:
+    """*team_id*'s context on *project_id*, or the only team's when none is named.
+
+    None when no team serves the project, when the named team does not, or when
+    several do and none was named — the caller says which (ADR 0028).
+    """
+    if team_id is not None:
+        team = await db.get(Team, team_id)
+        return await _context(db, team, project_id) if team is not None else None
+    contexts = await load_contexts(db, project_id)
+    return contexts[0] if len(contexts) == 1 else None
 
 
 async def _pushable_sprints(
@@ -166,15 +193,24 @@ async def compute_rows(
     is the route's, not this function's.
     """
     assignment = context.served.assignment
+
+    def outside(sprint: Sprint) -> bool:
+        return (
+            sprint.start_date is not None
+            and sprint.end_date is not None
+            and not assignment.overlaps(sprint.start_date, sprint.end_date)
+        )
+
     sprints = [
         (sprint, pi)
         for sprint, pi in await _pushable_sprints(
             db, context.project.system_id, window_from, window_to
         )
-        # Outside the period the team does not feed the project: left alone.
-        if sprint.start_date is None
-        or sprint.end_date is None
-        or assignment.overlaps(sprint.start_date, sprint.end_date)
+        # Outside the period the team gives the project nothing. A sprint there
+        # is listed only while it still holds something of this team's, which
+        # the push takes back to 0 (ADR 0028); otherwise there is nothing to say.
+        if not outside(sprint)
+        or (not context.is_manual and team_value(sprint, context.assignment_id))
     ]
     members = [member for _, member in await load_members(db, context.team.system_id)]
 
@@ -201,7 +237,11 @@ async def compute_rows(
         units: float | None = None
         proposed: int | None = None
         coverage = "full"
-        if computable and not context.is_manual:
+        if outside(sprint):
+            coverage = "none"
+            team_pd = share_pd = units = 0.0
+            proposed = 0
+        elif computable and not context.is_manual:
             assert sprint.start_date is not None and sprint.end_date is not None
             window = project_window(
                 assignment, context.timeline, members, context.team.normal_day_hours,
@@ -212,6 +252,7 @@ async def compute_rows(
             share_pd = window.person_days
             units = share_pd * context.served.units_per_pd
             proposed = round_half_up(units)
+        current = team_value(sprint, context.assignment_id)
         rows.append(
             PushSprintRow(
                 sprint_id=sprint.system_id,
@@ -222,14 +263,16 @@ async def compute_rows(
                 label=f"{pi.name}.{number}",
                 start_date=sprint.start_date,
                 end_date=sprint.end_date,
-                current_available=sprint.available,
+                current_available=current,
                 proposed_available=proposed,
-                delta=None if proposed is None else proposed - sprint.available,
+                delta=None if proposed is None else proposed - current,
                 team_person_days=team_pd,
                 share_adjusted_person_days=share_pd,
                 in_project_units=units,
-                available_pushed_at=sprint.available_pushed_at,
-                coverage="part" if coverage == "part" else "full",
+                available_pushed_at=team_pushed_at(sprint, context.assignment_id),
+                coverage=(
+                    "part" if coverage == "part" else "none" if coverage == "none" else "full"
+                ),
             )
         )
     return rows
@@ -280,9 +323,11 @@ def build_preview(
 
 
 async def apply_rows(
-    db: AsyncSession, rows: list[PushSprintRow]
+    db: AsyncSession, context: PushContext, rows: list[PushSprintRow]
 ) -> tuple[int, int]:
     """Write the moved rows and stamp them. Returns (sprints written, Σ delta).
+
+    Each is this team's row for the sprint; the sprint's total follows it.
 
     **Idempotent**: with nothing changed this writes nothing at all — not even a
     fresh ``available_pushed_at``. A timestamp that moved on a no-op push would
@@ -298,9 +343,9 @@ async def apply_rows(
         if sprint is None:  # pragma: no cover - deleted between preview and apply
             continue
         assert row.proposed_available is not None
-        sprint.available = row.proposed_available
-        sprint.available_pushed_at = now
-        sprint.modified_at = now
+        await set_team_available(
+            db, sprint, context.assignment_id, row.proposed_available, now
+        )
     await db.commit()
     return len(moved), sum(row.delta or 0 for row in moved)
 
@@ -367,7 +412,7 @@ async def push_one(
         )
 
     rows = await compute_rows(db, context, window_from=window_from, window_to=window_to)
-    written, delta = await apply_rows(db, rows)
+    written, delta = await apply_rows(db, context, rows)
     return ProjectPushResult(
         project_id=project_id,
         project_name=context.project.name,

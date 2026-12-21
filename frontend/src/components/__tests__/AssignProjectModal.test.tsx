@@ -8,6 +8,8 @@ import { useAssignProject } from '@/hooks/useTeamProjects'
 import { useTeamOn } from '@/hooks/useTeams'
 import type { MemberLoad, Project, TeamAssignment } from '@/types'
 
+// Ownership has its own spec; here it would only add a preview request.
+vi.mock('@/components/OwnershipFields', () => ({ OwnershipFields: () => null }))
 vi.mock('@/hooks/useProjects')
 vi.mock('@/hooks/useTeamProjects')
 vi.mock('@/hooks/useTeams')

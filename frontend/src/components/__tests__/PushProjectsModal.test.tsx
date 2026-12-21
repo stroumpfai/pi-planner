@@ -206,7 +206,7 @@ describe('PushProjectsModal', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Apply to 1 project' }))
 
     await waitFor(() =>
-      expect(mockApi.post).toHaveBeenCalledWith('/projects/p-1/team-capacity/apply'),
+      expect(mockApi.post).toHaveBeenCalledWith('/projects/p-1/team-capacity/apply', undefined, { params: { team_id: 't-1' } }),
     )
     expect(mockApi.post).toHaveBeenCalledTimes(1)
     expect(await screen.findByText('✓ no change')).toBeInTheDocument()
@@ -339,7 +339,7 @@ describe('PushProjectsModal', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Retry this one' }))
 
     expect(await screen.findByText('✓ 4 sprints updated')).toBeInTheDocument()
-    expect(mockApi.post).toHaveBeenLastCalledWith('/projects/p-1/team-capacity/apply')
+    expect(mockApi.post).toHaveBeenLastCalledWith('/projects/p-1/team-capacity/apply', undefined, { params: { team_id: 't-1' } })
   })
 
   it('says there is nothing to push when every project types Available by hand', async () => {

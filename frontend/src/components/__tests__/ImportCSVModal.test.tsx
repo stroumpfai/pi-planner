@@ -1014,5 +1014,39 @@ describe('ImportCSVModal', () => {
       await screen.findByText(/import complete/i)
       expect(screen.getByText(/1 item placed on the PI board/)).toBeInTheDocument()
     })
+
+    it('reviews who owns the file’s items, and the area paths no team covers', async () => {
+      const ownership = {
+        teams: [
+          { team_id: 't-1', team_name: 'Alpha', items: 14 },
+          { team_id: 't-2', team_name: 'Beta', items: 6 },
+        ],
+        unmatched_area_paths: [{ path: 'Shop\\Legacy', rows: 3 }],
+        rows_without_area_path: 2,
+        owners_changed: 5,
+      }
+      dryRun.mockResolvedValue({ ...okResult, ownership, plan_truncated: false, plan: [] })
+      mutateAsync.mockResolvedValue({ ...okResult, ownership })
+      renderIterations()
+      await userEvent.click(await screen.findByRole('button', { name: /review changes/i }))
+
+      const review = within(await screen.findByRole('region', { name: 'Ownership' }))
+      expect(review.getByText('By Area Path: Alpha 14 · Beta 6 · no Area Path 2')).toBeInTheDocument()
+      expect(review.getByText('5 items change team')).toBeInTheDocument()
+      expect(review.getByText(/3 rows have Area Paths no team’s rule covers/)).toBeInTheDocument()
+      expect(review.getByText('Shop\\Legacy')).toBeInTheDocument()
+
+      await userEvent.click(screen.getByRole('button', { name: /confirm import/i }))
+      await screen.findByText(/import complete/i)
+      expect(within(screen.getByRole('region', { name: 'Ownership' })).getByText('5 items changed team')).toBeInTheDocument()
+    })
+
+    it('says nothing about ownership on a project no team serves', async () => {
+      dryRun.mockResolvedValue({ ...okResult, ownership: null, plan_truncated: false, plan: [] })
+      renderIterations()
+      await userEvent.click(await screen.findByRole('button', { name: /review changes/i }))
+      await screen.findByRole('button', { name: /confirm import/i })
+      expect(screen.queryByRole('region', { name: 'Ownership' })).not.toBeInTheDocument()
+    })
   })
 })

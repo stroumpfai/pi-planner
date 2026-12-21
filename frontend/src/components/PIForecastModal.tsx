@@ -1,4 +1,4 @@
-import { Fragment, type ReactNode } from 'react'
+import { Fragment, useState, type ReactNode } from 'react'
 import * as Dialog from '@radix-ui/react-dialog'
 import { Link } from 'react-router'
 import { usePIForecast, useSavePIPlan } from '@/hooks/usePIForecast'
@@ -12,6 +12,7 @@ import { fmtFactor, fmtPd, fmtPercent, fmtWhole } from '@/utils/format'
 import {
   barMode,
   change,
+  forTeam,
   liveTotals,
   load,
   planningBlock,
@@ -36,6 +37,8 @@ interface Props {
 
 const DASH = <span className="text-gray-300 dark:text-gray-600">—</span>
 const CHART_HEIGHT = 180
+/** The Show switch's value for the project as a whole. */
+const ALL_TEAMS = 'all'
 const STATUS_LABEL = { closed: 'Closed', running: 'Running', future: 'Not started' } as const
 const STATUS_CLASS = {
   closed: 'text-green-700 dark:text-green-400',
@@ -118,10 +121,12 @@ function Row({ label, strong, cells, total, swatch }: RowProps) {
 
 /** A team's share, available and forecast rows, with or without the change since the save. */
 function TeamRows({
-  figures, unit, saved,
+  figures, unit, saved, teamName,
 }: {
   readonly figures: readonly (PIForecastTeamSprint | null)[]
   readonly unit: string
+  /** Names the rows, where several teams' rows share one block. */
+  readonly teamName?: string
   /** The saved figures to show the change against; absent in the PI Planning block. */
   readonly saved?: readonly (PIForecastTeamSprint | null)[]
 }) {
@@ -129,10 +134,11 @@ function TeamRows({
   const forecast = sumKnown(figures.map((f) => f?.forecast))
   const savedAvailable = saved ? sumKnown(saved.map((f) => f?.available_pd)) : null
   const savedForecast = saved ? sumKnown(saved.map((f) => f?.forecast)) : null
+  const named = (label: string) => (teamName ? `${teamName} · ${label}` : label)
   return (
     <>
       <Row
-        label="Share of team [%]"
+        label={named('Share of team [%]')}
         cells={figures.map((f, i) => {
           const text = shareText(f)
           if (text === null) return DASH
@@ -143,7 +149,7 @@ function TeamRows({
         total={shareRange(figures) ?? DASH}
       />
       <Row
-        label="Available [PD]"
+        label={named('Available [PD]')}
         cells={figures.map((f, i) => (
           <Fragment key={i}>
             {num(f?.available_pd, fmtPd)}
@@ -153,7 +159,7 @@ function TeamRows({
         total={<>{num(available, fmtPd)}{saved && <Change value={change(available, savedAvailable, 1)} format={fmtPd} />}</>}
       />
       <Row
-        label={`Forecast [${unit}]`}
+        label={named(`Forecast [${unit}]`)}
         strong={!!saved}
         cells={figures.map((f, i) => (
           <Fragment key={i}>
@@ -273,13 +279,51 @@ function ExportPngButton({ onClick }: { readonly onClick: () => void }) {
   )
 }
 
+/**
+ * Whose figures the modal shows, on a project several teams serve (ADR 0028).
+ *
+ * **All teams** is the project: every team's forecast summed, against everything
+ * placed. **One team** is that team's forecast against the items it owns.
+ */
+function ShowSwitch({
+  teams, show, onShow,
+}: {
+  readonly teams: readonly PIForecastTeam[]
+  readonly show: string
+  readonly onShow: (show: string) => void
+}) {
+  const option = 'flex items-center gap-2 text-sm text-gray-700 dark:text-gray-200'
+  return (
+    <fieldset>
+      <legend className="text-[11px] font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">Show</legend>
+      <div className="mt-1 flex flex-col gap-1">
+        <label className={option}>
+          <input type="radio" name="forecast-show" checked={show === ALL_TEAMS} onChange={() => onShow(ALL_TEAMS)} />
+          All teams
+        </label>
+        {teams.map((team) => (
+          <label key={team.team_id} className={option}>
+            <input type="radio" name="forecast-show" checked={show === team.team_id} onChange={() => onShow(team.team_id)} />
+            <span className="truncate">{team.team_name}</span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  )
+}
+
 function SidePanel({
-  data, block, team, t, onExportPng,
+  data, block, team, allTeams, show, onShow, t, onExportPng,
 }: {
   readonly data: PIForecast
   readonly block: PlanningBlock
   readonly t: IncrementTerm
+  /** The one team shown; undefined for All teams, and for a project no team serves. */
   readonly team: PIForecastTeam | undefined
+  /** Every team serving the project, whatever is shown: the switch lists them. */
+  readonly allTeams: readonly PIForecastTeam[]
+  readonly show: string
+  readonly onShow: (show: string) => void
   readonly onExportPng: () => void
 }) {
   const unit = data.effort_unit
@@ -290,7 +334,7 @@ function SidePanel({
   const room = forecast !== null ? forecast - (planned ?? 0) : null
   const basis = team?.basis
 
-  if (!team) {
+  if (allTeams.length === 0) {
     return (
       <aside className="w-64 shrink-0 p-5 border-r border-gray-200 dark:border-gray-700 flex flex-col gap-4 text-sm text-gray-600 dark:text-gray-300">
         <p>No team serves this project, so there is no forecast. Plan and Done still read from the board.</p>
@@ -303,10 +347,11 @@ function SidePanel({
 
   return (
     <aside className="w-64 shrink-0 p-5 border-r border-gray-200 dark:border-gray-700 flex flex-col gap-4">
+      {allTeams.length > 1 && <ShowSwitch teams={allTeams} show={show} onShow={onShow} />}
       <div>
-        <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">{team.team_name}</h3>
+        <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">{team ? team.team_name : 'All teams'}</h3>
         <p className="text-xs text-gray-500 dark:text-gray-400">
-          {shareRange(team.live) ?? '—'}% of the team · unit {unit}
+          {team ? `${shareRange(team.live) ?? '—'}% of the team` : `${allTeams.length} teams`} · unit {unit}
         </p>
       </div>
       <div>
@@ -329,6 +374,24 @@ function SidePanel({
           {room === null ? DASH : `${fmtWhole(Math.abs(room))} ${unit}`}
         </dd>
       </dl>
+      {!team && (
+        <div className="rounded-lg bg-blue-50 dark:bg-blue-900/30 p-3 text-xs leading-relaxed text-blue-900 dark:text-blue-200">
+          <b>Basis</b> · each team’s own
+          <ul className="mt-1 space-y-0.5">
+            {allTeams.map((each) => (
+              <li key={each.team_id} className="flex justify-between gap-2">
+                <span className="truncate">{each.team_name}</span>
+                <span className="shrink-0 font-semibold">
+                  {each.basis && each.basis.planning_factor !== null
+                    ? `${fmtFactor(each.basis.planning_factor)} ${unit}/PD`
+                    : 'not measured'}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {team && (
       <div className="rounded-lg bg-blue-50 dark:bg-blue-900/30 p-3 text-xs leading-relaxed text-blue-900 dark:text-blue-200">
         <b>Basis</b> · forecast window {team.forecast_sprints} sprint{team.forecast_sprints === 1 ? '' : 's'}
         <br />
@@ -349,11 +412,14 @@ function SidePanel({
           </Link>
         </div>
       </div>
+      )}
       <div className="mt-auto flex flex-col gap-2">
         <ExportPngButton onClick={onExportPng} />
-        <Link to={paths.team(team.team_id, 'capacity')} className="text-xs text-blue-700 hover:text-blue-900 dark:text-blue-400">
-          Team Capacity
-        </Link>
+        {team && (
+          <Link to={paths.team(team.team_id, 'capacity')} className="text-xs text-blue-700 hover:text-blue-900 dark:text-blue-400">
+            Team Capacity
+          </Link>
+        )}
       </div>
     </aside>
   )
@@ -377,6 +443,8 @@ function ForecastTable({
   const plannedTotal = sumKnown(block.plan)
   const forecastTotal = sumKnown(block.forecast)
   const piLoad = load(plannedTotal, forecastTotal)
+  const several = data.teams.length > 1
+  const unowned = data.unowned_plan ?? []
   const loadCell = (value: number | null) =>
     value === null ? DASH : <span className={value > 1 ? OVER : undefined}>{fmtPercent(value)}</span>
 
@@ -434,7 +502,12 @@ function ForecastTable({
           )}
         </BlockHeader>
         {block.teams.map((team) => (
-          <TeamRows key={team.teamId} figures={team.figures} unit={unit} />
+          <TeamRows
+            key={team.teamId}
+            figures={team.figures}
+            unit={unit}
+            teamName={several ? team.teamName : undefined}
+          />
         ))}
         <Row
           label={`Plan [${unit}]`}
@@ -442,6 +515,22 @@ function ForecastTable({
           cells={block.plan.map((value) => num(value, fmtWhole))}
           total={num(plannedTotal, fmtWhole)}
         />
+        {/* Whose plan it is: each team's own items, and what no team owns. */}
+        {several && block.teams.filter((team) => team.plan.length > 0).map((team) => (
+          <Row
+            key={team.teamId}
+            label={`· ${team.teamName}`}
+            cells={block.plan.map((_, i) => num(team.plan[i], fmtWhole))}
+            total={num(sumKnown(team.plan), fmtWhole)}
+          />
+        ))}
+        {several && block.source === 'live' && sumKnown(unowned) !== null && (
+          <Row
+            label="· No team"
+            cells={block.plan.map((_, i) => num(unowned[i], fmtWhole))}
+            total={num(sumKnown(unowned), fmtWhole)}
+          />
+        )}
         <Row
           label="Load [%]"
           cells={block.plan.map((value, i) => loadCell(load(value, block.forecast[i])))}
@@ -461,6 +550,14 @@ function ForecastTable({
           cells={data.achieved.map((a) => num(a?.achieved, fmtWhole))}
           total={num(sumKnown(data.achieved.map((a) => a?.achieved)), fmtWhole)}
         />
+        {several && data.teams.filter((team) => (team.achieved ?? []).length > 0).map((team) => (
+          <Row
+            key={team.team_id}
+            label={`· ${team.team_name}`}
+            cells={data.achieved.map((_, i) => num(team.achieved?.[i]?.achieved, fmtWhole))}
+            total={num(sumKnown((team.achieved ?? []).map((a) => a?.achieved)), fmtWhole)}
+          />
+        ))}
         <Row
           label={`Committed [${unit}]`}
           swatch="#1d4ed8"
@@ -500,11 +597,16 @@ function Legend() {
  * Every role opens it; only *Save plan again* needs the edit lock.
  */
 export function PIForecastModal({ open, piId, projectId, piName, canEdit, onExportPng, onClose }: Props) {
-  const { data, isLoading, isError } = usePIForecast(piId, open)
+  const { data: project, isLoading, isError } = usePIForecast(piId, open)
   const save = useSavePIPlan(piId, projectId)
   const t = useIncrementTerm(projectId)
+  // Whose figures: the project's, or one team's. A team that left falls back to all.
+  const [show, setShow] = useState(ALL_TEAMS)
+  const allTeams = project?.teams ?? []
+  const shown = allTeams.length > 1 ? allTeams.find((team) => team.team_id === show) : allTeams[0]
+  const data = project && shown && allTeams.length > 1 ? forTeam(project, shown.team_id) : project
   const block = data ? planningBlock(data) : null
-  const canSave = canEdit && data?.pi_state === 'in_progress'
+  const canSave = canEdit && project?.pi_state === 'in_progress'
 
   return (
     <Dialog.Root open={open} onOpenChange={(o) => { if (!o) onClose() }}>
@@ -532,7 +634,16 @@ export function PIForecastModal({ open, piId, projectId, piName, canEdit, onExpo
             <div className="space-y-3">
               <Legend />
               <section className="flex border border-gray-200 dark:border-gray-700 rounded-xl overflow-hidden">
-                <SidePanel data={data} block={block} team={data.teams[0]} t={t} onExportPng={onExportPng} />
+                <SidePanel
+                  data={data}
+                  block={block}
+                  team={shown}
+                  allTeams={allTeams}
+                  show={shown && allTeams.length > 1 ? shown.team_id : ALL_TEAMS}
+                  onShow={setShow}
+                  t={t}
+                  onExportPng={onExportPng}
+                />
                 <div className="flex-1 min-w-0 p-5 overflow-x-auto">
                   <ForecastTable
                     data={data}

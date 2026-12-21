@@ -36,6 +36,7 @@ EXPECTED_READ_TOOLS = {
     "list_pi_events",
     "get_edit_lock_status",
     "list_teams",
+    "list_project_teams",
     "get_team",
     "list_absences",
     "list_meetings",

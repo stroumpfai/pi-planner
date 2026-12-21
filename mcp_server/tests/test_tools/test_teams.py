@@ -903,7 +903,11 @@ async def test_preview_passes_the_window_through(mock_backend, mock_ctx, patch_g
     await preview_team_capacity(
         team_id=TEAM_ID, project_id=PROJECT_ID, date_from="2026-04-06", date_to="2026-05-01", ctx=mock_ctx
     )
-    assert dict(route.calls.last.request.url.params) == {"from": "2026-04-06", "to": "2026-05-01"}
+    assert dict(route.calls.last.request.url.params) == {
+        "team_id": TEAM_ID,
+        "from": "2026-04-06",
+        "to": "2026-05-01",
+    }
 
 
 async def test_preview_reads_the_projects_own_sprint_calendar(
@@ -973,15 +977,15 @@ async def test_assign_project_omits_unset_fields_so_the_defaults_apply(
     assert _last_call_body(mock_backend, "POST") == {"project_id": PROJECT_ID}
 
 
-async def test_assign_project_surfaces_a_project_another_team_holds(
+async def test_assign_project_surfaces_a_team_already_on_the_project(
     mock_backend, mock_ctx, patch_get_http_request
 ):
     mock_backend.post(f"/api/v1/teams/{TEAM_ID}/projects").mock(
         return_value=httpx.Response(
             409,
             json={"detail": {
-                "error": "PROJECT_ALREADY_ASSIGNED",
-                "message": "'ISK Portal' is already served by 'Frontline'.",
+                "error": "TEAM_ALREADY_ASSIGNED",
+                "message": "'Frontline' already serves 'ISK Portal'.",
             }},
         )
     )
@@ -1234,7 +1238,11 @@ async def test_push_passes_a_window_through_as_query_parameters(
 
     # Exact names: a substring check would also pass `window_from=…`, which the
     # backend ignores.
-    assert dict(route.calls.last.request.url.params) == {"from": "2026-04-06", "to": "2026-05-01"}
+    assert dict(route.calls.last.request.url.params) == {
+        "team_id": TEAM_ID,
+        "from": "2026-04-06",
+        "to": "2026-05-01",
+    }
 
 
 async def test_push_refuses_a_project_the_team_does_not_serve(
@@ -1436,3 +1444,51 @@ async def test_update_assignment_corrects_the_version_in_force_on_as_of(
         team_id=TEAM_ID, project_id=PROJECT_ID, share_pct=50, as_of="2026-03-01", ctx=mock_ctx
     )
     assert _last_call_body(mock_backend, "PATCH") == {"share_pct": 50, "as_of": "2026-03-01"}
+
+
+# ── Several teams per project (ADR 0027, 0028) ───────────────────────────────
+
+
+async def test_assign_project_sends_area_paths_and_the_default_flag(
+    mock_backend, mock_ctx, patch_get_http_request
+):
+    mock_backend.post(f"/api/v1/teams/{TEAM_ID}/projects").mock(
+        return_value=httpx.Response(201, json=ASSIGNMENT)
+    )
+    await assign_project(
+        team_id=TEAM_ID,
+        project_id=PROJECT_ID,
+        area_paths=["Shop\\Checkout"],
+        is_default=True,
+        ctx=mock_ctx,
+    )
+    assert _last_call_body(mock_backend, "POST") == {
+        "project_id": PROJECT_ID,
+        "area_paths": ["Shop\\Checkout"],
+        "is_default": True,
+    }
+
+
+async def test_update_assignment_can_clear_the_area_paths(
+    mock_backend, mock_ctx, patch_get_http_request
+):
+    mock_backend.get(f"/api/v1/teams/{TEAM_ID}/projects").mock(
+        return_value=httpx.Response(200, json=[ASSIGNMENT])
+    )
+    mock_backend.patch(f"/api/v1/teams/{TEAM_ID}/projects/{PROJECT_ID}").mock(
+        return_value=httpx.Response(200, json=ASSIGNMENT)
+    )
+    await update_assignment(team_id=TEAM_ID, project_id=PROJECT_ID, area_paths=[], ctx=mock_ctx)
+    assert _last_call_body(mock_backend, "PATCH") == {"area_paths": []}
+
+
+async def test_push_names_its_team(mock_backend, mock_ctx, patch_get_http_request):
+    _served_mock(mock_backend)
+    mock_backend.post(path__startswith=f"/api/v1/projects/{PROJECT_ID}/edit-lock").mock(
+        return_value=httpx.Response(200, json={})
+    )
+    route = mock_backend.post(
+        path__startswith=f"/api/v1/projects/{PROJECT_ID}/team-capacity/apply"
+    ).mock(return_value=httpx.Response(200, json=PUSH_RESULT))
+    await push_team_capacity(team_id=TEAM_ID, project_id=PROJECT_ID, ctx=mock_ctx)
+    assert dict(route.calls.last.request.url.params) == {"team_id": TEAM_ID}

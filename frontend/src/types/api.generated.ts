@@ -162,6 +162,29 @@ export interface paths {
         patch: operations["update_project_api_v1_projects__project_id__patch"];
         trace?: never;
     };
+    "/api/v1/projects/{project_id}/teams": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Project Teams
+         * @description The teams assigned to the project, whatever their period, oldest assignment first.
+         *
+         *     What an item's owner may be chosen from, and what the project's pages name
+         *     teams with (ADR 0027).
+         */
+        get: operations["list_project_teams_api_v1_projects__project_id__teams_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/projects/import": {
         parameters: {
             query?: never;
@@ -754,6 +777,29 @@ export interface paths {
         head?: never;
         /** Update Sprint */
         patch: operations["update_sprint_api_v1_sprints__sprint_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/sprints/{sprint_id}/team-available/{team_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Sprint Team Available
+         * @description Type what one `manual` team gives the sprint; the sprint's total follows.
+         *
+         *     Refused for a team that derives its Available (409 AVAILABLE_IS_DERIVED) —
+         *     that number comes from a push — and for a closed PI.
+         */
+        put: operations["set_sprint_team_available_api_v1_sprints__sprint_id__team_available__team_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/pis/{pi_id}/sprints/last/removal-preview": {
@@ -1809,8 +1855,13 @@ export interface paths {
          * Unassign Project
          * @description Remove the assignment and its whole history, permanently.
          *
-         *     **Nothing is written to the project** (§6.1): its sprints keep the Available
-         *     last pushed, and it is back to a hand-typed budget.
+         *     The team's items on the project lose their owner, or go to the team whose
+         *     area path rule now covers them (ADR 0027). As the
+         *     project's last team it leaves every sprint's Available as it stands, and the
+         *     project is back to a hand-typed budget; with other teams left, what it gave
+         *     each sprint comes out of the total — a closed PI keeps its totals (ADR 0028).
+         *     Preview both with
+         *     ``ownership/preview`` (``unassign``).
          */
         delete: operations["unassign_project_api_v1_teams__team_id__projects__project_id__delete"];
         options?: never;
@@ -1824,6 +1875,30 @@ export interface paths {
          *     allocation history's ``POST``.
          */
         patch: operations["update_assignment_api_v1_teams__team_id__projects__project_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/teams/{team_id}/projects/{project_id}/ownership/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview Ownership Change
+         * @description What changing the area paths, the default team or the assignment would move.
+         *
+         *     Nothing is written. Works for a team not assigned to the project yet, so the
+         *     Assign dialog can show it before the assignment exists. Refuses a taken area
+         *     path the way the write does.
+         */
+        post: operations["preview_ownership_change_api_v1_teams__team_id__projects__project_id__ownership_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/teams/{team_id}/projects/{project_id}/period": {
@@ -2053,7 +2128,7 @@ export interface paths {
         };
         /**
          * Preview Push
-         * @description What a push would write. Writes nothing.
+         * @description What a push from one team would write. Writes nothing.
          */
         get: operations["preview_push_api_v1_projects__project_id__team_capacity_preview_get"];
         put?: never;
@@ -2075,7 +2150,7 @@ export interface paths {
         put?: never;
         /**
          * Apply Push
-         * @description Write the proposed values. Idempotent — an unchanged push writes nothing.
+         * @description Write one team's proposed values. Idempotent — an unchanged push writes nothing.
          */
         post: operations["apply_push_api_v1_projects__project_id__team_capacity_apply_post"];
         delete?: never;
@@ -3797,6 +3872,36 @@ export interface components {
              * @default []
              */
             unmatched_iterations?: components["schemas"]["UnmatchedIteration"][];
+            ownership?: components["schemas"]["CsvOwnership"] | null;
+        };
+        /**
+         * CsvOwnership
+         * @description Who the file's items belong to, by the teams' area path rules (ADR 0027).
+         *
+         *     Counts the file's rows; ``owners_changed`` counts every item of the project
+         *     whose team this import changes.
+         */
+        CsvOwnership: {
+            /**
+             * Teams
+             * @default []
+             */
+            teams?: components["schemas"]["OwnershipTeamCount"][];
+            /**
+             * Unmatched Area Paths
+             * @default []
+             */
+            unmatched_area_paths?: components["schemas"]["UnmatchedAreaPath"][];
+            /**
+             * Rows Without Area Path
+             * @default 0
+             */
+            rows_without_area_path?: number;
+            /**
+             * Owners Changed
+             * @default 0
+             */
+            owners_changed?: number;
         };
         /** CsvRow */
         CsvRow: {
@@ -3994,6 +4099,8 @@ export interface components {
             id?: number | null;
             /** State Id */
             state_id?: string | null;
+            /** Team Id */
+            team_id?: string | null;
         };
         /**
          * FeatureDeletionPreview
@@ -4047,6 +4154,10 @@ export interface components {
             epic_title?: string | null;
             /** Area Path */
             area_path?: string | null;
+            /** Team Id */
+            team_id?: string | null;
+            /** Team Name */
+            team_name?: string | null;
             /** State Changed On */
             state_changed_on?: string | null;
             /**
@@ -4102,6 +4213,10 @@ export interface components {
             epic_title?: string | null;
             /** Area Path */
             area_path?: string | null;
+            /** Team Id */
+            team_id?: string | null;
+            /** Team Name */
+            team_name?: string | null;
             /** State Changed On */
             state_changed_on?: string | null;
             /**
@@ -4175,6 +4290,8 @@ export interface components {
             swimlane_id?: string | null;
             /** State Id */
             state_id?: string | null;
+            /** Team Id */
+            team_id?: string | null;
         };
         /**
          * FirstPatternVersion
@@ -4900,6 +5017,87 @@ export interface components {
             /** Current Feature */
             current_feature?: string | null;
         };
+        /**
+         * OwnershipChange
+         * @description A change to who owns a project's items, to preview before it is made.
+         *
+         *     Any of: the team's area paths on the project (``area_paths``), whether it is
+         *     the default team (``is_default``), or the removal of the assignment
+         *     (``unassign``). Omitted fields stay as they are; for a team not assigned yet
+         *     they describe the assignment to come.
+         */
+        OwnershipChange: {
+            /** Area Paths */
+            area_paths?: string[] | null;
+            /** Is Default */
+            is_default?: boolean | null;
+            /**
+             * Unassign
+             * @default false
+             */
+            unassign?: boolean;
+        };
+        /**
+         * OwnershipMove
+         * @description Items whose owner changes from one team to another; null is no team.
+         */
+        OwnershipMove: {
+            /** From Team Id */
+            from_team_id?: string | null;
+            /** From Team Name */
+            from_team_name?: string | null;
+            /** To Team Id */
+            to_team_id?: string | null;
+            /** To Team Name */
+            to_team_name?: string | null;
+            /**
+             * Features
+             * @default 0
+             */
+            features?: number;
+            /**
+             * Stories
+             * @default 0
+             */
+            stories?: number;
+        };
+        /**
+         * OwnershipPreview
+         * @description What a change to area paths, the default team or an assignment would move.
+         *
+         *     ``moves`` are items whose own team changes. ``unowned_stories`` are the
+         *     stories and bugs with no team of their own or their feature's — the ones
+         *     that count for the default team, so they follow it when it changes.
+         *     Ownership has no history: past sprints move with their items (ADR 0027).
+         */
+        OwnershipPreview: {
+            /**
+             * Moves
+             * @default []
+             */
+            moves?: components["schemas"]["OwnershipMove"][];
+            /** Default Team Before */
+            default_team_before?: string | null;
+            /** Default Team After */
+            default_team_after?: string | null;
+            /**
+             * Unowned Stories
+             * @default 0
+             */
+            unowned_stories?: number;
+        };
+        /**
+         * OwnershipTeamCount
+         * @description How many of the file's items an area path rule gives to one team.
+         */
+        OwnershipTeamCount: {
+            /** Team Id */
+            team_id: string;
+            /** Team Name */
+            team_name: string;
+            /** Items */
+            items: number;
+        };
         /** PBICreate */
         PBICreate: {
             /** Title */
@@ -4920,6 +5118,8 @@ export interface components {
             item_type?: "story" | "bug";
             /** State Id */
             state_id?: string | null;
+            /** Team Id */
+            team_id?: string | null;
         };
         /** PBIResponse */
         PBIResponse: {
@@ -4956,6 +5156,10 @@ export interface components {
             completed_on?: string | null;
             /** Area Path */
             area_path?: string | null;
+            /** Team Id */
+            team_id?: string | null;
+            /** Team Name */
+            team_name?: string | null;
             /**
              * Committed
              * @default false
@@ -4998,6 +5202,8 @@ export interface components {
             group_id?: string | null;
             /** State Id */
             state_id?: string | null;
+            /** Team Id */
+            team_id?: string | null;
             /** Completed On */
             completed_on?: string | null;
         };
@@ -5136,6 +5342,11 @@ export interface components {
             achieved: (components["schemas"]["PIForecastAchieved"] | null)[];
             /** Teams */
             teams: components["schemas"]["PIForecastTeam"][];
+            /**
+             * Unowned Plan
+             * @default []
+             */
+            unowned_plan?: (number | null)[];
             baseline: components["schemas"]["PIPlanBaselineResponse"] | null;
         };
         /** PIForecastSprint */
@@ -5167,6 +5378,16 @@ export interface components {
             /** Live */
             live: (components["schemas"]["PIForecastTeamSprint"] | null)[];
             basis: components["schemas"]["PIForecastBasis"] | null;
+            /**
+             * Plan
+             * @default []
+             */
+            plan?: (number | null)[];
+            /**
+             * Achieved
+             * @default []
+             */
+            achieved?: (components["schemas"]["PIForecastAchieved"] | null)[];
         };
         /**
          * PIForecastTeamSprint
@@ -5248,6 +5469,11 @@ export interface components {
             team_name: string;
             /** Sprints */
             sprints: (components["schemas"]["PIForecastTeamSprint"] | null)[];
+            /**
+             * Plan
+             * @default []
+             */
+            plan?: (number | null)[];
         };
         /** PIResponse */
         PIResponse: {
@@ -5905,6 +6131,11 @@ export interface components {
             project_id: string;
             /** Team Id */
             team_id: string | null;
+            /**
+             * Team Ids
+             * @default []
+             */
+            team_ids?: string[];
             /** Sprints */
             sprints: components["schemas"]["SprintHolidays"][];
         };
@@ -6048,6 +6279,48 @@ export interface components {
             modified_at: string;
             current_pi?: components["schemas"]["CurrentPI"] | null;
         };
+        /**
+         * ProjectRestoreResponse
+         * @description The project after a snapshot restore, and what the restore could not keep.
+         */
+        ProjectRestoreResponse: {
+            /** System Id */
+            system_id: string;
+            /** Name */
+            name: string;
+            /** Description */
+            description: string | null;
+            /** Azure Devops Url */
+            azure_devops_url: string | null;
+            /** Work Item Path Template */
+            work_item_path_template: string | null;
+            /** Effort Unit */
+            effort_unit: string;
+            /**
+             * Sprints Per Increment
+             * @default 5
+             */
+            sprints_per_increment?: number;
+            /** Sprint Length Weeks */
+            sprint_length_weeks?: number | null;
+            /** Increment Term */
+            increment_term?: string | null;
+            /** Increment Term Plural */
+            increment_term_plural?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Modified At
+             * Format: date-time
+             */
+            modified_at: string;
+            current_pi?: components["schemas"]["CurrentPI"] | null;
+            /** Restore Notes */
+            restore_notes?: string[];
+        };
         /** ProjectStateCreate */
         ProjectStateCreate: {
             /**
@@ -6112,6 +6385,34 @@ export interface components {
             value?: string | null;
             /** Category */
             category?: ("not_started" | "in_progress" | "done") | null;
+        };
+        /**
+         * ProjectTeam
+         * @description One team assigned to a project, as the project's pages need it.
+         */
+        ProjectTeam: {
+            /** Team Id */
+            team_id: string;
+            /** Name */
+            name: string;
+            /** Color */
+            color: string;
+            /** Active From */
+            active_from?: string | null;
+            /** Active To */
+            active_to?: string | null;
+            /** Available Source */
+            available_source: string;
+            /**
+             * Is Default
+             * @default false
+             */
+            is_default?: boolean;
+            /**
+             * Area Paths
+             * @default []
+             */
+            area_paths?: string[];
         };
         /** ProjectUpdate */
         ProjectUpdate: {
@@ -6241,7 +6542,7 @@ export interface components {
              * @default full
              * @enum {string}
              */
-            coverage?: "full" | "part";
+            coverage?: "full" | "part" | "none";
         };
         /**
          * ReleaseNoteEntry
@@ -6432,6 +6733,11 @@ export interface components {
              * @enum {string}
              */
             end_half: "am" | "pm";
+            /**
+             * Team Names
+             * @default []
+             */
+            team_names?: string[];
         };
         /** SprintHolidays */
         SprintHolidays: {
@@ -6506,6 +6812,16 @@ export interface components {
             /** Available Pushed At */
             available_pushed_at?: string | null;
             /**
+             * Team Available
+             * @default []
+             */
+            team_available?: components["schemas"]["SprintTeamAvailableResponse"][];
+            /**
+             * Unowned Load
+             * @default 0
+             */
+            unowned_load?: number;
+            /**
              * Effort
              * @default 0
              */
@@ -6526,6 +6842,29 @@ export interface components {
              * Format: date-time
              */
             modified_at: string;
+        };
+        /**
+         * SprintTeamAvailableResponse
+         * @description What one serving team gives a sprint, and how much of the sprint's load is its own.
+         */
+        SprintTeamAvailableResponse: {
+            /** Team Id */
+            team_id: string;
+            /** Team Name */
+            team_name: string;
+            /** Color */
+            color: string;
+            /** Available */
+            available: number;
+            /** Available Source */
+            available_source: string;
+            /** Pushed At */
+            pushed_at?: string | null;
+            /**
+             * Load
+             * @default 0
+             */
+            load?: number;
         };
         /** SprintUpdate */
         SprintUpdate: {
@@ -6620,6 +6959,14 @@ export interface components {
             effort_pd: (number | null)[];
             /** Realised Of Effort */
             realised_of_effort: (number | null)[];
+        };
+        /**
+         * TeamAvailableUpdate
+         * @description A `manual` team's budget for one sprint, in the project's effort unit.
+         */
+        TeamAvailableUpdate: {
+            /** Available */
+            available: number;
         };
         /** TeamCapacityResponse */
         TeamCapacityResponse: {
@@ -6821,6 +7168,10 @@ export interface components {
              * @default 1
              */
             units_per_pd?: number;
+            /** Area Paths */
+            area_paths?: string[];
+            /** Is Default */
+            is_default?: boolean | null;
         };
         /**
          * TeamProjectResponse
@@ -6889,6 +7240,16 @@ export interface components {
             /** Note */
             note?: string | null;
             /**
+             * Area Paths
+             * @default []
+             */
+            area_paths?: string[];
+            /**
+             * Is Default
+             * @default false
+             */
+            is_default?: boolean;
+            /**
              * Created At
              * Format: date-time
              */
@@ -6931,6 +7292,10 @@ export interface components {
             member_shares?: components["schemas"]["MemberShare"][] | null;
             /** Remaining */
             remaining?: boolean | null;
+            /** Area Paths */
+            area_paths?: string[] | null;
+            /** Is Default */
+            is_default?: boolean | null;
         };
         /** TeamPushResponse */
         TeamPushResponse: {
@@ -7032,6 +7397,16 @@ export interface components {
         /** TokenResponse */
         TokenResponse: {
             user: components["schemas"]["UserResponse"];
+        };
+        /**
+         * UnmatchedAreaPath
+         * @description An Area Path value no team's rule covers, and how many of the file's rows had it.
+         */
+        UnmatchedAreaPath: {
+            /** Path */
+            path: string;
+            /** Rows */
+            rows: number;
         };
         /**
          * UnmatchedIteration
@@ -7605,6 +7980,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProjectResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_project_teams_api_v1_projects__project_id__teams_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectTeam"][];
                 };
             };
             /** @description Validation Error */
@@ -9389,6 +9797,44 @@ export interface operations {
             };
         };
     };
+    set_sprint_team_available_api_v1_sprints__sprint_id__team_available__team_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sprint_id: string;
+                team_id: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TeamAvailableUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SprintResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     sprint_removal_preview_api_v1_pis__pi_id__sprints_last_removal_preview_get: {
         parameters: {
             query?: never;
@@ -9780,7 +10226,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ProjectResponse"];
+                    "application/json": components["schemas"]["ProjectRestoreResponse"];
                 };
             };
             /** @description Validation Error */
@@ -11644,6 +12090,44 @@ export interface operations {
             };
         };
     };
+    preview_ownership_change_api_v1_teams__team_id__projects__project_id__ownership_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                team_id: string;
+                project_id: string;
+            };
+            cookie?: {
+                pi_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OwnershipChange"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OwnershipPreview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     change_period_api_v1_teams__team_id__projects__project_id__period_put: {
         parameters: {
             query?: never;
@@ -12066,6 +12550,8 @@ export interface operations {
                 from?: string | null;
                 /** @description Only sprints starting on or before this date */
                 to?: string | null;
+                /** @description The team to push from. Required when several teams serve the project. */
+                team_id?: string | null;
             };
             header?: never;
             path: {
@@ -12104,6 +12590,8 @@ export interface operations {
                 from?: string | null;
                 /** @description Only sprints starting on or before this date */
                 to?: string | null;
+                /** @description The team to push from. Required when several teams serve the project. */
+                team_id?: string | null;
             };
             header?: never;
             path: {

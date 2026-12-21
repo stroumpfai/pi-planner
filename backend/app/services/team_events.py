@@ -21,7 +21,7 @@ ACHIEVEMENT_CHANGED = "team:achievement:changed"
 
 
 async def notify_team_achievement(db: AsyncSession, project_id: str) -> None:
-    """Broadcast on the serving team's channel, if a team serves this project.
+    """Broadcast on the channel of every team serving this project, if any does.
 
     Called once per request, after the commit, by every project write that can move
     an Achievement figure: an item's completion date, effort or sprint placement, a
@@ -29,10 +29,10 @@ async def notify_team_achievement(db: AsyncSession, project_id: str) -> None:
     """
     if not project_id:
         return
-    team_id = (await db.execute(
+    team_ids = (await db.execute(
         select(TeamProject.team_id).where(TeamProject.project_id == project_id)
-    )).scalar_one_or_none()
-    if team_id is not None:
+    )).scalars().all()
+    for team_id in team_ids:
         await broadcaster.broadcast(
             team_channel(team_id), ACHIEVEMENT_CHANGED, {"project_id": project_id}
         )

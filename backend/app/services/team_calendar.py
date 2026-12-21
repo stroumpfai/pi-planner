@@ -28,6 +28,7 @@ from app.schemas.team_capacity import CapacitySprint, DateSpan
 from app.services.allocation_timeline import Assignment, change_dates
 from app.services.assignment_scope import assignment_from_row
 from app.services.clock import utc_today
+from app.services.sprint_available import team_value
 
 # A PI with no start date sorts after every dated one rather than before: an
 # undated PI is unplaced, and putting it first would push the sprints people are
@@ -176,7 +177,8 @@ async def load_calendar(
                 start_date=sprint.start_date,
                 end_date=sprint.end_date,
                 computable=computable,
-                available=sprint.available,
+                # What this team gives the sprint, not the sprint's total (ADR 0028).
+                available=team_value(sprint, by_project[pi.project_id].assignment.system_id),
             )
         )
     return columns

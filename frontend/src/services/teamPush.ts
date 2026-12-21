@@ -11,7 +11,8 @@ import type {
  *
  * The two project-scoped calls sit behind the same edit lock every other project
  * write does, so a 409 carrying `locked_by` is handled by the shared interceptor
- * and needs nothing here. What *does* need naming is the business 409s: a manual
+ * and needs nothing here. Both name the team: several can serve one project, and
+ * a push writes only its own team's Available (ADR 0028). What *does* need naming is the business 409s: a manual
  * project and a derived Available are refusals with a fix the UI can describe.
  */
 
@@ -67,13 +68,17 @@ export function pushLockHolder(err: unknown): PushLockHolder | null {
 
 export const teamPushApi = {
   /** What a push would write. Writes nothing — this is the review step. */
-  preview: (projectId: string) =>
-    api.get<PushPreview>(`/projects/${projectId}/team-capacity/preview`).then((r) => r.data),
+  preview: (projectId: string, teamId: string) =>
+    api
+      .get<PushPreview>(`/projects/${projectId}/team-capacity/preview`, { params: { team_id: teamId } })
+      .then((r) => r.data),
 
   /** Write the proposed values. Idempotent: an unchanged push writes nothing. */
-  apply: (projectId: string) =>
+  apply: (projectId: string, teamId: string) =>
     api
-      .post<ProjectPushResult>(`/projects/${projectId}/team-capacity/apply`)
+      .post<ProjectPushResult>(`/projects/${projectId}/team-capacity/apply`, undefined, {
+        params: { team_id: teamId },
+      })
       .then((r) => r.data),
 
   /** Every project the team serves, per project and **not atomic** (§6.7). */

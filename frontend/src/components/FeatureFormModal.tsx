@@ -5,6 +5,7 @@ import type { AxiosError } from 'axios'
 import { failureMessage, isAnnounced } from '@/services/api'
 import type { Feature } from '@/types'
 import { AdoDetails, formatEpic } from './AdoDetails'
+import { OwnerSelect } from './OwnerSelect'
 import { StateSelect } from './StateSelect'
 import { WorkItemLink } from './WorkItemLink'
 
@@ -14,6 +15,8 @@ export type FeatureFormValues = {
   id?: number | null
   /** An entry in the project's feature State List; null means no State. */
   state_id?: string | null
+  /** The owning team; null follows the project's default team (ADR 0027). */
+  team_id?: string | null
 }
 
 interface Props {
@@ -28,26 +31,33 @@ interface Props {
 
 export function FeatureFormModal({ open, projectId, feature, readOnly = false, onClose, onSubmit }: Props) {
   const isEdit = !!feature
-  const { register, control, handleSubmit, reset, setError, formState: { errors, isSubmitting, isDirty } } = useForm<FeatureFormValues>({
+  const { register, control, handleSubmit, reset, setError, formState: { errors, isSubmitting, isDirty, dirtyFields } } = useForm<FeatureFormValues>({
     defaultValues: feature
       ? {
           title: feature.title,
           description: feature.description ?? undefined,
           id: feature.id,
           state_id: feature.state_id ?? null,
+          team_id: feature.team_id ?? null,
         }
-      : { state_id: null },
+      : { state_id: null, team_id: null },
   })
 
   const handleClose = () => { reset(); onClose() }
 
   const handleFormSubmit = async (values: FeatureFormValues) => {
     try {
+      // An edit names the team only when the user changed it: the server refuses a
+      // team on an item with an Area Path, and a rule change may have moved the
+      // owner since the form was opened.
+      const { team_id: teamId, ...rest } = values
+      const sendTeam = !isEdit || (!!dirtyFields.team_id && !feature?.area_path)
       await onSubmit({
-        ...values,
+        ...rest,
         description: values.description || null,
         id: values.id || null,
         state_id: values.state_id ?? null,
+        ...(sendTeam ? { team_id: teamId ?? null } : {}),
       })
       reset()
       onClose()
@@ -141,6 +151,22 @@ export function FeatureFormModal({ open, projectId, feature, readOnly = false, o
                   value={field.value ?? null}
                   onChange={field.onChange}
                   disabled={readOnly}
+                />
+              )}
+            />
+
+            <Controller
+              name="team_id"
+              control={control}
+              render={({ field }) => (
+                <OwnerSelect
+                  projectId={projectId}
+                  value={field.value ?? null}
+                  onChange={field.onChange}
+                  inherits="default"
+                  areaPath={feature?.area_path}
+                  disabled={readOnly}
+                  enabled={open}
                 />
               )}
             />

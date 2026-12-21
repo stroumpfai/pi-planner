@@ -295,6 +295,7 @@ describe('TeamProjectsView', () => {
       all_members: true,
       member_ids: [],
       member_shares: [],
+      area_paths: [],
     })
   })
 

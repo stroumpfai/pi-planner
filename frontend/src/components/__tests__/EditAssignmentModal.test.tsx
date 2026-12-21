@@ -7,6 +7,8 @@ import { useUpdateAssignment } from '@/hooks/useTeamProjects'
 import { achievementApi } from '@/services/achievement'
 import type { ProjectVelocity, TeamAssignment } from '@/types'
 
+// Ownership has its own spec; here it would only add a preview request.
+vi.mock('@/components/OwnershipFields', () => ({ OwnershipFields: () => null }))
 vi.mock('@/hooks/useTeamProjects')
 vi.mock('@/hooks/useTeams', () => ({
   useTeamOn: () => ({

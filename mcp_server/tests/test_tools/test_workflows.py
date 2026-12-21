@@ -549,3 +549,21 @@ async def test_propose_pbi_sprint_plan_over_a_one_sprint_pi(mock_backend, mock_c
     assert [a["sprint_index"] for a in result["assignments"]] == [0, 0]
     assert len(result["unassigned"]) == 1
     assert result["sprint_summary"] == [{"sprint_index": 0, "available": 10, "planned_effort": 10, "remaining": 0}]
+
+
+async def test_set_sprint_capacities_for_one_team(mock_backend, mock_ctx, patch_get_http_request):
+    _lock_mocks(mock_backend)
+    mock_backend.get(f"/api/v1/pis/{PI_ID}/sprints").mock(
+        return_value=httpx.Response(200, json=SPRINT_LIST)
+    )
+    routes = [
+        mock_backend.put(f"/api/v1/sprints/sprint-{i}/team-available/00000000-0000-0000-0000-0000000000aa").mock(
+            return_value=httpx.Response(200, json=SPRINT_LIST[i])
+        )
+        for i in range(5)
+    ]
+    result = await set_sprint_capacities(
+        project_id=PROJECT_ID, pi_id=PI_ID, capacities=[1, 2, 3, 4, 5], team_id="00000000-0000-0000-0000-0000000000aa", ctx=mock_ctx
+    )
+    assert len(result["sprints"]) == 5
+    assert all(route.called for route in routes)

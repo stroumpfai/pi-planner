@@ -10,6 +10,10 @@ One PI's sprints, three blocks of figures:
 - **Achieved**, live, at project level, split committed / uncommitted, and None
   for a sprint that is not closed (§2.2).
 
+Each team also carries its own part of Plan and Achieved — the items it owns
+(ADR 0027) — and what no team owns is the project's ``unowned_plan``. The parts
+add up to the project's figures.
+
 Plan and Achieved are the board's own figures, so they are computed with or
 without a team, over the project's own calendar (every sprint of every PI of
 the project). Sprints of the projects one team serves are aligned (teams.md
@@ -54,8 +58,9 @@ from app.services.achievement_report import build_achievement_report, project_ac
 from app.services.activity import log_activity
 from app.services.clock import utc_today
 from app.services.date_format import fmt_date
-from app.services.effort import sprint_efforts_for_pi
+from app.services.effort import sprint_efforts_for_pi, sprint_owner_efforts
 from app.services.events import broadcaster
+from app.services.ownership import default_team_id
 from app.services.snapshot import take_snapshot
 
 PLAN_SAVED_EVENT = "pi:plan_saved"
@@ -127,6 +132,10 @@ class TeamForecast:
     # for it, or the team does not serve the project then.
     sprints: list[TeamSprintFigures | None]
     basis: ForecastBasis | None = None
+    # The team's own part of each sprint's plan and Achieved (ADR 0027),
+    # positional over the PI's sprints like the project's.
+    plan: tuple[float | None, ...] = ()
+    achieved: tuple[AchievedFigures | None, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -135,8 +144,10 @@ class PIForecast:
     project_id: str
     effort_unit: str
     sprints: list[SprintForecast]
-    # One entry per team serving the project: none or one today (§8).
+    # One entry per team serving the project.
     teams: list[TeamForecast]
+    # Effort placed that no team owns, per sprint; None where there is none.
+    unowned_plan: tuple[float | None, ...] = ()
 
 
 def sprint_status(start: date | None, end: date | None, today: date) -> SprintStatus:
@@ -265,6 +276,15 @@ async def build_pi_forecast(db: AsyncSession, pi: PI) -> PIForecast:
     )
 
     placed = await sprint_efforts_for_pi(db, pi.system_id)
+    serving = await _serving_teams(db, pi.project_id)
+    served_by = {team.system_id for team in serving}
+    default = await default_team_id(db, pi.project_id)
+    # Each sprint's plan by owner; an owner that is no team of the project counts
+    # as none, so the parts always add up to ``placed``.
+    owned: dict[tuple[int, str | None], float] = {}
+    for (sprint_index, owner), effort in (await sprint_owner_efforts(db, pi.system_id)).items():
+        key = (sprint_index, (owner if owner in served_by else None) or default)
+        owned[key] = owned.get(key, 0.0) + effort
     columns = [
         CalendarSprint(sprint_id=s.system_id, start_date=s.start_date, end_date=s.end_date)
         for s in sprints
@@ -297,8 +317,13 @@ async def build_pi_forecast(db: AsyncSession, pi: PI) -> PIForecast:
             )
         )
 
+    statuses = [r.status for r in rows]
+    project_calendar = await _project_calendar(db, pi.project_id)
     teams: list[TeamForecast] = []
-    for team in await _serving_teams(db, pi.project_id):
+    for team in serving:
+        team_split = await project_achieved_split(
+            db, pi.project_id, columns, project_calendar, team.system_id
+        )
         report = await build_achievement_report(db, team)
         row = next((p for p in report.projects if p.project_id == pi.project_id), None)
         figures: list[TeamSprintFigures | None] = (
@@ -306,12 +331,24 @@ async def build_pi_forecast(db: AsyncSession, pi: PI) -> PIForecast:
             else [None for _ in sprints]
         )
         basis = (
-            _basis(row, report.sprints, sprints, [r.status for r in rows])
+            _basis(row, report.sprints, sprints, statuses)
             if row is not None else None
         )
         teams.append(TeamForecast(
             team_id=team.system_id, team_name=team.name,
             forecast_sprints=team.forecast_sprints, sprints=figures, basis=basis,
+            plan=tuple(
+                owned.get((s.sprint_index, team.system_id)) if s.sprint_index is not None else None
+                for s in sprints
+            ),
+            achieved=tuple(
+                AchievedFigures(
+                    achieved=team_split.achieved[index],
+                    committed=team_split.committed[index],
+                    uncommitted=team_split.uncommitted[index],
+                ) if status == "closed" else None
+                for index, status in enumerate(statuses)
+            ),
         ))
 
     return PIForecast(
@@ -320,6 +357,10 @@ async def build_pi_forecast(db: AsyncSession, pi: PI) -> PIForecast:
         effort_unit=project.effort_unit,
         sprints=rows,
         teams=teams,
+        unowned_plan=tuple(
+            owned.get((s.sprint_index, None)) if s.sprint_index is not None else None
+            for s in sprints
+        ),
     )
 
 
@@ -344,6 +385,13 @@ def _teams_json(forecast: PIForecast) -> list[dict[str, Any]]:
                 }
                 for sprint, figures in zip(forecast.sprints, team.sprints, strict=True)
                 if figures is not None
+            ],
+            # The team's part of the plan (ADR 0027); a sprint with nothing of
+            # its own is left out, like an uncovered one above.
+            "plan": [
+                {"sprint_id": sprint.sprint_id, "effort": effort}
+                for sprint, effort in zip(forecast.sprints, team.plan, strict=True)
+                if effort is not None
             ],
         }
         for team in forecast.teams
@@ -434,11 +482,20 @@ def _baseline_response(
     teams = []
     for team in baseline.teams:
         saved = {entry["sprint_id"]: entry for entry in team.get("sprints", [])}
+        # Absent from a plan saved before items had owners (ADR 0024, ADR 0027).
+        team_plan = (
+            {entry["sprint_id"]: entry.get("effort") for entry in team["plan"]}
+            if "plan" in team else None
+        )
         teams.append(
             PIPlanBaselineTeam(
                 team_id=team["team_id"],
                 team_name=team["team_name"],
                 sprints=[_team_sprint(saved.get(sprint_id)) for sprint_id in sprint_ids],
+                plan=(
+                    [team_plan.get(sprint_id) for sprint_id in sprint_ids]
+                    if team_plan is not None else []
+                ),
             )
         )
     today = set(sprint_ids)
@@ -499,8 +556,16 @@ async def pi_forecast_response(db: AsyncSession, pi: PI) -> PIForecastResponse:
                     avg_velocity=t.basis.avg_velocity,
                     planning_factor=t.basis.planning_factor,
                 ) if t.basis is not None else None,
+                plan=list(t.plan),
+                achieved=[
+                    PIForecastAchieved(
+                        achieved=a.achieved, committed=a.committed, uncommitted=a.uncommitted,
+                    ) if a is not None else None
+                    for a in t.achieved
+                ],
             )
             for t in forecast.teams
         ],
+        unowned_plan=list(forecast.unowned_plan),
         baseline=_baseline_response(baseline, sprint_ids) if baseline is not None else None,
     )

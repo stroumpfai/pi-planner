@@ -50,11 +50,12 @@ export function PushProjectsModal({ open, teamId, teamName, assignments, onClose
   const [results, setResults] = useState<ProjectPushResult[] | null>(null)
 
   const previews = usePushPreviews(
+    teamId,
     pushable.map((row) => row.project_id),
     open,
   )
   const pushTeam = usePushTeam(teamId)
-  const applyOne = useApplyPush()
+  const applyOne = useApplyPush(teamId)
 
   const selected = pushable.filter((row) => !excluded.includes(row.project_id))
   const loading = previews.some((query) => query.isLoading)

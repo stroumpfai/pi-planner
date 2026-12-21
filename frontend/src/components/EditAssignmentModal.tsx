@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useDiscardGuard } from '@/hooks/useDiscardGuard'
 import * as Dialog from '@radix-ui/react-dialog'
+import { OwnershipFields } from '@/components/OwnershipFields'
 import { ResourceAllocationField } from '@/components/ResourceAllocationField'
 import { useTeamMembers } from '@/hooks/useTeamMembers'
 import { useUpdateAssignment } from '@/hooks/useTeamProjects'
@@ -17,6 +18,7 @@ import {
 } from '@/utils/allocation'
 import { activeOn, fmtStart } from '@/utils/assignmentPeriod'
 import { fmtDate } from '@/utils/dates'
+import { parseAreaPaths } from '@/utils/ownership'
 
 interface Props {
   readonly open: boolean
@@ -55,6 +57,10 @@ export function EditAssignmentModal({ open, teamId, assignment, assigned, onClos
     assignment.available_source === 'factor' ? 'factor' : 'manual',
   )
   const [unitsPerPd, setUnitsPerPd] = useState(String(assignment.units_per_pd))
+  const initialPaths = assignment.area_paths ?? []
+  const wasDefault = assignment.is_default ?? false
+  const [areaPaths, setAreaPaths] = useState(initialPaths.join('\n'))
+  const [isDefault, setIsDefault] = useState(wasDefault)
   const [error, setError] = useState<string | null>(null)
   const [sprintCount, setSprintCount] = useState(DEFAULT_SPRINTS)
 
@@ -86,6 +92,8 @@ export function EditAssignmentModal({ open, teamId, assignment, assigned, onClos
       setError(allocated.error)
       return
     }
+    const paths = parseAreaPaths(areaPaths)
+    const pathsMoved = paths.join('\n') !== initialPaths.join('\n')
     // The allocation only when it moved, so a conversion edit stays one.
     const initial = allocationFields(allocationOf(assignment), order, nameOf)
     const moved = !initial.ok || JSON.stringify(initial.fields) !== JSON.stringify(allocated.fields)
@@ -101,6 +109,9 @@ export function EditAssignmentModal({ open, teamId, assignment, assigned, onClos
           ...(moved ? allocated.fields : {}),
           available_source: source,
           units_per_pd: Number(unitsPerPd),
+          // Only when moved: sending the paths back re-applies the rules to every item.
+          ...(pathsMoved ? { area_paths: paths } : {}),
+          ...(isDefault && !wasDefault ? { is_default: true } : {}),
         },
       })
       onClose()
@@ -109,7 +120,7 @@ export function EditAssignmentModal({ open, teamId, assignment, assigned, onClos
       setError(
         code === 'STALE'
           ? CHANGED_MESSAGE
-          : code === 'REMAINING_TAKEN'
+          : code === 'REMAINING_TAKEN' || code === 'AREA_PATH_TAKEN'
             ? (errorDetail(err)?.message ?? 'Another project already takes the remaining capacity.')
             : 'Could not save the assignment — please try again.',
       )
@@ -117,7 +128,7 @@ export function EditAssignmentModal({ open, teamId, assignment, assigned, onClos
   }
 
   // Esc, an outside click and Cancel ask first when something was entered (UX backlog #6).
-  const guard = useDiscardGuard({ open, onClose: onClose, values: { allocation, source, unitsPerPd } })
+  const guard = useDiscardGuard({ open, onClose: onClose, values: { allocation, source, unitsPerPd, areaPaths, isDefault } })
 
   return (
     <Dialog.Root open={open} onOpenChange={(o) => { if (!o) guard.requestClose() }}>
@@ -125,7 +136,7 @@ export function EditAssignmentModal({ open, teamId, assignment, assigned, onClos
         <Dialog.Overlay className="fixed inset-0 bg-black/40 z-40" />
         <Dialog.Content {...guard.contentProps}
           aria-describedby={undefined}
-          className="fixed z-50 left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 bg-white dark:bg-gray-800 rounded-lg shadow-xl p-6 w-full max-w-md"
+          className="fixed z-50 left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 bg-white dark:bg-gray-800 rounded-lg shadow-xl p-6 w-full max-w-md max-h-[90vh] overflow-y-auto"
         >
           <Dialog.Title className="text-base font-semibold text-gray-900 dark:text-gray-100">
             {assignment.project_name}
@@ -231,6 +242,18 @@ export function EditAssignmentModal({ open, teamId, assignment, assigned, onClos
               Changing either writes nothing to {assignment.project_name}. Capacity reaches a sprint
               only through an explicit update.
             </p>
+
+            <OwnershipFields
+              idPrefix="edit-assignment"
+              teamId={teamId}
+              projectId={assignment.project_id}
+              areaPaths={areaPaths}
+              onAreaPaths={setAreaPaths}
+              isDefault={isDefault}
+              onDefault={setIsDefault}
+              wasDefault={wasDefault}
+              initialAreaPaths={initialPaths}
+            />
 
             {error && <p role="alert" className="text-xs text-red-600">{error}</p>}
 

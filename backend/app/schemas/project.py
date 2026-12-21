@@ -153,6 +153,14 @@ class ProjectResponse(BaseModel):
     model_config = {"from_attributes": True}
 
 
+class ProjectRestoreResponse(ProjectResponse):
+    """The project after a snapshot restore, and what the restore could not keep."""
+
+    # Sentences for the user: items whose owning team no longer serves the project
+    # came back without one (ADR 0027).
+    restore_notes: list[str] = Field(default_factory=list)
+
+
 class ProjectImportResponse(ProjectResponse):
     """The imported project, and the groups the file placed past their PI's last
     sprint, which arrive unscheduled (plan-sprint-cadence.md, D7)."""

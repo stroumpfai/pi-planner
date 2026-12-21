@@ -9,6 +9,21 @@
 
 # Unreleased
 
+### Several teams per project
+
+- A project can now be served by several teams at once, up to 12. Assign project no longer refuses a project another team serves, and the project's card on the home page names every team
+- Each feature, story and bug belongs to one team: its own, else its feature's, else the project's default team. The first team assigned is the default; Edit assignment makes another team the default
+- A team's assignment can list area paths. An item whose Area Path is one of them, or below one, belongs to that team; the longest match wins. The rules are applied by the CSV import and when the paths change, and both show first how many items change team
+- An item without an Area Path gets a Team field in its form, on projects with several teams. An item with one shows its team read-only
+- Import CSV's review has an Ownership block: items per team, how many change team, and each Area Path no team's rule covers
+- Available is per team. Each sprint keeps one value per team and shows their sum. The sprint's dialog has a field per team; a team that derives its Available stays read-only there
+- The board's sprint header shows, under the sprint's bar, one line per team: the effort of the items it owns against its own Available, in red when over. Effort no team owns has a line of its own
+- Update projects writes only the pushing team's Available. Staleness is shown per team, by name
+- PI forecast has a Show choice: All teams, or one team with its own forecast, plan and done figures
+- Removing a team from a project that other teams serve too takes its Available out of the sprints and hands its items to the team whose area path now covers them, else their feature's team or the default team; the dialog says how many. A closed increment keeps its Available
+- MCP: features and PBIs take team_id; list_project_teams lists a project's teams; assign_project and update_assignment take area_paths and is_default; update_sprint and set_sprint_capacities take team_id
+- Not yet per team: the PI team report shows the default team, and the forecast PNG shows all teams together
+
 ### Planning cadence
 
 - A project chooses how many sprints its PIs get, from 1 to 26 (5 by default), in New project and Edit project. A new PI takes that number, which New PI lets you change; existing PIs keep their sprints

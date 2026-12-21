@@ -8,7 +8,8 @@ import { PANEL_HEADER_HEIGHT } from '@/utils/boardLayout'
 interface Props {
   readonly pi: PI | undefined
   readonly effortUnit: string
-  readonly pushStatus: ProjectPushStatus | null
+  /** One per team serving the project; empty when none does (ADR 0028). */
+  readonly pushStatuses: readonly ProjectPushStatus[]
   /** "Sprint 3 in progress", "Ended", "Not started", or null to show nothing. */
   readonly statusLabel: string | null
   readonly focusMode: boolean
@@ -65,7 +66,7 @@ const MENU_ITEM =
  * two; the create actions only exist for whoever holds the edit lock.
  */
 export function BoardToolbar({
-  pi, effortUnit, pushStatus, statusLabel,
+  pi, effortUnit, pushStatuses, statusLabel,
   focusMode, onFocusModeChange,
   hasSwimlanes, allCollapsed, onCollapseAll,
   exportingCsv, onExportCsv, onExportPng, onReports, onForecast,
@@ -81,7 +82,14 @@ export function BoardToolbar({
         {pi?.state && <PIStateBadge state={pi.state} />}
         {/* Where a planner learns the board is behind its team. It opens
             nothing here — the push lives with the team that moved (§6.7). */}
-        <StalenessBadge status={pushStatus} showPushedAt />
+        {pushStatuses.map((status) => (
+          <StalenessBadge
+            key={status.team_id}
+            status={status}
+            showPushedAt
+            teamName={pushStatuses.length > 1 ? status.team_name : undefined}
+          />
+        ))}
       </div>
       {pi && (
         <div className="w-60 shrink-0">

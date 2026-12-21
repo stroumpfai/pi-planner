@@ -16,6 +16,7 @@ if TYPE_CHECKING:
     from app.models.project import Project
     from app.models.project_state import ProjectState
     from app.models.swimline import Swimline
+    from app.models.team import Team
 
 
 class Feature(Base):
@@ -43,6 +44,13 @@ class Feature(Base):
     epic_id: Mapped[int | None] = mapped_column(Integer)
     epic_title: Mapped[str | None] = mapped_column(Text)
     area_path: Mapped[str | None] = mapped_column(Text)
+    # The owning team (ADR 0027): the default for the feature's stories, which may
+    # each name another. Set from the area path rules when the feature has an area
+    # path, by hand otherwise. SET NULL is the backstop; removing an assignment or
+    # a team clears it by hand (ADR 0022).
+    team_id: Mapped[str | None] = mapped_column(
+        Text, ForeignKey("teams.system_id", ondelete="SET NULL")
+    )
     state_changed_on: Mapped[date | None] = mapped_column(Date)
     # The "Unassigned" feature the CSV import used to file parentless stories under
     # (ADR 0017). Set only by the migration that introduced it and by project
@@ -58,8 +66,14 @@ class Feature(Base):
     swimline: Mapped[Swimline | None] = relationship("Swimline", back_populates="features")
     # selectin so responses can render the State value without every caller remembering to eager-load it
     state: Mapped[ProjectState | None] = relationship("ProjectState", lazy="selectin")
+    # selectin for the same reason as ``state``: responses name the owning team.
+    team: Mapped[Team | None] = relationship("Team", lazy="selectin")
     pbis: Mapped[list[PBI]] = relationship("PBI", back_populates="feature", cascade="all, delete-orphan")
     groups: Mapped[list[Group]] = relationship("Group", back_populates="feature", cascade="all, delete-orphan")
+
+    @property
+    def team_name(self) -> str | None:
+        return self.team.name if self.team is not None else None
 
     __table_args__ = (
         Index("idx_features_project", "project_id"),
@@ -69,5 +83,6 @@ class Feature(Base):
         Index("idx_features_continued_from", "continued_from_feature_id"),
         Index("idx_features_state", "state_id"),
         Index("idx_features_epic", "project_id", "epic_id"),
+        Index("idx_features_team", "team_id"),
         UniqueConstraint("project_id", "user_id"),
     )

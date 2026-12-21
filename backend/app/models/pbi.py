@@ -16,6 +16,7 @@ if TYPE_CHECKING:
     from app.models.project import Project
     from app.models.project_state import ProjectState
     from app.models.swimline import Swimline
+    from app.models.team import Team
 
 
 class PBI(Base):
@@ -50,6 +51,11 @@ class PBI(Base):
     completed_on: Mapped[date | None] = mapped_column(Date)
     # Brought across from Azure DevOps by the CSV import and written by nothing else.
     area_path: Mapped[str | None] = mapped_column(Text)
+    # The owning team; null means the parent feature's, then the project's default
+    # team (ADR 0027). Every team figure reads that effective owner.
+    team_id: Mapped[str | None] = mapped_column(
+        Text, ForeignKey("teams.system_id", ondelete="SET NULL")
+    )
     committed: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default="0")
     state_changed_on: Mapped[date | None] = mapped_column(Date)
     created_at: Mapped[datetime] = mapped_column(default=func.now())
@@ -61,11 +67,16 @@ class PBI(Base):
     swimline: Mapped[Swimline | None] = relationship("Swimline", back_populates="pbis")
     # selectin so responses can render the State value without every caller remembering to eager-load it
     state: Mapped[ProjectState | None] = relationship("ProjectState", lazy="selectin")
+    team: Mapped[Team | None] = relationship("Team", lazy="selectin")
     group: Mapped[Group | None] = relationship(
         "Group",
         back_populates="pbis",
         foreign_keys="[PBI.group_id]",
     )
+
+    @property
+    def team_name(self) -> str | None:
+        return self.team.name if self.team is not None else None
 
     __table_args__ = (
         Index("idx_pbis_project", "project_id"),
@@ -75,5 +86,6 @@ class PBI(Base):
         Index("idx_pbis_group", "group_id"),
         Index("idx_pbis_state", "state_id"),
         Index("idx_pbis_completed_on", "project_id", "completed_on"),
+        Index("idx_pbis_team", "team_id"),
         UniqueConstraint("project_id", "user_id"),
     )

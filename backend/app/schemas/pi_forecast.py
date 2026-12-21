@@ -65,6 +65,11 @@ class PIForecastTeam(BaseModel):
     forecast_sprints: int
     live: list[PIForecastTeamSprint | None]
     basis: PIForecastBasis | None
+    # The team's own part of the project's ``plan`` and ``achieved``: the items
+    # it owns (ADR 0027). The teams' parts and ``unowned_plan`` add up to the
+    # project's.
+    plan: list[float | None] = []
+    achieved: list[PIForecastAchieved | None] = []
 
 
 class PIPlanBaselineTeam(BaseModel):
@@ -73,6 +78,9 @@ class PIPlanBaselineTeam(BaseModel):
     team_id: str
     team_name: str
     sprints: list[PIForecastTeamSprint | None]
+    # The effort placed for the team when the plan was saved. Empty for a plan
+    # saved before items had owners: the team's part was not recorded then.
+    plan: list[float | None] = []
 
 
 class PIPlanBaselineResponse(BaseModel):
@@ -100,7 +108,9 @@ class PIForecastResponse(BaseModel):
     plan: list[float | None]
     # Null for a sprint that is not closed.
     achieved: list[PIForecastAchieved | None]
-    # One per team serving the project; none or one today (§8).
+    # One per team serving the project, by name.
     teams: list[PIForecastTeam]
+    # Effort placed that no team owns — no owner, and no default team to take it.
+    unowned_plan: list[float | None] = []
     # The latest saved plan, or null when the PI was never saved.
     baseline: PIPlanBaselineResponse | None

@@ -1,5 +1,5 @@
 import { api } from './api'
-import type { Project, Snapshot } from '@/types'
+import type { ProjectRestore, Snapshot } from '@/types'
 
 export const snapshotsApi = {
   list: (projectId: string) =>
@@ -12,5 +12,5 @@ export const snapshotsApi = {
     api.delete(`/projects/${projectId}/snapshots/${snapshotId}`),
 
   restore: (projectId: string, snapshotId: string) =>
-    api.post<Project>(`/projects/${projectId}/snapshots/${snapshotId}/restore`).then((r) => r.data),
+    api.post<ProjectRestore>(`/projects/${projectId}/snapshots/${snapshotId}/restore`).then((r) => r.data),
 }

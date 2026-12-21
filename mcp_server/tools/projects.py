@@ -386,6 +386,16 @@ async def update_sprint(
         int | None,
         Field(default=None, ge=0, description="DEPRECATED alias of 'available'; use 'available'"),
     ] = None,
+    team_id: Annotated[
+        str | None,
+        Field(
+            default=None,
+            description=(
+                "Team system_id (from list_project_teams) whose Available this sets. Needed "
+                "when several teams serve the project; with one team or none, leave it out."
+            ),
+        ),
+    ] = None,
     iteration_path: Annotated[
         str | None,
         Field(
@@ -417,6 +427,11 @@ async def update_sprint(
     date breaking sprint alignment with another project the same team serves is
     refused with 409 SPRINT_DATES_MISALIGNED.
 
+    **Available is per team.** On a project several teams serve, each gives the
+    sprint its own Available and the sprint's is their sum: pass team_id to say
+    whose you are setting (409 AVAILABLE_IS_PER_TEAM without it). A team whose
+    Available is derived refuses as above; the others stay writable.
+
     'capacity' is a deprecated alias of 'available', kept for one release so calls
     written before the rename keep working. Prefer 'available'.
     """
@@ -433,7 +448,16 @@ async def update_sprint(
         body["iteration_path"] = iteration_path
 
     async with edit_lock(project_id):
-        return await call_backend("PATCH", f"/api/v1/sprints/{sprint_id}", json=body)
+        if team_id is None or "available" not in body:
+            return await call_backend("PATCH", f"/api/v1/sprints/{sprint_id}", json=body)
+        # A team's Available has its own endpoint; dates and the path go first, so a
+        # refused date leaves the budget untouched.
+        team_available = {"available": body.pop("available")}
+        if body:
+            await call_backend("PATCH", f"/api/v1/sprints/{sprint_id}", json=body)
+        return await call_backend(
+            "PUT", f"/api/v1/sprints/{sprint_id}/team-available/{team_id}", json=team_available
+        )
 
 
 @projects_mcp.tool()

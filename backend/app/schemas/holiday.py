@@ -286,6 +286,9 @@ class SprintHoliday(BaseModel):
     start_half: Half
     end_date: date
     end_half: Half
+    # The teams the holiday costs working time, by name. A project several teams
+    # serve lists a holiday once, naming each team it applies to (ADR 0028).
+    team_names: list[str] = []
 
 
 class SprintHolidays(BaseModel):
@@ -295,5 +298,7 @@ class SprintHolidays(BaseModel):
 
 class ProjectHolidaysResponse(BaseModel):
     project_id: str
+    # The first serving team, or null with none. ``team_ids`` has them all.
     team_id: str | None
+    team_ids: list[str] = []
     sprints: list[SprintHolidays]

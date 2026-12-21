@@ -1,3 +1,4 @@
+from collections.abc import Collection
 from datetime import date, datetime, timezone
 from typing import Any
 
@@ -14,8 +15,10 @@ from app.models.project_snapshot import ProjectSnapshot
 from app.models.project_state import ProjectState
 from app.models.sprint import Sprint
 from app.models.swimline import Swimline
+from app.models.team import TeamProject
 from app.services.effort import feature_efforts
 from app.services.increment_term import MAX_TERM_LENGTH
+from app.services.sprint_available import restore_team_rows
 
 
 def _opt_date(value: str | None) -> date | None:
@@ -63,7 +66,18 @@ def increment_term_from(proj_data: dict[str, Any]) -> dict[str, str | None]:
     }
 
 
-def restore_pi_structures(db: AsyncSession, proj_data: dict[str, Any], project_id: str) -> None:
+def restore_pi_structures(
+    db: AsyncSession, proj_data: dict[str, Any], project_id: str,
+    assignment_of_team: dict[str, str] | None = None,
+    fallback_assignment_id: str | None = None,
+) -> int:
+    """Rebuild the PIs, swimlanes, sprints and events of a serialized project.
+
+    *assignment_of_team* maps each team serving the project to its assignment:
+    a sprint's per-team Available is kept for those teams only, and the number
+    of rows dropped is returned (ADR 0028).
+    """
+    dropped = 0
     for pi in proj_data["pis"]:
         db.add(PI(
             system_id=pi["system_id"],
@@ -83,11 +97,17 @@ def restore_pi_structures(db: AsyncSession, proj_data: dict[str, Any], project_i
                 order_index=sl.get("order_index"),
             ))
         for s in pi.get("sprints", []):
+            team_rows, total, lost = restore_team_rows(
+                s.get("team_available"), sprint_available(s),
+                assignment_of_team or {}, fallback_assignment_id,
+            )
+            dropped += lost
             db.add(Sprint(
                 system_id=s["system_id"],
                 pi_id=pi["system_id"],
                 sprint_index=s.get("sprint_index"),
-                available=sprint_available(s),
+                available=total,
+                team_rows=team_rows,
                 start_date=_opt_date(s.get("start_date")),
                 end_date=_opt_date(s.get("end_date")),
                 iteration_path=s.get("iteration_path"),
@@ -101,6 +121,7 @@ def restore_pi_structures(db: AsyncSession, proj_data: dict[str, Any], project_i
                 color=event_color_from(e),
                 description=e.get("description"),
             ))
+    return dropped
 
 
 def restore_states(db: AsyncSession, proj_data: dict[str, Any], project_id: str) -> None:
@@ -120,7 +141,50 @@ def restore_states(db: AsyncSession, proj_data: dict[str, Any], project_id: str)
         ))
 
 
-def restore_features(db: AsyncSession, proj_data: dict[str, Any], project_id: str) -> None:
+def kept_owner(item: dict[str, Any], serving: Collection[str]) -> str | None:
+    """A serialized item's owning team, if that team still serves the project.
+
+    An owner whose team has since been unassigned or deleted is dropped: the
+    item comes back unowned (ADR 0027). Payloads from before ownership existed
+    carry no ``team_id`` and restore with none.
+    """
+    team_id = item.get("team_id")
+    return team_id if team_id in serving else None
+
+
+def dropped_owner_count(proj_data: dict[str, Any], serving: Collection[str]) -> int:
+    """How many serialized items name a team that no longer serves the project."""
+    return sum(
+        1
+        for item in [*proj_data.get("features", []), *proj_data.get("pbis", [])]
+        if item.get("team_id") and item["team_id"] not in serving
+    )
+
+
+def owners_dropped_note(count: int) -> str:
+    items = "1 item" if count == 1 else f"{count} items"
+    return (
+        f"{items} belonged to a team that no longer serves this project and came back "
+        "without a team."
+    )
+
+
+def available_dropped_note(count: int) -> str:
+    if count == 1:
+        return (
+            "1 sprint value came from a team that no longer serves this project and "
+            "was left out of the sprint's Available."
+        )
+    return (
+        f"{count} sprint values came from a team that no longer serves this project and "
+        "were left out of the sprints' Available."
+    )
+
+
+def restore_features(
+    db: AsyncSession, proj_data: dict[str, Any], project_id: str,
+    serving: Collection[str] = (),
+) -> None:
     for f in proj_data["features"]:
         db.add(Feature(
             system_id=f["system_id"],
@@ -132,6 +196,7 @@ def restore_features(db: AsyncSession, proj_data: dict[str, Any], project_id: st
             pi_id=f.get("pi_id"),
             swimlane_id=f.get("swimlane_id"),
             state_id=f.get("state_id"),
+            team_id=kept_owner(f, serving),
             **ado_feature_fields(f),
             is_placeholder=is_placeholder(f),
         ))
@@ -186,7 +251,10 @@ def restore_groups(db: AsyncSession, proj_data: dict[str, Any]) -> None:
                 ))
 
 
-def restore_pbis(db: AsyncSession, proj_data: dict[str, Any], project_id: str) -> None:
+def restore_pbis(
+    db: AsyncSession, proj_data: dict[str, Any], project_id: str,
+    serving: Collection[str] = (),
+) -> None:
     for p in proj_data["pbis"]:
         db.add(PBI(
             system_id=p["system_id"],
@@ -205,6 +273,7 @@ def restore_pbis(db: AsyncSession, proj_data: dict[str, Any], project_id: str) -
             # Permanent fallback: every snapshot taken before completion dates existed
             # lacks the key and restores as NULL ("done but undated"), never as today.
             completed_on=_opt_date(p.get("completed_on")),
+            team_id=kept_owner(p, serving),
             **ado_pbi_fields(p),
         ))
 
@@ -265,6 +334,16 @@ async def serialize_project(db: AsyncSession, project: Project) -> dict[str, Any
     )
     states = states_result.scalars().all()
 
+    # assignment id → team id, for the per-team Available rows.
+    team_of = {
+        assignment_id: team_id
+        for assignment_id, team_id in (await db.execute(
+            select(TeamProject.system_id, TeamProject.team_id).where(
+                TeamProject.project_id == project_id
+            )
+        )).all()
+    }
+
     pi_data = []
     for pi in pis:
         swimlines_result = await db.execute(
@@ -322,6 +401,17 @@ async def serialize_project(db: AsyncSession, project: Project) -> dict[str, Any
                     "system_id": s.system_id,
                     "sprint_index": s.sprint_index,
                     "available": s.available,
+                    # What each serving team gives it (ADR 0028). Keyed by team:
+                    # an assignment's id does not survive being removed and redone.
+                    "team_available": [
+                        {
+                            "team_id": team_of[row.team_project_id],
+                            "available": row.available,
+                            "pushed_at": row.pushed_at.isoformat() if row.pushed_at else None,
+                        }
+                        for row in s.team_rows
+                        if row.team_project_id in team_of
+                    ],
                     "start_date": s.start_date.isoformat() if s.start_date else None,
                     "end_date": s.end_date.isoformat() if s.end_date else None,
                     "iteration_path": s.iteration_path,
@@ -382,6 +472,7 @@ async def serialize_project(db: AsyncSession, project: Project) -> dict[str, Any
                     "epic_id": f.epic_id,
                     "epic_title": f.epic_title,
                     "area_path": f.area_path,
+                    "team_id": f.team_id,
                     "state_changed_on": f.state_changed_on.isoformat() if f.state_changed_on else None,
                     "is_placeholder": f.is_placeholder,
                     "created_at": f.created_at.isoformat(),
@@ -406,6 +497,7 @@ async def serialize_project(db: AsyncSession, project: Project) -> dict[str, Any
                     "state": p.state.value if p.state else None,
                     "completed_on": p.completed_on.isoformat() if p.completed_on else None,
                     "area_path": p.area_path,
+                    "team_id": p.team_id,
                     "committed": p.committed,
                     "state_changed_on": p.state_changed_on.isoformat() if p.state_changed_on else None,
                     "created_at": p.created_at.isoformat(),

@@ -302,3 +302,46 @@ async def test_remove_pbi_from_sprint(mock_backend, mock_ctx, patch_get_http_req
     )
     result = await remove_pbi_from_sprint(pbi_id=PBI_ID, project_id=PROJECT_ID, ctx=mock_ctx)
     assert result == {}
+
+
+# ── Owning team (ADR 0027) ───────────────────────────────────────────────────
+
+OWNER_ID = "00000000-0000-0000-0000-0000000000aa"
+
+
+async def test_create_feature_names_its_owning_team(mock_backend, mock_ctx, patch_get_http_request):
+    _lock_mocks(mock_backend)
+    mock_backend.post(f"/api/v1/projects/{PROJECT_ID}/features").mock(
+        return_value=httpx.Response(201, json=FEATURE_RESP)
+    )
+    await create_feature(project_id=PROJECT_ID, title="Auth", team_id=OWNER_ID, ctx=mock_ctx)
+    assert _last_call_body(mock_backend, "/features")["team_id"] == OWNER_ID
+
+
+async def test_update_feature_null_team_goes_back_to_the_inherited_owner(
+    mock_backend, mock_ctx, patch_get_http_request
+):
+    _lock_mocks(mock_backend)
+    mock_backend.patch(f"/api/v1/features/{FEATURE_ID}").mock(
+        return_value=httpx.Response(200, json=FEATURE_RESP)
+    )
+    await update_feature(feature_id=FEATURE_ID, project_id=PROJECT_ID, team_id=None, ctx=mock_ctx)
+    assert _last_call_body(mock_backend, f"/features/{FEATURE_ID}") == {"team_id": None}
+
+
+async def test_create_and_update_pbi_carry_the_owning_team(
+    mock_backend, mock_ctx, patch_get_http_request
+):
+    _lock_mocks(mock_backend)
+    mock_backend.post(f"/api/v1/projects/{PROJECT_ID}/pbis").mock(
+        return_value=httpx.Response(201, json={"system_id": PBI_ID})
+    )
+    mock_backend.patch(f"/api/v1/pbis/{PBI_ID}").mock(
+        return_value=httpx.Response(200, json={"system_id": PBI_ID})
+    )
+    await create_pbi(
+        project_id=PROJECT_ID, feature_id=FEATURE_ID, title="Login", team_id=OWNER_ID, ctx=mock_ctx
+    )
+    assert _last_call_body(mock_backend, "/pbis")["team_id"] == OWNER_ID
+    await update_pbi(pbi_id=PBI_ID, project_id=PROJECT_ID, team_id=OWNER_ID, ctx=mock_ctx)
+    assert _last_call_body(mock_backend, f"/pbis/{PBI_ID}") == {"team_id": OWNER_ID}

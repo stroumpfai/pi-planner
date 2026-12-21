@@ -165,6 +165,17 @@ async def set_sprint_capacities(
         ),
     ],
     ctx: Context,
+    team_id: Annotated[
+        str | None,
+        Field(
+            default=None,
+            pattern=_UUID_RE,
+            description=(
+                "Team system_id (from list_project_teams) whose Available this sets. Needed "
+                "when several teams serve the project; with one team or none, leave it out."
+            ),
+        ),
+    ] = None,
 ) -> dict:
     """
     Set the Available budget on every sprint of a PI in one call.
@@ -178,6 +189,8 @@ async def set_sprint_capacities(
     **Refused on a project whose Available is derived from a team** (409
     AVAILABLE_IS_DERIVED): use push_team_capacity, which writes the numbers the
     team actually produces rather than numbers the next push would revert.
+    On a project several teams serve, Available is per team: pass team_id, and the
+    values are that team's (409 AVAILABLE_IS_PER_TEAM without it).
     Returns {"sprints": [list of SprintResponse]}.
     """
     # Read sprint IDs first (no lock needed)
@@ -193,11 +206,18 @@ async def set_sprint_capacities(
     updated = []
     async with edit_lock(project_id):
         for sprint, available in zip(sprints_sorted, capacities):
-            result = await call_backend(
-                "PATCH",
-                f"/api/v1/sprints/{sprint['system_id']}",
-                json={"available": available},
-            )
+            if team_id is not None:
+                result = await call_backend(
+                    "PUT",
+                    f"/api/v1/sprints/{sprint['system_id']}/team-available/{team_id}",
+                    json={"available": available},
+                )
+            else:
+                result = await call_backend(
+                    "PATCH",
+                    f"/api/v1/sprints/{sprint['system_id']}",
+                    json={"available": available},
+                )
             updated.append(result)
     return {"sprints": updated}
 

@@ -1,5 +1,5 @@
 import { api } from './api'
-import type { Project, ProjectCreate, ProjectUpdate } from '@/types'
+import type { Project, ProjectCreate, ProjectTeam, ProjectUpdate } from '@/types'
 
 export const projectsApi = {
   list: () =>
@@ -16,4 +16,8 @@ export const projectsApi = {
 
   delete: (projectId: string) =>
     api.delete(`/projects/${projectId}`),
+
+  /** The teams serving the project: what an item's owner is chosen from (ADR 0027). */
+  teams: (projectId: string) =>
+    api.get<ProjectTeam[]>(`/projects/${projectId}/teams`).then((r) => r.data),
 }

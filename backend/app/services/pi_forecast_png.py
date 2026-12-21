@@ -638,9 +638,15 @@ def _table(sheet: _Sheet, cols: _Columns, top: float, lines: Sequence[TableLine]
 
 @dataclass(frozen=True)
 class _Summary:
-    """The summary panel's figures for one team (the modal's left panel)."""
+    """The summary panel's figures (the modal's left panel).
 
-    team: PIForecastTeam
+    For the one team serving the project, or — ``team`` is None — for all of
+    ``teams`` together: the figures are the project's either way, so several
+    teams never stand under one team's name.
+    """
+
+    team: PIForecastTeam | None
+    teams: Sequence[PIForecastTeam]
     forecast: float | None
     available: float | None
     saved_forecast: float | None
@@ -649,20 +655,22 @@ class _Summary:
 
 
 def _summaries(data: PIForecastResponse, block: PlanningBlock) -> list[_Summary]:
-    """One per team the panel shows. The modal shows the first team with the PI's totals;
-    several teams (forecast spec §8) are a change here only."""
+    """The panel's one summary: the team's, or "All teams" when several serve the
+    project — as the modal shows it. None for a project no team serves."""
+    if not data.teams:
+        return []
     forecast, available = live_totals(data)
     saved = block.source == "saved"
     return [
         _Summary(
-            team=team,
+            team=data.teams[0] if len(data.teams) == 1 else None,
+            teams=data.teams,
             forecast=sum_known(forecast),
             available=sum_known(available),
             saved_forecast=sum_known(block.forecast) if saved else None,
             saved_available=sum_known(block.available) if saved else None,
             planned=sum_known(data.plan),
         )
-        for team in data.teams[:1]
     ]
 
 
@@ -672,7 +680,16 @@ _NO_TEAM = "No team serves this project, so there is no forecast. Plan and Done 
 def _panel_height(summaries: Sequence[_Summary]) -> float:
     if not summaries:
         return 0.2 + 0.17 * len(_wrap(_NO_TEAM, _PANEL_W - 0.2, 7.5))
-    return sum(3.35 for _ in summaries)
+    return sum(_summary_height(s) for s in summaries)
+
+
+def _summary_height(summary: _Summary) -> float:
+    """One team's basis box is three lines; All teams lists a line per team."""
+    return 3.35 if summary.team is not None else 2.1 + _basis_list_height(summary) + 0.5
+
+
+def _basis_list_height(summary: _Summary) -> float:
+    return 0.3 + 0.17 * len(summary.teams)
 
 
 def _panel(sheet: _Sheet, top: float, unit: str, summaries: Sequence[_Summary], term: IncrementTerm) -> None:
@@ -685,9 +702,13 @@ def _panel(sheet: _Sheet, top: float, unit: str, summaries: Sequence[_Summary], 
     y = top
     dash = "—"
     for s in summaries:
-        sheet.text(x, y + 0.15, _fit(s.team.team_name, w, 11, True), size=11, bold=True)
-        share = share_range(s.team.live) or dash
-        sheet.text(x, y + 0.36, f"{share}% of the team · unit {unit}", size=6.5, color=_MUTED)
+        name = s.team.team_name if s.team is not None else "All teams"
+        sheet.text(x, y + 0.15, _fit(name, w, 11, True), size=11, bold=True)
+        whose = (
+            f"{share_range(s.team.live) or dash}% of the team" if s.team is not None
+            else f"{len(s.teams)} teams"
+        )
+        sheet.text(x, y + 0.36, f"{whose} · unit {unit}", size=6.5, color=_MUTED)
 
         sheet.text(x, y + 0.66, _fit(f"{term.one} forecast".upper(), w, 6, True), size=6, bold=True, color=_MUTED)
         figure = fmt_whole(s.forecast) if s.forecast is not None else dash
@@ -711,10 +732,22 @@ def _panel(sheet: _Sheet, top: float, unit: str, summaries: Sequence[_Summary], 
         sheet.text(x + w, y + 1.85, room_text, size=7.5, bold=True, color=_DOWN if over else _UP, ha="right")
 
         box_top = y + 2.1
+        ink = "#1e3a8a"
+        if s.team is None:
+            sheet.rect(x, box_top, w, _basis_list_height(s), fill="#eff6ff", zorder=1.0)
+            sheet.text(x + 0.08, box_top + 0.16, "Basis · each team's own", size=6.5, bold=True, color=ink)
+            for i, each in enumerate(s.teams):
+                factor = each.basis.planning_factor if each.basis is not None else None
+                figure = f"{fmt_factor(factor)} {unit}/PD" if factor is not None else "not measured"
+                line_y = box_top + 0.36 + 0.17 * i
+                room_for_name = w - 0.16 - _width(figure, 6.5, True) - 0.08
+                sheet.text(x + 0.08, line_y, _fit(each.team_name, room_for_name, 6.5), size=6.5, color=ink)
+                sheet.text(x + w - 0.08, line_y, figure, size=6.5, bold=True, color=ink, ha="right")
+            y += _summary_height(s)
+            continue
         sheet.rect(x, box_top, w, 0.75, fill="#eff6ff", zorder=1.0)
         n = s.team.forecast_sprints
         basis = s.team.basis
-        ink = "#1e3a8a"
         sheet.text(x + 0.08, box_top + 0.16, f"Basis · forecast window {n} sprint{'' if n == 1 else 's'}",
                    size=6.5, bold=True, color=ink)
         if basis is not None and basis.planning_factor is not None:
@@ -725,7 +758,7 @@ def _panel(sheet: _Sheet, top: float, unit: str, summaries: Sequence[_Summary], 
                        size=6.5, bold=True, color=ink)
         else:
             sheet.text(x + 0.08, box_top + 0.36, "No closed sprint measured yet.", size=6.5, color=ink)
-        y += 3.35
+        y += _summary_height(s)
 
 
 def render_forecast_png(

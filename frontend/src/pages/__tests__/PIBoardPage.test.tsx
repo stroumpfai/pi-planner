@@ -54,6 +54,7 @@ vi.mock('@/hooks/useSwimlinesAndGroups', () => ({
 vi.mock('@/hooks/useSprints', () => ({
   useSprints: () => ({ data: board.sprints, isLoading: board.sprintsLoading }),
   useUpdateSprint: () => ({ mutate: vi.fn(), isPending: false }),
+  useSetTeamAvailable: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }))
 // The timeline row and the board overlay fetch on render; without this the spec hits the network.
 vi.mock('@/hooks/useHolidays', () => ({ usePIHolidays: () => ({ data: undefined }) }))

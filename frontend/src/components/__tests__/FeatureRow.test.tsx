@@ -9,6 +9,8 @@ import type { Feature } from '@/types'
 
 // Nothing here is about the project record: an unset one reads as 'pts', which
 // is what these specs assert on. Mocked so rendering never reaches the network.
+// No team serves the project here: the owner field draws nothing (ADR 0027).
+vi.mock('@/hooks/useProjectTeams', () => ({ useProjectTeams: () => ({ data: [] }) }))
 vi.mock('@/hooks/useProjects', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/hooks/useProjects')>()),
   useProject: () => ({ data: undefined }),

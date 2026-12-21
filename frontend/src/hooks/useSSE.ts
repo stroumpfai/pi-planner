@@ -331,6 +331,19 @@ function handleSSEEvent(
       qc.invalidateQueries({ queryKey: ['teamCapacityStatus'] })
       break
 
+    // A team joined or left the project, or its area paths or the default team
+    // changed (ADR 0027): items have new owners, and each sprint's per-team
+    // lines and loads follow them.
+    case 'ownership:updated':
+      qc.invalidateQueries({ queryKey: ['projectTeams', projectId] })
+      qc.invalidateQueries({ queryKey: ['features', projectId] })
+      qc.invalidateQueries({ queryKey: ['pbis', projectId] })
+      qc.invalidateQueries({ predicate: (q) => q.queryKey[0] === 'sprints' })
+      qc.invalidateQueries({ queryKey: ['pis'] })
+      qc.invalidateQueries({ queryKey: ['teamCapacityStatus'] })
+      qc.invalidateQueries({ queryKey: ['pi-forecast'] })
+      break
+
     // ── Projects ──────────────────────────────────────────────────────────
     case 'project:updated':
     case 'project:deleted':

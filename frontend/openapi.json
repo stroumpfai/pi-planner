@@ -760,6 +760,69 @@
         }
       }
     },
+    "/api/v1/projects/{project_id}/teams": {
+      "get": {
+        "tags": [
+          "projects"
+        ],
+        "summary": "List Project Teams",
+        "description": "The teams assigned to the project, whatever their period, oldest assignment first.\n\nWhat an item's owner may be chosen from, and what the project's pages name\nteams with (ADR 0027).",
+        "operationId": "list_project_teams_api_v1_projects__project_id__teams_get",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Project Id"
+            }
+          },
+          {
+            "name": "pi_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Pi Session"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ProjectTeam"
+                  },
+                  "title": "Response List Project Teams Api V1 Projects  Project Id  Teams Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/projects/import": {
       "post": {
         "tags": [
@@ -4080,6 +4143,84 @@
         }
       }
     },
+    "/api/v1/sprints/{sprint_id}/team-available/{team_id}": {
+      "put": {
+        "tags": [
+          "sprints"
+        ],
+        "summary": "Set Sprint Team Available",
+        "description": "Type what one `manual` team gives the sprint; the sprint's total follows.\n\nRefused for a team that derives its Available (409 AVAILABLE_IS_DERIVED) \u2014\nthat number comes from a push \u2014 and for a closed PI.",
+        "operationId": "set_sprint_team_available_api_v1_sprints__sprint_id__team_available__team_id__put",
+        "parameters": [
+          {
+            "name": "sprint_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Sprint Id"
+            }
+          },
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Team Id"
+            }
+          },
+          {
+            "name": "pi_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Pi Session"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TeamAvailableUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SprintResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/pis/{pi_id}/sprints/last/removal-preview": {
       "get": {
         "tags": [
@@ -4854,7 +4995,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ProjectResponse"
+                  "$ref": "#/components/schemas/ProjectRestoreResponse"
                 }
               }
             }
@@ -8722,7 +8863,7 @@
           "team-projects"
         ],
         "summary": "Unassign Project",
-        "description": "Remove the assignment and its whole history, permanently.\n\n**Nothing is written to the project** (\u00a76.1): its sprints keep the Available\nlast pushed, and it is back to a hand-typed budget.",
+        "description": "Remove the assignment and its whole history, permanently.\n\nThe team's items on the project lose their owner, or go to the team whose\narea path rule now covers them (ADR 0027). As the\nproject's last team it leaves every sprint's Available as it stands, and the\nproject is back to a hand-typed budget; with other teams left, what it gave\neach sprint comes out of the total \u2014 a closed PI keeps its totals (ADR 0028).\nPreview both with\n``ownership/preview`` (``unassign``).",
         "operationId": "unassign_project_api_v1_teams__team_id__projects__project_id__delete",
         "parameters": [
           {
@@ -8779,6 +8920,84 @@
         "responses": {
           "204": {
             "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/teams/{team_id}/projects/{project_id}/ownership/preview": {
+      "post": {
+        "tags": [
+          "team-projects"
+        ],
+        "summary": "Preview Ownership Change",
+        "description": "What changing the area paths, the default team or the assignment would move.\n\nNothing is written. Works for a team not assigned to the project yet, so the\nAssign dialog can show it before the assignment exists. Refuses a taken area\npath the way the write does.",
+        "operationId": "preview_ownership_change_api_v1_teams__team_id__projects__project_id__ownership_preview_post",
+        "parameters": [
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Team Id"
+            }
+          },
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Project Id"
+            }
+          },
+          {
+            "name": "pi_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Pi Session"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OwnershipChange"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnershipPreview"
+                }
+              }
+            }
           },
           "422": {
             "description": "Validation Error",
@@ -9795,7 +10014,7 @@
           "team-push"
         ],
         "summary": "Preview Push",
-        "description": "What a push would write. Writes nothing.",
+        "description": "What a push from one team would write. Writes nothing.",
         "operationId": "preview_push_api_v1_projects__project_id__team_capacity_preview_get",
         "parameters": [
           {
@@ -9846,6 +10065,24 @@
             "description": "Only sprints starting on or before this date"
           },
           {
+            "name": "team_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The team to push from. Required when several teams serve the project.",
+              "title": "Team Id"
+            },
+            "description": "The team to push from. Required when several teams serve the project."
+          },
+          {
             "name": "pi_session",
             "in": "cookie",
             "required": false,
@@ -9892,7 +10129,7 @@
           "team-push"
         ],
         "summary": "Apply Push",
-        "description": "Write the proposed values. Idempotent \u2014 an unchanged push writes nothing.",
+        "description": "Write one team's proposed values. Idempotent \u2014 an unchanged push writes nothing.",
         "operationId": "apply_push_api_v1_projects__project_id__team_capacity_apply_post",
         "parameters": [
           {
@@ -9941,6 +10178,24 @@
               "title": "To"
             },
             "description": "Only sprints starting on or before this date"
+          },
+          {
+            "name": "team_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The team to push from. Required when several teams serve the project.",
+              "title": "Team Id"
+            },
+            "description": "The team to push from. Required when several teams serve the project."
           },
           {
             "name": "pi_session",
@@ -14749,6 +15004,16 @@
             "type": "array",
             "title": "Unmatched Iterations",
             "default": []
+          },
+          "ownership": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CsvOwnership"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -14761,6 +15026,39 @@
           "removed_stories"
         ],
         "title": "CsvImportResult"
+      },
+      "CsvOwnership": {
+        "properties": {
+          "teams": {
+            "items": {
+              "$ref": "#/components/schemas/OwnershipTeamCount"
+            },
+            "type": "array",
+            "title": "Teams",
+            "default": []
+          },
+          "unmatched_area_paths": {
+            "items": {
+              "$ref": "#/components/schemas/UnmatchedAreaPath"
+            },
+            "type": "array",
+            "title": "Unmatched Area Paths",
+            "default": []
+          },
+          "rows_without_area_path": {
+            "type": "integer",
+            "title": "Rows Without Area Path",
+            "default": 0
+          },
+          "owners_changed": {
+            "type": "integer",
+            "title": "Owners Changed",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "title": "CsvOwnership",
+        "description": "Who the file's items belong to, by the teams' area path rules (ADR 0027).\n\nCounts the file's rows; ``owners_changed`` counts every item of the project\nwhose team this import changes."
       },
       "CsvRow": {
         "properties": {
@@ -15304,6 +15602,17 @@
               }
             ],
             "title": "State Id"
+          },
+          "team_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Team Id"
           }
         },
         "type": "object",
@@ -15467,6 +15776,28 @@
               }
             ],
             "title": "Area Path"
+          },
+          "team_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Team Id"
+          },
+          "team_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Team Name"
           },
           "state_changed_on": {
             "anyOf": [
@@ -15651,6 +15982,28 @@
               }
             ],
             "title": "Area Path"
+          },
+          "team_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Team Id"
+          },
+          "team_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Team Name"
           },
           "state_changed_on": {
             "anyOf": [
@@ -15894,6 +16247,17 @@
               }
             ],
             "title": "State Id"
+          },
+          "team_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Team Id"
           }
         },
         "type": "object",
@@ -17759,6 +18123,173 @@
         "title": "NeedsParentRow",
         "description": "A row the import set aside because its parent is missing or wrong.\n\nNothing is created or updated for it: the fix belongs in Azure DevOps or Jira,\nand the next import picks it up."
       },
+      "OwnershipChange": {
+        "properties": {
+          "area_paths": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "maxLength": 500,
+                  "minLength": 1
+                },
+                "type": "array",
+                "maxItems": 50
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Area Paths"
+          },
+          "is_default": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Default"
+          },
+          "unassign": {
+            "type": "boolean",
+            "title": "Unassign",
+            "default": false
+          }
+        },
+        "type": "object",
+        "title": "OwnershipChange",
+        "description": "A change to who owns a project's items, to preview before it is made.\n\nAny of: the team's area paths on the project (``area_paths``), whether it is\nthe default team (``is_default``), or the removal of the assignment\n(``unassign``). Omitted fields stay as they are; for a team not assigned yet\nthey describe the assignment to come."
+      },
+      "OwnershipMove": {
+        "properties": {
+          "from_team_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "From Team Id"
+          },
+          "from_team_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "From Team Name"
+          },
+          "to_team_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "To Team Id"
+          },
+          "to_team_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "To Team Name"
+          },
+          "features": {
+            "type": "integer",
+            "title": "Features",
+            "default": 0
+          },
+          "stories": {
+            "type": "integer",
+            "title": "Stories",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "title": "OwnershipMove",
+        "description": "Items whose owner changes from one team to another; null is no team."
+      },
+      "OwnershipPreview": {
+        "properties": {
+          "moves": {
+            "items": {
+              "$ref": "#/components/schemas/OwnershipMove"
+            },
+            "type": "array",
+            "title": "Moves",
+            "default": []
+          },
+          "default_team_before": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Default Team Before"
+          },
+          "default_team_after": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Default Team After"
+          },
+          "unowned_stories": {
+            "type": "integer",
+            "title": "Unowned Stories",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "title": "OwnershipPreview",
+        "description": "What a change to area paths, the default team or an assignment would move.\n\n``moves`` are items whose own team changes. ``unowned_stories`` are the\nstories and bugs with no team of their own or their feature's \u2014 the ones\nthat count for the default team, so they follow it when it changes.\nOwnership has no history: past sprints move with their items (ADR 0027)."
+      },
+      "OwnershipTeamCount": {
+        "properties": {
+          "team_id": {
+            "type": "string",
+            "title": "Team Id"
+          },
+          "team_name": {
+            "type": "string",
+            "title": "Team Name"
+          },
+          "items": {
+            "type": "integer",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "team_id",
+          "team_name",
+          "items"
+        ],
+        "title": "OwnershipTeamCount",
+        "description": "How many of the file's items an area path rule gives to one team."
+      },
       "PBICreate": {
         "properties": {
           "title": {
@@ -17825,6 +18356,17 @@
               }
             ],
             "title": "State Id"
+          },
+          "team_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Team Id"
           }
         },
         "type": "object",
@@ -17970,6 +18512,28 @@
               }
             ],
             "title": "Area Path"
+          },
+          "team_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Team Id"
+          },
+          "team_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Team Name"
           },
           "committed": {
             "type": "boolean",
@@ -18144,6 +18708,17 @@
               }
             ],
             "title": "State Id"
+          },
+          "team_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Team Id"
           },
           "completed_on": {
             "anyOf": [
@@ -18586,6 +19161,21 @@
             "type": "array",
             "title": "Teams"
           },
+          "unowned_plan": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Unowned Plan",
+            "default": []
+          },
           "baseline": {
             "anyOf": [
               {
@@ -18708,6 +19298,36 @@
                 "type": "null"
               }
             ]
+          },
+          "plan": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Plan",
+            "default": []
+          },
+          "achieved": {
+            "items": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/PIForecastAchieved"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Achieved",
+            "default": []
           }
         },
         "type": "object",
@@ -18919,6 +19539,21 @@
             },
             "type": "array",
             "title": "Sprints"
+          },
+          "plan": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Plan",
+            "default": []
           }
         },
         "type": "object",
@@ -20492,6 +21127,14 @@
             ],
             "title": "Team Id"
           },
+          "team_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Team Ids",
+            "default": []
+          },
           "sprints": {
             "items": {
               "$ref": "#/components/schemas/SprintHolidays"
@@ -20902,6 +21545,133 @@
         ],
         "title": "ProjectResponse"
       },
+      "ProjectRestoreResponse": {
+        "properties": {
+          "system_id": {
+            "type": "string",
+            "title": "System Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "azure_devops_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Azure Devops Url"
+          },
+          "work_item_path_template": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Work Item Path Template"
+          },
+          "effort_unit": {
+            "type": "string",
+            "title": "Effort Unit"
+          },
+          "sprints_per_increment": {
+            "type": "integer",
+            "title": "Sprints Per Increment",
+            "default": 5
+          },
+          "sprint_length_weeks": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sprint Length Weeks"
+          },
+          "increment_term": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Increment Term"
+          },
+          "increment_term_plural": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Increment Term Plural"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "modified_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Modified At"
+          },
+          "current_pi": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CurrentPI"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "restore_notes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Restore Notes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "system_id",
+          "name",
+          "description",
+          "azure_devops_url",
+          "work_item_path_template",
+          "effort_unit",
+          "created_at",
+          "modified_at"
+        ],
+        "title": "ProjectRestoreResponse",
+        "description": "The project after a snapshot restore, and what the restore could not keep."
+      },
       "ProjectStateCreate": {
         "properties": {
           "item_type": {
@@ -21066,6 +21836,72 @@
         "type": "object",
         "title": "ProjectStateUpdate",
         "description": "Rename an entry, (re)categorise it, or both.\n\nItems reference States by id, so a rename carries every item with it. For\n``category`` an explicit null clears it and an absent key leaves it alone \u2014 the\nroute reads ``model_fields_set`` to tell the two apart."
+      },
+      "ProjectTeam": {
+        "properties": {
+          "team_id": {
+            "type": "string",
+            "title": "Team Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "color": {
+            "type": "string",
+            "title": "Color"
+          },
+          "active_from": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Active From"
+          },
+          "active_to": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Active To"
+          },
+          "available_source": {
+            "type": "string",
+            "title": "Available Source"
+          },
+          "is_default": {
+            "type": "boolean",
+            "title": "Is Default",
+            "default": false
+          },
+          "area_paths": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Area Paths",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "team_id",
+          "name",
+          "color",
+          "available_source"
+        ],
+        "title": "ProjectTeam",
+        "description": "One team assigned to a project, as the project's pages need it."
       },
       "ProjectUpdate": {
         "properties": {
@@ -21455,7 +22291,8 @@
             "type": "string",
             "enum": [
               "full",
-              "part"
+              "part",
+              "none"
             ],
             "title": "Coverage",
             "default": "full"
@@ -21884,6 +22721,14 @@
               "pm"
             ],
             "title": "End Half"
+          },
+          "team_names": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Team Names",
+            "default": []
           }
         },
         "type": "object",
@@ -22095,6 +22940,19 @@
             ],
             "title": "Available Pushed At"
           },
+          "team_available": {
+            "items": {
+              "$ref": "#/components/schemas/SprintTeamAvailableResponse"
+            },
+            "type": "array",
+            "title": "Team Available",
+            "default": []
+          },
+          "unowned_load": {
+            "type": "number",
+            "title": "Unowned Load",
+            "default": 0
+          },
           "effort": {
             "type": "number",
             "title": "Effort",
@@ -22158,6 +23016,57 @@
           "modified_at"
         ],
         "title": "SprintResponse"
+      },
+      "SprintTeamAvailableResponse": {
+        "properties": {
+          "team_id": {
+            "type": "string",
+            "title": "Team Id"
+          },
+          "team_name": {
+            "type": "string",
+            "title": "Team Name"
+          },
+          "color": {
+            "type": "string",
+            "title": "Color"
+          },
+          "available": {
+            "type": "integer",
+            "title": "Available"
+          },
+          "available_source": {
+            "type": "string",
+            "title": "Available Source"
+          },
+          "pushed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pushed At"
+          },
+          "load": {
+            "type": "number",
+            "title": "Load",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "team_id",
+          "team_name",
+          "color",
+          "available",
+          "available_source"
+        ],
+        "title": "SprintTeamAvailableResponse",
+        "description": "What one serving team gives a sprint, and how much of the sprint's load is its own."
       },
       "SprintUpdate": {
         "properties": {
@@ -22467,6 +23376,21 @@
         ],
         "title": "TeamAchievementTotals",
         "description": "The team row, over projects with in_pd_total only (\u00a75.3)."
+      },
+      "TeamAvailableUpdate": {
+        "properties": {
+          "available": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Available"
+          }
+        },
+        "type": "object",
+        "required": [
+          "available"
+        ],
+        "title": "TeamAvailableUpdate",
+        "description": "A `manual` team's budget for one sprint, in the project's effort unit."
       },
       "TeamCapacityResponse": {
         "properties": {
@@ -22931,6 +23855,27 @@
             "exclusiveMinimum": 0.0,
             "title": "Units Per Pd",
             "default": 1.0
+          },
+          "area_paths": {
+            "items": {
+              "type": "string",
+              "maxLength": 500,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Area Paths"
+          },
+          "is_default": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Default"
           }
         },
         "type": "object",
@@ -23064,6 +24009,19 @@
               }
             ],
             "title": "Note"
+          },
+          "area_paths": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Area Paths",
+            "default": []
+          },
+          "is_default": {
+            "type": "boolean",
+            "title": "Is Default",
+            "default": false
           },
           "created_at": {
             "type": "string",
@@ -23219,6 +24177,34 @@
               }
             ],
             "title": "Remaining"
+          },
+          "area_paths": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "maxLength": 500,
+                  "minLength": 1
+                },
+                "type": "array",
+                "maxItems": 50
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Area Paths"
+          },
+          "is_default": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Default"
           }
         },
         "type": "object",
@@ -23477,6 +24463,25 @@
           "user"
         ],
         "title": "TokenResponse"
+      },
+      "UnmatchedAreaPath": {
+        "properties": {
+          "path": {
+            "type": "string",
+            "title": "Path"
+          },
+          "rows": {
+            "type": "integer",
+            "title": "Rows"
+          }
+        },
+        "type": "object",
+        "required": [
+          "path",
+          "rows"
+        ],
+        "title": "UnmatchedAreaPath",
+        "description": "An Area Path value no team's rule covers, and how many of the file's rows had it."
       },
       "UnmatchedIteration": {
         "properties": {

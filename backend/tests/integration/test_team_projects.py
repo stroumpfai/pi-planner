@@ -117,18 +117,14 @@ async def test_projects_are_listed_in_the_order_they_were_assigned(client, team,
     assert [r["project_name"] for r in rows] == ["ISK Portal", "Data Exchange"]
 
 
-async def test_a_project_is_served_by_at_most_one_team(client, team, project):
-    other = (await client.post(_TEAMS, json={"name": "Frontline"})).json()
+async def test_a_team_serves_a_project_once(client, team, project):
     await _assign(client, team["system_id"], project["system_id"])
 
     resp = await client.post(
-        _projects_url(other["system_id"]), json={"project_id": project["system_id"]}
+        _projects_url(team["system_id"]), json={"project_id": project["system_id"]}
     )
     assert resp.status_code == 409
-    detail = resp.json()["detail"]
-    assert detail["error"] == "PROJECT_ALREADY_ASSIGNED"
-    # The holder is named, or "unassign it first" is a hunt through every team.
-    assert "Platform" in detail["message"]
+    assert resp.json()["detail"]["error"] == "TEAM_ALREADY_ASSIGNED"
 
 
 async def test_shares_over_a_hundred_percent_are_allowed(client, team, project):

@@ -18,6 +18,7 @@ from app.schemas import PBICreate, PBIResponse, PBIUpdate, PlaceStoryRequest, Pl
 from app.schemas.group import GroupResponse
 from app.services.completion import apply_completion, is_done, load_state
 from app.services.events import broadcaster
+from app.services.ownership import check_owner
 from app.services.pbi_delete import delete_pbi_and_empty_group
 from app.services.placement import group_of_story, pi_in_project, swimline_in_project
 from app.services.project_state import (
@@ -90,6 +91,8 @@ async def create_pbi(
         db, project_id, state_item_type_for_pbi(body.item_type), body.state_id
     )
 
+    await check_owner(db, project_id, body.team_id, None, None)
+
     pbi = PBI(
         project_id=project_id,
         parent_feature_system_id=body.parent_feature_system_id,
@@ -99,6 +102,7 @@ async def create_pbi(
         effort=body.effort,
         item_type=body.item_type,
         state_id=state_id,
+        team_id=body.team_id,
     )
     apply_completion(pbi, None, await load_state(db, state_id))
     db.add(pbi)
@@ -242,6 +246,9 @@ async def update_pbi(
     )
     if "group_id" in fields:
         await _apply_group_change(db, pbi, body.group_id)
+    if "team_id" in fields:
+        await check_owner(db, pbi.project_id, body.team_id, pbi.area_path, pbi.team_id)
+        pbi.team_id = body.team_id
     pbi.modified_at = datetime.now(timezone.utc)
     await db.commit()
     await db.refresh(pbi)

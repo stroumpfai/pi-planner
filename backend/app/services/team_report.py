@@ -777,12 +777,18 @@ async def pi_columns(db: AsyncSession, pi: PI) -> list[ReportColumn]:
 
 
 async def build_pi_team_report_model(db: AsyncSession, pi: PI) -> TeamReportModel:
-    """The team serving the PI's project — at most one (§6.1) — over its sprints."""
+    """One team serving the PI's project, over the PI's sprints.
+
+    The report describes one team. A project served by several (ADR 0028) gets
+    its default team's, else the first by name: the per-team report of each
+    team is on that team's page.
+    """
     project = await db.get(Project, pi.project_id)
     team = (await db.execute(
         select(Team)
         .join(TeamProject, TeamProject.team_id == Team.system_id)
         .where(TeamProject.project_id == pi.project_id)
+        .order_by(TeamProject.is_default.desc(), Team.name.asc())
     )).scalars().first()
     return await build_team_report_model(
         db, team, await pi_columns(db, pi),

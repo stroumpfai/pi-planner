@@ -10,6 +10,11 @@ interface Props {
    * and the count, with the sentence kept as the tooltip and accessible name.
    */
   readonly compact?: boolean
+  /**
+   * Names the team, where several serve the project and each has a badge of its
+   * own (ADR 0028). Left out, the badge speaks of "the team".
+   */
+  readonly teamName?: string
 }
 
 /**
@@ -29,13 +34,15 @@ interface Props {
  * A `manual` project renders nothing at all. Nothing is meant to flow into it,
  * so it can never be behind, and a badge saying so would imply otherwise.
  */
-export function StalenessBadge({ status, showPushedAt = false, compact = false }: Props) {
+export function StalenessBadge({ status, showPushedAt = false, compact = false, teamName }: Props) {
+  const team = teamName ? `team ${teamName}` : 'the team'
+  const prefix = teamName ? `${teamName}: ` : ''
   if (!status || status.available_source === 'manual') return null
 
   if (status.stale_sprints > 0) {
     const sentence = status.stale_sprints === 1
-      ? '1 sprint differs from the team'
-      : `${status.stale_sprints} sprints differ from the team`
+      ? `1 sprint differs from ${team}`
+      : `${status.stale_sprints} sprints differ from ${team}`
     const amber = 'shrink-0 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300'
     if (compact) {
       return (
@@ -63,6 +70,7 @@ export function StalenessBadge({ status, showPushedAt = false, compact = false }
 
   return (
     <span className="shrink-0 text-[10px] text-gray-400 dark:text-gray-500">
+      {prefix}
       {status.last_pushed_at === null
         ? 'never pushed'
         : showPushedAt

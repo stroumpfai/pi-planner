@@ -20,19 +20,23 @@ from app.models.project_snapshot import ProjectSnapshot
 from app.models.project_state import ProjectState
 from app.models.user import User
 from app.schemas import (
-    ProjectResponse,
     SnapshotCreate,
     SnapshotDiffResponse,
     SnapshotResponse,
 )
+from app.schemas.project import ProjectRestoreResponse
 from app.services.activity import log_activity
 from app.services.current_pi import project_response
 from app.services.date_format import fmt_stamp
 from app.services.events import broadcaster
 from app.services.increment_term import project_term
+from app.services.ownership import apply_rules, project_teams
 from app.services.pi_plan import lift_project_baselines, restore_lifted_baselines
 from app.services.snapshot import (
+    available_dropped_note,
+    dropped_owner_count,
     increment_term_from,
+    owners_dropped_note,
     restore_continuations_and_stories,
     restore_features,
     restore_groups,
@@ -236,7 +240,7 @@ async def restore_snapshot(
     snapshot_id: str,
     db: Annotated[AsyncSession, Depends(get_session)],
     current_user: Annotated[User, Depends(require_edit_lock)],
-) -> ProjectResponse:
+) -> ProjectRestoreResponse:
     # Refused while someone else holds the lock: a restore wipes and rebuilds the
     # whole project, which would silently overwrite that editor's work.
     project = await _get_project_or_404(db, project_id)
@@ -273,7 +277,16 @@ async def restore_snapshot(
 
     # 3. Rebuild in place from the snapshot payload, preserving original system_ids.
 
-    restore_pi_structures(db, proj_data, project_id)
+    # Each team's Available is kept while the team still serves the project; a
+    # snapshot without per-team values gives the total to the default team, or
+    # the project's first (ADR 0028).
+    teams = await project_teams(db, project_id)
+    fallback = next((a for a, _ in teams if a.is_default), teams[0][0] if teams else None)
+    dropped_available = restore_pi_structures(
+        db, proj_data, project_id,
+        {team.system_id: assignment.system_id for assignment, team in teams},
+        fallback.system_id if fallback is not None else None,
+    )
     await db.flush()
     restore_lifted_baselines(
         db, lifted_baselines, {pi["system_id"] for pi in proj_data["pis"]}
@@ -284,14 +297,20 @@ async def restore_snapshot(
     restore_states(db, proj_data, project_id)
     await db.flush()
 
-    restore_features(db, proj_data, project_id)
+    # An owner is kept only while its team still serves the project (ADR 0027).
+    serving = {team.system_id for _, team in teams}
+    dropped_owners = dropped_owner_count(proj_data, serving)
+    restore_features(db, proj_data, project_id, serving)
     await db.flush()
 
     restore_groups(db, proj_data)
     await db.flush()
 
-    restore_pbis(db, proj_data, project_id)
+    restore_pbis(db, proj_data, project_id, serving)
     await db.flush()
+    # The area path rules are today's, not the snapshot's: an item with an area
+    # path gets the owner they name now.
+    await apply_rules(db, project_id)
 
     # Second pass: link references that point at rows created in this same rebuild
     # (feature→feature continuation, group→story PBI), which cannot be set at insert time.
@@ -344,4 +363,11 @@ async def restore_snapshot(
     await notify_team_achievement(db, project_id)
 
     await db.refresh(project)
-    return await project_response(db, project)
+    response = await project_response(db, project)
+    return ProjectRestoreResponse(
+        **response.model_dump(),
+        restore_notes=(
+            ([owners_dropped_note(dropped_owners)] if dropped_owners else [])
+            + ([available_dropped_note(dropped_available)] if dropped_available else [])
+        ),
+    )

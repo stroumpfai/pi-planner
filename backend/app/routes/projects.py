@@ -32,16 +32,20 @@ from app.models.team import TeamProject
 from app.models.user import User
 from app.schemas import ProjectCreate, ProjectResponse, ProjectUpdate
 from app.schemas.project import ProjectImportResponse
+from app.schemas.team import ProjectTeam
 from app.services.activity import log_activity
 from app.services.assignment_scope import forget_assignments
 from app.services.current_pi import project_response, project_responses
 from app.services.events import broadcaster, team_channel
+from app.services.ownership import project_teams
 from app.services.pi_plan import delete_project_baselines
 from app.services.snapshot import (
     ado_feature_fields,
     ado_pbi_fields,
+    dropped_owner_count,
     increment_term_from,
     is_placeholder,
+    owners_dropped_note,
     serialize_project,
     sprint_available,
     sprint_length_weeks_from,
@@ -106,6 +110,33 @@ async def get_project(
     _: Annotated[User, Depends(get_current_user)],
 ) -> ProjectResponse:
     return await project_response(db, await _get_or_404(db, project_id))
+
+
+@router.get("/{project_id}/teams")
+async def list_project_teams(
+    project_id: str,
+    db: Annotated[AsyncSession, Depends(get_session)],
+    _: Annotated[User, Depends(get_current_user)],
+) -> list[ProjectTeam]:
+    """The teams assigned to the project, whatever their period, oldest assignment first.
+
+    What an item's owner may be chosen from, and what the project's pages name
+    teams with (ADR 0027).
+    """
+    await _get_or_404(db, project_id)
+    return [
+        ProjectTeam(
+            team_id=team.system_id,
+            name=team.name,
+            color=team.color,
+            active_from=assignment.active_from,
+            active_to=assignment.active_to,
+            available_source=assignment.available_source,
+            is_default=assignment.is_default,
+            area_paths=[rule.area_path for rule in assignment.area_paths],
+        )
+        for assignment, team in await project_teams(db, project_id)
+    ]
 
 
 @router.patch("/{project_id}")
@@ -498,7 +529,11 @@ async def import_project(
             f"Group '{g.name}' was in sprint {g.sprint_number}, past its PI's last sprint, "
             "and was imported unscheduled."
             for g in unscheduled
-        ],
+        ] + (
+            # A new project is served by no team, so no owner survives (ADR 0027).
+            [owners_dropped_note(dropped_owner_count(proj_data, ()))]
+            if dropped_owner_count(proj_data, ()) else []
+        ),
     )
 
 

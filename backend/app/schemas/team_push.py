@@ -53,8 +53,10 @@ class PushSprintRow(BaseModel):
     in_project_units: float | None
     available_pushed_at: UtcDatetime | None
     # "part" when the team serves the project for only some of the sprint's days:
-    # its figure counts those days alone (ADR 0020).
-    coverage: Literal["full", "part"] = "full"
+    # its figure counts those days alone (ADR 0020). "none" when the sprint lies
+    # wholly outside the team's period and still holds a value of the team's:
+    # the push takes it back to 0 (ADR 0028).
+    coverage: Literal["full", "part", "none"] = "full"
 
 
 class PushPreview(BaseModel):

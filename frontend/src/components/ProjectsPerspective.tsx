@@ -4,20 +4,22 @@ import type { Action } from '@/components/ActionsMenu'
 import type { Project, ProjectPushStatus, Team } from '@/types'
 import { compareByName } from '@/utils/names'
 
+const NO_TEAMS: readonly Team[] = []
+
 interface Props {
   readonly projects: readonly Project[]
-  readonly teamByProject: ReadonlyMap<string, Team>
-  readonly pushStatusOf: (projectId: string) => ProjectPushStatus | null
+  readonly teamsByProject: ReadonlyMap<string, readonly Team[]>
+  readonly pushStatusesOf: (projectId: string) => readonly ProjectPushStatus[]
   readonly actionsFor: (project: Project) => readonly Action[] | null
 }
 
 /**
- * Every project A–Z, each naming the team that serves it.
+ * Every project A–Z, each naming the teams that serve it.
  *
  * The grid is inset by the same 12px as a Teams-perspective lane, so the first
  * row of cards sits at the same height in both and switching does not jump.
  */
-export function ProjectsPerspective({ projects, teamByProject, pushStatusOf, actionsFor }: Props) {
+export function ProjectsPerspective({ projects, teamsByProject, pushStatusesOf, actionsFor }: Props) {
   const sorted = useMemo(() => [...projects].sort(compareByName), [projects])
 
   return (
@@ -41,9 +43,9 @@ export function ProjectsPerspective({ projects, teamByProject, pushStatusOf, act
             <ProjectCard
               key={project.system_id}
               project={project}
-              team={teamByProject.get(project.system_id)}
+              teams={teamsByProject.get(project.system_id) ?? NO_TEAMS}
               variant="projects"
-              pushStatus={pushStatusOf(project.system_id)}
+              pushStatuses={pushStatusesOf(project.system_id)}
               actions={actionsFor(project)}
             />
           ))}

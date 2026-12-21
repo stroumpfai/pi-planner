@@ -17,16 +17,22 @@ from app.models.swimline import Swimline
 from app.models.user import User
 from app.schemas import SprintResponse, SprintUpdate
 from app.schemas.group import UnscheduledGroup
-from app.schemas.sprint import SprintRemovalGroup, SprintRemovalPreview, SprintRemovalResult
+from app.schemas.sprint import (
+    SprintRemovalGroup,
+    SprintRemovalPreview,
+    SprintRemovalResult,
+    TeamAvailableUpdate,
+)
 from app.services import team_push
-from app.services.effort import sprint_efforts_for_pi
 from app.services.events import broadcaster
 from app.services.increment_term import IncrementTerm, project_term
 from app.services.increment_term import a_or_an as _a
 from app.services.iteration_placement import iteration_path_taken
 from app.services.sprint_alignment import refuse_misalignment
+from app.services.sprint_available import set_team_available
 from app.services.sprint_dates import next_sprint_dates
 from app.services.sprint_index import MAX_SPRINTS, sprint_count
+from app.services.sprint_view import sprint_response, sprint_responses
 from app.services.team_events import notify_team_achievement
 
 router = APIRouter(tags=["sprints"])
@@ -44,23 +50,22 @@ async def _get_or_404(db: AsyncSession, sprint_id: str) -> Sprint:
     return sprint
 
 
-async def _refuse_derived_available(db: AsyncSession, project_id: str) -> None:
-    """Available is read-only wherever a team derives it (§6.4, WP-7D).
+def _refuse_derived(context: team_push.PushContext) -> None:
+    """A team's Available is read-only when the team derives it (§6.4, WP-7D).
 
     Without this an agent — or the sprint dialog — writes a number the next push
     silently reverts, which is worse than a refusal: the value looks accepted
     right up until it disappears. The same guard covers the MCP ``update_sprint``
-    and ``set_sprint_capacities`` tools, because both write through this route.
+    and ``set_sprint_capacities`` tools, because both write through these routes.
     """
-    context = await team_push.load_context(db, project_id)
-    if context is None or context.is_manual:
+    if context.is_manual:
         return
     raise HTTPException(
         status_code=status.HTTP_409_CONFLICT,
         detail={
             "error": "AVAILABLE_IS_DERIVED",
             "message": (
-                f"Available for this project is derived from team '{context.team.name}'. "
+                f"Team '{context.team.name}' derives its Available for this project. "
                 "Push from the team to change it, or switch the assignment back to a "
                 "hand-typed budget."
             ),
@@ -82,14 +87,35 @@ async def list_sprints(
     result = await db.execute(
         select(Sprint).where(Sprint.pi_id == pi_id).order_by(Sprint.sprint_index.asc())
     )
-    sprints = result.scalars().all()
-    efforts = await sprint_efforts_for_pi(db, pi_id)
-    return [
-        SprintResponse.model_validate(s).model_copy(
-            update={"effort": efforts.get(s.sprint_index or 0, 0)}
+    return await sprint_responses(db, pi.project_id, pi_id, result.scalars().all())
+
+
+async def _type_available(db: AsyncSession, sprint: Sprint, project_id: str, value: int) -> None:
+    """A typed total: the sprint's own on an unserved project, its one team's otherwise.
+
+    With several teams the total is a sum and is never typed — each `manual`
+    team types its own part (ADR 0028).
+    """
+    contexts = await team_push.load_contexts(db, project_id)
+    if not contexts:
+        sprint.available = value
+        return
+    if len(contexts) > 1:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail={
+                "error": "AVAILABLE_IS_PER_TEAM",
+                "message": (
+                    "Several teams serve this project, so a sprint's Available is the sum "
+                    "of theirs. Set one team's value instead (team_id)."
+                ),
+                "team_ids": [context.team.system_id for context in contexts],
+            },
         )
-        for s in sprints
-    ]
+    _refuse_derived(contexts[0])
+    # A hand-typed value is not a pushed one, so the row stops claiming a push
+    # it no longer reflects.
+    await set_team_available(db, sprint, contexts[0].assignment_id, value, None)
 
 
 @router.patch("/api/v1/sprints/{sprint_id}")
@@ -109,12 +135,9 @@ async def update_sprint(
     project_id = pi.project_id if pi else None
     if "available" in fields and body.available is not None:
         if project_id:
-            await _refuse_derived_available(db, project_id)
-        sprint.available = body.available
-        # A hand-typed value is not a pushed one, so the header stops claiming a
-        # push it no longer reflects. Only reachable on a `manual` project — the
-        # guard above turns every other case into a 409.
-        sprint.available_pushed_at = None
+            await _type_available(db, sprint, project_id, body.available)
+        else:  # pragma: no cover - a sprint always has a PI
+            sprint.available = body.available
     if "start_date" in fields:
         sprint.start_date = body.start_date
     if "end_date" in fields:
@@ -141,11 +164,44 @@ async def update_sprint(
     await db.commit()
     await db.refresh(sprint)
 
-    efforts = await sprint_efforts_for_pi(db, sprint.pi_id)
-    effort = efforts.get(sprint.sprint_index or 0, 0)
     if pi:
         await broadcaster.broadcast(pi.project_id, "sprint:capacity_changed", {"system_id": sprint_id})
-    return SprintResponse.model_validate(sprint).model_copy(update={"effort": effort})
+        return await sprint_response(db, pi.project_id, sprint)
+    return SprintResponse.model_validate(sprint)  # pragma: no cover - a sprint always has a PI
+
+
+@router.put("/api/v1/sprints/{sprint_id}/team-available/{team_id}")
+async def set_sprint_team_available(
+    sprint_id: str,
+    team_id: str,
+    body: TeamAvailableUpdate,
+    db: Annotated[AsyncSession, Depends(get_session)],
+    _: Annotated[User, Depends(require_edit_lock)],
+) -> SprintResponse:
+    """Type what one `manual` team gives the sprint; the sprint's total follows.
+
+    Refused for a team that derives its Available (409 AVAILABLE_IS_DERIVED) —
+    that number comes from a push — and for a closed PI.
+    """
+    sprint = await _get_or_404(db, sprint_id)
+    pi = await _pi_or_404(db, sprint.pi_id)
+    if pi.state == "closed":
+        raise await _closed(db, pi)
+    context = await team_push.load_context(db, pi.project_id, team_id)
+    if context is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail={
+                "error": "TEAM_NOT_ON_PROJECT",
+                "message": "That team does not serve this project.",
+            },
+        )
+    _refuse_derived(context)
+    await set_team_available(db, sprint, context.assignment_id, body.available, None)
+    await db.commit()
+    await db.refresh(sprint)
+    await broadcaster.broadcast(pi.project_id, "sprint:capacity_changed", {"system_id": sprint_id})
+    return await sprint_response(db, pi.project_id, sprint)
 
 
 # ── Adding and removing sprints (plan-sprint-cadence.md, D3) ───────────────────
@@ -243,7 +299,8 @@ async def add_sprint(
     await db.commit()
     await db.refresh(sprint)
     await broadcaster.broadcast(pi.project_id, _SPRINTS_CHANGED, {"pi_id": pi_id})
-    return SprintResponse.model_validate(sprint)
+    await db.refresh(sprint, attribute_names=["team_rows"])
+    return await sprint_response(db, pi.project_id, sprint)
 
 
 @router.get("/api/v1/pis/{pi_id}/sprints/last/removal-preview")

@@ -252,3 +252,13 @@ async def test_get_edit_lock_status_locked(mock_backend, mock_ctx, patch_get_htt
     result = await get_edit_lock_status(project_id=PROJECT_ID, ctx=mock_ctx)
     assert result["is_locked"] is True
     assert result["locked_by_username"] == "alice"
+
+
+async def test_list_project_teams(mock_backend, mock_ctx, patch_get_http_request):
+    from mcp_server.tools.read import list_project_teams
+
+    mock_backend.get(f"/api/v1/projects/{PROJECT_ID}/teams").mock(
+        return_value=httpx.Response(200, json=[{"team_id": "t1", "name": "Alpha", "is_default": True}])
+    )
+    result = await list_project_teams(project_id=PROJECT_ID, ctx=mock_ctx)
+    assert result["items"][0]["name"] == "Alpha"

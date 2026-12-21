@@ -1,6 +1,7 @@
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.models.feature import Feature
 from app.models.group import Group
 from app.models.pbi import PBI
 from app.models.sprint import Sprint
@@ -21,6 +22,33 @@ async def sprint_efforts_for_pi(db: AsyncSession, pi_id: str) -> dict[int, float
     )
     return {
         row.sprint_index: float(row.effort)
+        for row in result.all()
+        if row.sprint_index is not None
+    }
+
+
+async def sprint_owner_efforts(db: AsyncSession, pi_id: str) -> dict[tuple[int, str | None], float]:
+    """Return {(sprint_index, owner): effort} for the PI's placed stories and bugs.
+
+    The owner is the story's own team, else its feature's; ``None`` is neither,
+    which the caller gives to the project's default team (ADR 0027). Sums to
+    ``sprint_efforts_for_pi`` per sprint.
+    """
+    owner = func.coalesce(PBI.team_id, Feature.team_id)
+    result = await db.execute(
+        select(
+            Group.sprint_index,
+            owner.label("owner"),
+            func.coalesce(func.sum(PBI.effort), 0).label("effort"),
+        )
+        .join(PBI, PBI.group_id == Group.system_id)
+        .join(Feature, Feature.system_id == PBI.parent_feature_system_id)
+        .join(Swimline, Group.swimline_id == Swimline.system_id)
+        .where(Swimline.pi_id == pi_id, PBI.effort.is_not(None))
+        .group_by(Group.sprint_index, owner)
+    )
+    return {
+        (row.sprint_index, row.owner): float(row.effort)
         for row in result.all()
         if row.sprint_index is not None
     }

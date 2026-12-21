@@ -167,6 +167,13 @@ The first step stores the snapshot and does not yet show the per-item comparison
 
 ## 8. Several teams per project (later, prepared now)
 
+> **Done since** (ADR 0027, ADR 0028). The owner is an explicit team on each item, set from
+> its Area Path by the teams' rules. The modal has a Show choice (All teams, or one team);
+> each team carries its own `plan` and `achieved`, and a saved plan stores each team's part.
+> A plan saved before items had owners holds no part per team, which reads "—". The PI team
+> report still shows one team. The rest of this section is kept as the record of what was
+> prepared.
+
 Out of scope for this feature. It needs its own decision first: **which team owns each story and
 bug**. Without that, every team serving a project would count the whole project's effort and
 achieved, and velocity, forecast and plan would be counted twice. The likely owner is the item's

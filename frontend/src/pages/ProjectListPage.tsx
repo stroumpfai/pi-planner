@@ -2,7 +2,8 @@ import { useMemo, useState } from 'react'
 import { useProjects, useDeleteProject } from '@/hooks/useProjects'
 import { useTeams } from '@/hooks/useTeams'
 import { useHomeView } from '@/hooks/useRoute'
-import { statusFor, useTeamCapacityStatus } from '@/hooks/useTeamPush'
+import { statusesFor, useTeamCapacityStatus } from '@/hooks/useTeamPush'
+import { compareByName } from '@/utils/names'
 import { useAuthStore } from '@/stores/authStore'
 import { toast } from '@/stores/toastStore'
 import { CreateProjectModal } from '@/components/CreateProjectModal'
@@ -49,12 +50,14 @@ export function ProjectListPage() {
   const [deleteTeamTarget, setDeleteTeamTarget] = useState<Team | null>(null)
 
   // A project carries no team field — the assignment is only visible from the team's
-  // side, as `project_ids`. A project has at most one team (§6.1), so this inverts
-  // cleanly into a lookup rather than a list per project.
-  const teamByProject = useMemo(() => {
-    const byProject = new Map<string, Team>()
-    for (const team of teams ?? []) {
-      for (const projectId of team.project_ids ?? []) byProject.set(projectId, team)
+  // side, as `project_ids`. Several teams can serve one project (ADR 0028), so this
+  // inverts into a list per project, A–Z.
+  const teamsByProject = useMemo(() => {
+    const byProject = new Map<string, Team[]>()
+    for (const team of [...(teams ?? [])].sort(compareByName)) {
+      for (const projectId of team.project_ids ?? []) {
+        byProject.set(projectId, [...(byProject.get(projectId) ?? []), team])
+      }
     }
     return byProject
   }, [teams])
@@ -110,8 +113,8 @@ export function ProjectListPage() {
         {view === 'projects' ? (
           <ProjectsPerspective
             projects={projects ?? []}
-            teamByProject={teamByProject}
-            pushStatusOf={(projectId) => statusFor(pushStatuses, projectId)}
+            teamsByProject={teamsByProject}
+            pushStatusesOf={(projectId) => statusesFor(pushStatuses, projectId)}
             actionsFor={projectActions}
           />
         ) : (
@@ -119,7 +122,7 @@ export function ProjectListPage() {
             teams={teams ?? []}
             projects={projects ?? []}
             teamsLoading={teamsLoading}
-            pushStatusOf={(projectId) => statusFor(pushStatuses, projectId)}
+            pushStatusesOf={(projectId) => statusesFor(pushStatuses, projectId)}
             projectActionsFor={projectActions}
             teamActionsFor={teamActions}
           />

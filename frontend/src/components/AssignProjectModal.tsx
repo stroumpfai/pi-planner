@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useDiscardGuard } from '@/hooks/useDiscardGuard'
 import * as Dialog from '@radix-ui/react-dialog'
+import { OwnershipFields } from '@/components/OwnershipFields'
 import { ResourceAllocationField } from '@/components/ResourceAllocationField'
 import { useProjects } from '@/hooks/useProjects'
 import { useTeamMembers } from '@/hooks/useTeamMembers'
@@ -18,6 +19,7 @@ import {
 } from '@/utils/allocation'
 import { activeOn } from '@/utils/assignmentPeriod'
 import { fmtDate } from '@/utils/dates'
+import { parseAreaPaths } from '@/utils/ownership'
 import { todayIso } from '@/utils/workingDays'
 
 const DATE_INPUT =
@@ -41,6 +43,10 @@ interface Props {
  * **`manual` is the default and changes nothing.** Available stays whatever a
  * human typed; the team's capacity appears beside it as a reference. `factor`
  * makes it derivable — and still writes nothing until someone pushes.
+ *
+ * **A project can have several teams** (ADR 0028), so a project another team
+ * serves is offered like any other. What this team owns there is said with area
+ * paths and the default-team box, and previewed before the save (ADR 0027).
  */
 export function AssignProjectModal({ open, teamId, assigned, onClose }: Props) {
   const { data: projects } = useProjects()
@@ -53,12 +59,12 @@ export function AssignProjectModal({ open, teamId, assigned, onClose }: Props) {
   const [allocation, setAllocation] = useState<Allocation>(NEW_ALLOCATION)
   const [source, setSource] = useState<'manual' | 'factor'>('manual')
   const [unitsPerPd, setUnitsPerPd] = useState('1')
+  const [areaPaths, setAreaPaths] = useState('')
+  const [isDefault, setIsDefault] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [conflicts, setConflicts] = useState<readonly SprintConflict[]>([])
 
-  // A project already served by *this* team is filtered out here; one served by
-  // another team is not, because the API's refusal names the holder and that is
-  // more useful than a project quietly missing from the list.
+  // A project this team serves already is left out: a team serves a project once.
   const options = useMemo(() => {
     const taken = new Set(assigned.map((a) => a.project_id))
     return (projects ?? []).filter((p) => !taken.has(p.system_id))
@@ -78,6 +84,8 @@ export function AssignProjectModal({ open, teamId, assigned, onClose }: Props) {
     setAllocation(NEW_ALLOCATION)
     setSource('manual')
     setUnitsPerPd('1')
+    setAreaPaths('')
+    setIsDefault(false)
     setError(null)
     setConflicts([])
     onClose()
@@ -109,12 +117,17 @@ export function AssignProjectModal({ open, teamId, assigned, onClose }: Props) {
         ...allocated.fields,
         available_source: source,
         units_per_pd: Number(unitsPerPd),
+        area_paths: parseAreaPaths(areaPaths),
+        // Unticked is "leave it": the first team on a project becomes its default anyway.
+        ...(isDefault ? { is_default: true } : {}),
       })
       close()
     } catch (err) {
       const code = assignmentErrorCode(err)
       if (
-        code === 'PROJECT_ALREADY_ASSIGNED' ||
+        code === 'TEAM_ALREADY_ASSIGNED' ||
+        code === 'TOO_MANY_TEAMS' ||
+        code === 'AREA_PATH_TAKEN' ||
         code === 'PROJECT_LIMIT_REACHED' ||
         code === 'REMAINING_TAKEN' ||
         code === 'SPRINT_DATES_MISALIGNED' ||
@@ -130,7 +143,7 @@ export function AssignProjectModal({ open, teamId, assigned, onClose }: Props) {
   }
 
   // Esc, an outside click and Cancel ask first when something was entered (UX backlog #6).
-  const guard = useDiscardGuard({ open, onClose: close, values: { projectId, activeFrom, activeTo, allocation, source, unitsPerPd } })
+  const guard = useDiscardGuard({ open, onClose: close, values: { projectId, activeFrom, activeTo, allocation, source, unitsPerPd, areaPaths, isDefault } })
 
   return (
     <Dialog.Root open={open} onOpenChange={(o) => { if (!o) guard.requestClose() }}>
@@ -138,7 +151,7 @@ export function AssignProjectModal({ open, teamId, assigned, onClose }: Props) {
         <Dialog.Overlay className="fixed inset-0 bg-black/40 z-40" />
         <Dialog.Content {...guard.contentProps}
           aria-describedby={undefined}
-          className="fixed z-50 left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 bg-white dark:bg-gray-800 rounded-lg shadow-xl p-6 w-full max-w-md"
+          className="fixed z-50 left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 bg-white dark:bg-gray-800 rounded-lg shadow-xl p-6 w-full max-w-md max-h-[90vh] overflow-y-auto"
         >
           <Dialog.Title className="text-base font-semibold text-gray-900 dark:text-gray-100">
             Assign project
@@ -241,6 +254,16 @@ export function AssignProjectModal({ open, teamId, assigned, onClose }: Props) {
                 </p>
               </div>
             )}
+
+            <OwnershipFields
+              idPrefix="assign"
+              teamId={teamId}
+              projectId={projectId}
+              areaPaths={areaPaths}
+              onAreaPaths={setAreaPaths}
+              isDefault={isDefault}
+              onDefault={setIsDefault}
+            />
 
             {error && <p role="alert" className="text-xs text-red-600">{error}</p>}
             {conflicts.length > 0 && (

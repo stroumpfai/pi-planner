@@ -30,6 +30,9 @@ class PBICreate(BaseModel):
     item_type: PBIItemType = "story"
     # An entry in the State List matching item_type; absent or null means no State.
     state_id: str | None = None
+    # The owning team — one assigned to the project. Absent or null: the parent
+    # feature's team, then the project's default team (ADR 0027).
+    team_id: str | None = None
 
 
 class PBIUpdate(BaseModel):
@@ -44,6 +47,9 @@ class PBIUpdate(BaseModel):
     group_id: str | None = None
     # An entry in the State List matching the PBI's type. Explicit null clears it.
     state_id: str | None = None
+    # The owning team; explicit null goes back to the feature's. Refused on an item
+    # with an area path, whose team comes from the rules (409 OWNER_FROM_AREA_PATH).
+    team_id: str | None = None
     # Correct the completion date by hand. Only accepted while the item holds a
     # done-category State (422 NOT_COMPLETED otherwise); explicit null is refused
     # the same way, since leaving the done State is what clears it.
@@ -67,6 +73,10 @@ class PBIResponse(BaseModel):
     completed_on: date | None = None
     # From Azure DevOps, written only by the CSV import.
     area_path: str | None = None
+    # The item's own team. Null: it counts for its feature's team, then for the
+    # project's default team (ADR 0027).
+    team_id: str | None = None
+    team_name: str | None = None
     committed: bool = False
     state_changed_on: date | None = None
     project_id: str

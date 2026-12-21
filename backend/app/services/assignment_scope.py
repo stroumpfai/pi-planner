@@ -19,11 +19,13 @@ from fastapi import HTTPException, status
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.models.sprint import SprintTeamAvailable
 from app.models.team import (
     TeamMember,
     TeamProject,
     TeamProjectAllocation,
     TeamProjectAllocationMember,
+    TeamProjectAreaPath,
 )
 from app.schemas.team import MemberLoad, MemberShare, UpcomingOverload
 from app.services.allocation_timeline import (
@@ -182,9 +184,16 @@ async def forget_members(db: AsyncSession, member_ids: Sequence[str]) -> None:
 
 
 async def forget_assignments(db: AsyncSession, assignment_ids: Sequence[str]) -> None:
-    """Delete the allocation history of assignments about to be deleted."""
+    """Delete the allocation history, area paths and Available rows of assignments about
+    to be deleted. The sprints' totals are left as they stand."""
     if not assignment_ids:
         return
+    await db.execute(
+        delete(TeamProjectAreaPath).where(TeamProjectAreaPath.team_project_id.in_(assignment_ids))
+    )
+    await db.execute(
+        delete(SprintTeamAvailable).where(SprintTeamAvailable.team_project_id.in_(assignment_ids))
+    )
     allocation_ids = select(TeamProjectAllocation.system_id).where(
         TeamProjectAllocation.team_project_id.in_(assignment_ids)
     )

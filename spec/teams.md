@@ -595,11 +595,18 @@ Note Bob: he is *present* for 9 working days but contributes **6.3 PD**, because
 ### 6.1 Cardinality
 
 - A team is assigned to **one or more projects**.
-- A project is served by **at most one team** ("for now" — the draft's wording; §12).
-- Unassigning a team leaves every sprint's Available value **exactly as it stands**, at what
-  was last pushed, and switches the project back to `manual` (§6.4). This falls out of the
-  push model for free: Available is always a value someone wrote, never a live view, so
-  removing the team removes nothing. Plans do not silently deflate.
+- A project is served by **up to 12 teams**, each once (ADR 0028). Each team gives the
+  project's sprints its own Available; a sprint's Available is their sum (§6.2).
+- Every feature, story and bug belongs to one team: its own, else its feature's, else the
+  project's **default team** — the first team assigned, until another is named. An item
+  with an Area Path gets its team from the teams' **area path rules** on their assignments
+  (whole segments, the longest match wins), applied by the CSV import and by a change to
+  the rules, and previewed both times (ADR 0027).
+- Unassigning the **only** team leaves every sprint's Available value **exactly as it
+  stands**, at what was last pushed, and switches the project back to `manual` (§6.4):
+  Available is always a value someone wrote, never a live view. Unassigning **one of
+  several** removes that team's part from every sprint, and its items fall back to their
+  feature's team or the default team. The dialog says how many items that is.
 
 ### 6.2 Sprint capacity is renamed "Available"
 
@@ -607,6 +614,12 @@ The existing `sprints.capacity` field is renamed **`available`**, labelled **"Av
 in the UI, and keeps expressing the project's own `effort_unit` (pts, sp, h, days — set in
 project configuration). Team capacity is *translated into* that budget (§6.4); it never
 replaces the unit.
+
+With teams, the value is **stored per team and sprint** and `sprints.available` is the
+stored sum (ADR 0028). A team that types its Available does so per sprint in the sprint's
+dialog; a team that derives it pushes it (§6.7). The board's sprint header shows the
+sprint's bar and, with several teams, one line per team — the load of the items it owns
+against its own Available — plus a line for load no team owns.
 
 The migration is a **pure column rename** — no type change, no data conversion. It touches:
 the `sprints` table, `SprintCreate` / `SprintUpdate` / `SprintResponse`,
@@ -858,7 +871,8 @@ honestly: a wrong factor is visibly wrong within one sprint.
 ### 6.6 Staleness
 
 Because Available is pushed rather than live, a project can be **behind its team**. That
-state is made visible rather than hidden:
+state is made visible rather than hidden. With several teams there is one status per team:
+the home card and the board header flag each team that is behind, by name.
 
 - Each sprint stores `available_pushed_at` alongside its value.
 - **Staleness is detected by comparing values, not by hashing inputs.** Recompute what the
@@ -880,7 +894,8 @@ pushed" stay on the board header.
 ### 6.7 "Update project(s)"
 
 The push is **review, then apply**, the same shape as the CSV import: show exactly what will
-change, then let someone confirm it.
+change, then let someone confirm it. A push writes **its own team's** Available only; other
+teams serving the project keep theirs. For a sprint outside the team's period it proposes 0.
 
 | Step | |
 |------|--|
@@ -1575,6 +1590,8 @@ Ids are validated with the `_UUID_RE` pattern the existing modules use.
 | Role / organisation | 50 characters each |
 | Absence or pattern date | No horizon; beyond 10 years warns (§7.4) |
 | Projects per team | 20 |
+| Teams per project | 12 |
+| Area paths per assignment | 50 |
 | Focus (per pattern version) | 0.1–1.0 |
 | Hours per day (per pattern version) | 1.0–12.0 |
 | `normal_day_hours` (per team) | 1.0–24.0, default 8.0 |
@@ -1653,6 +1670,7 @@ No open questions remain. The ones that shaped this document, and how they were 
 
 | Question | Decision | Where |
 |----------|----------|-------|
+| One team per project "for now" | Lifted: up to 12 teams per project, items owned by a team, Available per team | §6.1, §6.2, ADR 0027, ADR 0028 |
 | Team capacity vs. the board's capacity number | Sprint keeps the project's effort unit; `capacity` renamed **Available**; team PD translates into it | §6.2, §6.4 |
 | Splitting a team across projects | **Team-level `share_pct`** per project assignment | §6.3 |
 | Booking someone "2 days a week" | A share can be **days a week**, on the assignment or per member; a proportion of the member's own contract, weighed per pattern version (ADR 0010) | §6.3.2 |

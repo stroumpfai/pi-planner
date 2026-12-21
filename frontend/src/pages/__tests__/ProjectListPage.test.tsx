@@ -184,6 +184,27 @@ describe('ProjectListPage — Projects perspective', () => {
     expect(screen.getByTestId('location')).toHaveTextContent('/teams/t-1/members')
   })
 
+  it('pills every team serving a project, A–Z, each with its own share and staleness', async () => {
+    const { teamPushApi } = await import('@/services/teamPush')
+    vi.mocked(teamPushApi.status).mockResolvedValueOnce([
+      { project_id: 'p-1', team_id: 't-1', team_name: 'Platform', available_source: 'factor', stale_sprints: 0, last_pushed_at: null },
+      { project_id: 'p-1', team_id: 't-2', team_name: 'Apps', available_source: 'factor', stale_sprints: 2, last_pushed_at: null },
+    ] as Awaited<ReturnType<typeof teamPushApi.status>>)
+    mockApi.list = vi.fn().mockResolvedValue([project()])
+    mockTeams.list = vi.fn().mockResolvedValue([
+      team(),
+      team({ system_id: 't-2', name: 'Apps', color: 'teal', project_shares: { 'p-1': 40 } }),
+    ])
+    render(<ProjectListPage />, { wrapper: makeWrapper() })
+
+    const isk = within(await card('ISK Portal'))
+    const pills = await isk.findAllByRole('link', { name: /^Team / })
+    expect(pills.map((pill) => pill.getAttribute('aria-label'))).toEqual(['Team Apps, 40%', 'Team Platform, 70%'])
+    // Only the team that is behind is flagged, and by name.
+    expect(isk.getByRole('status')).toHaveAccessibleName('2 sprints differ from team Apps')
+    expect(isk.queryByText('No team')).not.toBeInTheDocument()
+  })
+
   it('says "remaining" for the project taking the rest of the team', async () => {
     mockApi.list = vi.fn().mockResolvedValue([project()])
     mockTeams.list = vi.fn().mockResolvedValue([team({ remaining_project_id: 'p-1' })])
@@ -377,6 +398,18 @@ describe('ProjectListPage — Teams perspective', () => {
     expect(astrana.getAllByRole('article').map((a) => within(a).getByRole('heading').textContent))
       .toEqual(['Testing', 'Testing Third'])
     expect((await lane('DevOps')).getByRole('article', { name: 'ISK' })).toBeInTheDocument()
+  })
+
+  it('puts a project two teams serve in both lanes, each with that team’s share', async () => {
+    mockApi.list = vi.fn().mockResolvedValue([project()])
+    mockTeams.list = vi.fn().mockResolvedValue([
+      team(),
+      team({ system_id: 't-2', name: 'Apps', color: 'teal', project_shares: { 'p-1': 40 } }),
+    ])
+    renderTeams()
+
+    expect(within((await lane('Platform')).getByRole('article', { name: 'ISK Portal' })).getByText('70%')).toBeInTheDocument()
+    expect(within((await lane('Apps')).getByRole('article', { name: 'ISK Portal' })).getByText('40%')).toBeInTheDocument()
   })
 
   it('shows the share on a lane card, without a team pill or description', async () => {

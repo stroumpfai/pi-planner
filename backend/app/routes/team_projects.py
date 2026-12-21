@@ -1,9 +1,9 @@
 """Which projects a team serves, for which period, with how much of the team.
 
-Assignment is a join and little else: **a project is served by at most one
-team, a team serves many** (spec/teams.md §6.1). The one-team rule is a unique
-index on ``project_id``, so a second team assigning the same project is refused
-rather than resolved.
+Assignment is a join and little else: **a team serves many projects, and a
+project is served by several teams** (spec/teams.md §6.1, ADR 0028) — up to
+``MAX_TEAMS_PER_PROJECT``, each once. A handover between teams is a new
+assignment and an ended period.
 
 **An assignment runs for a period, and its allocation is a dated history**
 (ADR 0020). The period is ``active_from`` – ``active_to``; outside it the team
@@ -20,14 +20,20 @@ represent the situation it exists to reveal is worse than one that colours it
 amber (§6.3). The warning is per member, today and ahead of time, and reads
 ``member_loads`` / ``upcoming_overloads`` on the team.
 
-**Removing an assignment writes nothing to the project.** Every sprint's
+**Removing a project's last team leaves its totals alone.** Every sprint's
 Available stays exactly as it stands, at whatever was last pushed, and the
-project is back to manual because the row carrying ``available_source`` is gone.
-The whole allocation history goes with it, permanently (§6.1).
+project is back to a typed budget because the row carrying ``available_source``
+is gone. Removing one of several teams takes what that team gave out of each
+sprint's total. Either way the whole allocation history goes with it,
+permanently, and the items the team owned on the project go back to nobody
+(§6.1, ADR 0027, ADR 0028).
 
-**No ``require_edit_lock``.** These paths carry a ``project_id``, but they write
-**team** data, not project data — nothing here touches a sprint. The push that
-does is project-scoped and locked.
+**No ``require_edit_lock``.** These paths carry a ``project_id``, but they are
+the team's side of the join. Three of them reach into the project all the same,
+and say so with a project event: area path rules set item owners (ADR 0027),
+removing one of several teams lowers the sprints' totals, and a period change
+writes 0 into the sprints it leaves (ADR 0028). The push is project-scoped and
+locked.
 """
 
 from datetime import date, datetime, timezone
@@ -40,11 +46,20 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import get_session
 from app.middleware.deps import get_current_user, require_editor_or_above
+from app.models.feature import Feature
+from app.models.pbi import PBI
 from app.models.project import Project
-from app.models.team import Team, TeamMember, TeamProject, TeamProjectAllocation
+from app.models.team import (
+    Team,
+    TeamMember,
+    TeamProject,
+    TeamProjectAllocation,
+    TeamProjectAreaPath,
+)
 from app.models.user import User
 from app.schemas import (
     MAX_PROJECTS_PER_TEAM,
+    MAX_TEAMS_PER_PROJECT,
     AllocationChange,
     AllocationChangeAdd,
     AllocationChangeContinue,
@@ -57,6 +72,9 @@ from app.schemas import (
     AllocationVersionUpdate,
     AssignmentPeriod,
     EndAndContinue,
+    OwnershipChange,
+    OwnershipMove,
+    OwnershipPreview,
     TeamCapacityResponse,
     TeamProjectCreate,
     TeamProjectResponse,
@@ -89,7 +107,20 @@ from app.services.concurrency import (
 )
 from app.services.dated_versions import VersionRuleError, same_as_previous
 from app.services.events import broadcaster, team_channel
+from app.services.ownership import (
+    Rule,
+    apply_rules,
+    clean_path,
+    forget_team,
+    load_rules,
+    moves_by_team,
+    planned_moves,
+    project_teams,
+    segments,
+    unowned_story_count,
+)
 from app.services.sprint_alignment import conflicts_for_project
+from app.services.sprint_available import adopt_totals, forget_assignment, zero_outside_period
 from app.services.team_calendar import load_assignments, served_from
 from app.services.team_capacity_report import build_report
 
@@ -157,6 +188,8 @@ def _response(
         member_ids=[m for m in member_order if not current.all_members and m in current.member_ids],
         member_shares=member_shares_response(current.scope, member_order),
         note=current.note,
+        area_paths=[rule.area_path for rule in row.area_paths],
+        is_default=row.is_default,
         created_at=row.created_at,
         modified_at=row.modified_at,
         etag=etag_for(row.modified_at),
@@ -250,25 +283,31 @@ async def _check_alignment(
 
 
 async def _check_assignable(db: AsyncSession, team_id: str, project_id: str) -> Project:
-    """The project, when this team may take it on: it exists, no team serves it, room is left."""
+    """The project, when this team may take it on: it exists, the team does not serve it
+    already, and both the project and the team have room left."""
     project = await db.get(Project, project_id)
     if not project:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
-    existing = await db.scalar(select(TeamProject).where(TeamProject.project_id == project_id))
-    if existing is not None:
-        # Naming the holder matters: "already assigned" without it leaves the user
-        # hunting through every team for the one that has it.
-        holder = await db.get(Team, existing.team_id)
+    serving = list((await db.execute(
+        select(TeamProject.team_id).where(TeamProject.project_id == project_id)
+    )).scalars().all())
+    if team_id in serving:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail={
-                "error": "PROJECT_ALREADY_ASSIGNED",
+                "error": "TEAM_ALREADY_ASSIGNED",
                 "message": (
-                    f"'{project.name}' is already served by "
-                    f"'{holder.name if holder else 'another team'}'. A project has at most "
-                    "one team — remove it there first."
+                    f"This team already serves '{project.name}'. Change its period or its "
+                    "allocation instead of assigning it again."
                 ),
-                "team_id": existing.team_id,
+            },
+        )
+    if len(serving) >= MAX_TEAMS_PER_PROJECT:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail={
+                "error": "TOO_MANY_TEAMS",
+                "message": f"A project is served by at most {MAX_TEAMS_PER_PROJECT} teams.",
             },
         )
     count = await db.scalar(
@@ -331,9 +370,16 @@ async def _store(
                 available_source=plan.created.available_source,
                 units_per_pd=plan.created.units_per_pd,
                 allocations=[],
+                area_paths=[],
             )
+            # The first team of a project is its default (ADR 0027), and takes
+            # over the totals its sprints hold (ADR 0028).
+            first_team = not await _project_has_team(db, planned.project_id)
+            row.is_default = first_team
             db.add(row)
             await store_assignment(db, row, planned, now)
+            if first_team:
+                await adopt_totals(db, row)
         else:
             await store_assignment(db, by_id[planned.system_id], planned, now)
     try:
@@ -402,6 +448,112 @@ async def _changed(team_id: str, project_ids: list[str]) -> None:
         )
 
 
+# ── ownership (ADR 0027) ─────────────────────────────────────────────────────
+
+
+def _clean_paths(paths: list[str]) -> list[str]:
+    """The paths as stored: trimmed, blanks and repeats dropped, in the order given."""
+    seen: set[tuple[str, ...]] = set()
+    cleaned: list[str] = []
+    for path in paths:
+        key = segments(path)
+        if key and key not in seen:
+            seen.add(key)
+            cleaned.append(clean_path(path))
+    return cleaned
+
+
+async def _rules_with(
+    db: AsyncSession, team_id: str, project_id: str, paths: list[str] | None
+) -> list[Rule]:
+    """The project's rules with this team's replaced by *paths* (``None``: kept).
+
+    Refuses a path another team of the project already lists: one path, one
+    team, so a match is never a tie.
+    """
+    rules = await load_rules(db, project_id)
+    if paths is None:
+        return rules
+    others = [rule for rule in rules if rule.team_id != team_id]
+    taken = {rule.segments: rule for rule in others}
+    for path in paths:
+        holder = taken.get(segments(path))
+        if holder is not None:
+            team = await db.get(Team, holder.team_id)
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail={
+                    "error": "AREA_PATH_TAKEN",
+                    "message": (
+                        f"The area path '{holder.path}' already belongs to "
+                        f"'{team.name if team else 'another team'}' on this project."
+                    ),
+                    "team_id": holder.team_id,
+                    "area_path": holder.path,
+                },
+            )
+    return others + [Rule(team_id=team_id, path=path) for path in paths]
+
+
+async def _store_paths(db: AsyncSession, row: TeamProject, paths: list[str]) -> None:
+    """Make *paths* the assignment's area paths, keeping the rows that stay.
+
+    The rows that go are deleted before the new ones are written: SQLAlchemy
+    inserts before it deletes, and a path kept under another spelling of its
+    case would meet its old row in the unique index.
+    """
+    row.area_paths[:] = [known for known in row.area_paths if known.area_path in paths]
+    await db.flush()
+    kept = {known.area_path for known in row.area_paths}
+    row.area_paths.extend(
+        TeamProjectAreaPath(area_path=path) for path in paths if path not in kept
+    )
+    await db.flush()
+
+
+async def _make_default(db: AsyncSession, row: TeamProject, default: bool) -> None:
+    """Set or clear the default team, taking it from whichever team had it."""
+    if default and not row.is_default:
+        others = await db.execute(
+            select(TeamProject).where(
+                TeamProject.project_id == row.project_id,
+                TeamProject.is_default.is_(True),
+                TeamProject.system_id != row.system_id,
+            )
+        )
+        for other in others.scalars().all():
+            other.is_default = False
+        # The partial unique index allows one default per project: the old one
+        # has to be gone before the new one is written.
+        await db.flush()
+    row.is_default = default
+
+
+async def _project_has_team(db: AsyncSession, project_id: str) -> bool:
+    return (
+        await db.scalar(
+            select(TeamProject.system_id).where(TeamProject.project_id == project_id).limit(1)
+        )
+    ) is not None
+
+
+async def _zero_outside(db: AsyncSession, row: TeamProject) -> None:
+    """After a period change: the team gives nothing to the sprints it left (ADR 0028)."""
+    written = await zero_outside_period(db, row)
+    if not written:
+        return
+    await db.commit()
+    await broadcaster.broadcast(
+        row.project_id, "sprint:available:pushed",
+        {"project_id": row.project_id, "sprints": written},
+    )
+
+
+async def _ownership_changed(project_id: str) -> None:
+    """Tell the project's pages that owners moved: items and team lists are stale."""
+    await broadcaster.broadcast(project_id, "ownership:updated", {})
+
+
 # ── assignments ──────────────────────────────────────────────────────────────
 
 
@@ -456,6 +608,11 @@ async def assign_project(
         raise _rule_conflict(exc) from exc
     # §6.8: alignment starts the moment a second project is served at the same time.
     await _check_alignment(db, after, project.system_id, project.name)
+    paths = _clean_paths(body.area_paths)
+    rules = await _rules_with(db, team_id, body.project_id, paths)
+    # The first team of a project is its default unless told otherwise (ADR 0027).
+    first_team = not await _project_has_team(db, body.project_id)
+    default = body.is_default if body.is_default is not None else first_team
 
     row = TeamProject(
         team_id=team_id,
@@ -463,18 +620,26 @@ async def assign_project(
         available_source=body.available_source,
         units_per_pd=body.units_per_pd,
         allocations=[],
+        area_paths=[],
     )
     db.add(row)
     await store_assignment(db, row, planned, datetime.now(timezone.utc))
     try:
+        await _make_default(db, row, default)
+        if first_team:
+            # The project's typed totals become this team's rows (ADR 0028).
+            await adopt_totals(db, row)
+        await _store_paths(db, row, paths)
+        if paths:
+            await apply_rules(db, body.project_id, rules)
         await db.commit()
     except IntegrityError as exc:
         await db.rollback()
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail={
-                "error": "PROJECT_ALREADY_ASSIGNED",
-                "message": f"'{project.name}' is already served by a team.",
+                "error": "TEAM_ALREADY_ASSIGNED",
+                "message": f"This team already serves '{project.name}'.",
             },
         ) from exc
     await db.refresh(row)
@@ -482,6 +647,7 @@ async def assign_project(
     await broadcaster.broadcast(
         team_channel(team_id), "team:project:assigned", {"project_id": body.project_id}
     )
+    await _ownership_changed(body.project_id)
     set_etag(response, row.modified_at)
     return await _one_response(db, team_id, body.project_id)
 
@@ -506,8 +672,13 @@ async def update_assignment(
     row = await _assignment_or_404(db, team_id, project_id)
     check_if_match(if_match, row.modified_at, await _one_response(db, team_id, project_id, body.as_of))
 
+    rules = await _rules_with(
+        db, team_id, project_id,
+        _clean_paths(body.area_paths) if body.area_paths is not None else None,
+    )
     fields = body.model_dump(
-        exclude_unset=True, exclude={"as_of", "available_source", "units_per_pd"}
+        exclude_unset=True,
+        exclude={"as_of", "available_source", "units_per_pd", "area_paths", "is_default"},
     )
     if fields:
         rows = await load_assignments(db, team_id)
@@ -521,15 +692,26 @@ async def update_assignment(
         )
         plan, rows, _created = await _plan(db, team_id, project_id, edit)
         await _store(db, team_id, plan, rows)
+    source_changed = (
+        body.available_source is not None and body.available_source != row.available_source
+    )
     if body.available_source is not None:
         row.available_source = body.available_source
     if body.units_per_pd is not None:
         row.units_per_pd = body.units_per_pd
+    if body.is_default is not None:
+        await _make_default(db, row, body.is_default)
+    if body.area_paths is not None:
+        await _store_paths(db, row, _clean_paths(body.area_paths))
+        await apply_rules(db, project_id, rules)
     row.modified_at = datetime.now(timezone.utc)
     await db.commit()
     await db.refresh(row)
 
     await _changed(team_id, [project_id])
+    # The board reads each team's Available source from the sprints it shows.
+    if body.area_paths is not None or body.is_default is not None or source_changed:
+        await _ownership_changed(project_id)
     set_etag(response, row.modified_at)
     return await _one_response(db, team_id, project_id, body.as_of)
 
@@ -544,8 +726,13 @@ async def unassign_project(
 ) -> None:
     """Remove the assignment and its whole history, permanently.
 
-    **Nothing is written to the project** (§6.1): its sprints keep the Available
-    last pushed, and it is back to a hand-typed budget.
+    The team's items on the project lose their owner, or go to the team whose
+    area path rule now covers them (ADR 0027). As the
+    project's last team it leaves every sprint's Available as it stands, and the
+    project is back to a hand-typed budget; with other teams left, what it gave
+    each sprint comes out of the total — a closed PI keeps its totals (ADR 0028).
+    Preview both with
+    ``ownership/preview`` (``unassign``).
     """
     await _team_or_404(db, team_id)
     assignment = await _assignment_or_404(db, team_id, project_id)
@@ -554,12 +741,98 @@ async def unassign_project(
     )
 
     # The history goes with it through the ORM cascade: every version and its
-    # member rows, permanently (ADR 0020).
+    # member rows, permanently (ADR 0020) — and so do its area paths. The items
+    # it owned on the project go back to nobody, and the rest of the project's
+    # rules then take those they cover: a shorter path of another team claims
+    # what this team's longer one held (ADR 0027).
+    others = await db.scalar(
+        select(func.count(TeamProject.system_id)).where(
+            TeamProject.project_id == project_id, TeamProject.system_id != assignment.system_id
+        )
+    )
+    # What it gave each sprint goes too. With other teams left the totals fall
+    # by it; as the last team it leaves them as they stand (ADR 0028).
+    await forget_assignment(db, assignment, others_remain=bool(others))
     await db.delete(assignment)
+    await forget_team(db, team_id, project_id)
+    await db.flush()
+    await apply_rules(db, project_id)
     await db.commit()
 
     await broadcaster.broadcast(
         team_channel(team_id), "team:project:unassigned", {"project_id": project_id}
+    )
+    await _ownership_changed(project_id)
+
+
+@router.post("/projects/{project_id}/ownership/preview")
+async def preview_ownership_change(
+    team_id: str,
+    project_id: str,
+    body: OwnershipChange,
+    db: Annotated[AsyncSession, Depends(get_session)],
+    _: Annotated[User, Depends(get_current_user)],
+) -> OwnershipPreview:
+    """What changing the area paths, the default team or the assignment would move.
+
+    Nothing is written. Works for a team not assigned to the project yet, so the
+    Assign dialog can show it before the assignment exists. Refuses a taken area
+    path the way the write does.
+    """
+    team = await _team_or_404(db, team_id)
+    if not await db.get(Project, project_id):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+    teams = await project_teams(db, project_id)
+    names = {t.system_id: t.name for _, t in teams} | {team.system_id: team.name}
+    mine = next((a for a, _ in teams if a.team_id == team_id), None)
+    before = next((a.team_id for a, _ in teams if a.is_default), None)
+
+    if body.unassign:
+        rules = [rule for rule in await load_rules(db, project_id) if rule.team_id != team_id]
+        after = None if before == team_id else before
+    else:
+        rules = await _rules_with(
+            db, team_id, project_id,
+            _clean_paths(body.area_paths) if body.area_paths is not None else None,
+        )
+        if body.is_default is None:
+            # An assignment to come takes the default only when it is the first team.
+            after = before if mine is not None or teams else team_id
+        elif body.is_default:
+            after = team_id
+        else:
+            after = None if before == team_id else before
+
+    counts = moves_by_team(await planned_moves(db, project_id, rules))
+    if body.unassign:
+        # Items this team owns by hand lose it too; the ones under its paths are
+        # already in the counts, their rule being gone.
+        for kind, model in (("feature", Feature), ("pbi", PBI)):
+            owned = await db.scalar(
+                select(func.count(model.system_id)).where(
+                    model.project_id == project_id,
+                    model.team_id == team_id,
+                    (model.area_path.is_(None)) | (model.area_path == ""),
+                )
+            )
+            if owned:
+                counts[(team_id, None, kind)] += owned
+    pairs = sorted(
+        {(src, dst) for src, dst, _ in counts},
+        key=lambda pair: (names.get(pair[1] or "", ""), names.get(pair[0] or "", "")),
+    )
+    return OwnershipPreview(
+        moves=[
+            OwnershipMove(
+                from_team_id=src, from_team_name=names.get(src) if src else None,
+                to_team_id=dst, to_team_name=names.get(dst) if dst else None,
+                features=counts[(src, dst, "feature")], stories=counts[(src, dst, "pbi")],
+            )
+            for src, dst in pairs
+        ],
+        default_team_before=names.get(before) if before else None,
+        default_team_after=names.get(after) if after else None,
+        unowned_stories=await unowned_story_count(db, project_id),
     )
 
 
@@ -588,6 +861,7 @@ async def change_period(
     plan, rows, _created = await _plan(db, team_id, project_id, change)
     await _store(db, team_id, plan, rows)
     await db.refresh(row)
+    await _zero_outside(db, row)
     await _changed(team_id, [project_id])
     set_etag(response, row.modified_at)
     return await _one_response(db, team_id, project_id)
@@ -614,9 +888,12 @@ async def end_and_continue(
     change = AllocationChangeContinue(action="continue", **body.model_dump())
     plan, rows, _created = await _plan(db, team_id, project_id, change)
     await _store(db, team_id, plan, rows)
+    await db.refresh(row)
+    await _zero_outside(db, row)
     await broadcaster.broadcast(
         team_channel(team_id), "team:project:assigned", {"project_id": body.project_id}
     )
+    await _ownership_changed(body.project_id)
     await _changed(team_id, [project_id])
     return [
         await _one_response(db, team_id, project_id),

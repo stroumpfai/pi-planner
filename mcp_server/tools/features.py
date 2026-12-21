@@ -48,6 +48,12 @@ async def create_feature(
               description="Optional State name. Must already exist in the project's feature "
                           "State List (see list_states); unknown names are rejected."),
     ] = None,
+    team_id: Annotated[
+        str | None,
+        Field(default=None, pattern=_UUID_RE,
+              description="Optional owning team (system_id, from list_project_teams). The team must "
+                          "serve the project. Left out, the item follows the project's default team."),
+    ] = None,
 ) -> dict:
     """
     Create a new feature in the project backlog.
@@ -56,6 +62,8 @@ async def create_feature(
     The feature starts in the backlog (location='backlog').
     Use move_feature afterwards to assign it to a PI and swimline.
     Use create_pbi to add user stories or bugs under this feature.
+    On a project several teams serve, team_id names the owning team; without it the
+    feature belongs to the project's default team (list_project_teams).
     Returns a FeatureResponse including system_id needed for subsequent calls.
     """
     body: dict = {"title": title}
@@ -69,6 +77,8 @@ async def create_feature(
         state_id = await resolve_state_id(project_id, "feature", state)
         if state_id is not None:
             body["state_id"] = state_id
+    if team_id is not None:
+        body["team_id"] = team_id
 
     async with edit_lock(project_id):
         return await call_backend("POST", f"/api/v1/projects/{project_id}/features", json=body)
@@ -98,9 +108,17 @@ async def update_feature(
               description="New State name. Must already exist in the project's feature State "
                           "List (see list_states); unknown names are rejected. Pass null to clear."),
     ] = _UNSET,
+    team_id: Annotated[
+        str | None,
+        Field(default=None, pattern=_UUID_RE,
+              description="New owning team (system_id, from list_project_teams); must serve the "
+                          "project. Pass null to clear, so the item follows the project's default team again. Refused "
+                          "with 409 OWNER_FROM_AREA_PATH on an item that has an area path: its "
+                          "owner comes from the teams' area path rules."),
+    ] = _UNSET,
 ) -> dict:
     """
-    Update a feature's metadata: title, description, and/or business ID.
+    Update a feature's metadata: title, description, business ID, State and/or owning team.
 
     Use this to rename a feature or change its visible ID — not to move it between
     the backlog and a PI (use move_feature for that).
@@ -119,6 +137,8 @@ async def update_feature(
     if state is not _UNSET:
         # Validated against the list first: unknown names raise rather than creating an entry.
         body["state_id"] = await resolve_state_id(project_id, "feature", state or "")
+    if team_id is not _UNSET:
+        body["team_id"] = team_id  # None sends null → back to the inherited owner
 
     async with edit_lock(project_id):
         return await call_backend("PATCH", f"/api/v1/features/{feature_id}", json=body)
@@ -328,6 +348,12 @@ async def create_pbi(
               description="Optional State name. Stories and bugs have separate State Lists; the "
                           "name must already exist in the one matching item_type (see list_states)."),
     ] = None,
+    team_id: Annotated[
+        str | None,
+        Field(default=None, pattern=_UUID_RE,
+              description="Optional owning team (system_id, from list_project_teams). The team must "
+                          "serve the project. Left out, the item follows its feature's team."),
+    ] = None,
 ) -> dict:
     """
     Create a new PBI (user story or bug) under a feature.
@@ -336,6 +362,8 @@ async def create_pbi(
     The parent feature must exist in the same project.
     After creating PBIs, use place_pbi_in_sprint to assign them to a sprint
     (the feature must be in a PI swimline first).
+    A PBI belongs to its feature's team unless team_id names another one — its
+    effort then loads that team's Available in the sprint it is placed in.
     Returns a PBIResponse including system_id needed for subsequent calls.
     """
     body: dict = {
@@ -353,6 +381,8 @@ async def create_pbi(
         state_id = await resolve_state_id(project_id, state_item_type_for_pbi(item_type), state)
         if state_id is not None:
             body["state_id"] = state_id
+    if team_id is not None:
+        body["team_id"] = team_id
 
     async with edit_lock(project_id):
         return await call_backend("POST", f"/api/v1/projects/{project_id}/pbis", json=body)
@@ -398,10 +428,18 @@ async def update_pbi(
                           "the call fails with a validation error (NOT_COMPLETED). Cannot be "
                           "cleared directly — moving the PBI out of 'done' clears it."),
     ] = None,
+    team_id: Annotated[
+        str | None,
+        Field(default=None, pattern=_UUID_RE,
+              description="New owning team (system_id, from list_project_teams); must serve the "
+                          "project. Pass null to clear, so the item follows its feature's team again. Refused "
+                          "with 409 OWNER_FROM_AREA_PATH on an item that has an area path: its "
+                          "owner comes from the teams' area path rules."),
+    ] = _UNSET,
 ) -> dict:
     """
-    Update a PBI's metadata: title, description, effort, business ID, type, State or
-    completion date.
+    Update a PBI's metadata: title, description, effort, business ID, type, State,
+    owning team or completion date.
 
     Supply only the fields you want to change — unset fields are left as-is.
     Pass null explicitly for description, effort, or user_id to clear those fields.
@@ -433,6 +471,8 @@ async def update_pbi(
         )
     if completed_on is not None:
         body["completed_on"] = completed_on.isoformat()
+    if team_id is not _UNSET:
+        body["team_id"] = team_id  # None sends null → back to the inherited owner
 
     async with edit_lock(project_id):
         return await call_backend("PATCH", f"/api/v1/pbis/{pbi_id}", json=body)

@@ -19,6 +19,7 @@ from datetime import date
 from sqlalchemy import case, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.models.feature import Feature
 from app.models.group import Group
 from app.models.pbi import PBI
 from app.models.pi import PI
@@ -51,6 +52,7 @@ from app.services.achievement import (
 )
 from app.services.clock import utc_today
 from app.services.completion import DONE_CATEGORY
+from app.services.ownership import default_teams, effective_owner
 from app.services.project_state import state_item_type_for_pbi
 from app.services.team_capacity_report import build_report
 
@@ -81,12 +83,19 @@ async def _done_lists(db: AsyncSession, project_ids: list[str]) -> dict[str, set
     return lists
 
 
-async def _done_items(db: AsyncSession, project_ids: list[str]) -> dict[str, list[CompletedItem]]:
+async def _done_items(
+    db: AsyncSession, project_ids: list[str], team_id: str | None = None
+) -> dict[str, list[CompletedItem]]:
     """Per project, every story and bug in a done-category State, dated or not.
+
+    With *team_id*, only the items that team owns: its own, its features', and
+    the unowned ones of the projects it is the default team of (ADR 0027).
+    Without, every item — the project's own figures.
 
     Columns rather than ORM rows: ``PBI.state`` is a selectin relationship, and
     loading entities would fetch every State a second time for nothing.
     """
+    defaults = await default_teams(db, project_ids) if team_id is not None else {}
     result = await db.execute(
         select(
             PBI.project_id,
@@ -97,13 +106,20 @@ async def _done_items(db: AsyncSession, project_ids: list[str]) -> dict[str, lis
             PBI.effort,
             PBI.completed_on,
             PBI.committed,
+            PBI.team_id,
+            Feature.team_id.label("feature_team_id"),
             ProjectState.item_type.label("list_type"),
         )
         .join(ProjectState, ProjectState.system_id == PBI.state_id)
+        .join(Feature, Feature.system_id == PBI.parent_feature_system_id)
         .where(PBI.project_id.in_(project_ids), ProjectState.category == DONE_CATEGORY)
     )
     items: dict[str, list[CompletedItem]] = defaultdict(list)
     for row in result.all():
+        if team_id is not None and team_id != effective_owner(
+            row.team_id, row.feature_team_id, defaults.get(row.project_id)
+        ):
+            continue
         # An item holds a State from its own list by construction; a mismatch
         # would be corrupt data, and a bug's State must not measure a story.
         if row.list_type != state_item_type_for_pbi(row.item_type):
@@ -124,9 +140,11 @@ async def _done_items(db: AsyncSession, project_ids: list[str]) -> dict[str, lis
 
 
 async def _project_sprints(
-    db: AsyncSession, project_ids: list[str]
+    db: AsyncSession, project_ids: list[str], team_id: str | None = None
 ) -> dict[str, list[ProjectSprint]]:
     """Per project, every sprint with the effort placed in it, whatever the State.
+
+    With *team_id*, only the effort that team owns (see ``_done_items``).
 
     Placement is ``Group.sprint_index`` within a swimlane of the sprint's PI —
     the same join `services/effort.py` uses for the board's own load figures.
@@ -136,24 +154,34 @@ async def _project_sprints(
     committed_effort = case(
         ((PBI.committed.is_(True)) & (PBI.item_type == "story"), PBI.effort), else_=0
     )
+    owner = func.coalesce(PBI.team_id, Feature.team_id)
     placed_rows = await db.execute(
         select(
+            PI.project_id,
             Swimline.pi_id,
             Group.sprint_index,
+            owner.label("owner"),
             func.coalesce(func.sum(PBI.effort), 0).label("effort"),
             func.coalesce(func.sum(committed_effort), 0).label("committed"),
         )
         .join(Group, PBI.group_id == Group.system_id)
+        .join(Feature, Feature.system_id == PBI.parent_feature_system_id)
         .join(Swimline, Group.swimline_id == Swimline.system_id)
         .join(PI, PI.system_id == Swimline.pi_id)
         .where(PI.project_id.in_(project_ids), PBI.effort.is_not(None))
-        .group_by(Swimline.pi_id, Group.sprint_index)
+        .group_by(PI.project_id, Swimline.pi_id, Group.sprint_index, owner)
     )
-    placed: dict[tuple[str, int], tuple[float, float]] = {
-        (row.pi_id, row.sprint_index): (float(row.effort), float(row.committed))
-        for row in placed_rows.all()
-        if row.sprint_index is not None
-    }
+    defaults = await default_teams(db, project_ids) if team_id is not None else {}
+    placed: dict[tuple[str, int], tuple[float, float]] = {}
+    for row in placed_rows.all():
+        if row.sprint_index is None:
+            continue
+        if team_id is not None and team_id != (row.owner or defaults.get(row.project_id)):
+            continue
+        effort, committed = placed.get((row.pi_id, row.sprint_index), (0.0, 0.0))
+        placed[(row.pi_id, row.sprint_index)] = (
+            effort + float(row.effort), committed + float(row.committed)
+        )
 
     sprint_rows = await db.execute(
         select(Sprint, PI.project_id)
@@ -213,8 +241,10 @@ async def build_achievement_report(
     project_sprints: dict[str, list[ProjectSprint]] = {}
     if project_ids:
         done_lists = await _done_lists(db, project_ids)
-        done_items = await _done_items(db, project_ids)
-        project_sprints = await _project_sprints(db, project_ids)
+        # A team's figures count its own items (ADR 0027): what it achieved, and
+        # what was planned for it, on each project it serves.
+        done_items = await _done_items(db, project_ids, team.system_id)
+        project_sprints = await _project_sprints(db, project_ids, team.system_id)
 
     rows: list[ProjectAchievementRow] = []
     totals_input: list[ProjectTotalsInput] = []
@@ -352,18 +382,20 @@ async def project_achieved_split(
     project_id: str,
     columns: list[CalendarSprint],
     calendar: list[CalendarSprint],
+    team_id: str | None = None,
 ) -> AchievedSplit:
     """Achieved per column for one project, split committed / uncommitted.
 
-    Measured as the grid measures it: only the item types whose State List has a
-    done entry count, and a project with none reads None in every column.
+    The whole project's, or with *team_id* the part that team owns. Measured as
+    the grid measures it: only the item types whose State List has a done entry
+    count, and a project with none reads None in every column.
     """
     measured = (await _done_lists(db, [project_id])).get(project_id, set())
     if not measured:
         nothing: list[float | None] = [None for _ in columns]
         return AchievedSplit(achieved=nothing, committed=list(nothing), uncommitted=list(nothing))
     items = [
-        i for i in (await _done_items(db, [project_id])).get(project_id, [])
+        i for i in (await _done_items(db, [project_id], team_id)).get(project_id, [])
         if i.item_type in measured
     ]
     return achieved_split_per_column(columns, calendar, items)

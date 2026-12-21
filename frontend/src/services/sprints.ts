@@ -8,6 +8,10 @@ export const sprintsApi = {
   update: (sprintId: string, body: SprintUpdate) =>
     api.patch<Sprint>(`/sprints/${sprintId}`, body).then((r) => r.data),
 
+  /** One `manual` team's budget for the sprint; the sprint's Available is the sum (ADR 0028). */
+  setTeamAvailable: (sprintId: string, teamId: string, available: number) =>
+    api.put<Sprint>(`/sprints/${sprintId}/team-available/${teamId}`, { available }).then((r) => r.data),
+
   /** Append one empty sprint after the PI's last (plan-sprint-cadence.md, D3). */
   add: (piId: string) =>
     api.post<Sprint>(`/pis/${piId}/sprints`).then((r) => r.data),

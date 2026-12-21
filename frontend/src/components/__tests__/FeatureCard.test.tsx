@@ -12,6 +12,8 @@ import { useSwimlinesForPI } from '@/hooks/useSwimlinesAndGroups'
 import { useEffortUnit } from '@/hooks/useProjects'
 import type { Feature } from '@/types'
 
+// No team serves the project here: the owner field draws nothing (ADR 0027).
+vi.mock('@/hooks/useProjectTeams', () => ({ useProjectTeams: () => ({ data: [] }) }))
 vi.mock('@/hooks/useIncrementTerm', async () => {
   const { DEFAULT_TERM } = await import('@/utils/incrementTerm')
   return { useIncrementTerm: () => DEFAULT_TERM }

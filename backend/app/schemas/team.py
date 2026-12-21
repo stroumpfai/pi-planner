@@ -418,6 +418,8 @@ class MemberResponse(BaseModel):
 # spec/teams.md §9. Twenty projects is already a team serving more products than
 # its share percentages can meaningfully divide.
 MAX_PROJECTS_PER_TEAM = 20
+#: Teams one project may be served by (ADR 0028): the sprint header lists them.
+MAX_TEAMS_PER_PROJECT = 12
 
 #: How a project's Available budget is produced (§6.4). "velocity" is Phase 2 and
 #: is deliberately absent: nothing can compute it on today's data (§6.5).
@@ -506,6 +508,13 @@ class AssignmentPeriod(BaseModel):
         return self
 
 
+#: Area paths one team may list on one project (ADR 0027).
+MAX_AREA_PATHS = 50
+
+AreaPath = Annotated[str, Field(min_length=1, max_length=500)]
+AreaPaths = Annotated[list[AreaPath], Field(max_length=MAX_AREA_PATHS)]
+
+
 class TeamProjectCreate(AllocationFields, AssignmentPeriod):
     """Assign a project: its period, its first allocation and its Available source."""
 
@@ -514,6 +523,12 @@ class TeamProjectCreate(AllocationFields, AssignmentPeriod):
     # Always the user's, validated for nothing beyond > 0. effort_unit is free
     # text, so the app cannot tell points from hours and does not try (§6.4).
     units_per_pd: float = Field(1.0, gt=0)
+    # The area paths whose items this team owns on the project (ADR 0027). An
+    # item under ``Planner\\Team A`` matches the rule ``Planner\\Team A``.
+    area_paths: AreaPaths = Field(default_factory=list)
+    # Whether unowned items count for this team. Omitted: yes when it is the
+    # project's first team, no otherwise.
+    is_default: bool | None = None
 
 
 class TeamProjectUpdate(BaseModel):
@@ -539,6 +554,12 @@ class TeamProjectUpdate(BaseModel):
     # true: take the remaining capacity (§6.3.4). false, or any share or scope
     # given, turns it off again.
     remaining: bool | None = None
+    # Replaces the team's area paths on the project when given, and re-applies
+    # every rule of the project to its items (ADR 0027). [] removes them all.
+    area_paths: AreaPaths | None = None
+    # true makes this the project's default team, in place of any other; false
+    # leaves the project without one.
+    is_default: bool | None = None
 
     @model_validator(mode="after")
     def _one_unit(self) -> "TeamProjectUpdate":
@@ -600,11 +621,68 @@ class TeamProjectResponse(BaseModel):
     # share_days are then not read (§6.3.4).
     remaining: bool = False
     note: str | None = None
+    # The area paths whose items this team owns on the project, and whether
+    # unowned items count for it (ADR 0027).
+    area_paths: list[str] = []
+    is_default: bool = False
     created_at: UtcDatetime
     modified_at: UtcDatetime
     etag: str = ""
 
     model_config = {"from_attributes": True}
+
+
+class OwnershipChange(BaseModel):
+    """A change to who owns a project's items, to preview before it is made.
+
+    Any of: the team's area paths on the project (``area_paths``), whether it is
+    the default team (``is_default``), or the removal of the assignment
+    (``unassign``). Omitted fields stay as they are; for a team not assigned yet
+    they describe the assignment to come.
+    """
+
+    area_paths: AreaPaths | None = None
+    is_default: bool | None = None
+    unassign: bool = False
+
+
+class OwnershipMove(BaseModel):
+    """Items whose owner changes from one team to another; null is no team."""
+
+    from_team_id: str | None = None
+    from_team_name: str | None = None
+    to_team_id: str | None = None
+    to_team_name: str | None = None
+    features: int = 0
+    stories: int = 0
+
+
+class OwnershipPreview(BaseModel):
+    """What a change to area paths, the default team or an assignment would move.
+
+    ``moves`` are items whose own team changes. ``unowned_stories`` are the
+    stories and bugs with no team of their own or their feature's — the ones
+    that count for the default team, so they follow it when it changes.
+    Ownership has no history: past sprints move with their items (ADR 0027).
+    """
+
+    moves: list[OwnershipMove] = []
+    default_team_before: str | None = None
+    default_team_after: str | None = None
+    unowned_stories: int = 0
+
+
+class ProjectTeam(BaseModel):
+    """One team assigned to a project, as the project's pages need it."""
+
+    team_id: str
+    name: str
+    color: str
+    active_from: date | None = None
+    active_to: date | None = None
+    available_source: str
+    is_default: bool = False
+    area_paths: list[str] = []
 
 
 class AllocationVersionCreate(AllocationFields):

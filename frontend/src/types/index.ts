@@ -36,6 +36,13 @@ export type FirstPatternVersion = components['schemas']['FirstPatternVersion']
 export type TeamAssignment = components['schemas']['TeamProjectResponse']
 export type TeamAssignmentCreate = components['schemas']['TeamProjectCreate']
 export type TeamAssignmentUpdate = components['schemas']['TeamProjectUpdate']
+/** A team serving a project, as the project's own pages name it (ADR 0027). */
+export type ProjectTeam = components['schemas']['ProjectTeam']
+/** The project after a snapshot restore, with what the restore could not keep. */
+export type ProjectRestore = components['schemas']['ProjectRestoreResponse']
+/** A change to who owns what: area paths, the default team, or an unassignment. */
+export type OwnershipChange = components['schemas']['OwnershipChange']
+export type OwnershipPreview = components['schemas']['OwnershipPreview']
 /** One dated version of an assignment's allocation (ADR 0020). */
 export type AllocationVersion = components['schemas']['AllocationVersionResponse']
 export type AllocationVersionCreate = components['schemas']['AllocationVersionCreate']
@@ -168,6 +175,8 @@ export type SwimlineUpdate = components['schemas']['SwimlineUpdate']
 
 export type Sprint = components['schemas']['SprintResponse'] & { effort: number }
 export type SprintUpdate = components['schemas']['SprintUpdate']
+/** What one serving team gives a sprint, and the load it owns there (ADR 0028). */
+export type SprintTeamAvailable = components['schemas']['SprintTeamAvailableResponse']
 export type SprintRemovalPreview = components['schemas']['SprintRemovalPreview']
 export type SprintRemovalResult = components['schemas']['SprintRemovalResult']
 
@@ -218,6 +227,7 @@ export type TokenResponse = components['schemas']['TokenResponse']
 export type CsvRow = components['schemas']['CsvRow']
 export type CsvImportRequest = components['schemas']['CsvImportRequest']
 export type CsvImportResult = components['schemas']['CsvImportResult']
+export type CsvOwnership = components['schemas']['CsvOwnership']
 export type PlannedChange = components['schemas']['PlannedChange']
 export type NeedsParentRow = components['schemas']['NeedsParentRow']
 export type NeedsParentReason = NeedsParentRow['reason']

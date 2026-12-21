@@ -253,6 +253,9 @@ async def update_team(
     team = await _get_or_404(db, team_id)
     check_if_match(if_match, team.modified_at, await _one_response(db, team))
 
+    shown_changed = (body.name is not None and body.name != team.name) or (
+        body.color is not None and body.color != team.color
+    )
     if body.name is not None:
         team.name = body.name
     if "description" in body.model_fields_set:
@@ -276,6 +279,13 @@ async def update_team(
     await db.refresh(team)
 
     await broadcaster.broadcast(team_channel(team_id), "team:updated", {"system_id": team_id})
+    if shown_changed:
+        # Each board of a project the team serves names and colours its lines.
+        served = await db.execute(
+            select(TeamProject.project_id).where(TeamProject.team_id == team_id)
+        )
+        for project_id in served.scalars().all():
+            await broadcaster.broadcast(project_id, "ownership:updated", {})
     if window_changed:
         # Every forecast figure moves with the window; an open Achievement view refetches.
         await broadcaster.broadcast(

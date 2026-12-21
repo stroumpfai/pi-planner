@@ -33,6 +33,7 @@ from app.services.events import broadcaster
 from app.services.feature_carry import carry_plan, deletion_preview
 from app.services.feature_delete import delete_features
 from app.services.increment_term import a_or_an, project_term
+from app.services.ownership import check_owner
 from app.services.pbi_delete import detach_pbi_from_group
 from app.services.placement import pi_in_project, swimline_in_project
 from app.services.project_state import resolve_state_assignment, validate_state_id
@@ -91,6 +92,9 @@ async def _apply_metadata_fields(
     )
     if assignment.changed:
         feature.state_id = assignment.state_id
+    if "team_id" in fields:
+        await check_owner(db, feature.project_id, body.team_id, feature.area_path, feature.team_id)
+        feature.team_id = body.team_id
 
 
 async def _apply_move_to_swimlane(
@@ -188,6 +192,7 @@ async def create_feature(
         raise _id_conflict(user_id)
 
     state_id = await validate_state_id(db, project_id, "feature", body.state_id)
+    await check_owner(db, project_id, body.team_id, None, None)
 
     feature = Feature(
         project_id=project_id,
@@ -195,6 +200,7 @@ async def create_feature(
         title=body.title,
         description=body.description,
         state_id=state_id,
+        team_id=body.team_id,
     )
     db.add(feature)
     await db.commit()
@@ -222,6 +228,7 @@ async def update_feature(
     feature = await _get_feature_or_404(db, feature_id)
     fields = body.model_fields_set
     unscheduled: list[UnscheduledGroup] = []
+    owner_before = feature.team_id
 
     await _apply_metadata_fields(db, feature, body, fields)
 
@@ -240,7 +247,11 @@ async def update_feature(
     await db.refresh(feature)
     event = "feature:moved" if (moving_to_swimlane or moving_to_backlog) else "feature:updated"
     await broadcaster.broadcast(feature.project_id, event, {"system_id": feature_id})
-    if moving_to_swimlane or moving_to_backlog:
+    owner_changed = feature.team_id != owner_before
+    if owner_changed:
+        # Its stories count for another team now: sprint loads and forecasts move.
+        await broadcaster.broadcast(feature.project_id, "ownership:updated", {})
+    if moving_to_swimlane or moving_to_backlog or owner_changed:
         await notify_team_achievement(db, feature.project_id)
     return await _moved(db, feature, unscheduled)
 
@@ -280,6 +291,8 @@ async def _move_stories(
         epic_id=feature.epic_id,
         epic_title=feature.epic_title,
         area_path=feature.area_path,
+        # Same work, same owner — from the same area path, or the same hand.
+        team_id=feature.team_id,
         state_changed_on=feature.state_changed_on,
         # A later-PI part of a placeholder is still a placeholder.
         is_placeholder=feature.is_placeholder,

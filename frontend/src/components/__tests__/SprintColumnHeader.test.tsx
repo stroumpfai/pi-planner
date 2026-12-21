@@ -1,7 +1,7 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { SprintColumnHeader } from '../SprintColumnHeader'
-import type { ProjectPushStatus, Sprint } from '@/types'
+import type { Sprint, SprintTeamAvailable } from '@/types'
 
 const makeSprint = (overrides: Partial<Sprint> = {}): Sprint => ({
   system_id: 's-1',
@@ -16,15 +16,14 @@ const makeSprint = (overrides: Partial<Sprint> = {}): Sprint => ({
   ...overrides,
 })
 
-const derived = (over: Partial<ProjectPushStatus> = {}): ProjectPushStatus => ({
-  project_id: 'p-1',
-  project_name: 'ISK Portal',
+const team = (over: Partial<SprintTeamAvailable> = {}): SprintTeamAvailable => ({
   team_id: 't-1',
   team_name: 'Platform',
-  share_pct: 70,
+  color: 'indigo',
+  available: 21,
   available_source: 'factor',
-  stale_sprints: 0,
-  last_pushed_at: '2026-04-20T09:30:00Z',
+  pushed_at: '2026-04-20T09:30:00Z',
+  load: 0,
   ...over,
 })
 
@@ -71,9 +70,8 @@ describe('SprintColumnHeader', () => {
   it('names the team a derived Available came from', () => {
     render(
       <SprintColumnHeader
-        sprint={makeSprint({ available: 21, available_pushed_at: '2026-04-20T09:30:00Z' })}
+        sprint={makeSprint({ available: 21, team_available: [team()] })}
         usedEffort={0}
-        pushStatus={derived()}
       />,
     )
     expect(screen.getByText(/Platform/)).toBeInTheDocument()
@@ -85,10 +83,9 @@ describe('SprintColumnHeader', () => {
     // dialog behind the pencil is their only editor.
     render(
       <SprintColumnHeader
-        sprint={makeSprint({ available: 21 })}
+        sprint={makeSprint({ available: 21, team_available: [team()] })}
         usedEffort={0}
         onEditCapacity={vi.fn()}
-        pushStatus={derived()}
       />,
     )
     expect(screen.queryByTitle('Edit Available')).not.toBeInTheDocument()
@@ -98,9 +95,8 @@ describe('SprintColumnHeader', () => {
   it('says so when a derived sprint has never been pushed', () => {
     render(
       <SprintColumnHeader
-        sprint={makeSprint({ available: 0, available_pushed_at: null })}
+        sprint={makeSprint({ available: 0, team_available: [team({ available: 0, pushed_at: null })] })}
         usedEffort={0}
-        pushStatus={derived({ last_pushed_at: null })}
       />,
     )
     expect(screen.getByText('never pushed')).toBeInTheDocument()
@@ -109,10 +105,9 @@ describe('SprintColumnHeader', () => {
   it('keeps the pencil on a manual project, which is every project until someone opts in', () => {
     render(
       <SprintColumnHeader
-        sprint={makeSprint()}
+        sprint={makeSprint({ team_available: [team({ available_source: 'manual', pushed_at: null })] })}
         usedEffort={0}
         onEditCapacity={vi.fn()}
-        pushStatus={derived({ available_source: 'manual' })}
       />,
     )
     expect(screen.getByTitle('Edit Available')).toBeInTheDocument()
@@ -138,5 +133,33 @@ describe('SprintColumnHeader', () => {
     expect(chip.parentElement).toContainElement(screen.getByText(/–/))
     expect(chip.title).toContain('Easter Monday · 06.04.2026 · National')
     expect(chip.title).toContain('Office closed · 07.04.2026 afternoon · Company')
+  })
+
+  // ── Several teams (ADR 0028) ───────────────────────────────────────────────
+
+  it('sets each team\'s own load against its own Available, and names load no team owns', () => {
+    render(
+      <SprintColumnHeader
+        sprint={makeSprint({
+          available: 30,
+          unowned_load: 3,
+          team_available: [
+            team({ team_id: 't-1', team_name: 'Alpha', available: 20, load: 12, available_source: 'manual', pushed_at: null }),
+            team({ team_id: 't-2', team_name: 'Beta', color: 'teal', available: 10, load: 14 }),
+          ],
+        })}
+        usedEffort={29}
+        onEditCapacity={vi.fn()}
+      />,
+    )
+    const lines = within(screen.getByRole('list', { name: 'Sprint 1 by team' })).getAllByRole('listitem')
+    expect(lines.map((line) => line.textContent)).toEqual(['Alpha12/20', 'Beta🔒14/10 over', 'No team3'])
+    // One team types its number, so the pencil still edits Available.
+    expect(screen.getByTitle('Edit Available')).toBeInTheDocument()
+  })
+
+  it('draws no team lines for a project one team serves', () => {
+    render(<SprintColumnHeader sprint={makeSprint({ team_available: [team()] })} usedEffort={0} />)
+    expect(screen.queryByRole('list')).not.toBeInTheDocument()
   })
 })

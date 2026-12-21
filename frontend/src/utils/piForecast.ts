@@ -46,6 +46,11 @@ export interface TeamFigures {
   readonly teamId: string
   readonly teamName: string
   readonly figures: readonly (PIForecastTeamSprint | null)[]
+  /**
+   * The effort placed for the team per sprint: the items it owns (ADR 0027).
+   * Empty for a plan saved before items had owners.
+   */
+  readonly plan: readonly (number | null)[]
 }
 
 export interface PlanningBlock {
@@ -58,7 +63,9 @@ export interface PlanningBlock {
 }
 
 const liveTeams = (data: PIForecast): TeamFigures[] =>
-  data.teams.map((team) => ({ teamId: team.team_id, teamName: team.team_name, figures: team.live }))
+  data.teams.map((team) => ({
+    teamId: team.team_id, teamName: team.team_name, figures: team.live, plan: team.plan ?? [],
+  }))
 
 /** The PI Planning block: saved, live or empty, by `planningSource`. */
 export const planningBlock = (data: PIForecast): PlanningBlock => {
@@ -68,7 +75,7 @@ export const planningBlock = (data: PIForecast): PlanningBlock => {
   let plan: (number | null)[]
   if (source === 'saved' && data.baseline) {
     teams = data.baseline.teams.map((team) => ({
-      teamId: team.team_id, teamName: team.team_name, figures: team.sprints,
+      teamId: team.team_id, teamName: team.team_name, figures: team.sprints, plan: team.plan ?? [],
     }))
     plan = data.baseline.plan
   } else if (source === 'live') {
@@ -85,6 +92,40 @@ export const planningBlock = (data: PIForecast): PlanningBlock => {
     plan,
     forecast: indices.map((index) => teamTotal(teams, index, 'forecast')),
     available: indices.map((index) => teamTotal(teams, index, 'available_pd')),
+  }
+}
+
+/**
+ * The forecast as one team sees it (ADR 0028): its own forecast against the
+ * plan and the Done of the items it owns.
+ *
+ * Narrowing the data rather than teaching every block about a selection keeps
+ * one rule for both views — the modal draws whatever it is handed. A plan saved
+ * before items had owners holds no part per team, so the team's saved plan is
+ * unknown (null), never zero.
+ */
+export const forTeam = (data: PIForecast, teamId: string): PIForecast => {
+  const team = data.teams.find((t) => t.team_id === teamId)
+  if (!team) return data
+  const unknown = (length: number): null[] => Array.from({ length }, () => null)
+  const sprints = data.sprints.length
+  const baseline = data.baseline
+  const savedTeam = baseline?.teams.find((t) => t.team_id === teamId)
+  return {
+    ...data,
+    teams: [team],
+    plan: (team.plan ?? []).length === sprints ? (team.plan ?? []) : unknown(sprints),
+    achieved: (team.achieved ?? []).length === sprints ? (team.achieved ?? []) : unknown(sprints),
+    unowned_plan: [],
+    baseline: baseline
+      ? {
+          ...baseline,
+          teams: savedTeam ? [savedTeam] : [],
+          plan: savedTeam && (savedTeam.plan ?? []).length === baseline.plan.length
+            ? (savedTeam.plan ?? [])
+            : unknown(baseline.plan.length),
+        }
+      : baseline,
   }
 }
 

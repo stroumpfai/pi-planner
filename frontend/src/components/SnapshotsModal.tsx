@@ -93,7 +93,12 @@ function SnapshotRow({ projectId, snapshot, canEdit }: SnapshotRowProps) {
   const handleRestore = () => {
     setConfirmRestore(false)
     restoreSnapshot.mutate(snapshot.system_id, {
-      onSuccess: () => toast.success(`Project restored from "${snapshot.name}"`),
+      onSuccess: (restored) => {
+        toast.success(`Project restored from "${snapshot.name}"`)
+        // What the restore could not keep — owners whose team no longer serves
+        // the project, for one (ADR 0027).
+        for (const note of restored.restore_notes ?? []) toast.info(note)
+      },
       // A lock conflict is already toasted by the API layer, naming who is editing.
       onError: (err) => { if (!isAnnounced(err)) toast.error('Failed to restore snapshot') },
     })

@@ -7,7 +7,7 @@ import type { AxiosError } from 'axios'
 import { useUpdatePI } from '@/hooks/usePIs'
 import { useProject } from '@/hooks/useProjects'
 import { useAddSprint, useSprints } from '@/hooks/useSprints'
-import { useTeamCapacityStatus, statusFor } from '@/hooks/useTeamPush'
+import { useTeamCapacityStatus, statusesFor } from '@/hooks/useTeamPush'
 import { pisApi } from '@/services/pis'
 import { sprintsApi } from '@/services/sprints'
 import { DateInput } from './DateInput'
@@ -73,8 +73,12 @@ export function EditPIModal({ open, pi, projectId, onClose }: Props) {
   // Available is the team's to write when one derives it (teams.md §6.4); the
   // dates stay ours. Sending it back — even unchanged — earns a 409
   // AVAILABLE_IS_DERIVED that would take this dialog's date edits down with it.
-  const derived = statusFor(pushStatuses, projectId)
-  const availableIsDerived = derived != null && derived.available_source !== 'manual'
+  // With several teams it is a sum of theirs, typed per team in the sprint's
+  // own dialog (ADR 0028) — here it would earn AVAILABLE_IS_PER_TEAM instead.
+  const teamStatuses = statusesFor(pushStatuses, projectId)
+  const derived = teamStatuses.length === 1 ? teamStatuses[0] : null
+  const perTeam = teamStatuses.length > 1
+  const availableIsDerived = perTeam || (derived != null && derived.available_source !== 'manual')
 
   // Sync sprint rows whenever the fetched sprints change. A row the user typed
   // into keeps what was typed: adding or removing a sprint refetches the list, and
@@ -276,8 +280,9 @@ export function EditPIModal({ open, pi, projectId, onClose }: Props) {
                 <h3 className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Sprints</h3>
                 {availableIsDerived && (
                   <p className="mb-2 text-xs text-gray-500 dark:text-gray-400">
-                    Available is derived from team {derived.team_name}. Change it by updating
-                    projects from the team — the dates below are still yours.
+                    {derived
+                      ? `Available is derived from team ${derived.team_name}. Change it by updating projects from the team — the dates below are still yours.`
+                      : 'Available is the sum of what each team gives. Set a team’s part from the sprint’s own ✎ on the board — the dates below are still yours.'}
                   </p>
                 )}
                 <div className="border border-gray-200 dark:border-gray-700 rounded-md overflow-hidden">

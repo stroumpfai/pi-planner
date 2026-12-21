@@ -11,15 +11,19 @@ import type { Project, ProjectPushStatus, Team } from '@/types'
 
 interface Props {
   readonly project: Project
-  /** The team serving it, if any — for the pill and the share. */
-  readonly team: Team | undefined
+  /**
+   * The teams to name on the card: every team serving the project on a full
+   * card, the lane's own team on a lane card. Empty for a project no team serves.
+   */
+  readonly teams: readonly Team[]
   /**
    * `projects`: the full card, ending in the team pill. `lane`: the Teams
    * perspective's compact card — the lane already says whose project it is, so it
    * shows only the share, and drops the description to match the team card's height.
    */
   readonly variant: 'projects' | 'lane'
-  readonly pushStatus: ProjectPushStatus | null
+  /** One per team named on the card that serves the project (ADR 0028). */
+  readonly pushStatuses: readonly ProjectPushStatus[]
   /** The ⋯ menu's items; null for readers, who get no menu at all. */
   readonly actions: readonly Action[] | null
 }
@@ -32,12 +36,17 @@ interface Props {
  * capacity figures are left to the board on purpose: this page answers "what is
  * there and where does it stand", not "how full is it".
  */
-export function ProjectCard({ project, team, variant, pushStatus, actions }: Props) {
+export function ProjectCard({ project, teams, variant, pushStatuses, actions }: Props) {
   const pi = project.current_pi
   const headingId = `project-card-${project.system_id}`
   // The staleness badge asks for an action, so it is the one push state worth a
   // card's room; "in sync" and "never pushed" stay on the board header (§6.6).
-  const stale = pushStatus !== null && pushStatus.available_source !== 'manual' && pushStatus.stale_sprints > 0
+  const staleOf = (teamId: string) =>
+    pushStatuses.find(
+      (status) => status.team_id === teamId && status.available_source !== 'manual' && status.stale_sprints > 0,
+    ) ?? null
+  const team = teams[0]
+  const laneStale = team ? staleOf(team.system_id) : null
 
   return (
     <article
@@ -98,13 +107,22 @@ export function ProjectCard({ project, team, variant, pushStatus, actions }: Pro
           <p className="text-xs text-gray-400 dark:text-gray-500">No current {termOf(project).one}</p>
         )}
         {variant === 'projects' ? (
-          <div className="flex items-center gap-1.5 min-w-0">
-            <TeamPill team={team} projectId={project.system_id} />
-            {stale && <StalenessBadge status={pushStatus} compact />}
+          // Several teams wrap onto further lines: each keeps its own badge beside it.
+          <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+            {teams.length === 0 && <TeamPill team={undefined} projectId={project.system_id} />}
+            {teams.map((served) => {
+              const stale = staleOf(served.system_id)
+              return (
+                <span key={served.system_id} className="inline-flex items-center gap-1.5 min-w-0">
+                  <TeamPill team={served} projectId={project.system_id} />
+                  {stale && <StalenessBadge status={stale} compact teamName={teams.length > 1 ? served.name : undefined} />}
+                </span>
+              )
+            })}
           </div>
         ) : (
           <div className="flex items-center gap-1.5 min-w-0">
-            {stale && <StalenessBadge status={pushStatus} compact />}
+            {laneStale && <StalenessBadge status={laneStale} compact />}
             {team && (
               <span
                 title={`Share of ${team.name}`}

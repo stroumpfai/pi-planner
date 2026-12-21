@@ -10,6 +10,7 @@ import { useFeature } from '@/hooks/useFeatures'
 import { useStates } from '@/hooks/useStates'
 import { AdoDetails, formatEpic } from './AdoDetails'
 import { DateInput } from './DateInput'
+import { OwnerSelect } from './OwnerSelect'
 import { StateSelect } from './StateSelect'
 import { WorkItemLink } from './WorkItemLink'
 
@@ -26,6 +27,8 @@ export type PBIFormValues = {
    * otherwise omitted, so the server's own stamp on a State change stands.
    */
   completed_on?: string
+  /** The owning team; null follows the feature's team, then the default (ADR 0027). */
+  team_id?: string | null
 }
 
 /** Today in the browser's calendar, as ISO YYYY-MM-DD — a display prefill, never sent unedited. */
@@ -50,9 +53,9 @@ export function PBIFormModal({ open, projectId, pbi, defaultType = 'story', read
   const isEdit = !!pbi
   const seed = (): PBIFormValues =>
     pbi
-      ? { title: pbi.title, description: pbi.description ?? undefined, effort: pbi.effort, id: pbi.id, item_type: pbi.item_type ?? 'story', state_id: pbi.state_id ?? null, completed_on: pbi.completed_on ?? '' }
-      : { title: '', item_type: defaultType, state_id: null, completed_on: '' }
-  const { register, control, handleSubmit, reset, setError, clearErrors, watch, setValue, formState: { errors, isSubmitting, isDirty } } =
+      ? { title: pbi.title, description: pbi.description ?? undefined, effort: pbi.effort, id: pbi.id, item_type: pbi.item_type ?? 'story', state_id: pbi.state_id ?? null, completed_on: pbi.completed_on ?? '', team_id: pbi.team_id ?? null }
+      : { title: '', item_type: defaultType, state_id: null, completed_on: '', team_id: null }
+  const { register, control, handleSubmit, reset, setError, clearErrors, watch, setValue, formState: { errors, isSubmitting, isDirty, dirtyFields } } =
     useForm<PBIFormValues>({ defaultValues: seed() })
   // Whether the user typed a date themselves. Only then is completed_on sent:
   // a prefilled "today" is the browser's calendar, and the server stamps its own.
@@ -145,7 +148,11 @@ export function PBIFormModal({ open, projectId, pbi, defaultType = 'story', read
 
   const handleFormSubmit = async (values: PBIFormValues) => {
     try {
-      const { completed_on: completedOnValue, ...rest } = values
+      const { completed_on: completedOnValue, team_id: teamId, ...rest } = values
+      // An edit names the team only when the user changed it: the server refuses a
+      // team on an item with an Area Path, and a rule change may have moved the
+      // owner since the form was opened.
+      const sendTeam = !isEdit || (!!dirtyFields.team_id && !pbi?.area_path)
       const sendDate = isEdit && dateEdited && isDoneState(values.state_id) && !!completedOnValue
       await onSubmit({
         ...rest,
@@ -153,6 +160,7 @@ export function PBIFormModal({ open, projectId, pbi, defaultType = 'story', read
         effort: values.effort ?? null,
         id: values.id || null,
         state_id: values.state_id ?? null,
+        ...(sendTeam ? { team_id: teamId ?? null } : {}),
         ...(sendDate ? { completed_on: completedOnValue } : {}),
       })
       reset()
@@ -326,6 +334,23 @@ export function PBIFormModal({ open, projectId, pbi, defaultType = 'story', read
                 )}
               </fieldset>
             </div>
+
+            <Controller
+              name="team_id"
+              control={control}
+              render={({ field }) => (
+                <OwnerSelect
+                  projectId={projectId}
+                  value={field.value ?? null}
+                  onChange={field.onChange}
+                  inherits="feature"
+                  featureTeamId={parentFeature ? (parentFeature.team_id ?? null) : undefined}
+                  areaPath={pbi?.area_path}
+                  disabled={readOnly}
+                  enabled={open}
+                />
+              )}
+            />
             </fieldset>
 
             {pbi && (

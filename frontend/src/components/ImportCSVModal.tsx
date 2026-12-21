@@ -605,6 +605,62 @@ function IterationOutcome({ result }: { readonly result: CsvImportResult }) {
   )
 }
 
+/**
+ * Who the file's items belong to, by the teams' area path rules (ADR 0027).
+ *
+ * Shown in the review and again in the result, because the rules are applied by
+ * the import: an Area Path no rule covers is listed once, like an unmatched
+ * iteration — it is the list to fix the rules from, and such an item stays with
+ * its feature's team or the default team. Nothing is drawn on a project whose
+ * teams have no area paths.
+ */
+function OwnershipOutcome({ result, done = false }: { readonly result: CsvImportResult; readonly done?: boolean }) {
+  const ownership = result.ownership
+  if (!ownership) return null
+  const teams = ownership.teams ?? []
+  const unmatched = ownership.unmatched_area_paths ?? []
+  const changed = ownership.owners_changed ?? 0
+  if (teams.length === 0 && unmatched.length === 0 && changed === 0) return null
+  const unmatchedRows = unmatched.reduce((n, u) => n + u.rows, 0)
+  const without = ownership.rows_without_area_path ?? 0
+
+  return (
+    <section aria-label="Ownership" className="mt-3 space-y-1">
+      <h3 className="text-xs font-semibold text-gray-700 dark:text-gray-300">Ownership</h3>
+      {teams.length > 0 && (
+        <p className="text-xs text-gray-500">
+          By Area Path:{' '}
+          {teams.map((team) => `${team.team_name} ${team.items}`).join(' · ')}
+          {without > 0 && ` · no Area Path ${without}`}
+        </p>
+      )}
+      {changed > 0 && (
+        <p className="text-xs text-gray-500">
+          {changed} {changed === 1 ? 'item' : 'items'} {done ? 'changed' : (changed === 1 ? 'changes' : 'change')} team
+        </p>
+      )}
+      {unmatched.length > 0 && (
+        <div className="text-xs text-gray-600 dark:text-gray-300 bg-gray-50 dark:bg-gray-900/40 border border-gray-200 dark:border-gray-700 rounded-sm px-2 py-1">
+          <p>
+            {unmatchedRows} {unmatchedRows === 1 ? 'row has an Area Path' : 'rows have Area Paths'}{' '}
+            no team’s rule covers — {unmatchedRows === 1 ? 'it stays' : 'they stay'} with the feature’s team or the default team:
+          </p>
+          <ul className="mt-0.5 max-h-20 overflow-y-auto">
+            {unmatched.slice(0, 8).map((u) => (
+              <li key={u.path} className="font-mono text-gray-500">
+                {u.path} <span className="font-sans text-gray-400">({u.rows})</span>
+              </li>
+            ))}
+            {unmatched.length > 8 && (
+              <li className="text-gray-400">…and {unmatched.length - 8} more</li>
+            )}
+          </ul>
+        </div>
+      )}
+    </section>
+  )
+}
+
 /** Type-change opt-in. Promotions are applicable; demotions are only reported. */
 function TypeChangePanel({
   changes, apply, onToggle,
@@ -1311,6 +1367,7 @@ export function ImportCSVModal({ open, projectId, file, features, pbis, pis, onC
                   <ReviewList plan={plan.plan ?? []} truncated={plan.plan_truncated ?? false} />
                   <CompletionOutcome result={plan} />
                   <IterationOutcome result={plan} />
+                  <OwnershipOutcome result={plan} />
                 </>
               )}
 
@@ -1363,6 +1420,7 @@ export function ImportCSVModal({ open, projectId, file, features, pbis, pis, onC
 
               <CompletionOutcome result={result} />
               <IterationOutcome result={result} />
+              <OwnershipOutcome result={result} done />
 
               {(result.items_retyped ?? 0) > 0 && (
                 <p className="text-xs text-gray-500 mt-2">

@@ -15,6 +15,8 @@ class FeatureCreate(BaseModel):
     id: int | None = Field(None, ge=1, le=999999, alias="id")
     # An entry in the project's feature State List; absent or null means no State.
     state_id: str | None = None
+    # The owning team — one assigned to the project (ADR 0027). Absent or null: none.
+    team_id: str | None = None
 
 
 class FeatureUpdate(BaseModel):
@@ -26,6 +28,9 @@ class FeatureUpdate(BaseModel):
     swimlane_id: str | None = None
     # An entry in the project's feature State List. Explicit null clears the State.
     state_id: str | None = None
+    # The owning team; explicit null clears it. Refused on a feature with an area
+    # path, whose team comes from the area path rules (409 OWNER_FROM_AREA_PATH).
+    team_id: str | None = None
 
 
 class FeatureSplitRequest(BaseModel):
@@ -50,6 +55,10 @@ class FeatureResponse(BaseModel):
     epic_id: int | None = None
     epic_title: str | None = None
     area_path: str | None = None
+    # The owning team (ADR 0027): from the area path rules when the feature has an
+    # area path, chosen by hand otherwise. The default for the feature's stories.
+    team_id: str | None = None
+    team_name: str | None = None
     state_changed_on: date | None = None
     # An "Unassigned" feature the CSV import used to file parentless stories under
     # (ADR 0017). Read-only: imports empty and delete these.

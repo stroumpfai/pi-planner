@@ -6,6 +6,8 @@ import { FeatureFormModal } from '../FeatureFormModal'
 import { useStatesForType } from '@/hooks/useStates'
 import type { Feature, ProjectState, StateItemType } from '@/types'
 
+// No team serves the project here: the owner field draws nothing (ADR 0027).
+vi.mock('@/hooks/useProjectTeams', () => ({ useProjectTeams: () => ({ data: [] }) }))
 vi.mock('@/hooks/useStates')
 
 const makeState = (value: string, itemType: StateItemType): ProjectState => ({
@@ -102,6 +104,7 @@ describe('FeatureFormModal', () => {
         description: 'PI reports',
         id: 250,
         state_id: null,
+        team_id: null,
       }),
     )
     expect(onClose).toHaveBeenCalled()

@@ -45,6 +45,20 @@ export const useUpdateSprint = (piId: string) => {
   })
 }
 
+/** One team's Available for a sprint, typed by hand (ADR 0028). */
+export const useSetTeamAvailable = (piId: string) => {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ sprintId, teamId, available }: { sprintId: string; teamId: string; available: number }) =>
+      sprintsApi.setTeamAvailable(sprintId, teamId, available),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: key(piId) })
+      qc.invalidateQueries({ queryKey: ['swimlines'] })
+      qc.invalidateQueries({ queryKey: ['pis'] })
+    },
+  })
+}
+
 /** Everything a PI's sprint list moves: its columns, the groups in them, the totals. */
 function invalidateSprintList(qc: QueryClient, piId: string) {
   qc.invalidateQueries({ queryKey: key(piId) })

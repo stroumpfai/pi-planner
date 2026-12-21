@@ -4,7 +4,7 @@ import { teamPushApi } from '@/services/teamPush'
 import type { ProjectPushStatus, PushPreview } from '@/types'
 
 const statusKey = (projectId?: string) => ['teamCapacityStatus', projectId ?? 'all'] as const
-const previewKey = (projectId: string) => ['teamCapacityPreview', projectId] as const
+const previewKey = (projectId: string, teamId: string) => ['teamCapacityPreview', projectId, teamId] as const
 
 /**
  * The push, and the staleness it exists to resolve (teams.md §6.6, §6.7).
@@ -38,13 +38,31 @@ export const useTeamCapacityStatus = (projectId?: string) =>
     staleTime: 0,
   })
 
-/** The one project's status out of the list, or null when no team serves it. */
-export function statusFor(
-  statuses: ProjectPushStatus[] | undefined,
+/** Every team's status for one project — one row per serving team (ADR 0028). */
+export function statusesFor(
+  statuses: readonly ProjectPushStatus[] | undefined,
   projectId: string,
-): ProjectPushStatus | null {
-  return statuses?.find((row) => row.project_id === projectId) ?? null
+): ProjectPushStatus[] {
+  return (statuses ?? []).filter((row) => row.project_id === projectId)
 }
+
+/**
+ * One team's status for a project, or null when it does not serve it.
+ *
+ * Without a team it is the project's first row: right for a project one team
+ * serves, and callers that can meet several pass the team or use `statusesFor`.
+ */
+export function statusFor(
+  statuses: readonly ProjectPushStatus[] | undefined,
+  projectId: string,
+  teamId?: string,
+): ProjectPushStatus | null {
+  const rows = statusesFor(statuses, projectId)
+  return (teamId ? rows.find((row) => row.team_id === teamId) : rows[0]) ?? null
+}
+
+/** Whether a team derives its Available for the project, rather than typing it. */
+export const isDerived = (status: ProjectPushStatus): boolean => status.available_source !== 'manual'
 
 /**
  * The review step: what a push into each of these projects would write.
@@ -54,11 +72,11 @@ export function statusFor(
  * re-filtered on every toggle. `enabled` keeps them from firing until the dialog
  * is actually open.
  */
-export const usePushPreviews = (projectIds: readonly string[], enabled: boolean) =>
+export const usePushPreviews = (teamId: string, projectIds: readonly string[], enabled: boolean) =>
   useQueries({
     queries: projectIds.map((projectId) => ({
-      queryKey: previewKey(projectId),
-      queryFn: () => teamPushApi.preview(projectId),
+      queryKey: previewKey(projectId, teamId),
+      queryFn: () => teamPushApi.preview(projectId, teamId),
       enabled,
       staleTime: 0,
       retry: false,
@@ -73,10 +91,10 @@ export type PreviewQuery = {
 }
 
 /** Apply one project — the *Retry this one* action on a locked result row. */
-export const useApplyPush = () => {
+export const useApplyPush = (teamId: string) => {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (projectId: string) => teamPushApi.apply(projectId),
+    mutationFn: (projectId: string) => teamPushApi.apply(projectId, teamId),
     onSuccess: () => invalidateAfterPush(qc),
   })
 }

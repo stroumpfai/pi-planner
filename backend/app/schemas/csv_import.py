@@ -157,6 +157,33 @@ class UnmatchedIteration(BaseModel):
     rows: int
 
 
+class OwnershipTeamCount(BaseModel):
+    """How many of the file's items an area path rule gives to one team."""
+    team_id: str
+    team_name: str
+    items: int
+
+
+class UnmatchedAreaPath(BaseModel):
+    """An Area Path value no team's rule covers, and how many of the file's rows had it."""
+    path: str
+    rows: int
+
+
+class CsvOwnership(BaseModel):
+    """Who the file's items belong to, by the teams' area path rules (ADR 0027).
+
+    Counts the file's rows; ``owners_changed`` counts every item of the project
+    whose team this import changes.
+    """
+
+    teams: list[OwnershipTeamCount] = []
+    # Listed once each, like unmatched iterations: the list to fix the rules from.
+    unmatched_area_paths: list[UnmatchedAreaPath] = []
+    rows_without_area_path: int = 0
+    owners_changed: int = 0
+
+
 class CsvImportResult(BaseModel):
     created_features: int
     created_stories: int
@@ -203,3 +230,6 @@ class CsvImportResult(BaseModel):
     items_placed: int = 0
     placements_skipped: int = 0
     unmatched_iterations: list[UnmatchedIteration] = []
+    # Only when the file had an Area Path column and the project has a team: a
+    # file without the column changes no area path, and so no owner.
+    ownership: CsvOwnership | None = None

@@ -21,7 +21,7 @@ import { useSwimlinesForPI } from '@/hooks/useSwimlinesAndGroups'
 import { useDeleteCard, useMoveFeature, useMoveGroup, usePlaceStory, useReorderSwimlanes } from '@/hooks/useBoardDrops'
 import { useSprints } from '@/hooks/useSprints'
 import { usePIHolidays } from '@/hooks/useHolidays'
-import { statusFor, useTeamCapacityStatus } from '@/hooks/useTeamPush'
+import { statusesFor, useTeamCapacityStatus } from '@/hooks/useTeamPush'
 import { useDeleteFeature, useFeatures } from '@/hooks/useFeatures'
 import { useDeletePBI } from '@/hooks/usePBIs'
 import { useAuthStore } from '@/stores/authStore'
@@ -164,7 +164,7 @@ export function PIBoardPage({ projectId, piId }: Props) {
   const placeStory = usePlaceStory(projectId)
   const reorderSwimlanes = useReorderSwimlanes(projectId, piId)
 
-  const pushStatus = statusFor(pushStatuses, projectId)
+  const teamStatuses = statusesFor(pushStatuses, projectId)
   const pi = pis?.find((p) => p.system_id === piId)
   const isClosedPI = pi?.state === 'closed'
   const canEdit = isEditing && !isClosedPI
@@ -399,7 +399,7 @@ export function PIBoardPage({ projectId, piId }: Props) {
           <BoardToolbar
             pi={pi}
             effortUnit={effortUnit}
-            pushStatus={pushStatus}
+            pushStatuses={teamStatuses}
             statusLabel={statusLabel}
             focusMode={focusMode}
             onFocusModeChange={(focus) => { if (focus !== focusMode) toggleFocusMode() }}
@@ -462,7 +462,6 @@ export function PIBoardPage({ projectId, piId }: Props) {
                       usedEffort={sprint.effort ?? 0}
                       unit={effortUnit}
                       onEditCapacity={canEdit ? () => setEditCapacitySprint(sprint) : undefined}
-                      pushStatus={pushStatus}
                       holidays={piHolidays?.sprints.find((s) => s.sprint_id === sprint.system_id)?.holidays}
                       isCurrent={column === currentColumn}
                     />
@@ -584,7 +583,6 @@ export function PIBoardPage({ projectId, piId }: Props) {
           open
           sprint={editCapacitySprint}
           piId={piId}
-          pushStatus={pushStatus}
           onClose={() => setEditCapacitySprint(null)}
         />
       )}

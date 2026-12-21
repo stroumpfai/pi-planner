@@ -7,6 +7,7 @@ import type {
   AllocationVersionUpdate,
   AssignmentPeriod,
   EndAndContinue,
+  OwnershipChange,
   TeamAssignmentCreate,
   TeamAssignmentUpdate,
 } from '@/types'
@@ -41,6 +42,13 @@ function invalidate(qc: ReturnType<typeof useQueryClient>, teamId: string) {
   qc.invalidateQueries({ queryKey: ['teams'] })
   qc.invalidateQueries({ queryKey: ['teamCapacityStatus'] })
   qc.invalidateQueries({ queryKey: ['teamCapacityPreview'] })
+  // Area paths and the default team decide who owns the project's items, and an
+  // assignment coming or going changes each sprint's per-team lines (ADR 0027, 0028).
+  qc.invalidateQueries({ queryKey: ['projectTeams'] })
+  qc.invalidateQueries({ queryKey: ['ownershipPreview'] })
+  qc.invalidateQueries({ queryKey: ['features'] })
+  qc.invalidateQueries({ queryKey: ['pbis'] })
+  qc.invalidateQueries({ queryKey: ['sprints'] })
 }
 
 function refreshOnSettled(qc: ReturnType<typeof useQueryClient>, teamId: string) {
@@ -85,6 +93,21 @@ export const useAllocationChangePreview = (
     queryFn: () => teamProjectsApi.previewChange(teamId, projectId, change as AllocationChange),
     enabled: change !== null && projectId !== '',
     placeholderData: keepPreviousData,
+    retry: false,
+  })
+
+/**
+ * Which items would change owner (ADR 0027). Writes nothing; `null` asks nothing.
+ *
+ * Works for a team not assigned yet, so the Assign dialog can show it too.
+ */
+export const useOwnershipPreview = (teamId: string, projectId: string, change: OwnershipChange | null) =>
+  useQuery({
+    queryKey: ['ownershipPreview', teamId, projectId, change] as const,
+    queryFn: () => teamProjectsApi.previewOwnership(teamId, projectId, change as OwnershipChange),
+    enabled: change !== null && projectId !== '' && teamId !== '',
+    placeholderData: keepPreviousData,
+    staleTime: 0,
     retry: false,
   })
 

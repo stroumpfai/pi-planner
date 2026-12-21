@@ -225,4 +225,59 @@ describe('PIForecastModal', () => {
       expect(await screen.findByRole('button', { name: 'Export PNG…' })).toBeInTheDocument()
     })
   })
+
+  // ── Several teams: the Show switch (ADR 0028) ──────────────────────────────
+
+  describe('with several teams', () => {
+    const several = () => {
+      const base = forecast()
+      return forecast({
+        plan: [38, 45, null],
+        unowned_plan: [3, null, null],
+        teams: [
+          { ...base.teams[0], plan: [20, 30, null], achieved: [{ achieved: 20, committed: 16, uncommitted: 4 }, null, null] },
+          {
+            team_id: 'team-2', team_name: 'Zeta', forecast_sprints: 3, basis: null,
+            live: [team(50, 20, 18), team(50, 20, 18), team(50, 20, 18)],
+            plan: [15, 15, null], achieved: [{ achieved: 15, committed: 12, uncommitted: 3 }, null, null],
+          },
+        ],
+        baseline: null,
+      })
+    }
+
+    it('has no switch on a project one team serves', async () => {
+      renderModal(forecast())
+      await screen.findByRole('table')
+      expect(screen.queryByRole('group', { name: 'Show' })).not.toBeInTheDocument()
+    })
+
+    it('opens on all teams: the forecasts summed, the plan split by owner', async () => {
+      renderModal(several())
+
+      expect(await screen.findByRole('radio', { name: 'All teams' })).toBeChecked()
+      expect(screen.getByRole('heading', { name: 'All teams' })).toBeInTheDocument()
+      expect(await row('PI Planning', 'Plan [SP]')).toEqual(['38', '45', '—', '83'])
+      expect(await row('PI Planning', '· ISK')).toEqual(['20', '30', '—', '50'])
+      expect(await row('PI Planning', '· Zeta')).toEqual(['15', '15', '—', '30'])
+      expect(await row('PI Planning', '· No team')).toEqual(['3', '—', '—', '3'])
+      // 38 against 40 + 18.
+      expect(await row('PI Planning', 'Load [%]')).toEqual(['66%', '75%', '—', '47%'])
+      expect(await row('Done', '· Zeta')).toEqual(['15', '—', '—', '15'])
+    })
+
+    it('shows one team against the items it owns', async () => {
+      renderModal(several())
+      await userEvent.click(await screen.findByRole('radio', { name: 'Zeta' }))
+
+      expect(screen.getByRole('heading', { name: 'Zeta' })).toBeInTheDocument()
+      expect(await row('PI Planning', 'Plan [SP]')).toEqual(['15', '15', '—', '30'])
+      expect(await row('PI Planning', 'Load [%]')).toEqual(['83%', '83%', '—', '56%'])
+      expect(await row('Done', 'Achieved [SP]')).toEqual(['15', '—', '—', '15'])
+      expect(screen.queryByRole('rowheader', { name: '· ISK' })).not.toBeInTheDocument()
+
+      await userEvent.click(screen.getByRole('radio', { name: 'All teams' }))
+      expect(await row('PI Planning', 'Plan [SP]')).toEqual(['38', '45', '—', '83'])
+    })
+  })
 })

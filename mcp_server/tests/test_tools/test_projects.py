@@ -688,3 +688,23 @@ async def test_export_snapshot_diff_does_not_acquire_lock(mock_backend, mock_ctx
     await export_snapshot_diff(project_id=PROJECT_ID, ctx=mock_ctx)
     lock_calls = [c for c in mock_backend.calls if "edit-lock" in str(c.request.url)]
     assert lock_calls == []
+
+
+async def test_update_sprint_sets_one_teams_available(mock_backend, mock_ctx, patch_get_http_request):
+    _lock_mocks(mock_backend)
+    dates = mock_backend.patch(f"/api/v1/sprints/{SPRINT_ID}").mock(
+        return_value=httpx.Response(200, json=SPRINT_RESP)
+    )
+    put = mock_backend.put(f"/api/v1/sprints/{SPRINT_ID}/team-available/00000000-0000-0000-0000-0000000000aa").mock(
+        return_value=httpx.Response(200, json=SPRINT_RESP)
+    )
+    await update_sprint(
+        sprint_id=SPRINT_ID,
+        project_id=PROJECT_ID,
+        available=12,
+        start_date="2026-01-05",
+        team_id="00000000-0000-0000-0000-0000000000aa",
+        ctx=mock_ctx,
+    )
+    assert json.loads(dates.calls.last.request.content) == {"start_date": "2026-01-05"}
+    assert json.loads(put.calls.last.request.content) == {"available": 12}

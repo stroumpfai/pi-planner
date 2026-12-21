@@ -15,9 +15,12 @@ from app.models.project_state import ProjectState, normalise_state
 from app.schemas.csv_import import (
     CsvImportError,
     CsvImportResult,
+    CsvOwnership,
     CsvRow,
     NeedsParentRow,
+    OwnershipTeamCount,
     PlannedChange,
+    UnmatchedAreaPath,
     UnmatchedIteration,
 )
 from app.services.completion import apply_completion, is_done, load_state
@@ -32,6 +35,7 @@ from app.services.iteration_placement import (
     place_feature,
     place_story,
 )
+from app.services.ownership import apply_rules, load_rules, owner_for, project_teams, segments
 from app.services.pbi_delete import delete_pbi_and_empty_group, detach_pbi_from_group
 from app.services.project_state import get_or_create_state, state_item_type_for_pbi
 from app.services.team_events import notify_team_achievement
@@ -194,6 +198,8 @@ class ImportPlan:
     def __init__(self) -> None:
         self.changes: list[PlannedChange] = []
         self.total = 0
+        # Items that lost their team because the file blanked their Area Path.
+        self.owners_cleared = 0
 
     def add(
         self,
@@ -323,7 +329,22 @@ def _ado_changes(item: Feature | PBI, values: dict[str, object]) -> list[str]:
     return names
 
 
-def _set_all(item: Feature | PBI, values: dict[str, object]) -> None:
+def _set_all(
+    item: Feature | PBI, values: dict[str, object], plan: ImportPlan | None = None
+) -> None:
+    """Write ``values`` on ``item``; *plan* is given for an item that existed.
+
+    An item with an area path has its team from a rule (ADR 0027). When the file
+    blanks the path the rule no longer speaks for it, and the team goes with it:
+    left in place it would read as an owner someone chose by hand.
+    """
+    if (
+        "area_path" in values and values["area_path"] is None
+        and item.area_path and item.team_id is not None
+    ):
+        item.team_id = None
+        if plan is not None:
+            plan.owners_cleared += 1
     for attr, value in values.items():
         setattr(item, attr, value)
 
@@ -387,7 +408,7 @@ async def _upsert_one_feature(
             member.title = row.title
             if state_changed:
                 member.state_id = state_id
-            _set_all(member, ado_values)
+            _set_all(member, ado_values, plan)
 
         carried = len(members) - 1
         plan.add(
@@ -601,7 +622,7 @@ async def _upsert_one_story(
         if state_changed and pbi.state_id != state_id:
             changed.append("state")
         changed += _ado_changes(pbi, ado_values)
-        _set_all(pbi, ado_values)
+        _set_all(pbi, ado_values, plan)
 
         old_state = await load_state(db, pbi.state_id)
         pbi.title = row.title
@@ -969,6 +990,59 @@ async def _delete_empty_placeholders(
     return FeatureDeletion(feature_ids=feature_ids, pbis=[], group_ids=group_ids)
 
 
+async def _apply_ownership(
+    db: AsyncSession, project_id: str, rows: list[CsvRow], plan: ImportPlan
+) -> CsvOwnership | None:
+    """Give every item the team its area path names, and say whose the file's rows are.
+
+    The rules run over the whole project, not just the file's rows: they are
+    idempotent, and an item with an area path always has the owner its rule
+    names (ADR 0027). ``None`` for a project no team serves — there is nobody to
+    own anything — and for one whose teams list no area paths, unless the import
+    still changed an owner: such a project does not use the rules, and every
+    path of the file would otherwise be reported as one no rule covers.
+    """
+    teams = await project_teams(db, project_id)
+    if not teams:
+        return None
+    rules = await load_rules(db, project_id)
+    await db.flush()
+    moves = await apply_rules(db, project_id, rules)
+    changed = len(moves) + plan.owners_cleared
+    if not rules:
+        return CsvOwnership(owners_changed=changed) if changed else None
+
+    names = {team.system_id: team.name for _, team in teams}
+    per_team: Counter[str] = Counter()
+    unmatched: Counter[tuple[str, ...]] = Counter()
+    spelling: dict[tuple[str, ...], str] = {}
+    blank = 0
+    for row in rows:
+        path = (row.area_path or "").strip()
+        if not path:
+            blank += 1
+            continue
+        owner = owner_for(path, rules)
+        if owner is not None:
+            per_team[owner] += 1
+        else:
+            key = segments(path)
+            spelling.setdefault(key, path)
+            unmatched[key] += 1
+    return CsvOwnership(
+        teams=[
+            OwnershipTeamCount(team_id=team_id, team_name=names[team_id], items=count)
+            for team_id, count in sorted(per_team.items(), key=lambda kv: names[kv[0]].casefold())
+        ],
+        unmatched_area_paths=[
+            UnmatchedAreaPath(path=spelling[key], rows=count)
+            for key, count in unmatched.most_common()
+        ],
+        rows_without_area_path=blank,
+        owners_changed=changed,
+    )
+
+
 async def _count_states(db: AsyncSession, project_id: str) -> int:
     return int((await db.execute(
         select(func.count()).select_from(ProjectState).where(
@@ -1122,6 +1196,14 @@ async def execute_import(
         await db.flush()
         await _place_from_iterations(db, project_id, story_row_sysids, plan, iterations)
     created_states = await _count_states(db, project_id) - states_before
+    # Last, once every row's area path is written. A file without the column
+    # changed no area path, so it changes no owner either.
+    ownership = (
+        await _apply_ownership(
+            db, project_id, [row for row, _ in feature_row_sysids + story_row_sysids], plan
+        )
+        if ado.area_path else None
+    )
 
     result = CsvImportResult(
         created_features=created_features,
@@ -1145,6 +1227,7 @@ async def execute_import(
         items_placed=iterations.placed,
         placements_skipped=iterations.skipped,
         unmatched_iterations=iterations.unmatched_paths(),
+        ownership=ownership,
     )
 
     if dry_run:

@@ -88,6 +88,11 @@ async def list_sprints(
     optional date range, and iteration_path (the Azure DevOps iteration CSV
     import matches; null when not mapped). Use this to understand utilisation before
     assigning PBIs to sprints.
+
+    On a project teams serve, `available` is the sum of what each team gives and
+    `team_available` lists them: per team its name, Available, the effort of the
+    items it owns in the sprint (`load`), and when it was last pushed.
+    `unowned_load` is the effort of items no team owns.
     """
     return await call_backend("GET", f"/api/v1/pis/{pi_id}/sprints")
 
@@ -297,6 +302,24 @@ async def get_edit_lock_status(
 # system_id, not by name: list_teams is the one call that discovers them, exactly
 # as list_projects does. (Name resolution — resolve_state_id in states.py — is for
 # records *inside* a container the agent has already identified.)
+
+
+@read_mcp.tool()
+async def list_project_teams(
+    project_id: Annotated[str, Field(description="Project system_id (UUID)")],
+    ctx: Context,
+) -> dict:
+    """
+    List the teams serving a project.
+
+    Several teams can serve one project. Returns {"items": [...]}, each with team_id, name,
+    the period it serves the project (active_from / active_to), is_default (the
+    team owning every item nothing else claims), area_paths (an item whose Area
+    Path is one of them, or below one, belongs to that team) and
+    available_source. Use the team_id as the owner of a feature or PBI
+    (create_feature, update_pbi …) and to set a team's Available on a sprint.
+    """
+    return await call_backend("GET", f"/api/v1/projects/{project_id}/teams")
 
 
 @read_mcp.tool()
@@ -565,8 +588,8 @@ async def preview_team_capacity(
     numbers it was closed with, so listing it would invite the question of why it
     did not move.
 
-    Per sprint it returns the label, the dates, the Available the sprint holds
-    now, the value the team's capacity produces (PD → the project's unit), and the
+    Per sprint it returns the label, the dates, the Available this team gives the
+    sprint now (other teams serving the project have their own), the value the team's capacity produces (PD → the project's unit), and the
     integer that value rounds to — half-up, per sprint independently, which is the
     single rounding in the whole chain.
     `proposed_available` is null for a sprint without both dates, and the whole
@@ -583,10 +606,11 @@ async def preview_team_capacity(
         params["from"] = date_from
     if date_to:
         params["to"] = date_to
+    params["team_id"] = team_id
     preview = await call_backend(
         "GET",
         f"/api/v1/projects/{project_id}/team-capacity/preview",
-        params=params or None,
+        params=params,
     )
 
     if preview["team_id"] != team_id:
