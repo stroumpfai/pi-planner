@@ -1856,7 +1856,8 @@ export interface paths {
          * @description Remove the assignment and its whole history, permanently.
          *
          *     The team's items on the project lose their owner, or go to the team whose
-         *     area path rule now covers them (ADR 0027). As the
+         *     area path rule now covers them; when it was the default team, the oldest
+         *     team left becomes it (ADR 0027). As the
          *     project's last team it leaves every sprint's Available as it stands, and the
          *     project is back to a hand-typed budget; with other teams left, what it gave
          *     each sprint comes out of the total — a closed PI keeps its totals (ADR 0028).
@@ -1892,7 +1893,7 @@ export interface paths {
          *
          *     Nothing is written. Works for a team not assigned to the project yet, so the
          *     Assign dialog can show it before the assignment exists. Refuses a taken area
-         *     path the way the write does.
+         *     path, and clearing the default while other teams serve, the way the write does.
          */
         post: operations["preview_ownership_change_api_v1_teams__team_id__projects__project_id__ownership_preview_post"];
         delete?: never;

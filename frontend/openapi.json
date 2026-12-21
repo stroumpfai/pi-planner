@@ -8863,7 +8863,7 @@
           "team-projects"
         ],
         "summary": "Unassign Project",
-        "description": "Remove the assignment and its whole history, permanently.\n\nThe team's items on the project lose their owner, or go to the team whose\narea path rule now covers them (ADR 0027). As the\nproject's last team it leaves every sprint's Available as it stands, and the\nproject is back to a hand-typed budget; with other teams left, what it gave\neach sprint comes out of the total \u2014 a closed PI keeps its totals (ADR 0028).\nPreview both with\n``ownership/preview`` (``unassign``).",
+        "description": "Remove the assignment and its whole history, permanently.\n\nThe team's items on the project lose their owner, or go to the team whose\narea path rule now covers them; when it was the default team, the oldest\nteam left becomes it (ADR 0027). As the\nproject's last team it leaves every sprint's Available as it stands, and the\nproject is back to a hand-typed budget; with other teams left, what it gave\neach sprint comes out of the total \u2014 a closed PI keeps its totals (ADR 0028).\nPreview both with\n``ownership/preview`` (``unassign``).",
         "operationId": "unassign_project_api_v1_teams__team_id__projects__project_id__delete",
         "parameters": [
           {
@@ -8940,7 +8940,7 @@
           "team-projects"
         ],
         "summary": "Preview Ownership Change",
-        "description": "What changing the area paths, the default team or the assignment would move.\n\nNothing is written. Works for a team not assigned to the project yet, so the\nAssign dialog can show it before the assignment exists. Refuses a taken area\npath the way the write does.",
+        "description": "What changing the area paths, the default team or the assignment would move.\n\nNothing is written. Works for a team not assigned to the project yet, so the\nAssign dialog can show it before the assignment exists. Refuses a taken area\npath, and clearing the default while other teams serve, the way the write does.",
         "operationId": "preview_ownership_change_api_v1_teams__team_id__projects__project_id__ownership_preview_post",
         "parameters": [
           {

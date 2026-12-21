@@ -512,7 +512,13 @@ async def _store_paths(db: AsyncSession, row: TeamProject, paths: list[str]) -> 
 
 
 async def _make_default(db: AsyncSession, row: TeamProject, default: bool) -> None:
-    """Set or clear the default team, taking it from whichever team had it."""
+    """Set or clear the default team, taking it from whichever team had it.
+
+    Clearing is refused while other teams serve the project: the default moves
+    by naming another team, it does not go away (ADR 0027).
+    """
+    if not default and row.is_default and await _other_teams(db, row.project_id, row.team_id):
+        raise _default_required()
     if default and not row.is_default:
         others = await db.execute(
             select(TeamProject).where(
@@ -527,6 +533,29 @@ async def _make_default(db: AsyncSession, row: TeamProject, default: bool) -> No
         # has to be gone before the new one is written.
         await db.flush()
     row.is_default = default
+
+
+async def _other_teams(db: AsyncSession, project_id: str, team_id: str) -> list[TeamProject]:
+    """The project's other assignments, oldest first."""
+    rows = await db.execute(
+        select(TeamProject)
+        .where(TeamProject.project_id == project_id, TeamProject.team_id != team_id)
+        .order_by(TeamProject.created_at.asc(), TeamProject.system_id.asc())
+    )
+    return list(rows.scalars().all())
+
+
+def _default_required() -> HTTPException:
+    return HTTPException(
+        status_code=status.HTTP_409_CONFLICT,
+        detail={
+            "error": "DEFAULT_TEAM_REQUIRED",
+            "message": (
+                "A project that several teams serve keeps a default team. "
+                "Make another team the default instead."
+            ),
+        },
+    )
 
 
 async def _project_has_team(db: AsyncSession, project_id: str) -> bool:
@@ -727,7 +756,8 @@ async def unassign_project(
     """Remove the assignment and its whole history, permanently.
 
     The team's items on the project lose their owner, or go to the team whose
-    area path rule now covers them (ADR 0027). As the
+    area path rule now covers them; when it was the default team, the oldest
+    team left becomes it (ADR 0027). As the
     project's last team it leaves every sprint's Available as it stands, and the
     project is back to a hand-typed budget; with other teams left, what it gave
     each sprint comes out of the total — a closed PI keeps its totals (ADR 0028).
@@ -745,17 +775,17 @@ async def unassign_project(
     # it owned on the project go back to nobody, and the rest of the project's
     # rules then take those they cover: a shorter path of another team claims
     # what this team's longer one held (ADR 0027).
-    others = await db.scalar(
-        select(func.count(TeamProject.system_id)).where(
-            TeamProject.project_id == project_id, TeamProject.system_id != assignment.system_id
-        )
-    )
+    others = await _other_teams(db, project_id, team_id)
+    was_default = assignment.is_default
     # What it gave each sprint goes too. With other teams left the totals fall
     # by it; as the last team it leaves them as they stand (ADR 0028).
     await forget_assignment(db, assignment, others_remain=bool(others))
     await db.delete(assignment)
     await forget_team(db, team_id, project_id)
     await db.flush()
+    if was_default and others:
+        # The project keeps a default: the oldest team left takes it (ADR 0027).
+        others[0].is_default = True
     await apply_rules(db, project_id)
     await db.commit()
 
@@ -777,7 +807,7 @@ async def preview_ownership_change(
 
     Nothing is written. Works for a team not assigned to the project yet, so the
     Assign dialog can show it before the assignment exists. Refuses a taken area
-    path the way the write does.
+    path, and clearing the default while other teams serve, the way the write does.
     """
     team = await _team_or_404(db, team_id)
     if not await db.get(Project, project_id):
@@ -787,9 +817,11 @@ async def preview_ownership_change(
     mine = next((a for a, _ in teams if a.team_id == team_id), None)
     before = next((a.team_id for a, _ in teams if a.is_default), None)
 
+    # Oldest first: the one that takes the default when this team leaves.
+    others = [a.team_id for a, _ in teams if a.team_id != team_id]
     if body.unassign:
         rules = [rule for rule in await load_rules(db, project_id) if rule.team_id != team_id]
-        after = None if before == team_id else before
+        after = before if before != team_id else next(iter(others), None)
     else:
         rules = await _rules_with(
             db, team_id, project_id,
@@ -801,6 +833,8 @@ async def preview_ownership_change(
         elif body.is_default:
             after = team_id
         else:
+            if before == team_id and others:
+                raise _default_required()
             after = None if before == team_id else before
 
     counts = moves_by_team(await planned_moves(db, project_id, rules))

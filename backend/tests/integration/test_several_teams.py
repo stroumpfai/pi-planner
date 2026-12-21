@@ -143,10 +143,47 @@ async def test_the_default_moves_to_the_team_that_takes_it(client, pid, platform
     teams = (await client.get(f"/api/v1/projects/{pid}/teams")).json()
     assert [(t["name"], t["is_default"]) for t in teams] == [("Platform", False), ("Mobile", True)]
 
+    # It moves; it does not go away while another team serves the project.
     resp = await _update(client, mobile, pid, is_default=False)
-    assert resp.status_code == 200
+    assert resp.status_code == 409
+    assert resp.json()["detail"]["error"] == "DEFAULT_TEAM_REQUIRED"
+    preview = await client.post(
+        f"{_TEAMS}/{mobile}/projects/{pid}/ownership/preview", json={"is_default": False}
+    )
+    assert preview.status_code == 409
     teams = (await client.get(f"/api/v1/projects/{pid}/teams")).json()
-    assert not any(t["is_default"] for t in teams)
+    assert [(t["name"], t["is_default"]) for t in teams] == [("Platform", False), ("Mobile", True)]
+
+
+async def test_the_oldest_team_left_becomes_the_default_when_the_default_leaves(
+    client, pid, platform, mobile
+):
+    await _assign(client, platform, pid)
+    await _assign(client, mobile, pid)
+    data = await _team(client, "Data")
+    await _assign(client, data, pid)
+    assert (await _update(client, data, pid, is_default=True)).status_code == 200
+
+    preview = await client.post(
+        f"{_TEAMS}/{data}/projects/{pid}/ownership/preview", json={"unassign": True}
+    )
+    assert (preview.json()["default_team_before"], preview.json()["default_team_after"]) == (
+        "Data", "Platform",
+    )
+    resp = await client.delete(
+        f"{_TEAMS}/{data}/projects/{pid}", headers={"If-Match": await _etag(client, data, pid)}
+    )
+    assert resp.status_code == 204, resp.text
+    teams = (await client.get(f"/api/v1/projects/{pid}/teams")).json()
+    assert [(t["name"], t["is_default"]) for t in teams] == [("Platform", True), ("Mobile", False)]
+
+    # A team that was not the default leaves it where it is.
+    resp = await client.delete(
+        f"{_TEAMS}/{mobile}/projects/{pid}", headers={"If-Match": await _etag(client, mobile, pid)}
+    )
+    assert resp.status_code == 204, resp.text
+    teams = (await client.get(f"/api/v1/projects/{pid}/teams")).json()
+    assert [(t["name"], t["is_default"]) for t in teams] == [("Platform", True)]
 
 
 async def test_a_second_team_can_be_assigned_as_the_default(client, pid, platform, mobile):
@@ -484,6 +521,18 @@ async def test_a_push_takes_back_what_a_team_left_outside_its_period(client, pid
 # ── figures by owner ─────────────────────────────────────────────────────────
 
 
+async def _without_default(db, pid: str) -> None:
+    """The project as it is when its first team declined the default."""
+    from sqlalchemy import update
+
+    from app.models.team import TeamProject
+
+    await db.execute(
+        update(TeamProject).where(TeamProject.project_id == pid).values(is_default=False)
+    )
+    await db.commit()
+
+
 @pytest.fixture
 async def shared(client, db, pid, platform, mobile) -> dict[str, Any]:
     """Portal, served by Platform (default) and Mobile, both by a factor of 1.
@@ -526,8 +575,8 @@ async def test_the_sprint_header_splits_the_load_by_team(client, shared):
     assert first["unowned_load"] == 0
 
 
-async def test_without_a_default_team_unowned_load_counts_for_nobody(client, shared, pid, platform):
-    assert (await _update(client, platform, pid, is_default=False)).status_code == 200
+async def test_without_a_default_team_unowned_load_counts_for_nobody(client, db, shared, pid, platform):
+    await _without_default(db, pid)
     first, second = (await _sprints(client, shared["pi_id"]))[:2]
     assert [(t["team_name"], t["load"]) for t in first["team_available"]] == [
         ("Platform", 5), ("Mobile", 3),
@@ -556,7 +605,7 @@ async def test_each_teams_achievement_counts_its_own_items(client, shared, pid, 
     assert grids["Mobile"]["effort"][:2] == [3, 8]
 
 
-async def test_the_pi_forecast_splits_plan_and_achieved_by_team(client, shared, pid, platform):
+async def test_the_pi_forecast_splits_plan_and_achieved_by_team(client, db, shared, pid, platform):
     forecast = (await client.get(f"/api/v1/pis/{shared['pi_id']}/forecast")).json()
     assert forecast["plan"] == [10, 9, None]
     assert forecast["achieved"][0]["achieved"] == 10
@@ -570,7 +619,7 @@ async def test_the_pi_forecast_splits_plan_and_achieved_by_team(client, shared, 
     # Each team forecasts from its own capacity: one member, 10 PD a sprint.
     assert [f["available_pd"] for f in teams["Mobile"]["live"]] == [10, 10, 10]
 
-    assert (await _update(client, platform, pid, is_default=False)).status_code == 200
+    await _without_default(db, pid)
     forecast = (await client.get(f"/api/v1/pis/{shared['pi_id']}/forecast")).json()
     teams = {t["team_name"]: t for t in forecast["teams"]}
     assert teams["Platform"]["plan"] == [5, None, None]

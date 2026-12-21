@@ -995,6 +995,50 @@ async def test_assign_project_surfaces_a_team_already_on_the_project(
     assert "Frontline" in exc.value.message
 
 
+_OWNERSHIP = {
+    "moves": [{
+        "from_team_id": None, "from_team_name": None,
+        "to_team_id": TEAM_ID, "to_team_name": "Platform", "features": 1, "stories": 4,
+    }],
+    "default_team_before": None, "default_team_after": None, "unowned_stories": 0,
+}
+
+
+async def test_assign_project_answers_with_what_its_area_paths_moved(
+    mock_backend, mock_ctx, patch_get_http_request
+):
+    preview = mock_backend.post(
+        f"/api/v1/teams/{TEAM_ID}/projects/{PROJECT_ID}/ownership/preview"
+    ).mock(return_value=httpx.Response(200, json=_OWNERSHIP))
+    mock_backend.post(f"/api/v1/teams/{TEAM_ID}/projects").mock(
+        return_value=httpx.Response(201, json=ASSIGNMENT)
+    )
+    result = await assign_project(
+        team_id=TEAM_ID, project_id=PROJECT_ID, area_paths=["Portal\\Platform"], ctx=mock_ctx,
+    )
+    assert json.loads(preview.calls[-1].request.content) == {"area_paths": ["Portal\\Platform"]}
+    assert result["ownership"] == _OWNERSHIP
+
+
+async def test_update_assignment_answers_with_what_the_default_team_moved(
+    mock_backend, mock_ctx, patch_get_http_request
+):
+    mock_backend.get(f"/api/v1/teams/{TEAM_ID}/projects").mock(
+        return_value=httpx.Response(200, json=[ASSIGNMENT])
+    )
+    preview = mock_backend.post(
+        f"/api/v1/teams/{TEAM_ID}/projects/{PROJECT_ID}/ownership/preview"
+    ).mock(return_value=httpx.Response(200, json=_OWNERSHIP))
+    mock_backend.patch(f"/api/v1/teams/{TEAM_ID}/projects/{PROJECT_ID}").mock(
+        return_value=httpx.Response(200, json=ASSIGNMENT)
+    )
+    result = await update_assignment(
+        team_id=TEAM_ID, project_id=PROJECT_ID, is_default=True, ctx=mock_ctx,
+    )
+    assert json.loads(preview.calls[-1].request.content) == {"is_default": True}
+    assert result["ownership"] == _OWNERSHIP
+
+
 async def test_update_assignment_quotes_the_etag_of_the_row_it_read(
     mock_backend, mock_ctx, patch_get_http_request
 ):
@@ -1009,6 +1053,7 @@ async def test_update_assignment_quotes_the_etag_of_the_row_it_read(
     assert patch.calls[-1].request.headers["If-Match"] == '"assignment-tag"'
     assert _last_call_body(mock_backend, "PATCH") == {"share_pct": 50}
     assert result["share_pct"] == 50
+    assert "ownership" not in result
     _assert_no_lock_calls(mock_backend)
 
 
@@ -1452,6 +1497,9 @@ async def test_update_assignment_corrects_the_version_in_force_on_as_of(
 async def test_assign_project_sends_area_paths_and_the_default_flag(
     mock_backend, mock_ctx, patch_get_http_request
 ):
+    mock_backend.post(
+        f"/api/v1/teams/{TEAM_ID}/projects/{PROJECT_ID}/ownership/preview"
+    ).mock(return_value=httpx.Response(200, json=_OWNERSHIP))
     mock_backend.post(f"/api/v1/teams/{TEAM_ID}/projects").mock(
         return_value=httpx.Response(201, json=ASSIGNMENT)
     )
@@ -1472,6 +1520,9 @@ async def test_assign_project_sends_area_paths_and_the_default_flag(
 async def test_update_assignment_can_clear_the_area_paths(
     mock_backend, mock_ctx, patch_get_http_request
 ):
+    mock_backend.post(
+        f"/api/v1/teams/{TEAM_ID}/projects/{PROJECT_ID}/ownership/preview"
+    ).mock(return_value=httpx.Response(200, json=_OWNERSHIP))
     mock_backend.get(f"/api/v1/teams/{TEAM_ID}/projects").mock(
         return_value=httpx.Response(200, json=[ASSIGNMENT])
     )

@@ -883,6 +883,27 @@ async def _member_shares_body(team_id: str, shares: list[MemberShareInput]) -> l
     ]
 
 
+async def _ownership_answer(
+    team_id: str, project_id: str, area_paths: list[str] | None, is_default: bool | None
+) -> dict | None:
+    """What a change of area paths or of the default team is about to move.
+
+    Read from the backend's preview just before the write, because the write's
+    own answer is the assignment and says nothing of the items. None when the
+    call changes neither.
+    """
+    if area_paths is None and is_default is None:
+        return None
+    body: dict = {}
+    if area_paths is not None:
+        body["area_paths"] = area_paths
+    if is_default is not None:
+        body["is_default"] = is_default
+    return await call_backend(
+        "POST", f"/api/v1/teams/{team_id}/projects/{project_id}/ownership/preview", json=body
+    )
+
+
 async def _assignment_of(team_id: str, project_id: str) -> dict:
     """This team's assignment for one project, with the ETag a PATCH must quote."""
     response = await call_backend("GET", f"/api/v1/teams/{team_id}/projects")
@@ -980,8 +1001,9 @@ async def assign_project(
     Who owns which item: an explicit owner on the item, else the team whose
     area_paths match the item's Area Path, else the feature's team, else the
     project's default team (is_default). Assigning with area_paths re-applies the
-    rules to the project's items straight away — the answer's `ownership` says
-    how many moved.
+    rules to the project's items straight away. When area_paths or is_default is
+    given, the answer's `ownership` says what moved: `moves` (items per from/to
+    team), the default team before and after, and `unowned_stories`.
 
     The assignment runs from active_from to active_to (both optional: since
     ever / open-ended). Outside that period the team does not feed the project.
@@ -1041,7 +1063,11 @@ async def assign_project(
         body["area_paths"] = area_paths
     if is_default is not None:
         body["is_default"] = is_default
-    return await call_backend("POST", f"/api/v1/teams/{team_id}/projects", json=body)
+    ownership = await _ownership_answer(team_id, project_id, area_paths, is_default)
+    result = await call_backend("POST", f"/api/v1/teams/{team_id}/projects", json=body)
+    if ownership is not None:
+        result["ownership"] = ownership
+    return result
 
 
 @teams_mcp.tool()
@@ -1113,7 +1139,7 @@ async def update_assignment(
             description=(
                 "true makes this the project's default team: the owner of every item no area "
                 "path rule and no explicit owner claims. A project has one; the first team "
-                "assigned is it, and naming another moves it. false is refused while it is the default: name the new default team instead."
+                "assigned is it, and naming another moves it. false is refused (409 DEFAULT_TEAM_REQUIRED) while it is the default and other teams serve the project: name the new default team instead."
             ),
         ),
     ] = None,
@@ -1142,6 +1168,8 @@ async def update_assignment(
     them to its items: items the new rules claim move to this team, items they
     no longer claim fall back to their feature's team or the default team. Items
     owned by hand keep their owner. is_default=true makes this the default team.
+    When area_paths or is_default is given, the answer's `ownership` says what
+    moved, as in assign_project.
 
     Concurrency works as in update_team: the assignment is read and written inside
     one call, quoting the ETag from that read, and a STALE failure is retried once
@@ -1183,12 +1211,16 @@ async def update_assignment(
 
     async def attempt() -> dict:
         assignment = await _assignment_of(team_id, project_id)
-        return await call_backend(
+        ownership = await _ownership_answer(team_id, project_id, area_paths, is_default)
+        result = await call_backend(
             "PATCH",
             f"/api/v1/teams/{team_id}/projects/{project_id}",
             json=body,
             headers={"If-Match": assignment["etag"]},
         )
+        if ownership is not None:
+            result["ownership"] = ownership
+        return result
 
     try:
         return await attempt()

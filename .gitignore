@@ -34,6 +34,7 @@ config/users.json
 node_modules/
 dist/
 .vite/
+*.tsbuildinfo
 
 # Cypress (the suite lives in frontend/, so these must not be root-anchored)
 **/cypress/videos/

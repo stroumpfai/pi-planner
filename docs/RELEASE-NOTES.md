@@ -20,7 +20,7 @@
 - The board's sprint header shows, under the sprint's bar, one line per team: the effort of the items it owns against its own Available, in red when over. Effort no team owns has a line of its own
 - Update projects writes only the pushing team's Available. Staleness is shown per team, by name
 - PI forecast has a Show choice: All teams, or one team with its own forecast, plan and done figures
-- Removing a team from a project that other teams serve too takes its Available out of the sprints and hands its items to the team whose area path now covers them, else their feature's team or the default team; the dialog says how many. A closed increment keeps its Available
+- Removing a team from a project that other teams serve too takes its Available out of the sprints and hands its items to the team whose area path now covers them, else their feature's team or the default team; the dialog says how many. If it was the default team, the oldest team left becomes the default. A closed increment keeps its Available
 - MCP: features and PBIs take team_id; list_project_teams lists a project's teams; assign_project and update_assignment take area_paths and is_default; update_sprint and set_sprint_capacities take team_id
 - Not yet per team: the PI team report shows the default team, and the forecast PNG shows all teams together
 
