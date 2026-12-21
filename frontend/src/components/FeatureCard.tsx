@@ -166,7 +166,7 @@ export function FeatureCard({ feature, projectId, onCreateGroup }: Props) {
         className="grid grid-cols-[minmax(0,1fr)_36px_auto] items-start gap-x-0.5 px-3 py-2 rounded-xl2 cursor-pointer active:shadow-soft-inset focus:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-400"
       >
         <span
-          className="text-sm text-gray-900 dark:text-gray-100 leading-snug min-w-0 line-clamp-2"
+          className="text-sm text-gray-900 dark:text-gray-100 leading-snug min-w-0 line-clamp-2 wrap-break-word"
           title={feature.title}
         >
           <span className="text-gray-400 dark:text-gray-500 font-mono text-xs">{idPrefix}</span>
