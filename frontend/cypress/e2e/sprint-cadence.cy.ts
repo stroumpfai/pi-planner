@@ -144,7 +144,7 @@ describe('Planning cadence, end to end', () => {
     grab(handle)
     if (viaBottom) glideToTray()
     glideOnto(target)
-    target().should('have.class', hovered)
+    target().should('match', hovered)
     release()
   }
 
@@ -216,7 +216,7 @@ describe('Planning cadence, end to end', () => {
     // feature, groups and all, into a Quarter with no Sprint 6.
     cy.get<{ laneId: string; featureId: string }>('@ids').then(({ laneId, featureId }) => {
       cell(laneId, featureId, 5).should('contain', 'Late work')
-      dragOnto(() => cell(laneId, featureId, 5).contains('Late work'), () => cy.get('[data-tray-target="nextpi"]'), 'border-solid', true)
+      dragOnto(() => cell(laneId, featureId, 5).contains('Late work'), () => cy.get('[data-tray-target="nextpi"]'), '.border-solid', true)
     })
     dialog().within(() => {
       cy.contains('Move to Quarter')
@@ -261,7 +261,7 @@ describe('Planning cadence, end to end', () => {
     cy.contains('Sprint 26').should('be.visible')
 
     cy.get<{ laneId: string; featureId: string; groupId: string }>('@ids').then(({ laneId, featureId, groupId }) => {
-      dragOnto(() => cell(laneId, featureId, 24).contains('Invoices'), () => cell(laneId, featureId, 25), 'ring-blue-200')
+      dragOnto(() => cell(laneId, featureId, 24).contains('Invoices'), () => cell(laneId, featureId, 25), '[data-drop-over]')
       cy.wait('@moveGroup')
       cell(laneId, featureId, 25).should('contain', 'Invoices')
       cy.request(`/api/v1/groups/${groupId}`).its('body.sprint_index').should('eq', 25)

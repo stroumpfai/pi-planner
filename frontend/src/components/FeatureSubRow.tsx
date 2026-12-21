@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
 import { useDroppable } from '@dnd-kit/core'
-import { sprintColumnProps } from '@/utils/boardLayout'
 import { useDragStore } from '@/stores/dragStore'
 import { useBoardFindStore } from '@/stores/boardFindStore'
 import { matchesFeatureQuery } from '@/utils/featureSearch'
@@ -87,16 +86,17 @@ export function FeatureSubRow({ feature, sprints, groups, projectId, swimlaneId,
         </div>
 
         {sprints.map((sprint, column) => (
-          <div key={sprint.system_id} {...sprintColumnProps(column, currentColumn)}>
-            <SprintCell
-              swimlaneId={swimlaneId}
-              sprintIndex={sprint.sprint_index ?? 0}
-              groups={groups}
-              projectId={projectId}
-              featureId={feature.system_id}
-              featureTitle={feature.title}
-            />
-          </div>
+          <SprintCell
+            key={sprint.system_id}
+            swimlaneId={swimlaneId}
+            sprintIndex={sprint.sprint_index ?? 0}
+            groups={groups}
+            projectId={projectId}
+            featureId={feature.system_id}
+            featureTitle={feature.title}
+            column={column}
+            currentColumn={currentColumn}
+          />
         ))}
       </div>
 

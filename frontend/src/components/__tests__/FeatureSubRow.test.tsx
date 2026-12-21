@@ -19,14 +19,17 @@ vi.mock('../FeatureCard', () => ({
 }))
 
 vi.mock('../SprintCell', () => ({
-  SprintCell: ({ sprintIndex, swimlaneId, featureId, featureTitle }: {
+  SprintCell: ({ sprintIndex, swimlaneId, featureId, featureTitle, column, currentColumn }: {
     sprintIndex: number
     swimlaneId: string
     featureId: string
     featureTitle: string
+    column: number
+    currentColumn?: number | null
   }) => (
     <div data-testid="sprint-cell" data-sprint={sprintIndex} data-swimlane={swimlaneId}
-         data-feature={featureId} data-feature-title={featureTitle} />
+         data-feature={featureId} data-feature-title={featureTitle}
+         data-column={column} data-current={column === currentColumn ? '' : undefined} />
   ),
 }))
 
@@ -112,15 +115,15 @@ describe('FeatureSubRow', () => {
     }
   })
 
-  it('tints the current sprint\'s cell, under the cards, and no other', () => {
+  // The cell draws its own column and tint (SprintCell.test); the row tells it which.
+  it('tells each cell its column, and which one holds today', () => {
     const { rerender } = render(<FeatureSubRow {...defaultProps} currentColumn={1} />)
-    const cells = screen.getAllByTestId('sprint-cell').map((c) => c.parentElement!)
-    expect(cells.map((c) => c.hasAttribute('data-current-sprint'))).toEqual([false, true, false])
-    expect(cells[1].className).toContain('bg-blue-500/5')
+    const cells = screen.getAllByTestId('sprint-cell')
+    expect(cells.map((c) => c.dataset.column)).toEqual(['0', '1', '2'])
+    expect(cells.map((c) => c.hasAttribute('data-current'))).toEqual([false, true, false])
 
     rerender(<FeatureSubRow {...defaultProps} currentColumn={null} />)
-    expect(screen.getAllByTestId('sprint-cell').some((c) => c.parentElement!.hasAttribute('data-current-sprint')))
-      .toBe(false)
+    expect(screen.getAllByTestId('sprint-cell').some((c) => c.hasAttribute('data-current'))).toBe(false)
   })
 
   it('falls back to sprint index 0 when a sprint has none', () => {

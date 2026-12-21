@@ -1,4 +1,4 @@
-import { glideOnto, glideToTray, grab, release } from '../support/drag'
+import { glideOnto, glideTo, glideToTray, grab, release } from '../support/drag'
 
 describe('PI planning journey', () => {
   let projectId: string
@@ -149,7 +149,7 @@ describe('PI planning journey', () => {
     // The board resolves the drop from the pointer (boardCollision), so the
     // pointer goes straight to the target's centre; support/drag.ts paces it.
     function dragTo(handle: () => Cypress.Chainable<JQuery<HTMLElement>>, sprintIndex: number) {
-      dragOnto(handle, () => cell(sprintIndex), { hovered: (t) => t().should('have.class', 'ring-blue-200') })
+      dragOnto(handle, () => cell(sprintIndex), { hovered: (t) => t().should('have.attr', 'data-drop-over') })
     }
 
     // The general form: `target` is resolved only once the drag is live, so it may
@@ -248,6 +248,38 @@ describe('PI planning journey', () => {
 
       cell(2).should('contain', 'Payment Group')
       cell(0).should('not.contain', 'Payment Group')
+    })
+
+    // A row is as tall as its fullest cell, and every cell of it takes a drop
+    // over its whole height: here well below where an empty cell's box once ended.
+    it('takes a drop anywhere down the height of the feature row', () => {
+      cy.then(() => {
+        for (const title of ['Refunds', 'Receipts']) {
+          cy.request('POST', `/api/v1/projects/${projectId}/pbis`, {
+            title,
+            parent_feature_system_id: featureId,
+            item_type: 'story',
+          }).then((res) => cy.request('POST', `/api/v1/pbis/${res.body.system_id}/place`, { sprint_index: 0 }))
+        }
+      })
+      placeStory(0)
+      openProjectAsEditor()
+      cy.openPI('Q1-2026')
+      cy.wait('@groups')
+      cell(0).should('contain', 'Receipts')
+
+      grab(() => cell(0).contains('Card capture'))
+      cell(2).then(($cell) => {
+        const r = $cell[0].getBoundingClientRect()
+        // Three cards make the row far taller than an empty cell's box was (64 px).
+        expect(r.height).to.be.greaterThan(100)
+        glideTo({ x: Math.round(r.left + r.width / 2), y: Math.round(r.bottom - 6) })
+      })
+      cell(2).should('have.attr', 'data-drop-over')
+      release()
+
+      cell(2).should('contain', 'Card capture')
+      cell(0).should('not.contain', 'Card capture')
     })
 
     it('opens a lone story with one click, its title shown once', () => {

@@ -103,7 +103,7 @@ describe('Drops on the PI board', () => {
     })
     // Let dnd-kit resolve the pointer's position before looking.
     cy.wait(150)
-    cell().should('not.have.class', 'ring-blue-200').and('not.contain', 'Drop group here')
+    cell().should('not.contain', 'Drop group here').and('not.have.attr', 'data-drop-over')
     release()
     cy.wait(50)
     cy.get('@moveFeature.all').should('have.length', 0)
