@@ -587,6 +587,42 @@ async def test_split_feature_all_pbis_reuses_whole_move(client, project, pi, swi
 
 
 @pytest.mark.asyncio
+async def test_split_feature_can_make_the_swimline_it_lands_in(client, project, pi, swimline, pi2, feature):
+    pid, fid = project["system_id"], feature["system_id"]
+    await client.patch(f"/api/v1/features/{fid}", json={"swimlane_id": swimline["system_id"]})
+    await _create_pbi(client, pid, fid, "Stays")
+    moving = await _create_pbi(client, pid, fid, "Moves")
+
+    resp = await client.post(
+        f"/api/v1/features/{fid}/split",
+        json={"target_pi_id": pi2["system_id"], "new_swimline_name": "Team Beta", "pbi_ids": [moving["system_id"]]},
+    )
+    assert resp.status_code == 200, resp.text
+    lanes = (await client.get(f"/api/v1/pis/{pi2['system_id']}/swimlines")).json()
+    assert [lane["name"] for lane in lanes] == ["Team Beta"]
+    assert resp.json()["swimlane_id"] == lanes[0]["system_id"]
+
+
+@pytest.mark.asyncio
+async def test_split_feature_needs_exactly_one_swimline(client, project, pi, swimline, pi2, swimline2, feature):
+    pid, fid = project["system_id"], feature["system_id"]
+    await client.patch(f"/api/v1/features/{fid}", json={"swimlane_id": swimline["system_id"]})
+    moving = await _create_pbi(client, pid, fid, "Moves")
+    base = {"target_pi_id": pi2["system_id"], "pbi_ids": [moving["system_id"]]}
+
+    neither = await client.post(f"/api/v1/features/{fid}/split", json=base)
+    assert neither.status_code == 422
+    both = await client.post(
+        f"/api/v1/features/{fid}/split",
+        json={**base, "target_swimline_id": swimline2["system_id"], "new_swimline_name": "X"},
+    )
+    assert both.status_code == 422
+    taken = await client.post(f"/api/v1/features/{fid}/split", json={**base, "new_swimline_name": "team alpha"})
+    assert taken.status_code == 409
+    assert taken.json()["detail"]["error"] == "NAME_TAKEN"
+
+
+@pytest.mark.asyncio
 async def test_split_feature_requires_feature_in_pi(client, project, pi2, swimline2, feature):
     resp = await client.post(
         f"/api/v1/features/{feature['system_id']}/split",

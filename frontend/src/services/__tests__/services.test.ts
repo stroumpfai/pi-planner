@@ -146,8 +146,8 @@ describe('groupsApi', () => {
 
   it('create calls POST /swimlines/:id/groups', async () => {
     mockPost.mockResolvedValue({ data: {} } as never)
-    await groupsApi.create('sw-1', { name: 'Sprint 1', feature_system_id: 'f-1' })
-    expect(mockPost).toHaveBeenCalledWith('/swimlines/sw-1/groups', { name: 'Sprint 1', feature_system_id: 'f-1' })
+    await groupsApi.create('sw-1', { name: 'Sprint 1', feature_system_id: 'f-1', pbi_ids: ['p-1'] })
+    expect(mockPost).toHaveBeenCalledWith('/swimlines/sw-1/groups', { name: 'Sprint 1', feature_system_id: 'f-1', pbi_ids: ['p-1'] })
   })
 
   it('update calls PATCH /groups/:id', async () => {

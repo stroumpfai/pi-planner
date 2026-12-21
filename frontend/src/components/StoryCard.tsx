@@ -15,13 +15,19 @@ export const CARD_SURFACE_DONE = 'bg-band shadow-soft-sm'
 /** A card being dragged leaves this outline behind. */
 export const CARD_DRAGGING = 'opacity-40 border border-dashed border-blue-400'
 
-/** The visible text of a story: optional ID, then the title. */
+/**
+ * A story's line: icon, badges, title, effort. It wraps, so in a narrow card the
+ * effort pill drops to a second line, right-aligned, instead of leaving the card.
+ */
+export const STORY_LINE = 'flex flex-wrap items-start gap-1.5'
+
+/** The visible text of a story: optional ID, then the title. Never narrower than 3rem: past that, its line wraps. */
 export function StoryText({ pbi, fallbackTitle, muted = false }: { readonly pbi: PBI | undefined; readonly fallbackTitle: string; readonly muted?: boolean }) {
   const showIds = useSettingsStore((s) => s.showIds)
   const title = pbi?.title ?? fallbackTitle
   const tone = muted ? 'text-gray-500 dark:text-gray-400' : 'text-gray-700 dark:text-gray-200'
   return (
-    <span className={`line-clamp-2 wrap-break-word text-xs ${tone} flex-1 min-w-0`} title={title}>
+    <span className={`line-clamp-2 wrap-break-word text-xs ${tone} flex-1 min-w-12`} title={title}>
       {showIds && pbi?.id != null && <span className="font-mono text-gray-500 dark:text-gray-400">[{pbi.id}] </span>}
       {title}
     </span>
@@ -33,7 +39,7 @@ export function EffortPill({ pbi, projectId }: { readonly pbi: PBI | undefined; 
   const showEffortUnit = useSettingsStore((s) => s.showEffortUnit)
   if (pbi?.effort == null) return null
   return (
-    <span className="shrink-0 text-xs font-mono bg-band text-gray-500 dark:text-gray-400 px-1.5 py-0.5 rounded-full whitespace-nowrap">
+    <span className="ml-auto shrink-0 text-xs font-mono bg-band text-gray-500 dark:text-gray-400 px-1.5 py-0.5 rounded-full whitespace-nowrap">
       {pbi.effort}{showEffortUnit ? effortUnit : ''}
     </span>
   )
@@ -95,7 +101,7 @@ export function StoryCard({ pbi, projectId, onOpen, drag, leading, trailing, mut
         onKeyDown={press.onKeyDown}
         onClick={press.onClick}
         aria-label={`${pbi.title} — open`}
-        className="flex-1 min-w-0 flex items-start gap-1.5 px-2 py-1.5 rounded-xl2 cursor-pointer active:shadow-soft-inset focus:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-400"
+        className={`flex-1 min-w-0 ${STORY_LINE} px-2 py-1.5 rounded-xl2 cursor-pointer active:shadow-soft-inset focus:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-400`}
       >
         {progress && <ProgressIcon category={progress.category} state={progress.state} />}
         {pbi.item_type === 'bug' && <BugBadge />}

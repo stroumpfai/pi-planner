@@ -243,6 +243,11 @@ Every Feature and PBI has two identifiers:
 - Fixed width ~90–110px
 - Shows Features placed in swimlane with ungrouped PBIs
 - Drop target for Features from backlog
+- A feature card handles like a story card: a click on its header opens the
+  feature (read-only for readers and in a closed PI), a press held and moved
+  drags it; Enter opens it and Space picks it up. It has no separate Edit or
+  View-details button. Its "also in" links, "▸ PBIs" toggle and "← Backlog"
+  keep their own clicks
 - A feature's PBIs and bugs (under "▸ PBIs") are story cards, as in a sprint
   cell, with the same state icon, Bug badge and effort: a click opens one
   (read-only for readers), a drag moves it to a sprint or the tray; Enter opens
@@ -261,7 +266,25 @@ Every Feature and PBI has two identifiers:
 - A story ticked and then placed is no longer counted by "+ Group" or
   "→ Move to PI".
 - The Backlog page lists a feature's stories as the same cards: a click opens
-  one, and in edit mode a Delete button sits beside it.
+  one, and in edit mode a Delete button sits beside it. A click on a feature's
+  title there opens the feature, the same way.
+
+#### Backlog Column
+- Lists the project's backlog features (with search), to drag onto a swimlane
+- A feature card there handles like one on the board: a click on its title
+  opens the feature (read-only for readers), a press held and moved drags it
+  onto a swimlane; Enter opens it and Space picks it up
+- Its effort is the same purple badge as on the board, right-aligned beside
+  the title
+- A toggle under the title counts its children ("▸ 3 PBIs · 1 bug", or
+  "No PBIs") and lists them as story cards, so a feature's content can be
+  checked without placing it. A click opens one (read-only for readers); they
+  neither drag nor select, the feature being in no PI
+- 288 px wide by default; the board's sprint columns share what remains. Its
+  right edge resizes it (drag, or ← / → in 8 px steps) between 192 and 576 px,
+  and a double-click puts it back to 288 px. The width is kept per browser, as
+  is the board's feature column's (120–480 px, default 192 px, whose edge also
+  resets on a double-click)
 
 #### Action Tray
 Dragging an item to the bottom edge of the board, under its middle, raises a
@@ -278,6 +301,8 @@ is dragged. Its targets depend on what is dragged:
 | PBI or bug from the feature zone (unplanned only) | Next PI… · Delete… |
 
 - **Next PI… on a feature** lists every story. Unplanned, unfinished ones are ticked; a done one can be ticked; planned ones (in a sprint or a group) stay and cannot be ticked. What goes becomes a continuation in the target PI, or the feature moves when nothing stays.
+- **Work only moves forward along a feature's continuations.** Next PI…, → Move to PI and placing a feature on a board refuse a PI that holds an earlier part of the same feature or starts before one, and a PI that holds a later part or starts after one (`LINEAGE_ORDER`). The dialogs leave such PIs out, and on a continuation they say that cancelling it is how its stories go back. Splitting one feature twice into the same later PI stays allowed.
+- **The target swimline**, in Next PI… and in → Move to PI, defaults to the target PI's swimline named like the one the work leaves. When it has none — a later PI is often still empty — "+ New swimline…" is preselected with that name, which can be edited; the dialog refuses a name the PI already has. The swimline is created in the same request as the move, so a refused move leaves no empty lane behind.
 - **Delete… on a feature** names its stories and cards, and warns about each continuation in a later PI, which is deleted with it. It starts on Cancel.
 - A planned PBI is not draggable from the feature zone; it moves or is deleted with its card.
 - One item per drag; the feature card's checkbox selection keeps its own buttons.
@@ -298,7 +323,10 @@ is dragged. Its targets depend on what is dragged:
 
 #### Create Group
 1. Multi-select PBIs from same Feature (checkbox or Ctrl+click)
-2. "Create Group" action → enter group name (required, max 100 chars)
+2. "Create Group" action → enter group name (required, max 100 chars).
+   A group is never created empty: the action is offered only once at least
+   one story is ticked, and the API (and MCP `create_group`) refuses a group
+   without stories (422) or with an unknown story id (400 `PBI_NOT_FOUND`)
 3. Group appears in Feature zone (unassigned)
 4. User drags group to a sprint column
 

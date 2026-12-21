@@ -883,11 +883,19 @@ the home card and the board header flag each team that is behind, by name.
   make no difference is how people learn to ignore the badge.
 - The check is cheap: a handful of sprints per PI, computed on read.
 
-Surfaces: a badge on the PI board header and on the project's card on the home page — *"3 sprints
-differ from the team"* — opening the review dialog (§6.7). The card names the team that feeds it
-in a pill beside the badge (§7.0), so the stale project and the team that moved are visible
-together. The home page shows the badge only when the project is stale; "in sync" and "never
-pushed" stay on the board header.
+Surfaces, each carrying the same amber ⚠ so the warning is recognised wherever it shows:
+
+- **The PI board header** — *"⚠ 3 sprints differ from the team"*, or the quiet "in sync" /
+  "never pushed".
+- **The project's card on the home page** — ⚠ and the count, beside the pill naming the team
+  that feeds it (§7.0), so the stale project and the team that moved are visible together. A
+  tooltip gives the sentence with the team's name, and a click opens that team's Projects tab,
+  where "Update projects" starts the review (§6.7). The card shows the mark only when the
+  project is stale.
+- **The project's PI list** — ⚠ and the count beside each PI holding sprints that differ, with
+  the sentence as a tooltip. The list is beside the backlog and every board, so a warning seen
+  on the home page is found again inside the project. The status API reports the count per PI
+  (`stale_pis`) for this.
 
 `manual` projects are never stale — nothing is meant to flow into them.
 

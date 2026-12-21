@@ -4087,6 +4087,11 @@ export interface components {
             target_pi_id: string;
             /** Target Swimline Id */
             target_swimline_id?: string | null;
+            /**
+             * New Swimline Name
+             * @description Create a swimline of this name in the target PI, in the same transaction as the move
+             */
+            new_swimline_name?: string | null;
             /** Pbi Ids */
             pbi_ids?: string[] | null;
         };
@@ -4243,7 +4248,12 @@ export interface components {
             /** Target Pi Id */
             target_pi_id: string;
             /** Target Swimline Id */
-            target_swimline_id: string;
+            target_swimline_id?: string | null;
+            /**
+             * New Swimline Name
+             * @description Create a swimline of this name in the target PI, in the same transaction as the move
+             */
+            new_swimline_name?: string | null;
             /** Pbi Ids */
             pbi_ids: string[];
         };
@@ -4395,7 +4405,7 @@ export interface components {
             /** Feature System Id */
             feature_system_id: string;
             /** Pbi Ids */
-            pbi_ids?: string[];
+            pbi_ids: string[];
             /** Sprint Index */
             sprint_index?: number | null;
             /** Order Index */
@@ -6240,6 +6250,11 @@ export interface components {
             available_source: string;
             /** Stale Sprints */
             stale_sprints: number;
+            /**
+             * Stale Pis
+             * @default []
+             */
+            stale_pis?: components["schemas"]["StalePI"][];
             /** Last Pushed At */
             last_pushed_at: string | null;
         };
@@ -6877,6 +6892,18 @@ export interface components {
             end_date?: string | null;
             /** Iteration Path */
             iteration_path?: string | null;
+        };
+        /**
+         * StalePI
+         * @description One PI holding sprints a push would change, so the PI list can point at it.
+         */
+        StalePI: {
+            /** Pi Id */
+            pi_id: string;
+            /** Pi Name */
+            pi_name: string;
+            /** Stale Sprints */
+            stale_sprints: number;
         };
         /** SwimlineCreate */
         SwimlineCreate: {

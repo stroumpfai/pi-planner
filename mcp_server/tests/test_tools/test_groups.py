@@ -46,13 +46,13 @@ async def test_create_group_minimal(mock_backend, mock_ctx, patch_get_http_reque
     )
     result = await create_group(
         swimline_id=SWIMLINE_ID, project_id=PROJECT_ID,
-        name="Sprint 1 Stories", feature_id=FEATURE_ID, ctx=mock_ctx,
+        name="Sprint 1 Stories", feature_id=FEATURE_ID, pbi_ids=[PBI_ID_1], ctx=mock_ctx,
     )
     assert result["system_id"] == GROUP_ID
     body = _last_call_body(mock_backend, f"/swimlines/{SWIMLINE_ID}/groups")
     assert body["name"] == "Sprint 1 Stories"
     assert body["feature_system_id"] == FEATURE_ID
-    assert body["pbi_ids"] == []
+    assert body["pbi_ids"] == [PBI_ID_1]
 
 
 async def test_create_group_with_pbis(mock_backend, mock_ctx, patch_get_http_request):
@@ -131,7 +131,7 @@ async def test_create_group_passes_on_the_refusal_of_an_index_past_the_pi(
     with pytest.raises(MCPBackendError) as excinfo:
         await create_group(
             swimline_id=SWIMLINE_ID, project_id=PROJECT_ID,
-            name="Late", feature_id=FEATURE_ID, sprint_index=6, ctx=mock_ctx,
+            name="Late", feature_id=FEATURE_ID, pbi_ids=[PBI_ID_1], sprint_index=6, ctx=mock_ctx,
         )
     assert excinfo.value.code == "VALIDATION_ERROR"
     assert "SPRINT_NOT_IN_PI" in excinfo.value.message

@@ -1,5 +1,6 @@
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
 import { CapacityBar } from './CapacityBar'
+import { DisclosureIcon } from './DisclosureIcon'
 import { StalenessBadge } from './StalenessBadge'
 import { useIncrementTerm } from '@/hooks/useIncrementTerm'
 import type { PI, ProjectPushStatus } from '@/types'
@@ -134,9 +135,11 @@ export function BoardToolbar({
           type="button"
           onClick={() => onCollapseAll(!allCollapsed)}
           disabled={!hasSwimlanes}
-          className="px-2 py-1 text-xs font-medium text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-gray-200 disabled:text-gray-300 disabled:cursor-not-allowed"
+          className="inline-flex items-center gap-1.5 px-2 py-1 text-xs font-medium text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-gray-200 disabled:text-gray-300 disabled:cursor-not-allowed"
         >
-          {allCollapsed ? '⇕ Expand all' : '⇕ Collapse all'}
+          {/* The lanes' own icon, showing their state: closed when all are, open otherwise. */}
+          <DisclosureIcon open={!allCollapsed} />
+          {allCollapsed ? 'Expand all' : 'Collapse all'}
         </button>
       </div>
 

@@ -8,7 +8,9 @@ from app.schemas.common import UtcDatetime
 class GroupCreate(BaseModel):
     name: str = Field(..., max_length=100)
     feature_system_id: str
-    pbi_ids: list[str] = Field(default_factory=list)
+    # A group is made of stories: it is never created empty. One story placed on
+    # its own gets an implicit group from the placement routes instead.
+    pbi_ids: list[str] = Field(..., min_length=1)
     sprint_index: int | None = Field(None, ge=0)
     order_index: int | None = None
     is_implicit: bool = False

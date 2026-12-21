@@ -2,7 +2,7 @@ import { Link } from 'react-router'
 import { termOf } from '@/utils/incrementTerm'
 import { paths } from '@/routes/paths'
 import { ActionsMenu, type Action } from '@/components/ActionsMenu'
-import { StalenessBadge } from '@/components/StalenessBadge'
+import { StaleCountLink } from '@/components/StalenessBadge'
 import { TeamPill } from '@/components/TeamPill'
 import { fmtDate } from '@/utils/dates'
 import { formatShare } from '@/utils/shares'
@@ -39,14 +39,18 @@ interface Props {
 export function ProjectCard({ project, teams, variant, pushStatuses, actions }: Props) {
   const pi = project.current_pi
   const headingId = `project-card-${project.system_id}`
-  // The staleness badge asks for an action, so it is the one push state worth a
+  // The staleness mark asks for an action, so it is the one push state worth a
   // card's room; "in sync" and "never pushed" stay on the board header (§6.6).
-  const staleOf = (teamId: string) =>
-    pushStatuses.find(
-      (status) => status.team_id === teamId && status.available_source !== 'manual' && status.stale_sprints > 0,
-    ) ?? null
+  // A manual project is never behind: nothing is meant to flow into it.
+  const staleMark = (teamId: string) => {
+    const status = pushStatuses.find(
+      (each) => each.team_id === teamId && each.available_source !== 'manual',
+    )
+    return status
+      ? <StaleCountLink count={status.stale_sprints} teamName={status.team_name} teamId={status.team_id} />
+      : null
+  }
   const team = teams[0]
-  const laneStale = team ? staleOf(team.system_id) : null
 
   return (
     <article
@@ -107,22 +111,19 @@ export function ProjectCard({ project, teams, variant, pushStatuses, actions }: 
           <p className="text-xs text-gray-400 dark:text-gray-500">No current {termOf(project).one}</p>
         )}
         {variant === 'projects' ? (
-          // Several teams wrap onto further lines: each keeps its own badge beside it.
+          // Several teams wrap onto further lines: each keeps its own mark beside it.
           <div className="flex flex-wrap items-center gap-1.5 min-w-0">
             {teams.length === 0 && <TeamPill team={undefined} projectId={project.system_id} />}
-            {teams.map((served) => {
-              const stale = staleOf(served.system_id)
-              return (
-                <span key={served.system_id} className="inline-flex items-center gap-1.5 min-w-0">
-                  <TeamPill team={served} projectId={project.system_id} />
-                  {stale && <StalenessBadge status={stale} compact teamName={teams.length > 1 ? served.name : undefined} />}
-                </span>
-              )
-            })}
+            {teams.map((served) => (
+              <span key={served.system_id} className="inline-flex items-center gap-1.5 min-w-0">
+                <TeamPill team={served} projectId={project.system_id} />
+                {staleMark(served.system_id)}
+              </span>
+            ))}
           </div>
         ) : (
           <div className="flex items-center gap-1.5 min-w-0">
-            {laneStale && <StalenessBadge status={laneStale} compact />}
+            {team && staleMark(team.system_id)}
             {team && (
               <span
                 title={`Share of ${team.name}`}

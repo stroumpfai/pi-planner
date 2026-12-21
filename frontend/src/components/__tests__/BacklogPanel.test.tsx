@@ -1,13 +1,15 @@
 import { vi } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, fireEvent, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { DndContext } from '@dnd-kit/core'
 import { BacklogPanel } from '../BacklogPanel'
 import { BoardEditScope } from '@/hooks/useCanEditBoard'
 import { useAuthStore } from '@/stores/authStore'
+import { useSettingsStore } from '@/stores/settingsStore'
 import * as featuresService from '@/services/features'
-import type { Feature } from '@/types'
+import { OPEN_PRESS_MAX_MS } from '@/hooks/usePressToOpen'
+import type { Feature, PBI } from '@/types'
 
 // Nothing here is about the project record: an unset one reads as 'pts', which
 // is what these specs assert on. Mocked so rendering never reaches the network.
@@ -18,6 +20,19 @@ vi.mock('@/hooks/useProjects', async (importOriginal) => ({
 }))
 
 vi.mock('@/services/features')
+
+// No team serves the project: the forms draw no owner field.
+vi.mock('@/hooks/useProjectTeams', () => ({ useProjectTeams: () => ({ data: [] }) }))
+
+// The project's stories, split by feature for each card's PBI list.
+const pbisList = vi.fn()
+vi.mock('@/services/pbis', () => ({ pbisApi: { list: (...args: unknown[]) => pbisList(...args) } }))
+
+// An empty State List: the feature and story forms render their "(none)" State.
+vi.mock('@/services/states', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/services/states')>()
+  return { ...actual, statesApi: { ...actual.statesApi, list: vi.fn().mockResolvedValue([]) } }
+})
 
 const makeWrapper = () => {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
@@ -44,8 +59,16 @@ const makeFeature = (overrides: Partial<Feature> = {}): Feature => ({
   ...overrides,
 })
 
+const makeStory = (overrides: Partial<PBI> = {}): PBI => ({
+  system_id: 's-1', id: null, title: 'Login', item_type: 'story', effort: 3, group_id: null,
+  parent_feature_system_id: 'f-1', project_id: 'p-1',
+  ...overrides,
+} as PBI)
+
 beforeEach(() => {
   vi.clearAllMocks()
+  pbisList.mockResolvedValue([])
+  useAuthStore.setState({ user: null, isEditing: false })
 })
 
 describe('BacklogPanel', () => {
@@ -61,10 +84,11 @@ describe('BacklogPanel', () => {
     await waitFor(() => expect(screen.getByText('Auth')).toBeInTheDocument())
   })
 
-  it('renders effort badge', async () => {
+  it("renders effort as the board card's purple pill", async () => {
     vi.mocked(featuresService.featuresApi).list = vi.fn().mockResolvedValue([makeFeature()])
     render(<BacklogPanel projectId="p-1" />, { wrapper: makeWrapper() })
-    await waitFor(() => expect(screen.getByText('5pts')).toBeInTheDocument())
+    const pill = await screen.findByText('5pts')
+    expect(pill).toHaveClass('bg-purple-100', 'rounded-full')
   })
 
   it('shows [id] prefix when feature has user id', async () => {
@@ -109,6 +133,29 @@ describe('BacklogPanel', () => {
     await waitFor(() => expect(screen.getByText('1')).toBeInTheDocument())
     // Header should not show the total-effort span (which uses a space before the unit)
     expect(screen.queryByText(/^0 pts$/)).not.toBeInTheDocument()
+  })
+})
+
+describe('BacklogPanel width', () => {
+  beforeEach(() => useSettingsStore.setState({ backlogColumnWidth: 288 }))
+
+  it('is as wide as the stored backlog width', () => {
+    render(<BacklogPanel projectId="p-1" />, { wrapper: makeWrapper() })
+    expect(screen.getByTestId('backlog-panel')).toHaveStyle({ width: '288px' })
+  })
+
+  it('resizes from its right edge and resets on a double-click', () => {
+    render(<BacklogPanel projectId="p-1" />, { wrapper: makeWrapper() })
+    const handle = screen.getByRole('button', { name: 'Resize backlog column' })
+
+    fireEvent.mouseDown(handle, { clientX: 300 })
+    fireEvent.mouseMove(document, { clientX: 400 })
+    fireEvent.mouseUp(document)
+    expect(useSettingsStore.getState().backlogColumnWidth).toBe(388)
+    expect(screen.getByTestId('backlog-panel')).toHaveStyle({ width: '388px' })
+
+    fireEvent.doubleClick(handle)
+    expect(useSettingsStore.getState().backlogColumnWidth).toBe(288)
   })
 })
 
@@ -247,5 +294,105 @@ describe('BacklogPanel dragging', () => {
     render(<BoardEditScope piClosed><BacklogPanel projectId="p-1" /></BoardEditScope>, { wrapper: makeWrapper() })
     await screen.findByText('Auth')
     expect(item()).toHaveAttribute('aria-disabled', 'true')
+  })
+})
+
+describe('BacklogPanel feature card opens on a press', () => {
+  const face = () => screen.getByRole('button', { name: 'Auth — open' })
+
+  beforeEach(() => {
+    vi.mocked(featuresService.featuresApi).list = vi.fn().mockResolvedValue([makeFeature({ title: 'Auth' })])
+  })
+
+  it('opens an editable feature form in edit mode', async () => {
+    useAuthStore.setState({ isEditing: true })
+    render(<BacklogPanel projectId="p-1" />, { wrapper: makeWrapper() })
+    await screen.findByText('Auth')
+    fireEvent.pointerDown(face())
+    fireEvent.click(face())
+    const dialog = await screen.findByRole('dialog')
+    expect(within(dialog).getByLabelText(/title/i)).toHaveValue('Auth')
+    expect(within(dialog).getByLabelText(/title/i)).toBeEnabled()
+  })
+
+  it('opens a read-only feature form for a reader', async () => {
+    render(<BacklogPanel projectId="p-1" />, { wrapper: makeWrapper() })
+    await screen.findByText('Auth')
+    fireEvent.click(face())
+    const dialog = await screen.findByRole('dialog')
+    expect(within(dialog).getByLabelText(/title/i)).toBeDisabled()
+  })
+
+  it('opens on Enter', async () => {
+    render(<BacklogPanel projectId="p-1" />, { wrapper: makeWrapper() })
+    await screen.findByText('Auth')
+    fireEvent.keyDown(face(), { key: 'Enter' })
+    expect(await screen.findByRole('dialog')).toBeInTheDocument()
+  })
+
+  it('does not open after a long hold (a drag the user abandoned)', async () => {
+    useAuthStore.setState({ isEditing: true })
+    render(<BacklogPanel projectId="p-1" />, { wrapper: makeWrapper() })
+    await screen.findByText('Auth')
+    const now = vi.spyOn(Date, 'now').mockReturnValue(1_000)
+    fireEvent.pointerDown(face())
+    now.mockReturnValue(1_000 + OPEN_PRESS_MAX_MS + 1)
+    fireEvent.click(face())
+    now.mockRestore()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+})
+
+describe('BacklogPanel feature card stories', () => {
+  beforeEach(() => {
+    vi.mocked(featuresService.featuresApi).list = vi.fn().mockResolvedValue([
+      makeFeature({ title: 'Auth' }),
+      makeFeature({ system_id: 'f-2', id: 102, title: 'Billing' }),
+    ])
+  })
+
+  it("counts each feature's PBIs and bugs, from one request for the project", async () => {
+    pbisList.mockResolvedValue([
+      makeStory({ system_id: 's-1', title: 'Login' }),
+      makeStory({ system_id: 's-2', title: 'Logout' }),
+      makeStory({ system_id: 's-3', title: 'Crash', item_type: 'bug' }),
+    ])
+    render(<BacklogPanel projectId="p-1" />, { wrapper: makeWrapper() })
+    expect(await screen.findByRole('button', { name: /2 PBIs · 1 bug/ })).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.getByText('No PBIs')).toBeInTheDocument()
+    expect(pbisList).toHaveBeenCalledTimes(1)
+    expect(pbisList).toHaveBeenCalledWith('p-1', undefined)
+  })
+
+  it('lists the stories once expanded, and hides them again', async () => {
+    pbisList.mockResolvedValue([makeStory({ title: 'Login' }), makeStory({ system_id: 's-3', title: 'Crash', item_type: 'bug' })])
+    render(<BacklogPanel projectId="p-1" />, { wrapper: makeWrapper() })
+    const toggle = await screen.findByRole('button', { name: /1 PBI · 1 bug/ })
+    expect(screen.queryByText('Login')).not.toBeInTheDocument()
+    await userEvent.click(toggle)
+    expect(screen.getByRole('button', { name: 'Login — open' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Crash — open' })).toBeInTheDocument()
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument()
+    await userEvent.click(toggle)
+    expect(screen.queryByText('Login')).not.toBeInTheDocument()
+  })
+
+  it('opens a story read-only for a reader, without opening the feature', async () => {
+    pbisList.mockResolvedValue([makeStory({ title: 'Login' })])
+    render(<BacklogPanel projectId="p-1" />, { wrapper: makeWrapper() })
+    await userEvent.click(await screen.findByRole('button', { name: /1 PBI/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Login — open' }))
+    const dialog = await screen.findByRole('dialog')
+    expect(within(dialog).getByLabelText(/title/i)).toHaveValue('Login')
+    expect(within(dialog).getByLabelText(/title/i)).toBeDisabled()
+    expect(screen.getAllByRole('dialog')).toHaveLength(1)
+  })
+
+  it('does not drag the stories: the feature is in no PI', async () => {
+    useAuthStore.setState({ isEditing: true })
+    pbisList.mockResolvedValue([makeStory({ title: 'Login' })])
+    render(<BacklogPanel projectId="p-1" />, { wrapper: makeWrapper() })
+    await userEvent.click(await screen.findByRole('button', { name: /1 PBI/ }))
+    expect(screen.getByRole('button', { name: 'Login — open' })).not.toHaveAttribute('aria-roledescription')
   })
 })

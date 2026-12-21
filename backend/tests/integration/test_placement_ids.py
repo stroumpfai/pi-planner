@@ -30,9 +30,11 @@ async def _story(client, board: dict[str, str], title: str = "Story") -> str:
 
 
 async def _group(client, board: dict[str, str], name: str = "G") -> str:
+    """A group holding a story of its own: a group is never created empty."""
     resp = await client.post(
         f"/api/v1/swimlines/{board['lane']}/groups",
-        json={"name": name, "feature_system_id": board["feature"]},
+        json={"name": name, "feature_system_id": board["feature"],
+              "pbi_ids": [await _story(client, board, f"{name} story")]},
     )
     assert resp.status_code == 201
     return resp.json()["system_id"]
@@ -131,8 +133,10 @@ async def test_story_cannot_join_a_group_of_another_feature(client, boards):
     mine, _ = boards
     other = (await client.post(f"/api/v1/projects/{mine['project']}/features", json={"title": "Other"})).json()
     await client.patch(f"/api/v1/features/{other['system_id']}", json={"swimlane_id": mine["lane"]})
+    other_story = await _story(client, {**mine, "feature": other["system_id"]}, "Other story")
     other_group = (await client.post(
-        f"/api/v1/swimlines/{mine['lane']}/groups", json={"name": "Theirs", "feature_system_id": other["system_id"]}
+        f"/api/v1/swimlines/{mine['lane']}/groups",
+        json={"name": "Theirs", "feature_system_id": other["system_id"], "pbi_ids": [other_story]},
     )).json()["system_id"]
     story = await _story(client, mine)
     resp = await client.patch(f"/api/v1/pbis/{story}", json={"group_id": other_group})

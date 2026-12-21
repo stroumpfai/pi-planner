@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { CarryFeatureModal } from '../CarryFeatureModal'
 import { usePIs } from '@/hooks/usePIs'
 import { useSwimlinesForPI } from '@/hooks/useSwimlinesAndGroups'
-import { useCarryFeature, useCarryPlan } from '@/hooks/useFeatures'
+import { useCarryFeature, useCarryPlan, useFeatures } from '@/hooks/useFeatures'
 import type { CarryStory, Feature } from '@/types'
 
 vi.mock('@/hooks/useIncrementTerm', async () => {
@@ -54,8 +54,9 @@ beforeEach(() => {
   vi.clearAllMocks()
   vi.mocked(usePIs).mockReturnValue({ data: PIS } as unknown as ReturnType<typeof usePIs>)
   vi.mocked(useSwimlinesForPI).mockImplementation(
-    (piId: string) => ({ data: LANES[piId] ?? [] }) as unknown as ReturnType<typeof useSwimlinesForPI>,
+    (piId: string) => ({ data: LANES[piId] ?? [], isSuccess: true }) as unknown as ReturnType<typeof useSwimlinesForPI>,
   )
+  vi.mocked(useFeatures).mockReturnValue({ data: [] } as unknown as ReturnType<typeof useFeatures>)
   vi.mocked(useCarryFeature).mockReturnValue({ mutateAsync, isPending: false } as unknown as ReturnType<typeof useCarryFeature>)
 })
 
@@ -120,5 +121,35 @@ describe('CarryFeatureModal', () => {
     await userEvent.click(dialog.getByRole('button', { name: 'Carry 2 stories' }))
     expect(await dialog.findByText('Q3 is closed and takes no new work')).toBeInTheDocument()
     expect(onClose).not.toHaveBeenCalled()
+  })
+
+  it('proposes a new swimline named like the feature\'s own when the target has none, and sends its name', async () => {
+    vi.mocked(useSwimlinesForPI).mockImplementation(
+      (piId: string) => ({ data: piId === 'pi-1' ? LANES['pi-1'] : [], isSuccess: true }) as unknown as ReturnType<typeof useSwimlinesForPI>,
+    )
+    const dialog = renderModal()
+    expect(dialog.getByLabelText(/Target Swimline/)).toHaveValue('__new__')
+    const name = dialog.getByLabelText(/New swimline name/)
+    expect(name).toHaveValue('Payments')
+
+    await userEvent.clear(name)
+    expect(dialog.getByText('Name the new swimline.')).toBeInTheDocument()
+    expect(dialog.getByRole('button', { name: 'Carry 2 stories' })).toBeDisabled()
+
+    await userEvent.type(name, ' Checkout ')
+    mutateAsync.mockResolvedValue({})
+    await userEvent.click(dialog.getByRole('button', { name: 'Carry 2 stories' }))
+    expect(mutateAsync).toHaveBeenCalledWith({
+      featureId: 'f-1',
+      body: { target_pi_id: 'pi-2', new_swimline_name: 'Checkout', pbi_ids: expect.arrayContaining(['p-205', 'p-311']) },
+    })
+  })
+
+  it('offers a new swimline even where one of the same name exists, and refuses a twin', async () => {
+    const dialog = renderModal()
+    await userEvent.selectOptions(dialog.getByLabelText(/Target Swimline/), '+ New swimline…')
+    await userEvent.type(dialog.getByLabelText(/New swimline name/), 'payments')
+    expect(dialog.getByText('"Payments" already exists; pick it above.')).toBeInTheDocument()
+    expect(dialog.getByRole('button', { name: 'Carry 2 stories' })).toBeDisabled()
   })
 })

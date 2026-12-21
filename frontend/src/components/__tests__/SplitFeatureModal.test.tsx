@@ -2,10 +2,11 @@ import { vi } from 'vitest'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { SplitFeatureModal, moveTargets } from '../SplitFeatureModal'
+import { SplitFeatureModal, earlierParts, moveTargets } from '../SplitFeatureModal'
+import type { Feature } from '@/types'
 import { usePIs } from '@/hooks/usePIs'
 import { useSwimlinesForPI } from '@/hooks/useSwimlinesAndGroups'
-import { useSplitFeature } from '@/hooks/useFeatures'
+import { useFeatures, useSplitFeature } from '@/hooks/useFeatures'
 
 vi.mock('@/hooks/usePIs')
 vi.mock('@/hooks/useSwimlinesAndGroups')
@@ -42,7 +43,8 @@ const SWIMLINES = [
 beforeEach(() => {
   vi.clearAllMocks()
   vi.mocked(usePIs).mockReturnValue({ data: PIS } as ReturnType<typeof usePIs>)
-  vi.mocked(useSwimlinesForPI).mockReturnValue({ data: SWIMLINES } as ReturnType<typeof useSwimlinesForPI>)
+  vi.mocked(useSwimlinesForPI).mockReturnValue({ data: SWIMLINES, isSuccess: true } as ReturnType<typeof useSwimlinesForPI>)
+  vi.mocked(useFeatures).mockReturnValue({ data: [] } as unknown as ReturnType<typeof useFeatures>)
   vi.mocked(useSplitFeature).mockReturnValue({
     mutateAsync,
     isPending: false,
@@ -86,6 +88,41 @@ describe('SplitFeatureModal', () => {
       featureId: 'f-1',
       body: { target_pi_id: 'pi-2', target_swimline_id: 'sw-2b', pbi_ids: ['pbi-1', 'pbi-2'] },
     })
+  })
+
+  it('can move into a new swimline, named in the dialog', async () => {
+    mutateAsync.mockResolvedValue({})
+    render(<SplitFeatureModal {...defaultProps} />, { wrapper: makeWrapper() })
+
+    await userEvent.selectOptions(screen.getByLabelText(/target pi/i), 'pi-2')
+    await userEvent.selectOptions(screen.getByLabelText(/target swimline/i), '+ New swimline…')
+    expect(screen.getByRole('button', { name: /move 2 pbis/i })).toBeDisabled()
+    await userEvent.type(screen.getByLabelText(/new swimline name/i), 'Team Gamma')
+    await userEvent.click(screen.getByRole('button', { name: /move 2 pbis/i }))
+
+    expect(mutateAsync).toHaveBeenCalledWith({
+      featureId: 'f-1',
+      body: { target_pi_id: 'pi-2', new_swimline_name: 'Team Gamma', pbi_ids: ['pbi-1', 'pbi-2'] },
+    })
+  })
+
+  it("never offers a PI holding an earlier part of the feature, and points at the cancel", () => {
+    // f-1 continues f-0, which sits in PI 2: the stories cannot go back there.
+    vi.mocked(useFeatures).mockReturnValue({
+      data: [
+        { system_id: 'f-0', location: 'pi', pi_id: 'pi-2', continued_from_feature_id: null },
+        { system_id: 'f-1', location: 'pi', pi_id: 'pi-1', continued_from_feature_id: 'f-0' },
+      ],
+    } as unknown as ReturnType<typeof useFeatures>)
+    render(<SplitFeatureModal {...defaultProps} />, { wrapper: makeWrapper() })
+    const options = screen.getAllByRole('option').map((o) => o.textContent)
+    expect(options).not.toContain('PI 2')
+    expect(screen.getByText('To bring these stories back to PI 2, cancel the continuation instead.')).toBeInTheDocument()
+  })
+
+  it('says nothing about cancelling for a feature that continues nothing', () => {
+    render(<SplitFeatureModal {...defaultProps} />, { wrapper: makeWrapper() })
+    expect(screen.queryByText(/cancel the continuation/)).not.toBeInTheDocument()
   })
 
   it('shows error message on mutation failure', async () => {
@@ -148,7 +185,7 @@ describe('SplitFeatureModal defaults', () => {
   it('preselects the swimline named like the one the stories leave', async () => {
     const current = [{ ...SWIMLINES[0], system_id: 'sw-1x', pi_id: 'pi-1', name: ' team beta ' }]
     vi.mocked(useSwimlinesForPI).mockImplementation(
-      (piId: string) => ({ data: piId === 'pi-1' ? current : SWIMLINES }) as ReturnType<typeof useSwimlinesForPI>,
+      (piId: string) => ({ data: piId === 'pi-1' ? current : SWIMLINES, isSuccess: true }) as ReturnType<typeof useSwimlinesForPI>,
     )
     render(<SplitFeatureModal {...defaultProps} currentSwimlaneId="sw-1x" />, { wrapper: makeWrapper() })
     await waitFor(() => expect(screen.getByLabelText(/target swimline/i)).toHaveValue('sw-2b'))
@@ -158,5 +195,15 @@ describe('SplitFeatureModal defaults', () => {
   it('leaves the swimline to the user when no name matches', () => {
     render(<SplitFeatureModal {...defaultProps} currentSwimlaneId="nowhere" />, { wrapper: makeWrapper() })
     expect(screen.getByLabelText(/target swimline/i)).toHaveValue('')
+  })
+})
+
+describe('earlierParts', () => {
+  const f = (id: string, from: string | null) => ({ system_id: id, continued_from_feature_id: from }) as Feature
+
+  it('walks back to the root, nearest first, and stops on a cycle', () => {
+    expect(earlierParts('c', [f('a', null), f('b', 'a'), f('c', 'b')]).map((x) => x.system_id)).toEqual(['b', 'a'])
+    expect(earlierParts('a', [f('a', 'b'), f('b', 'a')]).map((x) => x.system_id)).toEqual(['b'])
+    expect(earlierParts(null, [f('a', null)])).toEqual([])
   })
 })

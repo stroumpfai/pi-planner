@@ -3,13 +3,13 @@ import type { Feature } from '@/types'
 import { FeatureFormModal } from './FeatureFormModal'
 import { ConfirmDialog } from './ConfirmDialog'
 import { PBIList } from './PBIList'
-import { ItemEditButton } from './ItemEditButton'
 import { ItemDeleteButton } from './ItemDeleteButton'
 import { useUpdateFeature, useDeleteFeature } from '@/hooks/useFeatures'
 import { useAuthStore } from '@/stores/authStore'
-import { useEffortUnit } from '@/hooks/useProjects'
 import { useSettingsStore } from '@/stores/settingsStore'
 import { PlaceholderBadge } from './PlaceholderBadge'
+import { FeatureEffortBadge } from './FeatureEffortBadge'
+import { DisclosureIcon } from './DisclosureIcon'
 
 interface Props {
   readonly feature: Feature
@@ -21,16 +21,12 @@ export function FeatureRow({ feature, projectId }: Props) {
   const [editing, setEditing] = useState(false)
   const [confirming, setConfirming] = useState(false)
   const isEditing = useAuthStore((s) => s.isEditing)
-  const effortUnit = useEffortUnit(projectId)
   const showIds = useSettingsStore((s) => s.showIds)
-  const showEffortUnit = useSettingsStore((s) => s.showEffortUnit)
 
   const updateFeature = useUpdateFeature(projectId)
   const deleteFeature = useDeleteFeature(projectId)
 
   const displayId = showIds && feature.id != null ? `[${feature.id}] ` : ''
-  const unitSuffix = showEffortUnit ? effortUnit : ''
-  const effortLabel = feature.effort == null ? null : `${feature.effort}${unitSuffix}`
 
   return (
     <div className="border-b border-gray-100 dark:border-gray-700 last:border-0">
@@ -38,31 +34,31 @@ export function FeatureRow({ feature, projectId }: Props) {
         {/* Expand toggle */}
         <button
           onClick={() => setExpanded((e) => !e)}
-          className="text-gray-400 dark:text-gray-500 hover:text-gray-600 dark:hover:text-gray-300 w-5 text-xs shrink-0"
+          className="flex items-center justify-center text-gray-400 dark:text-gray-500 hover:text-gray-600 dark:hover:text-gray-300 w-5 shrink-0"
           aria-label={expanded ? 'Collapse' : 'Expand'}
+          aria-expanded={expanded}
         >
-          {expanded ? '▾' : '▸'}
+          <DisclosureIcon open={expanded} />
         </button>
 
-        {/* Title */}
-        <span className="flex-1 text-sm text-gray-900 dark:text-gray-100 truncate">
+        {/* Title — a click opens the feature, editable in edit mode and read-only
+            otherwise, as a press on a card does on the board. */}
+        <button
+          type="button"
+          onClick={() => setEditing(true)}
+          aria-label={`${feature.title} — open`}
+          className="flex-1 min-w-0 text-left text-sm text-gray-900 dark:text-gray-100 truncate cursor-pointer rounded-sm hover:text-blue-600 dark:hover:text-blue-400 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-400"
+        >
           {displayId && <span className="font-mono text-gray-500 dark:text-gray-400">{displayId}</span>}
           {feature.title}
           <PlaceholderBadge feature={feature} />
-        </span>
+        </button>
 
-        {/* Trailing controls, mirroring the cards: delete, view/edit, effort.
+        {/* Trailing controls, mirroring the cards: delete, effort.
             Delete is hover-revealed and only in edit mode. */}
         {isEditing && <ItemDeleteButton onActivate={() => setConfirming(true)} />}
 
-        <ItemEditButton editable={isEditing} onActivate={() => setEditing(true)} />
-
-        {/* Effort badge */}
-        {effortLabel && (
-          <span className="text-xs bg-purple-100 dark:bg-purple-900/40 text-purple-700 dark:text-purple-300 rounded-full shadow-soft-sm px-1.5 py-0.5 font-medium shrink-0">
-            {effortLabel}
-          </span>
-        )}
+        <FeatureEffortBadge feature={feature} projectId={projectId} />
       </div>
 
       {expanded && (

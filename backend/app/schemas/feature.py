@@ -1,7 +1,7 @@
 from datetime import date
 from typing import Any, Literal
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 from app.schemas.common import UtcDatetime
 from app.schemas.group import UnscheduledGroup
@@ -33,10 +33,35 @@ class FeatureUpdate(BaseModel):
     team_id: str | None = None
 
 
+NewSwimlineName = Field(
+    None,
+    max_length=100,
+    description="Create a swimline of this name in the target PI, in the same transaction as the move",
+)
+
+
+def _clean_new_name(value: str | None) -> str | None:
+    if value is None:
+        return None
+    if not value.strip():
+        raise ValueError("A new swimline needs a name")
+    return value.strip()
+
+
 class FeatureSplitRequest(BaseModel):
     target_pi_id: str
-    target_swimline_id: str
+    target_swimline_id: str | None = None
+    """An existing swimline of the target PI; or give ``new_swimline_name``."""
+    new_swimline_name: str | None = NewSwimlineName
     pbi_ids: list[str] = Field(..., min_length=1)
+
+    _clean = field_validator("new_swimline_name")(_clean_new_name)
+
+    @model_validator(mode="after")
+    def _one_swimline(self) -> "FeatureSplitRequest":
+        if (self.target_swimline_id is None) == (self.new_swimline_name is None):
+            raise ValueError("Give either target_swimline_id or new_swimline_name")
+        return self
 
 
 class FeatureResponse(BaseModel):
@@ -135,9 +160,18 @@ class FeatureCarryPlan(BaseModel):
 class FeatureCarryRequest(BaseModel):
     target_pi_id: str
     target_swimline_id: str | None = None
-    """Omitted: the target PI's swimline named like the feature's own."""
+    """Omitted, with no ``new_swimline_name``: the target PI's swimline named like the feature's own."""
+    new_swimline_name: str | None = NewSwimlineName
     pbi_ids: list[str] | None = None
     """Omitted: the plan's preselection. Every id must be an unplanned story of the feature."""
+
+    _clean = field_validator("new_swimline_name")(_clean_new_name)
+
+    @model_validator(mode="after")
+    def _at_most_one_swimline(self) -> "FeatureCarryRequest":
+        if self.target_swimline_id is not None and self.new_swimline_name is not None:
+            raise ValueError("Give target_swimline_id or new_swimline_name, not both")
+        return self
 
 
 class DeletedFeature(BaseModel):

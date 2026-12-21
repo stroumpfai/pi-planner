@@ -48,6 +48,7 @@ from app.schemas.team_push import (
     ProjectPushStatus,
     PushPreview,
     PushSprintRow,
+    StalePI,
 )
 from app.services.allocation_timeline import Allocation, Assignment, clamp, project_window
 from app.services.clock import utc_today
@@ -422,6 +423,15 @@ async def push_one(
     )
 
 
+def stale_by_pi(stale: list[PushSprintRow]) -> list[StalePI]:
+    """The changed rows counted per PI, keeping the order the rows came in."""
+    by_pi: dict[str, StalePI] = {}
+    for row in stale:
+        entry = by_pi.setdefault(row.pi_id, StalePI(pi_id=row.pi_id, pi_name=row.pi_name, stale_sprints=0))
+        entry.stale_sprints += 1
+    return list(by_pi.values())
+
+
 async def status_for(db: AsyncSession, project_id: str | None = None) -> list[ProjectPushStatus]:
     """Staleness for every served project, or for one of them.
 
@@ -442,6 +452,7 @@ async def status_for(db: AsyncSession, project_id: str | None = None) -> list[Pr
         if context is None:  # pragma: no cover - unassigned between the two reads
             continue
         rows = [] if context.is_manual else await compute_rows(db, context)
+        stale = changed(rows)
         pushed = [row.available_pushed_at for row in rows if row.available_pushed_at]
         current = context.current
         statuses.append(
@@ -454,7 +465,8 @@ async def status_for(db: AsyncSession, project_id: str | None = None) -> list[Pr
                 share_days=current.share_days,
                 remaining=current.remaining,
                 available_source=context.served.available_source,
-                stale_sprints=len(changed(rows)),
+                stale_sprints=len(stale),
+                stale_pis=stale_by_pi(stale),
                 last_pushed_at=max(pushed) if pushed else None,
             )
         )

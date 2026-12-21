@@ -365,6 +365,14 @@ async def test_create_group_sprint_index_bounds():
 
 
 @pytest.mark.asyncio
+async def test_create_group_needs_at_least_one_pbi():
+    """A group is never created empty: pbi_ids is required and non-empty."""
+    schema = await _get_tool_schema(groups_mcp, "create_group")
+    assert "pbi_ids" in schema.get("required", [])
+    assert schema["properties"]["pbi_ids"].get("minItems") == 1
+
+
+@pytest.mark.asyncio
 async def test_set_sprint_capacities_length_constraint():
     schema = await _get_tool_schema(workflows_mcp, "set_sprint_capacities")
     props = schema.get("properties", {})

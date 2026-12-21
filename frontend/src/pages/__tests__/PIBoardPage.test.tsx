@@ -64,6 +64,11 @@ vi.mock('@/hooks/usePIEvents', () => ({
   useUpdatePIEvent: () => ({ mutate: vi.fn(), isPending: false }),
   useDeletePIEvent: () => ({ mutate: vi.fn(), isPending: false }),
 }))
+// The backlog column counts each feature's stories from one project-wide list.
+vi.mock('@/services/pbis', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/services/pbis')>()
+  return { ...actual, pbisApi: { ...actual.pbisApi, list: vi.fn().mockResolvedValue([]) } }
+})
 vi.mock('@/hooks/useFeatures', () => ({
   useFeatures: () => ({ data: [] }),
   useUpdateFeature: () => ({ mutate: vi.fn() }),
@@ -270,6 +275,8 @@ describe('PIBoardPage export buttons', () => {
     render(<PIBoardPage projectId="proj-1" piId="pi-1" />, { wrapper: makeWrapper() })
 
     const collapseBtn = await screen.findByRole('button', { name: /collapse all/i })
+    // The lanes' own triangle: open while any lane is.
+    expect(collapseBtn.querySelector('svg')).toHaveClass('rotate-90')
     await userEvent.click(collapseBtn)
 
     expect(useSwimlaneCollapseStore.getState().isCollapsed('pi-1', 'sw-1')).toBe(true)
@@ -282,6 +289,7 @@ describe('PIBoardPage export buttons', () => {
 
     expect(screen.queryByRole('button', { name: /collapse all/i })).not.toBeInTheDocument()
     const expandBtn = await screen.findByRole('button', { name: /expand all/i })
+    expect(expandBtn.querySelector('svg')).not.toHaveClass('rotate-90')
     await userEvent.click(expandBtn)
 
     expect(useSwimlaneCollapseStore.getState().isCollapsed('pi-1', 'sw-1')).toBe(false)

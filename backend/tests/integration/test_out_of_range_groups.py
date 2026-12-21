@@ -37,18 +37,25 @@ async def board(client, db):
         f"/api/v1/projects/{project_id}/features", json={"title": "Billing"},
     )).json()["system_id"]
     await client.patch(f"/api/v1/features/{feature_id}", json={"swimlane_id": long_sl})
+    stories = [
+        (await client.post(
+            f"/api/v1/projects/{project_id}/pbis",
+            json={"title": title, "parent_feature_system_id": feature_id},
+        )).json()["system_id"]
+        for title in ("Late story", "Early story")
+    ]
     late = (await client.post(
         f"/api/v1/swimlines/{long_sl}/groups",
-        json={"name": "Late", "feature_system_id": feature_id, "sprint_index": 5},
+        json={"name": "Late", "feature_system_id": feature_id, "sprint_index": 5, "pbi_ids": [stories[0]]},
     )).json()
     early = (await client.post(
         f"/api/v1/swimlines/{long_sl}/groups",
-        json={"name": "Early", "feature_system_id": feature_id, "sprint_index": 1},
+        json={"name": "Early", "feature_system_id": feature_id, "sprint_index": 1, "pbi_ids": [stories[1]]},
     )).json()
     return {
         "project_id": project_id, "feature_id": feature_id,
         "long_pi": long_pi, "short_pi": short_pi, "short_sl": short_sl,
-        "late": late, "early": early,
+        "late": late, "early": early, "stories": stories,
     }
 
 
@@ -96,7 +103,8 @@ async def test_splitting_every_story_moves_the_feature_and_unschedules_the_same_
     )).json()
     resp = await client.post(
         f"/api/v1/features/{board['feature_id']}/split",
-        json={"target_pi_id": board["short_pi"], "target_swimline_id": board["short_sl"], "pbi_ids": [story["system_id"]]},
+        json={"target_pi_id": board["short_pi"], "target_swimline_id": board["short_sl"],
+              "pbi_ids": [*board["stories"], story["system_id"]]},
     )
     assert resp.status_code == 200, resp.text
     assert [g["name"] for g in resp.json()["unscheduled_groups"]] == ["Late"]
@@ -104,15 +112,18 @@ async def test_splitting_every_story_moves_the_feature_and_unschedules_the_same_
 
 @pytest.mark.asyncio
 async def test_carrying_a_feature_whole_unschedules_the_same_way(client, board):
-    # An unplanned story and two empty named groups: carrying every story moves
-    # the feature itself, groups included.
+    # An unplanned story and two named groups left empty (their stories taken
+    # out): carrying every story moves the feature itself, groups included.
+    for planned in board["stories"]:
+        out = await client.patch(f"/api/v1/pbis/{planned}", json={"group_id": None})
+        assert out.status_code == 200, out.text
     story = (await client.post(
         f"/api/v1/projects/{board['project_id']}/pbis",
         json={"title": "S", "parent_feature_system_id": board["feature_id"]},
     )).json()
     resp = await client.post(
         f"/api/v1/features/{board['feature_id']}/carry",
-        json={"target_pi_id": board["short_pi"], "pbi_ids": [story["system_id"]]},
+        json={"target_pi_id": board["short_pi"], "pbi_ids": [*board["stories"], story["system_id"]]},
     )
     assert resp.status_code == 200, resp.text
     assert resp.json()["system_id"] == board["feature_id"]

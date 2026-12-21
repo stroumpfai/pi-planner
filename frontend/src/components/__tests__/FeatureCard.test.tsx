@@ -10,6 +10,7 @@ import { usePIs } from '@/hooks/usePIs'
 import { usePBIs } from '@/hooks/usePBIs'
 import { useSwimlinesForPI } from '@/hooks/useSwimlinesAndGroups'
 import { useEffortUnit } from '@/hooks/useProjects'
+import { OPEN_PRESS_MAX_MS } from '@/hooks/usePressToOpen'
 import type { Feature } from '@/types'
 
 // No team serves the project here: the owner field draws nothing (ADR 0027).
@@ -171,14 +172,16 @@ describe('FeatureCard cancel-continuation action', () => {
   })
 })
 
-describe('FeatureCard edit / view affordance', () => {
-  it('shows an Edit icon opening an editable modal when holding the lock', async () => {
+describe('FeatureCard opens on a press, like a story card', () => {
+  const face = () => screen.getByRole('button', { name: 'Auth Feature — open' })
+
+  it('opens an editable form when holding the lock', async () => {
     mockCommonHooks([baseFeature])
     useAuthStore.setState({ user: null, isEditing: true })
     renderWithDnd(<FeatureCard feature={baseFeature} projectId="p-1" />)
 
-    expect(screen.queryByRole('button', { name: 'View details' })).not.toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Edit' }))
+    fireEvent.pointerDown(face())
+    fireEvent.click(face())
 
     const dialog = await screen.findByRole('dialog')
     expect(within(dialog).getByLabelText(/title/i)).toHaveValue('Auth Feature')
@@ -186,18 +189,68 @@ describe('FeatureCard edit / view affordance', () => {
     expect(within(dialog).getByRole('button', { name: /save/i })).toBeInTheDocument()
   })
 
-  it('shows a View-details icon opening a read-only modal when not holding the lock', async () => {
+  it('opens a read-only form when not holding the lock', async () => {
     mockCommonHooks([baseFeature])
-    useAuthStore.setState({ user: null, isEditing: false })
     renderWithDnd(<FeatureCard feature={baseFeature} projectId="p-1" />)
 
-    expect(screen.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'View details' }))
+    fireEvent.click(face())
 
     const dialog = await screen.findByRole('dialog')
     expect(within(dialog).getByLabelText(/title/i)).toBeDisabled()
     expect(within(dialog).queryByRole('button', { name: /save/i })).not.toBeInTheDocument()
     expect(within(dialog).getByRole('button', { name: /close/i })).toBeInTheDocument()
+  })
+
+  it('opens on Enter', async () => {
+    mockCommonHooks([baseFeature])
+    renderWithDnd(<FeatureCard feature={baseFeature} projectId="p-1" />)
+    fireEvent.keyDown(face(), { key: 'Enter' })
+    expect(await screen.findByRole('dialog')).toBeInTheDocument()
+  })
+
+  it('does not open after a long hold (a drag the user abandoned)', () => {
+    mockCommonHooks([baseFeature])
+    useAuthStore.setState({ user: null, isEditing: true })
+    renderWithDnd(<FeatureCard feature={baseFeature} projectId="p-1" />)
+    const now = vi.spyOn(Date, 'now').mockReturnValue(1_000)
+    fireEvent.pointerDown(face())
+    now.mockReturnValue(1_000 + OPEN_PRESS_MAX_MS + 1)
+    fireEvent.click(face())
+    now.mockRestore()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('has no separate Edit / View-details button', () => {
+    mockCommonHooks([baseFeature])
+    useAuthStore.setState({ user: null, isEditing: true })
+    renderWithDnd(<FeatureCard feature={baseFeature} projectId="p-1" />)
+    expect(screen.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'View details' })).not.toBeInTheDocument()
+  })
+
+  it('does not open from the PBI toggle or the Backlog action', () => {
+    mockCommonHooks([baseFeature])
+    useAuthStore.setState({ user: null, isEditing: true })
+    renderWithDnd(<FeatureCard feature={baseFeature} projectId="p-1" />)
+    fireEvent.click(screen.getByTitle('Select PBIs to group'))
+    fireEvent.click(screen.getByRole('button', { name: '← Backlog' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+})
+
+describe('FeatureCard grouping', () => {
+  it('offers no empty group: nothing to create until a PBI is ticked', () => {
+    mockCommonHooks([baseFeature])
+    vi.mocked(usePBIs).mockReturnValue({
+      data: [{ system_id: 'p-1', id: 1, title: 'Login', group_id: null, parent_feature_system_id: 'f-1', item_type: 'story', effort: null }],
+      isLoading: false,
+    } as unknown as ReturnType<typeof usePBIs>)
+    vi.mocked(useFeature).mockReturnValue({ data: undefined } as unknown as ReturnType<typeof useFeature>)
+    useAuthStore.setState({ user: null, isEditing: true })
+    renderWithDnd(<FeatureCard feature={baseFeature} projectId="p-1" />)
+    fireEvent.click(screen.getByTitle('Select PBIs to group'))
+    expect(screen.queryByRole('button', { name: /new group/i })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /\+ group/i })).not.toBeInTheDocument()
   })
 })
 
@@ -274,7 +327,7 @@ describe('FeatureCard stories to place', () => {
     mockCommonHooks([baseFeature])
     withStories(story('a', null), story('b', 'g-1'), story('c', null))
     renderWithDnd(<FeatureCard feature={baseFeature} projectId="p-1" />)
-    expect(screen.getByTitle('Select PBIs to group')).toHaveTextContent('▸ 2 to place')
+    expect(screen.getByTitle('Select PBIs to group')).toHaveTextContent(/^2 to place$/)
     expect(screen.queryByTitle('All PBIs assigned to sprints')).not.toBeInTheDocument()
   })
 
@@ -282,7 +335,7 @@ describe('FeatureCard stories to place', () => {
     mockCommonHooks([baseFeature])
     withStories(story('a', 'g-1'), story('b', 'g-2'))
     renderWithDnd(<FeatureCard feature={baseFeature} projectId="p-1" />)
-    expect(screen.getByTitle('Select PBIs to group')).toHaveTextContent('▸ All placed')
+    expect(screen.getByTitle('Select PBIs to group')).toHaveTextContent(/^All placed$/)
     expect(screen.getByText('5pts')).toBeInTheDocument()
     expect(screen.getByTitle('All PBIs assigned to sprints')).toBeInTheDocument()
   })
@@ -291,7 +344,7 @@ describe('FeatureCard stories to place', () => {
     mockCommonHooks([baseFeature])
     withStories()
     renderWithDnd(<FeatureCard feature={baseFeature} projectId="p-1" />)
-    expect(screen.getByTitle('Select PBIs to group')).toHaveTextContent('▸ No PBIs')
+    expect(screen.getByTitle('Select PBIs to group')).toHaveTextContent(/^No PBIs$/)
   })
 
   it('leaves a ticked story out of "+ Group" once it is placed', () => {

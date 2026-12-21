@@ -16,6 +16,7 @@ import { fmtDateTime, fmtLocalDate } from '@/utils/dates'
 import { ConfirmDialog } from './ConfirmDialog'
 import { PasswordStrengthBar } from './PasswordStrengthBar'
 import type { User, ApiKey, ApiKeyCreate, ApiKeyCreateResponse } from '@/types'
+import { DisclosureIcon } from './DisclosureIcon'
 
 type Role = 'admin' | 'editor' | 'reader'
 
@@ -533,6 +534,7 @@ function UserCard({ user, currentUsername, onDeleted }: UserCardProps) {
         <button
           type="button"
           onClick={() => setExpanded((e) => !e)}
+          aria-expanded={expanded}
           className="w-full flex items-center gap-3 px-4 py-3 text-left hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors"
         >
           <span className="flex-1 min-w-0">
@@ -544,7 +546,7 @@ function UserCard({ user, currentUsername, onDeleted }: UserCardProps) {
           <span className={`inline-flex items-center px-2 py-0.5 rounded-sm text-xs font-medium uppercase tracking-wide ${ROLE_BADGE[user.role]}`}>
             {user.role}
           </span>
-          <span className="text-gray-400 dark:text-gray-500 text-xs">{expanded ? '▾' : '▸'}</span>
+          <DisclosureIcon open={expanded} className="text-gray-400 dark:text-gray-500" />
         </button>
 
         {expanded && (
@@ -704,7 +706,8 @@ function AddUserForm({ onCreated }: { readonly onCreated: () => void }) {
         onClick={() => setOpen(true)}
         className="w-full flex items-center gap-2 px-4 py-3 text-sm font-medium text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/30 border border-dashed border-blue-300 dark:border-blue-700 rounded-md transition-colors"
       >
-        <span>▾ Add User</span>
+        <DisclosureIcon open={false} />
+        <span>Add User</span>
       </button>
     )
   }

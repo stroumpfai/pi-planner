@@ -419,9 +419,14 @@ async def test_a_running_increment_is_shortened_by_going_back_to_draft(client):
     lane = (await client.post(f"/api/v1/pis/{pi_id}/swimlines", json={"name": "Lane"})).json()
     feature = (await client.post(f"/api/v1/projects/{pid}/features", json={"title": "Billing"})).json()
     await client.patch(f"/api/v1/features/{feature['system_id']}", json={"swimlane_id": lane["system_id"]})
+    story = (await client.post(
+        f"/api/v1/projects/{pid}/pbis",
+        json={"title": "Invoice", "parent_feature_system_id": feature["system_id"]},
+    )).json()
     group = (await client.post(
         f"/api/v1/swimlines/{lane['system_id']}/groups",
-        json={"name": "Last", "feature_system_id": feature["system_id"], "sprint_index": 4},
+        json={"name": "Last", "feature_system_id": feature["system_id"], "sprint_index": 4,
+              "pbi_ids": [story["system_id"]]},
     )).json()
     forecast_url = f"/api/v1/pis/{pi_id}/forecast"
 

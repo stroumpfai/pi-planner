@@ -41,12 +41,25 @@ async def pbi(client, project, feature):
     )).json()
 
 
-@pytest.fixture
-async def group(client, swimline, feature):
+async def _story(client, project: dict, feature: dict, title: str = "Story") -> str:
     return (await client.post(
+        f"/api/v1/projects/{project['system_id']}/pbis",
+        json={"title": title, "parent_feature_system_id": feature["system_id"]},
+    )).json()["system_id"]
+
+
+async def _create(client, project: dict, swimline: dict, feature: dict, name: str, **extra):
+    """POST a group holding a fresh story of *feature*: a group is never empty."""
+    return await client.post(
         f"/api/v1/swimlines/{swimline['system_id']}/groups",
-        json={"name": "Sprint Group", "feature_system_id": feature["system_id"]},
-    )).json()
+        json={"name": name, "feature_system_id": feature["system_id"],
+              "pbi_ids": [await _story(client, project, feature, f"{name} story")], **extra},
+    )
+
+
+@pytest.fixture
+async def group(client, project, swimline, feature):
+    return (await _create(client, project, swimline, feature, "Sprint Group")).json()
 
 
 # ── List ──────────────────────────────────────────────────────────────────────
@@ -59,26 +72,19 @@ async def test_list_groups_empty(client, swimline):
 
 
 @pytest.mark.asyncio
-async def test_list_groups_returns_all(client, swimline, feature):
-    sid = swimline["system_id"]
-    fid = feature["system_id"]
-    await client.post(f"/api/v1/swimlines/{sid}/groups", json={"name": "G1", "feature_system_id": fid})
-    await client.post(f"/api/v1/swimlines/{sid}/groups", json={"name": "G2", "feature_system_id": fid})
-    resp = await client.get(f"/api/v1/swimlines/{sid}/groups")
+async def test_list_groups_returns_all(client, project, swimline, feature):
+    await _create(client, project, swimline, feature, "G1")
+    await _create(client, project, swimline, feature, "G2")
+    resp = await client.get(f"/api/v1/swimlines/{swimline['system_id']}/groups")
     assert len(resp.json()) == 2
 
 
 @pytest.mark.asyncio
-async def test_list_groups_ordered_by_sprint_then_order(client, swimline, feature):
-    sid = swimline["system_id"]
-    fid = feature["system_id"]
-    await client.post(f"/api/v1/swimlines/{sid}/groups",
-                      json={"name": "G-sprint2", "feature_system_id": fid, "sprint_index": 2})
-    await client.post(f"/api/v1/swimlines/{sid}/groups",
-                      json={"name": "G-sprint1", "feature_system_id": fid, "sprint_index": 1})
-    await client.post(f"/api/v1/swimlines/{sid}/groups",
-                      json={"name": "G-unassigned", "feature_system_id": fid})
-    resp = await client.get(f"/api/v1/swimlines/{sid}/groups")
+async def test_list_groups_ordered_by_sprint_then_order(client, project, swimline, feature):
+    await _create(client, project, swimline, feature, "G-sprint2", sprint_index=2)
+    await _create(client, project, swimline, feature, "G-sprint1", sprint_index=1)
+    await _create(client, project, swimline, feature, "G-unassigned")
+    resp = await client.get(f"/api/v1/swimlines/{swimline['system_id']}/groups")
     names = [g["name"] for g in resp.json()]
     assert names[0] == "G-unassigned"
     assert names[1] == "G-sprint1"
@@ -94,11 +100,8 @@ async def test_list_groups_404_unknown_swimline(client):
 # ── Create ────────────────────────────────────────────────────────────────────
 
 @pytest.mark.asyncio
-async def test_create_group_minimal(client, swimline, feature):
-    resp = await client.post(
-        f"/api/v1/swimlines/{swimline['system_id']}/groups",
-        json={"name": "New Group", "feature_system_id": feature["system_id"]},
-    )
+async def test_create_group_minimal(client, project, swimline, feature):
+    resp = await _create(client, project, swimline, feature, "New Group")
     assert resp.status_code == 201
     data = resp.json()
     assert data["name"] == "New Group"
@@ -108,11 +111,8 @@ async def test_create_group_minimal(client, swimline, feature):
 
 
 @pytest.mark.asyncio
-async def test_create_group_with_sprint(client, swimline, feature):
-    resp = await client.post(
-        f"/api/v1/swimlines/{swimline['system_id']}/groups",
-        json={"name": "Sprint 2 Group", "feature_system_id": feature["system_id"], "sprint_index": 2},
-    )
+async def test_create_group_with_sprint(client, project, swimline, feature):
+    resp = await _create(client, project, swimline, feature, "Sprint 2 Group", sprint_index=2)
     assert resp.status_code == 201
     assert resp.json()["sprint_index"] == 2
 
@@ -159,25 +159,47 @@ async def test_create_group_pbi_wrong_feature_400(client, swimline, feature, pro
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("body", [{}, {"pbi_ids": []}], ids=["no pbi_ids", "empty pbi_ids"])
+async def test_create_group_without_stories_is_refused(client, swimline, feature, body):
+    """A group is made of stories: none is ever created empty."""
+    resp = await client.post(
+        f"/api/v1/swimlines/{swimline['system_id']}/groups",
+        json={"name": "Empty", "feature_system_id": feature["system_id"], **body},
+    )
+    assert resp.status_code == 422
+    assert resp.json()["detail"][0]["loc"][-1] == "pbi_ids"
+    assert (await client.get(f"/api/v1/swimlines/{swimline['system_id']}/groups")).json() == []
+
+
+@pytest.mark.asyncio
+async def test_create_group_of_unknown_stories_is_refused(client, project, swimline, feature):
+    """An unknown id is not dropped: a group of unknown ids would be created empty."""
+    story = await _story(client, project, feature)
+    resp = await client.post(
+        f"/api/v1/swimlines/{swimline['system_id']}/groups",
+        json={"name": "Ghost", "feature_system_id": feature["system_id"], "pbi_ids": [story, "nonexistent"]},
+    )
+    assert resp.status_code == 400
+    assert resp.json()["detail"]["error"] == "PBI_NOT_FOUND"
+    assert (await client.get(f"/api/v1/swimlines/{swimline['system_id']}/groups")).json() == []
+    assert (await client.get(f"/api/v1/pbis/{story}")).json()["group_id"] is None
+
+
+@pytest.mark.asyncio
 async def test_create_group_feature_not_in_swimlane_400(client, swimline, project, pi):
     other_feature = (await client.post(
         f"/api/v1/projects/{project['system_id']}/features",
         json={"title": "Unassigned Feature"},
     )).json()
-    resp = await client.post(
-        f"/api/v1/swimlines/{swimline['system_id']}/groups",
-        json={"name": "G", "feature_system_id": other_feature["system_id"]},
-    )
+    resp = await _create(client, project, swimline, other_feature, "G")
     assert resp.status_code == 400
     assert resp.json()["detail"]["error"] == "FEATURE_NOT_IN_SWIMLANE"
 
 
 @pytest.mark.asyncio
-async def test_create_group_duplicate_name_409(client, swimline, feature):
-    sid = swimline["system_id"]
-    fid = feature["system_id"]
-    await client.post(f"/api/v1/swimlines/{sid}/groups", json={"name": "Same", "feature_system_id": fid})
-    resp = await client.post(f"/api/v1/swimlines/{sid}/groups", json={"name": "Same", "feature_system_id": fid})
+async def test_create_group_duplicate_name_409(client, project, swimline, feature):
+    await _create(client, project, swimline, feature, "Same")
+    resp = await _create(client, project, swimline, feature, "Same")
     assert resp.status_code == 409
     assert resp.json()["detail"]["error"] == "NAME_TAKEN"
 
@@ -214,11 +236,9 @@ async def test_update_group_sprint_index(client, group):
 
 
 @pytest.mark.asyncio
-async def test_update_group_duplicate_name_409(client, swimline, feature):
-    sid = swimline["system_id"]
-    fid = feature["system_id"]
-    await client.post(f"/api/v1/swimlines/{sid}/groups", json={"name": "Alpha", "feature_system_id": fid})
-    b = (await client.post(f"/api/v1/swimlines/{sid}/groups", json={"name": "Beta", "feature_system_id": fid})).json()
+async def test_update_group_duplicate_name_409(client, project, swimline, feature):
+    await _create(client, project, swimline, feature, "Alpha")
+    b = (await _create(client, project, swimline, feature, "Beta")).json()
     resp = await client.patch(f"/api/v1/groups/{b['system_id']}", json={"name": "Alpha"})
     assert resp.status_code == 409
 
@@ -315,10 +335,7 @@ async def test_delete_group_404(client):
 
 @pytest.mark.asyncio
 async def test_patch_pbi_assigns_group(client, swimline, feature, pbi, project):
-    g = (await client.post(
-        f"/api/v1/swimlines/{swimline['system_id']}/groups",
-        json={"name": "G", "feature_system_id": feature["system_id"]},
-    )).json()
+    g = (await _create(client, project, swimline, feature, "G")).json()
 
     resp = await client.patch(
         f"/api/v1/pbis/{pbi['system_id']}",

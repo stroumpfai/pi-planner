@@ -6,6 +6,7 @@
 describe('Adding and removing sprints', () => {
   let laneId: string
   let featureId: string
+  let storyId: string
 
   beforeEach(() => {
     cy.resetDb()
@@ -18,6 +19,8 @@ describe('Adding and removing sprints', () => {
           cy.request('POST', `/api/v1/projects/${pid}/features`, { title: 'Billing' }).then((f) => {
             featureId = f.body.system_id
             cy.request('PATCH', `/api/v1/features/${featureId}`, { swimlane_id: laneId })
+            cy.request('POST', `/api/v1/projects/${pid}/pbis`, { title: 'Invoice', parent_feature_system_id: featureId })
+              .then((s) => { storyId = s.body.system_id })
           })
         })
       })
@@ -45,7 +48,7 @@ describe('Adding and removing sprints', () => {
 
     // A group in the new sprint, over the API: the journey is the sprint, not grouping.
     cy.then(() => cy.request('POST', `/api/v1/swimlines/${laneId}/groups`, {
-      name: 'Late work', feature_system_id: featureId, sprint_index: 5,
+      name: 'Late work', feature_system_id: featureId, sprint_index: 5, pbi_ids: [storyId],
     }))
     cy.openPI('Q1-2027')
     cy.contains('Sprint 6').should('be.visible')

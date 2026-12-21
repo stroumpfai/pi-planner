@@ -20,7 +20,7 @@ const defaultProps = {
   open: true,
   swimlaneId: 'sw-1',
   featureId: 'f-1',
-  pbiIds: [],
+  pbiIds: ['p-1'],
   sprintCount: 5,
   onClose: vi.fn(),
 }
@@ -39,7 +39,7 @@ describe('CreateGroupModal', () => {
     expect(screen.getByText('New Group')).toBeInTheDocument()
   })
 
-  it('shows PBI count when pbiIds are provided', () => {
+  it('shows how many PBIs the group will hold', () => {
     render(<CreateGroupModal {...defaultProps} pbiIds={['p-1', 'p-2']} />, { wrapper: makeWrapper() })
     expect(screen.getByText(/2 PBIs will be added/i)).toBeInTheDocument()
   })

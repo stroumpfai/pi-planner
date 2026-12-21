@@ -36,7 +36,7 @@ export function CarryFeatureModal({ feature, projectId, onClose }: Props) {
   const { data: plan, isLoading } = useCarryPlan(featureId)
   const { data: pis = [] } = usePIs(projectId)
   const carry = useCarryFeature(projectId)
-  const target = useMoveTarget(open, projectId, feature?.pi_id ?? null, feature?.swimlane_id)
+  const target = useMoveTarget(open, projectId, feature?.pi_id ?? null, feature?.swimlane_id, featureId)
   const [picked, setPicked] = useState<Set<string>>(new Set())
   const [error, setError] = useState<string | null>(null)
 
@@ -76,7 +76,7 @@ export function CarryFeatureModal({ feature, projectId, onClose }: Props) {
         featureId,
         body: {
           target_pi_id: target.targetPiId,
-          target_swimline_id: target.targetSwimlineId,
+          ...target.swimlineBody(),
           pbi_ids: [...picked],
         },
       })
@@ -157,7 +157,7 @@ export function CarryFeatureModal({ feature, projectId, onClose }: Props) {
               </button>
               <button
                 type="submit"
-                disabled={going === 0 || !target.targetPiId || !target.targetSwimlineId || carry.isPending}
+                disabled={going === 0 || !target.ready || carry.isPending}
                 className="px-4 py-1.5 text-sm bg-blue-600 text-white rounded-sm hover:bg-blue-700 disabled:opacity-50"
               >
                 {carry.isPending ? 'Carrying…' : wholeMove ? 'Move feature' : `Carry ${plural(going, 'story', 'stories')}`}

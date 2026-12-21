@@ -1,12 +1,13 @@
 import { useState } from 'react'
-import { useDraggable, useDroppable } from '@dnd-kit/core'
+import { useDroppable } from '@dnd-kit/core'
 import { useFeatures } from '@/hooks/useFeatures'
-import { useCanEditBoard } from '@/hooks/useCanEditBoard'
+import { usePBIs } from '@/hooks/usePBIs'
 import { useEffortUnit } from '@/hooks/useProjects'
-import { useSettingsStore } from '@/stores/settingsStore'
+import { BACKLOG_COLUMN_WIDTH, useSettingsStore } from '@/stores/settingsStore'
 import { matchesFeatureQuery } from '@/utils/featureSearch'
-import type { Feature } from '@/types'
-import { PlaceholderBadge } from './PlaceholderBadge'
+import type { PBI } from '@/types'
+import { BacklogFeatureCard } from './BacklogFeatureCard'
+import { ColumnResizeHandle } from './ColumnResizeHandle'
 import { PANEL_HEADER_HEIGHT } from '@/utils/boardLayout'
 
 export interface FeatureDragData {
@@ -16,52 +17,18 @@ export interface FeatureDragData {
   fromSwimlaneId?: string | null
 }
 
-interface ItemProps {
-  readonly feature: Feature
-  readonly effortUnit: string
-  readonly showEffortUnit: boolean
-}
-
-function DraggableBacklogItem({ feature, effortUnit, showEffortUnit }: ItemProps) {
-  const showIds = useSettingsStore((s) => s.showIds)
-  const canEditBoard = useCanEditBoard()
-  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
-    id: `feature:${feature.system_id}`,
-    disabled: !canEditBoard,
-    data: {
-      type: 'feature',
-      featureId: feature.system_id,
-      fromLocation: 'backlog',
-    } satisfies FeatureDragData,
-  })
-
-  const displayId = showIds && feature.id != null ? `[${feature.id}] ` : ''
-
-  return (
-    <div
-      ref={setNodeRef}
-      {...attributes}
-      {...listeners}
-      className={`px-2 py-1.5 rounded-lg bg-canvas text-sm select-none cursor-grab active:cursor-grabbing transition-all ${
-        isDragging
-          ? 'opacity-40 shadow-soft-sm border border-blue-300'
-          : 'shadow-soft-sm hover:shadow-soft'
-      } text-gray-800 dark:text-gray-200`}
-    >
-      {displayId && (
-        <span className="font-mono text-xs text-gray-400">{displayId}</span>
-      )}
-      <span className="text-gray-800 dark:text-gray-200">{feature.title}</span>
-      <PlaceholderBadge feature={feature} />
-      {feature.effort != null && (
-        <span className="ml-1 text-xs text-purple-600 font-medium">{feature.effort}{showEffortUnit ? effortUnit : ''}</span>
-      )}
-    </div>
-  )
-}
-
 interface Props {
   readonly projectId: string
+}
+
+function groupByFeature(pbis: readonly PBI[]): Map<string, PBI[]> {
+  const byFeature = new Map<string, PBI[]>()
+  for (const pbi of pbis) {
+    const id = pbi.parent_feature_system_id
+    if (id == null) continue
+    byFeature.set(id, [...(byFeature.get(id) ?? []), pbi])
+  }
+  return byFeature
 }
 
 export function BacklogPanel({ projectId }: Props) {
@@ -73,9 +40,15 @@ export function BacklogPanel({ projectId }: Props) {
   const isFiltering = query.trim().length > 0
   const effortUnit = useEffortUnit(projectId)
   const showEffortUnit = useSettingsStore((s) => s.showEffortUnit)
+  const width = useSettingsStore((s) => s.backlogColumnWidth)
+  const setWidth = useSettingsStore((s) => s.setBacklogColumnWidth)
   // Total effort describes the whole backlog, not the search result, so it stays
   // stable while the user types.
   const totalEffort = backlogFeatures.reduce((sum, f) => sum + (f.effort ?? 0), 0)
+  // One request for the project's stories, shared with the Backlog page, split by
+  // feature here: each card can count its PBIs and bugs without a fetch of its own.
+  const { data: pbis } = usePBIs(projectId)
+  const storiesByFeature = pbis && groupByFeature(pbis)
 
   const { setNodeRef, isOver } = useDroppable({
     id: 'backlog',
@@ -90,7 +63,8 @@ export function BacklogPanel({ projectId }: Props) {
   return (
     <div
       data-testid="backlog-panel"
-      className="flex flex-col h-full border-r border-white/50 dark:border-white/8 bg-canvas w-48 shrink-0"
+      className="relative flex flex-col h-full border-r border-white/50 dark:border-white/8 bg-canvas shrink-0"
+      style={{ width }}
     >
       <div className={`${PANEL_HEADER_HEIGHT} px-3 py-4 border-b border-white/60 dark:border-white/10 bg-band flex items-center gap-2`}>
         <span className="text-xs font-semibold text-gray-600 dark:text-gray-300">Backlog</span>
@@ -155,7 +129,7 @@ export function BacklogPanel({ projectId }: Props) {
         )}
         {!isLoading && visibleFeatures.length > 0 && (
           visibleFeatures.map((f) => (
-            <DraggableBacklogItem key={f.system_id} feature={f} effortUnit={effortUnit} showEffortUnit={showEffortUnit} />
+            <BacklogFeatureCard key={f.system_id} feature={f} projectId={projectId} stories={storiesByFeature?.get(f.system_id) ?? (pbis ? [] : undefined)} />
           ))
         )}
         {visibleFeatures.length > 0 && isOver && (
@@ -164,6 +138,7 @@ export function BacklogPanel({ projectId }: Props) {
           </div>
         )}
       </div>
+      <ColumnResizeHandle label="Resize backlog column" width={width} limits={BACKLOG_COLUMN_WIDTH} onResize={setWidth} />
     </div>
   )
 }

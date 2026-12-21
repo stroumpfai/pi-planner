@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { releaseNotesApi } from '@/services/releaseNotes'
 import type { ReleaseNoteEntry, ReleaseNoteItem } from '@/types'
+import { DisclosureIcon } from './DisclosureIcon'
 
 interface Props {
   readonly open: boolean
@@ -33,7 +34,7 @@ function VersionSection({ entry, defaultOpen }: { readonly entry: ReleaseNoteEnt
           onClick={() => setOpen((o) => !o)}
           className="w-full flex items-center gap-2 py-2 text-left text-sm font-semibold text-gray-900 dark:text-gray-100"
         >
-          <span aria-hidden className="w-3 text-gray-400">{open ? '▾' : '▸'}</span>
+          <span className="w-3 flex items-center"><DisclosureIcon open={open} className="text-gray-400" /></span>
           <span>{entry.version}</span>
           {entry.date && <span className="font-normal text-gray-400 dark:text-gray-500">{entry.date}</span>}
         </button>

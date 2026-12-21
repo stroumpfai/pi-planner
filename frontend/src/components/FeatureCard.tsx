@@ -2,24 +2,25 @@ import { useState } from 'react'
 import { useIncrementTerm } from '@/hooks/useIncrementTerm'
 import { Link } from 'react-router'
 import { useDraggable } from '@dnd-kit/core'
+import { usePressToOpen } from '@/hooks/usePressToOpen'
 import { useCanEditBoard } from '@/hooks/useCanEditBoard'
 import { useAuthStore } from '@/stores/authStore'
 import { useCancelContinuation, useFeatures, useUpdateFeature } from '@/hooks/useFeatures'
 import { usePIs } from '@/hooks/usePIs'
 import { usePBIs } from '@/hooks/usePBIs'
-import { useEffortUnit } from '@/hooks/useProjects'
 import { useSettingsStore } from '@/stores/settingsStore'
 import { paths } from '@/routes/paths'
 import { toast } from '@/stores/toastStore'
 import { PBISelectList } from './PBISelectList'
 import { SplitFeatureModal } from './SplitFeatureModal'
 import { FeatureFormModal } from './FeatureFormModal'
-import { ItemEditButton } from './ItemEditButton'
 import { ConfirmDialog } from './ConfirmDialog'
 import { getFeatureColorIdx, lineageRootId, FEATURE_BORDER_COLORS } from '@/utils/featureColors'
 import type { Feature } from '@/types'
 import type { FeatureDragData } from './BacklogPanel'
 import { PlaceholderBadge } from './PlaceholderBadge'
+import { FeatureEffortBadge } from './FeatureEffortBadge'
+import { DisclosureIcon } from './DisclosureIcon'
 
 interface Props {
   readonly feature: Feature
@@ -77,9 +78,7 @@ export function FeatureCard({ feature, projectId, onCreateGroup }: Props) {
   const [editing, setEditing] = useState(false)
   const isEditing = useAuthStore((s) => s.isEditing)
   const canEditBoard = useCanEditBoard()
-  const effortUnit = useEffortUnit(projectId)
   const showIds = useSettingsStore((s) => s.showIds)
-  const showEffortUnit = useSettingsStore((s) => s.showEffortUnit)
   const updateFeature = useUpdateFeature(projectId)
   const cancelContinuation = useCancelContinuation(projectId)
   const { data: featurePbis = [] } = usePBIs(projectId, feature.system_id)
@@ -120,6 +119,10 @@ export function FeatureCard({ feature, projectId, onCreateGroup }: Props) {
     } satisfies FeatureDragData,
   })
 
+  // Like a story card: a press opens the feature (editable or read-only), a drag
+  // past the board's 6 px moves it; Enter opens it, Space picks it up.
+  const press = usePressToOpen(() => setEditing(true), listeners)
+
   const idPrefix = showIds && feature.id != null ? `[${feature.id}] ` : ''
 
   function handleReturnToBacklog() {
@@ -151,30 +154,28 @@ export function FeatureCard({ feature, projectId, onCreateGroup }: Props) {
         isDragging ? 'opacity-40 border border-blue-400' : `border-l-4 ${borderColor}`
       }`}
     >
-      {/* Card header — drag handle. Grid mirrors the group-card story rows:
-          title | edit/view icon (16px) | effort (36px) | fully-planned ✓ (auto). */}
+      {/* Card face — opens on a press, drags on a hold-and-move. Grid mirrors the
+          group-card story rows: title | effort (36px) | fully-planned ✓ (auto). */}
+      {/* dnd-kit's attributes make it a focusable button (role, tabIndex). */}
       <div
-        className="group grid grid-cols-[minmax(0,1fr)_16px_36px_auto] items-start gap-x-0.5 px-3 py-2 cursor-grab active:cursor-grabbing"
         {...attributes}
         {...listeners}
+        onPointerDown={press.onPointerDown}
+        onKeyDown={press.onKeyDown}
+        onClick={press.onClick}
+        aria-label={`${feature.title} — open`}
+        className="grid grid-cols-[minmax(0,1fr)_36px_auto] items-start gap-x-0.5 px-3 py-2 rounded-xl2 cursor-pointer active:shadow-soft-inset focus:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-400"
       >
         <span
-          className="text-sm text-gray-900 dark:text-gray-100 leading-snug min-w-0 line-clamp-2"
+          className="text-sm text-gray-900 dark:text-gray-100 leading-snug min-w-0 line-clamp-2 wrap-break-word"
           title={feature.title}
         >
           <span className="text-gray-400 dark:text-gray-500 font-mono text-xs">{idPrefix}</span>
           {feature.title}
           <PlaceholderBadge feature={feature} />
         </span>
-        <div className="flex items-center justify-end">
-          <ItemEditButton editable={isEditing} onActivate={() => setEditing(true)} withinDragHandle />
-        </div>
         <div className="flex items-center justify-center">
-          {feature.effort != null && (
-            <span className="text-xs bg-purple-100 dark:bg-purple-900/40 text-purple-700 dark:text-purple-300 rounded-full shadow-soft-sm px-1.5 py-0.5 font-medium whitespace-nowrap">
-              {feature.effort}{showEffortUnit ? effortUnit : ''}
-            </span>
-          )}
+          <FeatureEffortBadge feature={feature} projectId={projectId} />
         </div>
         <div className="flex items-center justify-center">
           {isFullyPlanned && (
@@ -227,10 +228,12 @@ export function FeatureCard({ feature, projectId, onCreateGroup }: Props) {
         <button
           type="button"
           onClick={(e) => { e.stopPropagation(); setExpanded((v) => !v) }}
-          className="text-xs text-gray-400 dark:text-gray-500 hover:text-blue-500"
+          className="inline-flex items-center gap-1 text-xs text-gray-400 dark:text-gray-500 hover:text-blue-500"
           title={expanded ? 'Hide PBIs' : 'Select PBIs to group'}
+          aria-expanded={expanded}
         >
-          {expanded ? '▾' : '▸'} {toggleLabel(featurePbis.length, toPlace)}
+          <DisclosureIcon open={expanded} />
+          {toggleLabel(featurePbis.length, toPlace)}
         </button>
 
         <button
@@ -271,15 +274,6 @@ export function FeatureCard({ feature, projectId, onCreateGroup }: Props) {
               className="w-full mt-1 text-xs border border-blue-400 text-blue-600 rounded-sm px-2 py-1 hover:bg-blue-50 dark:hover:bg-blue-900/30"
             >
               → Move {picked.length} PBI{picked.length === 1 ? '' : 's'} to {t.One}
-            </button>
-          )}
-          {isEditing && picked.length === 0 && (
-            <button
-              type="button"
-              onClick={() => onCreateGroup?.(feature.system_id, [])}
-              className="w-full mt-1 text-xs border border-blue-400 text-blue-600 rounded-sm px-2 py-1 hover:bg-blue-50 dark:hover:bg-blue-900/30"
-            >
-              + New Group (empty)
             </button>
           )}
         </div>

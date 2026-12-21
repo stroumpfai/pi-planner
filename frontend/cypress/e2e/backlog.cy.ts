@@ -78,7 +78,7 @@ describe('Core backlog journey', () => {
     cy.request('POST', `/api/v1/projects/${projectId}/features`, { title: 'Original Title' })
     openBacklogAsEditor()
     cy.contains('Original Title').should('be.visible')
-    cy.get('button[aria-label="Edit"]').first().click({ force: true })
+    cy.contains('button', 'Original Title').click()
     cy.get('input[name="title"]').clear().type('Updated Title')
     cy.get('input[name="id"]').type('202')
     cy.get('button[type="submit"]').click()

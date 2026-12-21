@@ -201,7 +201,11 @@ describe('ProjectListPage — Projects perspective', () => {
     const pills = await isk.findAllByRole('link', { name: /^Team / })
     expect(pills.map((pill) => pill.getAttribute('aria-label'))).toEqual(['Team Apps, 40%', 'Team Platform, 70%'])
     // Only the team that is behind is flagged, and by name.
-    expect(isk.getByRole('status')).toHaveAccessibleName('2 sprints differ from team Apps')
+    const marks = isk.getAllByRole('link', { name: /differs? from team/ })
+    expect(marks.map((mark) => mark.getAttribute('aria-label'))).toEqual([
+      "2 sprints differ from team Apps, review in the team's Projects tab",
+    ])
+    expect(marks[0]).toHaveAttribute('href', '/teams/t-2/projects')
     expect(isk.queryByText('No team')).not.toBeInTheDocument()
   })
 
@@ -216,7 +220,7 @@ describe('ProjectListPage — Projects perspective', () => {
   it('flags a project out of sync with its team, and nothing when in sync', async () => {
     const { teamPushApi } = await import('@/services/teamPush')
     vi.mocked(teamPushApi.status).mockResolvedValueOnce([
-      { project_id: 'p-1', team_id: 't-1', available_source: 'factor', stale_sprints: 3, last_pushed_at: '2026-11-01T00:00:00Z' },
+      { project_id: 'p-1', team_id: 't-1', team_name: 'Platform', available_source: 'factor', stale_sprints: 3, last_pushed_at: '2026-11-01T00:00:00Z' },
       { project_id: 'p-2', team_id: 't-1', available_source: 'factor', stale_sprints: 0, last_pushed_at: '2026-11-01T00:00:00Z' },
     ] as Awaited<ReturnType<typeof teamPushApi.status>>)
     mockApi.list = vi.fn().mockResolvedValue([project(), project({ system_id: 'p-2', name: 'Data Exchange' })])
@@ -224,12 +228,12 @@ describe('ProjectListPage — Projects perspective', () => {
     render(<ProjectListPage />, { wrapper: makeWrapper() })
 
     // Compact on the card, so it fits beside the PI and the team pill: the count on
-    // screen, the sentence as its name and tooltip.
-    const badge = await within(await card('ISK Portal')).findByRole('status', { name: '3 sprints differ from the team' })
+    // screen, the sentence as its name and tooltip. It leads to where it is fixed.
+    const badge = await within(await card('ISK Portal')).findByRole('link', { name: /^3 sprints differ from team Platform/ })
     expect(badge).toHaveTextContent('3')
-    expect(badge).toHaveAttribute('title', '3 sprints differ from the team')
+    expect(badge).toHaveAttribute('href', '/teams/t-1/projects')
     const inSync = within(await card('Data Exchange'))
-    expect(inSync.queryByRole('status')).not.toBeInTheDocument()
+    expect(inSync.queryByRole('link', { name: /differ/ })).not.toBeInTheDocument()
     expect(inSync.queryByText('in sync')).not.toBeInTheDocument()
   })
 

@@ -12,7 +12,7 @@ import { usePressToOpen, type DragListeners } from '@/hooks/usePressToOpen'
 import { FEATURE_BORDER_COLORS, FEATURE_CHIP_CLASSES } from '@/utils/featureColors'
 import { PBIFormModal } from './PBIFormModal'
 import { ProgressIcon, useProgress } from './ProgressIcon'
-import { BugBadge, CARD_BASE, CARD_DRAGGING, CARD_SURFACE, CARD_SURFACE_DONE, EffortPill, StoryText } from './StoryCard'
+import { BugBadge, CARD_BASE, CARD_DRAGGING, CARD_SURFACE, CARD_SURFACE_DONE, EffortPill, STORY_LINE, StoryText } from './StoryCard'
 import type { Group, PBI } from '@/types'
 
 export interface GroupDragData {
@@ -157,7 +157,7 @@ function StoryRow({ group, pbi, featureTitle, chipClasses, projectId, dragProps,
       onKeyDown={press.onKeyDown}
       onClick={press.onClick}
       aria-label={pbi ? `${pbi.title} — open` : group.name}
-      className="flex items-start gap-1.5 px-2 py-1.5 rounded-xl2 cursor-pointer active:shadow-soft-inset focus:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-400"
+      className={`${STORY_LINE} px-2 py-1.5 rounded-xl2 cursor-pointer active:shadow-soft-inset focus:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-400`}
     >
       {progress && <ProgressIcon category={progress.category} state={progress.state} />}
       {featureTitle && showFeatureNameInCard && <FeatureChip title={featureTitle} chipClasses={chipClasses} />}
@@ -208,7 +208,7 @@ function NamedGroup({ group, pbis, featureTitle, chipClasses, projectId, dragPro
         {...dragProps.listeners}
         onKeyDown={onHeaderKeyDown}
         aria-label={`Group ${group.name}`}
-        className="flex items-center gap-2 px-2 py-1.5 cursor-grab active:cursor-grabbing border-b border-white/60 rounded-t-xl2 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-400"
+        className="flex flex-wrap items-center gap-x-2 gap-y-1 px-2 py-1.5 cursor-grab active:cursor-grabbing border-b border-white/60 rounded-t-xl2 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-400"
       >
         {featureTitle && !renaming && showFeatureNameInCard && <FeatureChip title={featureTitle} chipClasses={chipClasses} />}
         {renaming ? (
@@ -230,13 +230,13 @@ function NamedGroup({ group, pbis, featureTitle, chipClasses, projectId, dragPro
           <span
             onDoubleClick={startRename}
             title={isEditing ? 'Double-click to rename' : undefined}
-            className="text-xs font-semibold flex-1 min-w-0 line-clamp-2 wrap-break-word text-gray-800 dark:text-gray-200"
+            className="text-xs font-semibold flex-1 min-w-12 line-clamp-2 wrap-break-word text-gray-800 dark:text-gray-200"
           >
             {group.name}
           </span>
         )}
         {totalEffort > 0 && (
-          <span className="shrink-0 text-xs bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300 rounded-full shadow-soft-sm px-1.5 py-0.5 font-medium">
+          <span className="ml-auto shrink-0 text-xs bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300 rounded-full shadow-soft-sm px-1.5 py-0.5 font-medium">
             {totalEffort}{showEffortUnit ? effortUnit : ''}
           </span>
         )}
@@ -263,7 +263,7 @@ function GroupRow({ pbi, projectId, onOpen }: { readonly pbi: PBI; readonly proj
       type="button"
       onClick={() => onOpen(pbi)}
       aria-label={`${pbi.title} — open`}
-      className="w-full flex items-start gap-1.5 px-1.5 py-1 rounded-lg text-left hover:bg-blue-50 dark:hover:bg-blue-900/20 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-400"
+      className={`w-full ${STORY_LINE} px-1.5 py-1 rounded-lg text-left hover:bg-blue-50 dark:hover:bg-blue-900/20 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-400`}
     >
       {progress && <ProgressIcon category={progress.category} state={progress.state} />}
       {pbi.item_type === 'bug' && <BugBadge />}

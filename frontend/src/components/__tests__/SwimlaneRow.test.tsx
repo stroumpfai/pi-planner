@@ -122,6 +122,23 @@ describe('SwimlaneRow', () => {
     expect(screen.queryByText('Drop features here')).not.toBeInTheDocument()
   })
 
+  it('turns one grey triangle a quarter for open and closed, never the "▶" emoji', async () => {
+    render(
+      <SwimlaneRow swimline={makeSwimlane()} sprints={[makeSprint(0)]} features={[]} projectId="p-1" piId="pi-1" />,
+      { wrapper: makeWrapper() }
+    )
+    const open = screen.getByLabelText('Collapse swimlane')
+    expect(open).toHaveAttribute('aria-expanded', 'true')
+    expect(open.querySelector('svg')).toHaveClass('rotate-90')
+    expect(open).toHaveTextContent('')
+
+    await userEvent.click(open)
+    const closed = screen.getByLabelText('Expand swimlane')
+    expect(closed).toHaveAttribute('aria-expanded', 'false')
+    expect(closed.querySelector('svg')).not.toHaveClass('rotate-90')
+    expect(closed).toHaveClass('text-gray-500')
+  })
+
   it('shows feature count chip', () => {
     const feature = makeFeature()
     render(

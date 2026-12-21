@@ -168,6 +168,8 @@ async def move_feature(
       Existing groups are carried over to the new swimlane, keeping their sprint;
       a group past the new PI's last sprint becomes unscheduled and is listed in
       `unscheduled_groups` (with the sprint_number it had) — tell the user.
+      A part of a split feature only moves forward along its lineage: a PI holding an
+      earlier or later part, or out of date order with one, is refused (LINEAGE_ORDER).
     To return to backlog: provide location='backlog'.
       All groups are deleted and PI/swimlane assignment is cleared.
     Provide exactly one of swimlane_id or location='backlog'.
@@ -189,12 +191,23 @@ async def split_feature(
     feature_id: Annotated[str, Field(pattern=_UUID_RE, description="Feature system_id (UUID)")],
     project_id: Annotated[str, Field(pattern=_UUID_RE, description="Project system_id (UUID) — needed to acquire the edit lock")],
     target_pi_id: Annotated[str, Field(pattern=_UUID_RE, description="PI system_id to carry the selected PBIs into")],
-    target_swimline_id: Annotated[str, Field(pattern=_UUID_RE, description="Swimline system_id within the target PI")],
     pbi_ids: Annotated[
         list[str],
         Field(min_length=1, description="system_ids of this feature's PBIs to carry over to the target PI"),
     ],
     ctx: Context,
+    target_swimline_id: Annotated[
+        str | None,
+        Field(default=None, pattern=_UUID_RE,
+              description="Swimline system_id within the target PI. Give this or new_swimline_name."),
+    ] = None,
+    new_swimline_name: Annotated[
+        str | None,
+        Field(default=None, min_length=1, max_length=100,
+              description="Create a swimline of this name in the target PI for the PBIs, in the same "
+                          "transaction (NAME_TAKEN if the PI already has one so named). "
+                          "Give this or target_swimline_id."),
+    ] = None,
 ) -> dict:
     """
     Carry unfinished PBIs of a feature over into a later PI.
@@ -210,18 +223,20 @@ async def split_feature(
     holding only the selected PBIs; the original feature keeps the rest. The moved PBIs land unsprinted
     in the target swimline — use place_pbi_in_sprint afterwards to assign them to sprints.
     A continuation feature can itself be split again later, forming a chain across more
-    than two PIs.
+    than two PIs. Work only moves forward along that chain: a target PI that holds an
+    earlier part of the feature, or starts before one, is refused with LINEAGE_ORDER —
+    to bring stories back, use cancel_continuation.
     Acquires the edit lock for the duration of the operation.
     Returns the FeatureResponse of the continuation feature (or the original, whole-move case).
     A group placed past the last sprint of the PI it lands in becomes unscheduled
     (it stays in its swimlane with its stories): `unscheduled_groups` lists each
     one with the sprint_number it had; tell the user about them.
     """
-    body = {
-        "target_pi_id": target_pi_id,
-        "target_swimline_id": target_swimline_id,
-        "pbi_ids": pbi_ids,
-    }
+    body: dict[str, Any] = {"target_pi_id": target_pi_id, "pbi_ids": pbi_ids}
+    if target_swimline_id is not None:
+        body["target_swimline_id"] = target_swimline_id
+    if new_swimline_name is not None:
+        body["new_swimline_name"] = new_swimline_name
     async with edit_lock(project_id):
         return await call_backend("POST", f"/api/v1/features/{feature_id}/split", json=body)
 
@@ -285,6 +300,12 @@ async def carry_feature_to_pi(
         Field(default=None, pattern=_UUID_RE,
               description="Swimline in the target PI. Omit to use the one named like the feature's own swimline."),
     ] = None,
+    new_swimline_name: Annotated[
+        str | None,
+        Field(default=None, min_length=1, max_length=100,
+              description="Create a swimline of this name in the target PI and carry into it, in the same "
+                          "transaction — for an empty or differently laid-out PI. Not with target_swimline_id."),
+    ] = None,
     pbi_ids: Annotated[
         list[str] | None,
         Field(default=None, min_length=1,
@@ -300,8 +321,9 @@ async def carry_feature_to_pi(
     target PI, unsprinted. If every story of the feature goes, the feature itself moves.
     Undo with cancel_continuation on the continuation.
 
-    Errors: FEATURE_NOT_IN_PI, SAME_PI, TARGET_PI_EARLIER, PI_CLOSED,
-    NO_MATCHING_SWIMLANE (name a target_swimline_id), SWIMLANE_PI_MISMATCH,
+    Errors: FEATURE_NOT_IN_PI, SAME_PI, TARGET_PI_EARLIER, PI_CLOSED, LINEAGE_ORDER,
+    NO_MATCHING_SWIMLANE (name a target_swimline_id or a new_swimline_name), SWIMLANE_PI_MISMATCH,
+    NAME_TAKEN (409: new_swimline_name already exists in the target PI),
     STORY_PLANNED (names the stories; move their card instead), NOTHING_TO_CARRY.
     Use split_feature to carry stories regardless of where they are planned.
     Acquires the edit lock for the duration of the operation.
@@ -313,6 +335,8 @@ async def carry_feature_to_pi(
     body: dict[str, Any] = {"target_pi_id": target_pi_id}
     if target_swimline_id is not None:
         body["target_swimline_id"] = target_swimline_id
+    if new_swimline_name is not None:
+        body["new_swimline_name"] = new_swimline_name
     if pbi_ids is not None:
         body["pbi_ids"] = pbi_ids
     async with edit_lock(project_id):

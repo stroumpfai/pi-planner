@@ -10,6 +10,10 @@ import { withRouter } from '@/test/router'
 
 vi.mock('@/services/pis')
 vi.mock('@/services/projects')
+vi.mock('@/services/teamPush', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/services/teamPush')>()
+  return { ...actual, teamPushApi: { ...actual.teamPushApi, status: vi.fn().mockResolvedValue([]) } }
+})
 const mockApi = vi.mocked(pisService.pisApi)
 const mockProjectsApi = vi.mocked(projectsService.projectsApi)
 
@@ -180,5 +184,22 @@ describe('PIListPanel — a project that says Quarter (D6)', () => {
     await userEvent.click(screen.getByRole('button', { name: /^Delete$/ }))
     expect(await screen.findByRole('heading', { name: 'Delete Quarter' })).toBeInTheDocument()
   })
-})
 
+  it('marks a PI whose sprints differ from the team, with the count and a tooltip', async () => {
+    const { teamPushApi } = await import('@/services/teamPush')
+    vi.mocked(teamPushApi.status).mockResolvedValue([{
+      project_id: 'p-1', project_name: 'ISK', team_id: 't-1', team_name: 'Platform', share_pct: 100,
+      available_source: 'factor', stale_sprints: 2, last_pushed_at: null,
+      stale_pis: [{ pi_id: 'pi-1', pi_name: 'Q1-2026', stale_sprints: 2 }],
+    }])
+    mockApi.list = vi.fn().mockResolvedValue([fakePI, { ...fakePI, system_id: 'pi-2', name: 'Q2-2026' }])
+    render(<PIListPanel projectId="p-1" activePIId={null} />, { wrapper: makeWrapper() })
+
+    // Part of the row's link name, so a screen reader hears it on the row.
+    const stale = await screen.findByRole('link', { name: /Q1-2026.*2 sprints of this PI differ from team Platform/ })
+    expect(screen.getByRole('link', { name: /Q2-2026/ })).not.toHaveTextContent(/differ/)
+
+    await userEvent.hover(within(stale).getByText('2'))
+    expect(await screen.findByRole('tooltip')).toHaveTextContent('2 sprints of this PI differ from team Platform')
+  })
+})

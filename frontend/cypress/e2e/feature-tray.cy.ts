@@ -90,7 +90,29 @@ describe('Feature cards and feature-zone PBIs on the action tray', () => {
     for (const key of ['planned', 'spare']) {
       cy.request(`/api/v1/pbis/${story[key]}`).its('body.parent_feature_system_id').should('eq', featureId)
     }
-    featureCard().closest('[class*="rounded-xl2"]').should('contain', 'also in')
+    // The card face opens and drags; the "also in" line sits below it, in the card.
+    cy.get('[role="button"][aria-label="Checkout flow — open"]').parent().should('contain', 'also in')
+  })
+
+  it('carries into an empty later PI, adding the swimline in the same step', () => {
+    cy.request('POST', `/api/v1/projects/${projectId}/pis`, { name: 'Q4-2026', start_date: '2026-10-05' }).as('q4')
+    dragToTray(featureCard, 'nextpi')
+
+    dialog().within(() => {
+      cy.get('#carry-target-pi').select('Q4-2026')
+      // Q4 has no swimlines: a new one named like the feature's own is proposed.
+      cy.get('#carry-target-swimline').find('option:selected').should('have.text', '+ New swimline…')
+      cy.get('#carry-new-swimline').should('have.value', 'Payments')
+      cy.contains('button', /^Carry 2 stories$/).click()
+    })
+    dialog().should('not.exist')
+
+    cy.get<Cypress.Response<{ system_id: string }>>('@q4').then((q4) => {
+      cy.request(`/api/v1/pis/${q4.body.system_id}/swimlines`).its('body').then((lanes) => {
+        expect(lanes.map((l: { name: string }) => l.name)).to.deep.eq(['Payments'])
+        cy.request(`/api/v1/pbis/${story.open}`).its('body.swimlane_id').should('eq', lanes[0].system_id)
+      })
+    })
   })
 
   it('deletes a feature and the continuation it warned about', () => {

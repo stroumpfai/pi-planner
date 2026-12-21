@@ -59,60 +59,60 @@ def _assert_not_in_pi(resp, index: int, count: int) -> None:
 
 
 @pytest.mark.asyncio
-async def test_create_group_in_the_last_sprint_is_accepted(client, swimline, feature):
+async def test_create_group_in_the_last_sprint_is_accepted(client, swimline, feature, story):
     resp = await client.post(
         f"/api/v1/swimlines/{swimline['system_id']}/groups",
-        json={"name": "G", "feature_system_id": feature["system_id"], "sprint_index": 4},
+        json={"name": "G", "feature_system_id": feature["system_id"], "pbi_ids": [story["system_id"]], "sprint_index": 4},
     )
     assert resp.status_code == 201
     assert resp.json()["sprint_index"] == 4
 
 
 @pytest.mark.asyncio
-async def test_create_group_one_past_the_last_sprint_is_refused(client, swimline, feature):
+async def test_create_group_one_past_the_last_sprint_is_refused(client, swimline, feature, story):
     resp = await client.post(
         f"/api/v1/swimlines/{swimline['system_id']}/groups",
-        json={"name": "G", "feature_system_id": feature["system_id"], "sprint_index": 5},
+        json={"name": "G", "feature_system_id": feature["system_id"], "pbi_ids": [story["system_id"]], "sprint_index": 5},
     )
     _assert_not_in_pi(resp, 5, 5)
 
 
 @pytest.mark.asyncio
-async def test_create_group_reads_the_count_from_the_rows(client, db, pi, swimline, feature):
+async def test_create_group_reads_the_count_from_the_rows(client, db, pi, swimline, feature, story):
     await _add_sixth_sprint(db, pi)
     resp = await client.post(
         f"/api/v1/swimlines/{swimline['system_id']}/groups",
-        json={"name": "G", "feature_system_id": feature["system_id"], "sprint_index": 5},
+        json={"name": "G", "feature_system_id": feature["system_id"], "pbi_ids": [story["system_id"]], "sprint_index": 5},
     )
     assert resp.status_code == 201
     assert resp.json()["sprint_index"] == 5
 
 
 @pytest.mark.asyncio
-async def test_create_group_unscheduled_needs_no_check(client, swimline, feature):
+async def test_create_group_unscheduled_needs_no_check(client, swimline, feature, story):
     resp = await client.post(
         f"/api/v1/swimlines/{swimline['system_id']}/groups",
-        json={"name": "G", "feature_system_id": feature["system_id"], "sprint_index": None},
+        json={"name": "G", "feature_system_id": feature["system_id"], "pbi_ids": [story["system_id"]], "sprint_index": None},
     )
     assert resp.status_code == 201
     assert resp.json()["sprint_index"] is None
 
 
 @pytest.mark.asyncio
-async def test_negative_index_is_still_a_schema_error(client, swimline, feature):
+async def test_negative_index_is_still_a_schema_error(client, swimline, feature, story):
     resp = await client.post(
         f"/api/v1/swimlines/{swimline['system_id']}/groups",
-        json={"name": "G", "feature_system_id": feature["system_id"], "sprint_index": -1},
+        json={"name": "G", "feature_system_id": feature["system_id"], "pbi_ids": [story["system_id"]], "sprint_index": -1},
     )
     assert resp.status_code == 422
     assert resp.json()["detail"][0]["loc"][-1] == "sprint_index"
 
 
 @pytest.mark.asyncio
-async def test_update_group_past_the_last_sprint_is_refused_and_changes_nothing(client, swimline, feature):
+async def test_update_group_past_the_last_sprint_is_refused_and_changes_nothing(client, swimline, feature, story):
     group = (await client.post(
         f"/api/v1/swimlines/{swimline['system_id']}/groups",
-        json={"name": "G", "feature_system_id": feature["system_id"], "sprint_index": 2},
+        json={"name": "G", "feature_system_id": feature["system_id"], "pbi_ids": [story["system_id"]], "sprint_index": 2},
     )).json()
     resp = await client.patch(f"/api/v1/groups/{group['system_id']}", json={"sprint_index": 5})
     _assert_not_in_pi(resp, 5, 5)
@@ -121,11 +121,11 @@ async def test_update_group_past_the_last_sprint_is_refused_and_changes_nothing(
 
 
 @pytest.mark.asyncio
-async def test_update_group_into_a_sixth_sprint_and_back_to_unscheduled(client, db, pi, swimline, feature):
+async def test_update_group_into_a_sixth_sprint_and_back_to_unscheduled(client, db, pi, swimline, feature, story):
     await _add_sixth_sprint(db, pi)
     group = (await client.post(
         f"/api/v1/swimlines/{swimline['system_id']}/groups",
-        json={"name": "G", "feature_system_id": feature["system_id"]},
+        json={"name": "G", "feature_system_id": feature["system_id"], "pbi_ids": [story["system_id"]]},
     )).json()
     resp = await client.patch(f"/api/v1/groups/{group['system_id']}", json={"sprint_index": 5})
     assert resp.status_code == 200
