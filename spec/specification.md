@@ -301,6 +301,7 @@ is dragged. Its targets depend on what is dragged:
 | PBI or bug from the feature zone (unplanned only) | Next PI… · Delete… |
 
 - **Next PI… on a feature** lists every story. Unplanned, unfinished ones are ticked; a done one can be ticked; planned ones (in a sprint or a group) stay and cannot be ticked. What goes becomes a continuation in the target PI, or the feature moves when nothing stays.
+- **Work only moves forward along a feature's continuations.** Next PI…, → Move to PI and placing a feature on a board refuse a PI that holds an earlier part of the same feature or starts before one, and a PI that holds a later part or starts after one (`LINEAGE_ORDER`). The dialogs leave such PIs out, and on a continuation they say that cancelling it is how its stories go back. Splitting one feature twice into the same later PI stays allowed.
 - **The target swimline**, in Next PI… and in → Move to PI, defaults to the target PI's swimline named like the one the work leaves. When it has none — a later PI is often still empty — "+ New swimline…" is preselected with that name, which can be edited; the dialog refuses a name the PI already has. The swimline is created in the same request as the move, so a refused move leaves no empty lane behind.
 - **Delete… on a feature** names its stories and cards, and warns about each continuation in a later PI, which is deleted with it. It starts on Cancel.
 - A planned PBI is not draggable from the feature zone; it moves or is deleted with its card.

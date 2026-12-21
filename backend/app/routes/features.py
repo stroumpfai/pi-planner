@@ -33,6 +33,7 @@ from app.services.events import broadcaster
 from app.services.feature_carry import carry_plan, deletion_preview
 from app.services.feature_delete import delete_features
 from app.services.increment_term import a_or_an, project_term
+from app.services.lineage_order import check_lineage_order
 from app.services.pbi_delete import detach_pbi_from_group
 from app.services.placement import pi_in_project, swimline_in_project
 from app.services.project_state import resolve_state_assignment, validate_state_id
@@ -110,6 +111,12 @@ async def _apply_move_to_swimlane(
     if "pi_id" in fields and body.pi_id != swimline.pi_id:
         one = (await project_term(db, feature.project_id)).lower_one
         raise _unprocessable("SWIMLANE_PI_MISMATCH", f"Swimline does not belong to the given {one}")
+
+    # Another PI: the move must not run the feature's work backwards (ADR 0004).
+    if feature.location != "pi" or feature.pi_id != swimline.pi_id:
+        target_pi = await db.get(PI, swimline.pi_id)
+        if target_pi is not None:
+            await check_lineage_order(db, feature, target_pi, as_new_part=False)
 
     # Carry groups to the new swimlane, preserving their sprint assignment
     groups = (await db.execute(
@@ -373,6 +380,7 @@ async def _move_stories_to(
     A new swimline is added only now, after every check has passed, and is committed
     with the move, so a refused move leaves the target PI as it was.
     """
+    await check_lineage_order(db, feature, target_pi, as_new_part=selected_ids != all_pbi_ids)
     if new_swimline_name is None:
         assert swimline_id is not None
         return await _move_stories(db, feature, target_pi.system_id, swimline_id, selected_ids, all_pbi_ids)

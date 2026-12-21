@@ -252,3 +252,100 @@ async def test_the_deletion_preview_names_the_continuation_and_its_stories(clien
 async def test_unknown_features_answer_404(client):
     for path in ("carry-plan", "deletion-preview"):
         assert (await client.get(f"/api/v1/features/nope/{path}")).status_code == 404
+
+
+# ── Work moves forward along a lineage, never back (LINEAGE_ORDER) ───────────
+
+async def _continuation(client, board) -> dict:
+    resp = await client.post(f"/api/v1/features/{board['fid']}/carry", json={"target_pi_id": board["q3"]["system_id"]})
+    assert resp.status_code == 200, resp.text
+    return resp.json()
+
+
+async def _q2_lane(client, board) -> str:
+    lanes = (await client.get(f"/api/v1/pis/{board['q2']['system_id']}/swimlines")).json()
+    return str(lanes[0]["system_id"])
+
+
+def _refused(resp) -> str:
+    assert resp.status_code == 422, resp.text
+    assert resp.json()["detail"]["error"] == "LINEAGE_ORDER"
+    return str(resp.json()["detail"]["message"])
+
+
+@pytest.mark.asyncio
+async def test_a_continuations_stories_cannot_be_split_back_into_the_origins_pi(client, board):
+    cont = await _continuation(client, board)
+    url = f"/api/v1/features/{cont['system_id']}/split"
+    q2 = board["q2"]["system_id"]
+    lane = await _q2_lane(client, board)
+
+    # Some of its stories (a new part) or all of them (the continuation itself moves).
+    some = await client.post(url, json={"target_pi_id": q2, "target_swimline_id": lane, "pbi_ids": [board["open"]["system_id"]]})
+    assert "cancel the continuation" in _refused(some)
+    every = [board["open"]["system_id"], board["bug"]["system_id"]]
+    _refused(await client.post(url, json={"target_pi_id": q2, "target_swimline_id": lane, "pbi_ids": every}))
+
+    titles = [f["title"] for f in (await client.get(f"/api/v1/projects/{board['pid']}/features")).json()]
+    assert titles.count("Checkout") == 2
+
+
+@pytest.mark.asyncio
+async def test_a_continuation_cannot_be_placed_on_an_earlier_parts_board(client, board):
+    cont = await _continuation(client, board)
+    await client.patch(f"/api/v1/features/{cont['system_id']}", json={"location": "backlog"})
+    resp = await client.patch(f"/api/v1/features/{cont['system_id']}", json={"swimlane_id": await _q2_lane(client, board)})
+    _refused(resp)
+
+
+@pytest.mark.asyncio
+async def test_dates_order_the_lineage_even_in_another_pi(client, board):
+    pid = board["pid"]
+    cont = await _continuation(client, board)
+    q1 = await _pi(client, pid, "Q1", "2026-01-05")
+    q1_lane = await _lane(client, q1["system_id"], "Payments")
+    q4 = await _pi(client, pid, "Q4", "2026-10-05")
+    q4_lane = await _lane(client, q4["system_id"], "Payments")
+
+    # The continuation may not go before its origin…
+    await client.patch(f"/api/v1/features/{cont['system_id']}", json={"location": "backlog"})
+    msg = _refused(await client.patch(f"/api/v1/features/{cont['system_id']}", json={"swimlane_id": q1_lane["system_id"]}))
+    assert msg == "Q1 starts before Q2, which holds an earlier part of this feature."
+    # …nor the origin after its continuation.
+    await client.patch(f"/api/v1/features/{cont['system_id']}", json={"swimlane_id": board["lane3"]["system_id"]})
+    msg = _refused(await client.patch(f"/api/v1/features/{board['fid']}", json={"swimlane_id": q4_lane["system_id"]}))
+    assert msg == "Q4 starts after Q3, which holds a later part of this feature."
+    # Forward is fine.
+    ok = await client.patch(f"/api/v1/features/{cont['system_id']}", json={"swimlane_id": q4_lane["system_id"]})
+    assert ok.status_code == 200, ok.text
+
+
+@pytest.mark.asyncio
+async def test_undated_pis_are_ordered_by_the_parts_they_hold(client, project):
+    """Without dates, only the PIs the lineage already occupies say what is earlier."""
+    pid = project["system_id"]
+    a = (await client.post(f"/api/v1/projects/{pid}/pis", json={"name": "A"})).json()
+    b = (await client.post(f"/api/v1/projects/{pid}/pis", json={"name": "B"})).json()
+    lane_a = await _lane(client, a["system_id"], "Lane")
+    lane_b = await _lane(client, b["system_id"], "Lane")
+    fid = (await client.post(f"/api/v1/projects/{pid}/features", json={"title": "F"})).json()["system_id"]
+    await client.patch(f"/api/v1/features/{fid}", json={"swimlane_id": lane_a["system_id"]})
+    await _story(client, pid, fid, "Stays", 900)
+    s1 = await _story(client, pid, fid, "One", 901)
+    s2 = await _story(client, pid, fid, "Two", 902)
+    cont = (await client.post(
+        f"/api/v1/features/{fid}/split",
+        json={"target_pi_id": b["system_id"], "target_swimline_id": lane_b["system_id"], "pbi_ids": [s2["system_id"]]},
+    )).json()
+
+    back = await client.post(
+        f"/api/v1/features/{cont['system_id']}/split",
+        json={"target_pi_id": a["system_id"], "target_swimline_id": lane_a["system_id"], "pbi_ids": [s2["system_id"]]},
+    )
+    _refused(back)
+    # Splitting the origin into B again (a sibling branch) stays allowed.
+    again = await client.post(
+        f"/api/v1/features/{fid}/split",
+        json={"target_pi_id": b["system_id"], "target_swimline_id": lane_b["system_id"], "pbi_ids": [s1["system_id"]]},
+    )
+    assert again.status_code == 200, again.text

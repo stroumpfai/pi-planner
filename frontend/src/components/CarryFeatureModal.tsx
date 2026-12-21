@@ -36,7 +36,7 @@ export function CarryFeatureModal({ feature, projectId, onClose }: Props) {
   const { data: plan, isLoading } = useCarryPlan(featureId)
   const { data: pis = [] } = usePIs(projectId)
   const carry = useCarryFeature(projectId)
-  const target = useMoveTarget(open, projectId, feature?.pi_id ?? null, feature?.swimlane_id)
+  const target = useMoveTarget(open, projectId, feature?.pi_id ?? null, feature?.swimlane_id, featureId)
   const [picked, setPicked] = useState<Set<string>>(new Set())
   const [error, setError] = useState<string | null>(null)
 

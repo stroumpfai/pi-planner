@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { CarryFeatureModal } from '../CarryFeatureModal'
 import { usePIs } from '@/hooks/usePIs'
 import { useSwimlinesForPI } from '@/hooks/useSwimlinesAndGroups'
-import { useCarryFeature, useCarryPlan } from '@/hooks/useFeatures'
+import { useCarryFeature, useCarryPlan, useFeatures } from '@/hooks/useFeatures'
 import type { CarryStory, Feature } from '@/types'
 
 vi.mock('@/hooks/useIncrementTerm', async () => {
@@ -56,6 +56,7 @@ beforeEach(() => {
   vi.mocked(useSwimlinesForPI).mockImplementation(
     (piId: string) => ({ data: LANES[piId] ?? [], isSuccess: true }) as unknown as ReturnType<typeof useSwimlinesForPI>,
   )
+  vi.mocked(useFeatures).mockReturnValue({ data: [] } as unknown as ReturnType<typeof useFeatures>)
   vi.mocked(useCarryFeature).mockReturnValue({ mutateAsync, isPending: false } as unknown as ReturnType<typeof useCarryFeature>)
 })
 

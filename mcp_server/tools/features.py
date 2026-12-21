@@ -148,6 +148,8 @@ async def move_feature(
       Existing groups are carried over to the new swimlane, keeping their sprint;
       a group past the new PI's last sprint becomes unscheduled and is listed in
       `unscheduled_groups` (with the sprint_number it had) — tell the user.
+      A part of a split feature only moves forward along its lineage: a PI holding an
+      earlier or later part, or out of date order with one, is refused (LINEAGE_ORDER).
     To return to backlog: provide location='backlog'.
       All groups are deleted and PI/swimlane assignment is cleared.
     Provide exactly one of swimlane_id or location='backlog'.
@@ -201,7 +203,9 @@ async def split_feature(
     holding only the selected PBIs; the original feature keeps the rest. The moved PBIs land unsprinted
     in the target swimline — use place_pbi_in_sprint afterwards to assign them to sprints.
     A continuation feature can itself be split again later, forming a chain across more
-    than two PIs.
+    than two PIs. Work only moves forward along that chain: a target PI that holds an
+    earlier part of the feature, or starts before one, is refused with LINEAGE_ORDER —
+    to bring stories back, use cancel_continuation.
     Acquires the edit lock for the duration of the operation.
     Returns the FeatureResponse of the continuation feature (or the original, whole-move case).
     A group placed past the last sprint of the PI it lands in becomes unscheduled
@@ -297,7 +301,7 @@ async def carry_feature_to_pi(
     target PI, unsprinted. If every story of the feature goes, the feature itself moves.
     Undo with cancel_continuation on the continuation.
 
-    Errors: FEATURE_NOT_IN_PI, SAME_PI, TARGET_PI_EARLIER, PI_CLOSED,
+    Errors: FEATURE_NOT_IN_PI, SAME_PI, TARGET_PI_EARLIER, PI_CLOSED, LINEAGE_ORDER,
     NO_MATCHING_SWIMLANE (name a target_swimline_id or a new_swimline_name), SWIMLANE_PI_MISMATCH,
     NAME_TAKEN (409: new_swimline_name already exists in the target PI),
     STORY_PLANNED (names the stories; move their card instead), NOTHING_TO_CARRY.

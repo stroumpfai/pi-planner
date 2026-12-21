@@ -281,9 +281,12 @@ async def _seed_continuation(client, pid: str) -> dict:
     # Move origin feature into the PI (required before a split is allowed).
     await client.patch(f"/api/v1/features/{fid}", json={"swimlane_id": sl_id})
 
+    # A continuation lives in a later PI: work never goes back into its origin's.
+    pi2_id = (await client.post(f"/api/v1/projects/{pid}/pis", json={"name": "PI-2"})).json()["system_id"]
+    sl2_id = (await client.post(f"/api/v1/pis/{pi2_id}/swimlines", json={"name": "Lane"})).json()["system_id"]
     cont = (await client.post(
         f"/api/v1/features/{fid}/split",
-        json={"target_pi_id": pi_id, "target_swimline_id": sl_id, "pbi_ids": [move_pbi]},
+        json={"target_pi_id": pi2_id, "target_swimline_id": sl2_id, "pbi_ids": [move_pbi]},
     )).json()
     return {
         "origin_id": fid,

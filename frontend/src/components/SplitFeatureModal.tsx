@@ -3,8 +3,8 @@ import { useIncrementTerm } from '@/hooks/useIncrementTerm'
 import * as Dialog from '@radix-ui/react-dialog'
 import { usePIs } from '@/hooks/usePIs'
 import { useSwimlinesForPI } from '@/hooks/useSwimlinesAndGroups'
-import { useSplitFeature } from '@/hooks/useFeatures'
-import type { PI } from '@/types'
+import { useFeatures, useSplitFeature } from '@/hooks/useFeatures'
+import type { Feature, PI } from '@/types'
 
 interface Props {
   readonly open: boolean
@@ -26,11 +26,16 @@ type PIDates = Pick<PI, 'system_id' | 'state' | 'start_date'>
  * before this one is never the intent, so both are left out. Without a start
  * date on the current PI nothing can be called "earlier", so only closed ones go.
  */
-export function moveTargets<T extends PIDates>(pis: readonly T[], currentPiId: string | null): { candidates: T[]; defaultPiId: string } {
+export function moveTargets<T extends PIDates>(
+  pis: readonly T[],
+  currentPiId: string | null,
+  /** PIs holding an earlier part of the feature: work never goes back there (LINEAGE_ORDER). */
+  earlierPiIds: ReadonlySet<string> = new Set(),
+): { candidates: T[]; defaultPiId: string } {
   const current = pis.find((p) => p.system_id === currentPiId)
   const from = current?.start_date ?? null
   const candidates = pis
-    .filter((p) => p.system_id !== currentPiId && p.state !== 'closed')
+    .filter((p) => p.system_id !== currentPiId && p.state !== 'closed' && !earlierPiIds.has(p.system_id))
     .filter((p) => !from || !p.start_date || p.start_date >= from)
     .slice()
     .sort((a, b) => {
@@ -44,6 +49,22 @@ export function moveTargets<T extends PIDates>(pis: readonly T[], currentPiId: s
 
 const sameName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase()
 
+/** The parts *featureId* continues, nearest first: its origin, the origin's origin… */
+export function earlierParts(featureId: string | null, features: readonly Feature[]): Feature[] {
+  const byId = new Map(features.map((f) => [f.system_id, f]))
+  const found: Feature[] = []
+  const seen = new Set(featureId ? [featureId] : [])
+  let parentId = featureId ? byId.get(featureId)?.continued_from_feature_id ?? null : null
+  while (parentId && !seen.has(parentId)) {
+    const parent = byId.get(parentId)
+    if (!parent) break
+    seen.add(parentId)
+    found.push(parent)
+    parentId = parent.continued_from_feature_id ?? null
+  }
+  return found
+}
+
 /** The swimline select's value for "+ New swimline…". */
 export const NEW_SWIMLINE = '__new__'
 
@@ -53,7 +74,14 @@ export const NEW_SWIMLINE = '__new__'
  * or, when it has none (a later PI is often still empty), a new swimline of that
  * name, made in the same request as the move.
  */
-export function useMoveTarget(open: boolean, projectId: string, currentPiId: string | null, currentSwimlaneId?: string | null) {
+export function useMoveTarget(
+  open: boolean,
+  projectId: string,
+  currentPiId: string | null,
+  currentSwimlaneId: string | null | undefined,
+  /** The feature the work leaves; its earlier parts' PIs are not offered. */
+  featureId: string | null,
+) {
   const [targetPiId, setTargetPiId] = useState('')
   const [targetSwimlineId, setTargetSwimlineId] = useState('')
   const [newSwimlineName, setNewSwimlineName] = useState('')
@@ -63,7 +91,13 @@ export function useMoveTarget(open: boolean, projectId: string, currentPiId: str
   const { data: swimlines = [], isSuccess: swimlinesLoaded } = useSwimlinesForPI(targetPiId)
   const { data: currentSwimlines = [] } = useSwimlinesForPI(currentPiId ?? '')
 
-  const { candidates: candidatePIs, defaultPiId } = moveTargets(pis, currentPiId)
+  const { data: features = [] } = useFeatures(projectId)
+  const earlier = earlierParts(featureId, features)
+  const earlierPiIds = new Set(earlier.flatMap((f) => (f.location === 'pi' && f.pi_id ? [f.pi_id] : [])))
+  const { candidates: candidatePIs, defaultPiId } = moveTargets(pis, currentPiId, earlierPiIds)
+  // A continuation's stories go back by cancelling it, which the dialog says.
+  const origin = earlier[0]
+  const originPiName = origin?.location === 'pi' ? pis.find((p) => p.system_id === origin.pi_id)?.name ?? null : null
   const sourceName = currentSwimlines.find((sl) => sl.system_id === currentSwimlaneId)?.name ?? null
   const swimlineIds = swimlines.map((sl) => sl.system_id).join(',')
 
@@ -111,7 +145,7 @@ export function useMoveTarget(open: boolean, projectId: string, currentPiId: str
 
   return {
     candidatePIs, swimlines, targetPiId, setTargetPiId, targetSwimlineId, setTargetSwimlineId,
-    newSwimlineName, setNewSwimlineName, newNameError, ready, swimlineBody, term,
+    newSwimlineName, setNewSwimlineName, newNameError, ready, swimlineBody, term, originPiName,
   }
 }
 
@@ -164,6 +198,12 @@ export function MoveTargetFields({ target, idPrefix }: { readonly target: Return
         </select>
       </div>
 
+      {target.originPiName && (
+        <p className="col-span-2 text-xs text-gray-500 dark:text-gray-400">
+          To bring these stories back to {target.originPiName}, cancel the continuation instead.
+        </p>
+      )}
+
       {creating && (
         // Spans both columns where the fields sit in a two-column grid.
         <div className="col-span-2">
@@ -201,7 +241,7 @@ export function errorMessage(err: unknown, fallback: string): string {
 export function SplitFeatureModal({ open, projectId, featureId, currentPiId, currentSwimlaneId, pbiIds, onClose }: Props) {
   const [error, setError] = useState<string | null>(null)
   const split = useSplitFeature(projectId)
-  const target = useMoveTarget(open, projectId, currentPiId, currentSwimlaneId)
+  const target = useMoveTarget(open, projectId, currentPiId, currentSwimlaneId, featureId)
 
   useEffect(() => {
     if (open) setError(null)
