@@ -63,6 +63,11 @@ vi.mock('@/hooks/usePIEvents', () => ({
   useUpdatePIEvent: () => ({ mutate: vi.fn(), isPending: false }),
   useDeletePIEvent: () => ({ mutate: vi.fn(), isPending: false }),
 }))
+// The backlog column counts each feature's stories from one project-wide list.
+vi.mock('@/services/pbis', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/services/pbis')>()
+  return { ...actual, pbisApi: { ...actual.pbisApi, list: vi.fn().mockResolvedValue([]) } }
+})
 vi.mock('@/hooks/useFeatures', () => ({
   useFeatures: () => ({ data: [] }),
   useUpdateFeature: () => ({ mutate: vi.fn() }),

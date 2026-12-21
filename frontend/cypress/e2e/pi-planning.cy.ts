@@ -72,6 +72,34 @@ describe('PI planning journey', () => {
     cy.contains('Auth Feature').should('be.visible')
   })
 
+  it('checks a backlog feature\'s content from the board without placing it', () => {
+    cy.request('POST', `/api/v1/projects/${projectId}/features`, { title: 'Auth Feature' }).then((f) => {
+      // The feature's effort is its stories' sum: 5 + 3.
+      const parent = { parent_feature_system_id: f.body.system_id }
+      cy.request('POST', `/api/v1/projects/${projectId}/pbis`, { title: 'Login form', effort: 5, ...parent })
+      cy.request('POST', `/api/v1/projects/${projectId}/pbis`, { title: 'Token crash', item_type: 'bug', effort: 3, ...parent })
+    })
+    cy.request('POST', `/api/v1/projects/${projectId}/pis`, { name: 'Q1-2026' })
+    openProjectAsEditor()
+    cy.openPI('Q1-2026')
+
+    cy.get('[data-testid="backlog-list"]').within(() => {
+      cy.contains('8pts').should('be.visible')
+      cy.contains('button', '1 PBI · 1 bug').click()
+      cy.contains('Login form').should('be.visible')
+      cy.contains('Token crash').should('be.visible')
+      cy.get('[aria-label="Auth Feature — open"]').click()
+    })
+    cy.get('[role="dialog"]').find('input[name="title"]').should('have.value', 'Auth Feature')
+    cy.get('[role="dialog"]').contains('button', /^Cancel$/).click()
+
+    cy.get('[data-testid="backlog-list"]').contains('Login form').click()
+    cy.get('[role="dialog"]').find('input[name="title"]').should('have.value', 'Login form')
+    // Looked at, not planned: the feature is still in the backlog.
+    cy.get('[role="dialog"]').contains('button', /^Cancel$/).click()
+    cy.get('[data-testid="backlog-list"]').should('contain', 'Auth Feature')
+  })
+
   it('creates a group in a swimlane and assigns PBIs', () => {
     cy.request('POST', `/api/v1/projects/${projectId}/features`, { title: 'Feature X' }).then((fRes) => {
       cy.request('POST', `/api/v1/projects/${projectId}/pbis`, {

@@ -269,6 +269,18 @@ Every Feature and PBI has two identifiers:
   one, and in edit mode a Delete button sits beside it. A click on a feature's
   title there opens the feature, the same way.
 
+#### Backlog Column
+- Lists the project's backlog features (with search), to drag onto a swimlane
+- A feature card there handles like one on the board: a click on its title
+  opens the feature (read-only for readers), a press held and moved drags it
+  onto a swimlane; Enter opens it and Space picks it up
+- Its effort is the same purple badge as on the board, right-aligned beside
+  the title
+- A toggle under the title counts its children ("▸ 3 PBIs · 1 bug", or
+  "No PBIs") and lists them as story cards, so a feature's content can be
+  checked without placing it. A click opens one (read-only for readers); they
+  neither drag nor select, the feature being in no PI
+
 #### Action Tray
 Dragging an item to the bottom edge of the board, under its middle, raises a
 tray of drop targets (ADR 0021). The tray (and the rail kept visible by "Keep

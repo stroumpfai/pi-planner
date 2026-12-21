@@ -6,9 +6,9 @@ import { PBIList } from './PBIList'
 import { ItemDeleteButton } from './ItemDeleteButton'
 import { useUpdateFeature, useDeleteFeature } from '@/hooks/useFeatures'
 import { useAuthStore } from '@/stores/authStore'
-import { useEffortUnit } from '@/hooks/useProjects'
 import { useSettingsStore } from '@/stores/settingsStore'
 import { PlaceholderBadge } from './PlaceholderBadge'
+import { FeatureEffortBadge } from './FeatureEffortBadge'
 
 interface Props {
   readonly feature: Feature
@@ -20,16 +20,12 @@ export function FeatureRow({ feature, projectId }: Props) {
   const [editing, setEditing] = useState(false)
   const [confirming, setConfirming] = useState(false)
   const isEditing = useAuthStore((s) => s.isEditing)
-  const effortUnit = useEffortUnit(projectId)
   const showIds = useSettingsStore((s) => s.showIds)
-  const showEffortUnit = useSettingsStore((s) => s.showEffortUnit)
 
   const updateFeature = useUpdateFeature(projectId)
   const deleteFeature = useDeleteFeature(projectId)
 
   const displayId = showIds && feature.id != null ? `[${feature.id}] ` : ''
-  const unitSuffix = showEffortUnit ? effortUnit : ''
-  const effortLabel = feature.effort == null ? null : `${feature.effort}${unitSuffix}`
 
   return (
     <div className="border-b border-gray-100 dark:border-gray-700 last:border-0">
@@ -60,12 +56,7 @@ export function FeatureRow({ feature, projectId }: Props) {
             Delete is hover-revealed and only in edit mode. */}
         {isEditing && <ItemDeleteButton onActivate={() => setConfirming(true)} />}
 
-        {/* Effort badge */}
-        {effortLabel && (
-          <span className="text-xs bg-purple-100 dark:bg-purple-900/40 text-purple-700 dark:text-purple-300 rounded-full shadow-soft-sm px-1.5 py-0.5 font-medium shrink-0">
-            {effortLabel}
-          </span>
-        )}
+        <FeatureEffortBadge feature={feature} projectId={projectId} />
       </div>
 
       {expanded && (

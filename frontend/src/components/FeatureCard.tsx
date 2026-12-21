@@ -8,7 +8,6 @@ import { useAuthStore } from '@/stores/authStore'
 import { useCancelContinuation, useFeatures, useUpdateFeature } from '@/hooks/useFeatures'
 import { usePIs } from '@/hooks/usePIs'
 import { usePBIs } from '@/hooks/usePBIs'
-import { useEffortUnit } from '@/hooks/useProjects'
 import { useSettingsStore } from '@/stores/settingsStore'
 import { paths } from '@/routes/paths'
 import { toast } from '@/stores/toastStore'
@@ -20,6 +19,7 @@ import { getFeatureColorIdx, lineageRootId, FEATURE_BORDER_COLORS } from '@/util
 import type { Feature } from '@/types'
 import type { FeatureDragData } from './BacklogPanel'
 import { PlaceholderBadge } from './PlaceholderBadge'
+import { FeatureEffortBadge } from './FeatureEffortBadge'
 
 interface Props {
   readonly feature: Feature
@@ -77,9 +77,7 @@ export function FeatureCard({ feature, projectId, onCreateGroup }: Props) {
   const [editing, setEditing] = useState(false)
   const isEditing = useAuthStore((s) => s.isEditing)
   const canEditBoard = useCanEditBoard()
-  const effortUnit = useEffortUnit(projectId)
   const showIds = useSettingsStore((s) => s.showIds)
-  const showEffortUnit = useSettingsStore((s) => s.showEffortUnit)
   const updateFeature = useUpdateFeature(projectId)
   const cancelContinuation = useCancelContinuation(projectId)
   const { data: featurePbis = [] } = usePBIs(projectId, feature.system_id)
@@ -176,11 +174,7 @@ export function FeatureCard({ feature, projectId, onCreateGroup }: Props) {
           <PlaceholderBadge feature={feature} />
         </span>
         <div className="flex items-center justify-center">
-          {feature.effort != null && (
-            <span className="text-xs bg-purple-100 dark:bg-purple-900/40 text-purple-700 dark:text-purple-300 rounded-full shadow-soft-sm px-1.5 py-0.5 font-medium whitespace-nowrap">
-              {feature.effort}{showEffortUnit ? effortUnit : ''}
-            </span>
-          )}
+          <FeatureEffortBadge feature={feature} projectId={projectId} />
         </div>
         <div className="flex items-center justify-center">
           {isFullyPlanned && (
