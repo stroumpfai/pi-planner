@@ -280,6 +280,11 @@ Every Feature and PBI has two identifiers:
   "No PBIs") and lists them as story cards, so a feature's content can be
   checked without placing it. A click opens one (read-only for readers); they
   neither drag nor select, the feature being in no PI
+- 288 px wide by default; the board's sprint columns share what remains. Its
+  right edge resizes it (drag, or ← / → in 8 px steps) between 192 and 576 px,
+  and a double-click puts it back to 288 px. The width is kept per browser, as
+  is the board's feature column's (120–480 px, default 192 px, whose edge also
+  resets on a double-click)
 
 #### Action Tray
 Dragging an item to the bottom edge of the board, under its middle, raises a

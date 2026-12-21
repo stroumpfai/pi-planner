@@ -100,6 +100,27 @@ describe('PI planning journey', () => {
     cy.get('[data-testid="backlog-list"]').should('contain', 'Auth Feature')
   })
 
+  it('resizes the backlog column, keeps the width on reload, and resets it on a double-click', () => {
+    cy.request('POST', `/api/v1/projects/${projectId}/pis`, { name: 'Q1-2026' })
+    openProjectAsEditor()
+    cy.openPI('Q1-2026')
+
+    const panel = () => cy.get('[data-testid="backlog-panel"]')
+    const handle = () => cy.get('button[aria-label="Resize backlog column"]')
+    panel().invoke('outerWidth').should('eq', 288)
+
+    handle().trigger('mousedown', { clientX: 288, button: 0 })
+    cy.document().trigger('mousemove', { clientX: 388 })
+    cy.document().trigger('mouseup')
+    panel().invoke('outerWidth').should('eq', 388)
+
+    cy.reload()
+    panel().invoke('outerWidth').should('eq', 388)
+
+    handle().dblclick()
+    panel().invoke('outerWidth').should('eq', 288)
+  })
+
   it('creates a group in a swimlane and assigns PBIs', () => {
     cy.request('POST', `/api/v1/projects/${projectId}/features`, { title: 'Feature X' }).then((fRes) => {
       cy.request('POST', `/api/v1/projects/${projectId}/pbis`, {

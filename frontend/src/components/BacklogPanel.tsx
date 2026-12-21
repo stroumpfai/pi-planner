@@ -3,10 +3,11 @@ import { useDroppable } from '@dnd-kit/core'
 import { useFeatures } from '@/hooks/useFeatures'
 import { usePBIs } from '@/hooks/usePBIs'
 import { useEffortUnit } from '@/hooks/useProjects'
-import { useSettingsStore } from '@/stores/settingsStore'
+import { BACKLOG_COLUMN_WIDTH, useSettingsStore } from '@/stores/settingsStore'
 import { matchesFeatureQuery } from '@/utils/featureSearch'
 import type { PBI } from '@/types'
 import { BacklogFeatureCard } from './BacklogFeatureCard'
+import { ColumnResizeHandle } from './ColumnResizeHandle'
 import { PANEL_HEADER_HEIGHT } from '@/utils/boardLayout'
 
 export interface FeatureDragData {
@@ -39,6 +40,8 @@ export function BacklogPanel({ projectId }: Props) {
   const isFiltering = query.trim().length > 0
   const effortUnit = useEffortUnit(projectId)
   const showEffortUnit = useSettingsStore((s) => s.showEffortUnit)
+  const width = useSettingsStore((s) => s.backlogColumnWidth)
+  const setWidth = useSettingsStore((s) => s.setBacklogColumnWidth)
   // Total effort describes the whole backlog, not the search result, so it stays
   // stable while the user types.
   const totalEffort = backlogFeatures.reduce((sum, f) => sum + (f.effort ?? 0), 0)
@@ -60,7 +63,8 @@ export function BacklogPanel({ projectId }: Props) {
   return (
     <div
       data-testid="backlog-panel"
-      className="flex flex-col h-full border-r border-white/50 dark:border-white/8 bg-canvas w-48 shrink-0"
+      className="relative flex flex-col h-full border-r border-white/50 dark:border-white/8 bg-canvas shrink-0"
+      style={{ width }}
     >
       <div className={`${PANEL_HEADER_HEIGHT} px-3 py-4 border-b border-white/60 dark:border-white/10 bg-band flex items-center gap-2`}>
         <span className="text-xs font-semibold text-gray-600 dark:text-gray-300">Backlog</span>
@@ -134,6 +138,7 @@ export function BacklogPanel({ projectId }: Props) {
           </div>
         )}
       </div>
+      <ColumnResizeHandle label="Resize backlog column" width={width} limits={BACKLOG_COLUMN_WIDTH} onResize={setWidth} />
     </div>
   )
 }

@@ -11,7 +11,24 @@ const FOCUS_MODE_KEY = 'pi-planner:focus-mode'
 const KEEP_ACTION_RAIL_KEY = 'pi-planner:keep-action-rail'
 const SHOW_PROGRESS_ICON_KEY = 'pi-planner:show-progress-icon'
 const HIDE_PLACED_STORIES_KEY = 'pi-planner:hide-placed-stories'
-const DEFAULT_COL_WIDTH = 192
+const BACKLOG_COL_WIDTH_KEY = 'pi-planner:backlog-col-width'
+
+/** The range a resizable column's width stays in, and the width it starts at. */
+export interface ColumnWidthLimits {
+  readonly default: number
+  readonly min: number
+  readonly max: number
+}
+
+export const FEATURE_COLUMN_WIDTH: ColumnWidthLimits = { default: 192, min: 120, max: 480 }
+/** The PI view's backlog column: half as wide again as it once was, and never narrower. */
+export const BACKLOG_COLUMN_WIDTH: ColumnWidthLimits = { default: 288, min: 192, max: 576 }
+
+/** A stored column width, or the default when none is stored or it is out of range. */
+function readWidth(key: string, limits: ColumnWidthLimits): number {
+  const stored = Number(localStorage.getItem(key))
+  return stored >= limits.min && stored <= limits.max ? stored : limits.default
+}
 
 export type ColorScheme = 'light' | 'dark' | 'system'
 
@@ -22,6 +39,9 @@ interface SettingsState {
   setShowEffortUnit: (v: boolean) => void
   featureColumnWidth: number
   setFeatureColumnWidth: (v: number) => void
+  /** The PI view's backlog column width, in px. */
+  backlogColumnWidth: number
+  setBacklogColumnWidth: (v: number) => void
   showFeatureNameInCard: boolean
   setShowFeatureNameInCard: (v: boolean) => void
   colorScheme: ColorScheme
@@ -73,8 +93,10 @@ export const useSettingsStore = create<SettingsState>((set) => {
     setShowIds: (v) => save(SHOW_IDS_KEY, 'showIds', v),
     showEffortUnit: readBool(SHOW_EFFORT_UNIT_KEY, true),
     setShowEffortUnit: (v) => save(SHOW_EFFORT_UNIT_KEY, 'showEffortUnit', v),
-    featureColumnWidth: Number(localStorage.getItem(FEATURE_COL_WIDTH_KEY)) || DEFAULT_COL_WIDTH,
+    featureColumnWidth: readWidth(FEATURE_COL_WIDTH_KEY, FEATURE_COLUMN_WIDTH),
     setFeatureColumnWidth: (v) => save(FEATURE_COL_WIDTH_KEY, 'featureColumnWidth', v),
+    backlogColumnWidth: readWidth(BACKLOG_COL_WIDTH_KEY, BACKLOG_COLUMN_WIDTH),
+    setBacklogColumnWidth: (v) => save(BACKLOG_COL_WIDTH_KEY, 'backlogColumnWidth', v),
     showFeatureNameInCard: readBool(SHOW_FEATURE_NAME_IN_CARD_KEY, false),
     setShowFeatureNameInCard: (v) => save(SHOW_FEATURE_NAME_IN_CARD_KEY, 'showFeatureNameInCard', v),
     colorScheme: readColorScheme(),

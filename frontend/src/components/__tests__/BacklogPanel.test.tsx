@@ -6,6 +6,7 @@ import { DndContext } from '@dnd-kit/core'
 import { BacklogPanel } from '../BacklogPanel'
 import { BoardEditScope } from '@/hooks/useCanEditBoard'
 import { useAuthStore } from '@/stores/authStore'
+import { useSettingsStore } from '@/stores/settingsStore'
 import * as featuresService from '@/services/features'
 import { OPEN_PRESS_MAX_MS } from '@/hooks/usePressToOpen'
 import type { Feature, PBI } from '@/types'
@@ -129,6 +130,29 @@ describe('BacklogPanel', () => {
     await waitFor(() => expect(screen.getByText('1')).toBeInTheDocument())
     // Header should not show the total-effort span (which uses a space before the unit)
     expect(screen.queryByText(/^0 pts$/)).not.toBeInTheDocument()
+  })
+})
+
+describe('BacklogPanel width', () => {
+  beforeEach(() => useSettingsStore.setState({ backlogColumnWidth: 288 }))
+
+  it('is as wide as the stored backlog width', () => {
+    render(<BacklogPanel projectId="p-1" />, { wrapper: makeWrapper() })
+    expect(screen.getByTestId('backlog-panel')).toHaveStyle({ width: '288px' })
+  })
+
+  it('resizes from its right edge and resets on a double-click', () => {
+    render(<BacklogPanel projectId="p-1" />, { wrapper: makeWrapper() })
+    const handle = screen.getByRole('button', { name: 'Resize backlog column' })
+
+    fireEvent.mouseDown(handle, { clientX: 300 })
+    fireEvent.mouseMove(document, { clientX: 400 })
+    fireEvent.mouseUp(document)
+    expect(useSettingsStore.getState().backlogColumnWidth).toBe(388)
+    expect(screen.getByTestId('backlog-panel')).toHaveStyle({ width: '388px' })
+
+    fireEvent.doubleClick(handle)
+    expect(useSettingsStore.getState().backlogColumnWidth).toBe(288)
   })
 })
 

@@ -25,7 +25,7 @@ import { statusFor, useTeamCapacityStatus } from '@/hooks/useTeamPush'
 import { useDeleteFeature, useFeatures } from '@/hooks/useFeatures'
 import { useDeletePBI } from '@/hooks/usePBIs'
 import { useAuthStore } from '@/stores/authStore'
-import { useSettingsStore } from '@/stores/settingsStore'
+import { FEATURE_COLUMN_WIDTH, useSettingsStore } from '@/stores/settingsStore'
 import { useSwimlaneCollapseStore } from '@/stores/swimlaneCollapseStore'
 import { useDragStore } from '@/stores/dragStore'
 import { useReturnToFeatureZone } from '@/hooks/useReturnToFeatureZone'
@@ -47,6 +47,7 @@ import { BoardToolbar } from '@/components/BoardToolbar'
 import { BoardFindBox, BoardFindButton } from '@/components/BoardFindBox'
 import { BoardTimeOverlay } from '@/components/BoardTimeOverlay'
 import { BacklogPanel } from '@/components/BacklogPanel'
+import { ColumnResizeHandle } from '@/components/ColumnResizeHandle'
 import { PITimelineRow } from '@/components/PITimelineRow'
 import { currentSprintColumn, piStatusLabel } from '@/utils/timeline'
 import { todayIso } from '@/utils/workingDays'
@@ -97,37 +98,6 @@ function applySwimlaneReorder(
   if (oldIndex === -1 || newIndex === -1) return
   const reordered = arrayMove(swimlines, oldIndex, newIndex)
   onReorder(swimlines[oldIndex].system_id, reordered.map((s) => s.system_id))
-}
-
-function ResizeHandle({ onResize, currentWidth }: { readonly onResize: (w: number) => void; readonly currentWidth: number }) {
-  function handleMouseDown(e: React.MouseEvent) {
-    e.preventDefault()
-    const startX = e.clientX
-    const startWidth = currentWidth
-    function onMove(ev: MouseEvent) {
-      const next = Math.min(480, Math.max(120, startWidth + ev.clientX - startX))
-      onResize(next)
-    }
-    function onUp() {
-      document.removeEventListener('mousemove', onMove)
-      document.removeEventListener('mouseup', onUp)
-    }
-    document.addEventListener('mousemove', onMove)
-    document.addEventListener('mouseup', onUp)
-  }
-  function handleKeyDown(e: React.KeyboardEvent) {
-    if (e.key === 'ArrowRight') onResize(Math.min(480, currentWidth + 8))
-    else if (e.key === 'ArrowLeft') onResize(Math.max(120, currentWidth - 8))
-  }
-  return (
-    <button
-      type="button"
-      aria-label="Resize feature column"
-      onMouseDown={handleMouseDown}
-      onKeyDown={handleKeyDown}
-      className="absolute right-0 top-0 bottom-0 w-1.5 cursor-col-resize hover:bg-blue-300 transition-colors focus:outline-hidden focus:bg-blue-300 p-0 border-0 bg-transparent"
-    />
-  )
 }
 
 export function PIBoardPage({ projectId, piId }: Props) {
@@ -453,7 +423,12 @@ export function PIBoardPage({ projectId, piId }: Props) {
                       onClose={find.close}
                     />
                   )}
-                  <ResizeHandle onResize={setFeatureColumnWidth} currentWidth={featureColumnWidth} />
+                  <ColumnResizeHandle
+                    label="Resize feature column"
+                    width={featureColumnWidth}
+                    limits={FEATURE_COLUMN_WIDTH}
+                    onResize={setFeatureColumnWidth}
+                  />
                 </div>
                 {sprints?.map((sprint, column) => (
                   <div key={sprint.system_id} className={SPRINT_COLUMN}>
