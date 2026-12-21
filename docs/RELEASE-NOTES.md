@@ -9,6 +9,24 @@
 
 # Unreleased
 
+### PI board
+
+- A press on a feature card opens the feature, read-only without the edit lock; a press held and moved still drags it. With the keyboard, Enter opens it and Space picks it up. The ✎/👁 button is gone, and on the Backlog page a click on a feature's title opens it
+- The backlog column of the PI view opens a feature the same way, and a toggle lists its stories and bugs, so you can check what a feature holds without placing it
+- The backlog column starts half as wide again and can be resized: drag its right edge or use the arrow keys, and double-click to reset. The width is kept per browser; the feature column gains the same double-click reset
+- Card text stays on its card in narrow sprint columns: a story's line and a group's header wrap, and a long word in a feature title breaks instead of being cut off
+- "+ New Group (empty)" is gone: a group always holds at least one story. MCP: create_group requires pbi_ids, and an unknown story id is refused instead of being dropped
+- Next PI… and Move to PI can create the swimline the work lands in: pick "+ New swimline…" under Target Swimline and name it. When the target PI has no swimline named like the one the work leaves, as in a PI that is still empty, it is preselected with that name
+- MCP: carry_feature_to_pi and split_feature take new_swimline_name in place of a target swimline
+
+### Fixes
+
+- Work only moves forward along a feature's continuations. Moving a continuation's stories back with Move to PI, or dragging it through the backlog onto the earlier board, left a duplicate of the feature in the earlier PI. Next PI…, Move to PI and placing a feature on a board now refuse a PI that holds an earlier or later part of the same feature, or whose dates are out of order with one; the dialogs leave such PIs out and, on a continuation, say that cancelling it is how its stories go back. Splitting a feature twice into the same later PI is still allowed
+- The "sprints differ from the team" warning on a project's home-page card now shows its tooltip, naming the team, and a click opens that team's Projects tab, where Update projects resolves it; it used to open the project. Inside a project, the PI list marks each PI whose sprints differ, with the count
+- Every open/close toggle is the same grey triangle; the swimlane toggle no longer shows as a blue Play emoji on Windows and macOS
+
+# 1.15.5 — 2026-12-21
+
 ### Planning cadence
 
 - A project chooses how many sprints its PIs get, from 1 to 26 (5 by default), in New project and Edit project. A new PI takes that number, which New PI lets you change; existing PIs keep their sprints
@@ -34,6 +52,7 @@
 - PIs already in progress have no saved plan: open PI forecast and Save plan to record one
 - MCP: get_pi_forecast reads a PI's forecast and saved plan; save_pi_plan saves it again
 - PI forecast has Export PNG…, which opens the PNG dialog on a new Forecast layout: the chart and table, with export date, summary panel and provenance tags as options. The PNG dialog now shows the layouts as a gallery and keeps one size whatever is selected
+
 
 ### Fixes
 
