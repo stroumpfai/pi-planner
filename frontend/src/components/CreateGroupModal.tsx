@@ -56,9 +56,7 @@ export function CreateGroupModal({ open, swimlaneId, featureId, pbiIds, sprintCo
           className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-50 bg-white dark:bg-gray-800 rounded-lg shadow-xl p-6 w-80"
         >
           <Dialog.Title className="text-base font-semibold text-gray-900 dark:text-gray-100 mb-1">New Group</Dialog.Title>
-          {pbiIds.length > 0 && (
-            <p className="text-xs text-gray-500 mb-4">{pbiIds.length} PBI{pbiIds.length === 1 ? '' : 's'} will be added</p>
-          )}
+          <p className="text-xs text-gray-500 mb-4">{pbiIds.length} PBI{pbiIds.length === 1 ? '' : 's'} will be added</p>
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
               <label htmlFor="group-name" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">

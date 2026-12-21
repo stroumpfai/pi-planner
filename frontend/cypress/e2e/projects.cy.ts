@@ -98,9 +98,8 @@ describe('Work-item deep links', () => {
     cy.openProject('Linked Project')
     cy.enterEditMode()
     cy.contains('Auth Feature').should('be.visible')
-    // Feature rows are divs, not list items, and the edit affordance is revealed on
-    // hover — force the click rather than relying on hover state.
-    cy.get('button[aria-label="Edit"]').first().click({ force: true })
+    // A click on the feature's title opens its form.
+    cy.contains('button', 'Auth Feature').click()
     cy.contains('a', '_workitems/edit/101')
       .should('have.attr', 'href', 'https://devops.example.com/Coll/Proj/_workitems/edit/101')
       .and('have.attr', 'target', '_blank')

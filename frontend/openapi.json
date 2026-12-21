@@ -16030,6 +16030,7 @@
               "type": "string"
             },
             "type": "array",
+            "minItems": 1,
             "title": "Pbi Ids"
           },
           "sprint_index": {
@@ -16075,7 +16076,8 @@
         "type": "object",
         "required": [
           "name",
-          "feature_system_id"
+          "feature_system_id",
+          "pbi_ids"
         ],
         "title": "GroupCreate"
       },

@@ -4277,7 +4277,7 @@ export interface components {
             /** Feature System Id */
             feature_system_id: string;
             /** Pbi Ids */
-            pbi_ids?: string[];
+            pbi_ids: string[];
             /** Sprint Index */
             sprint_index?: number | null;
             /** Order Index */

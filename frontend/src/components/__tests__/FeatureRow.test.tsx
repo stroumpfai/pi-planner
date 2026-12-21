@@ -77,25 +77,24 @@ describe('FeatureRow', () => {
     expect(screen.getByText('13pts')).toBeInTheDocument()
   })
 
-  it('shows a View-details icon (no Edit/Delete) when not in edit mode', () => {
+  it('offers no Delete and no Edit / View-details icon when not in edit mode', () => {
     useAuthStore.setState({ isEditing: false })
     render(<FeatureRow feature={baseFeature} projectId="p-1" />, { wrapper: makeWrapper() })
-    expect(screen.getByRole('button', { name: 'View details' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'View details' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /delete/i })).not.toBeInTheDocument()
   })
 
-  it('shows Edit and Delete in edit mode', () => {
+  it('offers Delete in edit mode', () => {
     useAuthStore.setState({ isEditing: true })
     render(<FeatureRow feature={baseFeature} projectId="p-1" />, { wrapper: makeWrapper() })
-    expect(screen.getByRole('button', { name: 'Edit' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /delete/i })).toBeInTheDocument()
   })
 
-  it('View-details icon opens a read-only modal when not in edit mode', async () => {
+  it('clicking the title opens a read-only modal when not in edit mode', async () => {
     useAuthStore.setState({ isEditing: false })
     render(<FeatureRow feature={baseFeature} projectId="p-1" />, { wrapper: makeWrapper() })
-    await userEvent.click(screen.getByRole('button', { name: 'View details' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Auth Feature — open' }))
     expect(await screen.findByText('Feature details')).toBeInTheDocument()
   })
 
@@ -106,17 +105,17 @@ describe('FeatureRow', () => {
     expect(await screen.findByText(/no stories yet/i)).toBeInTheDocument()
   })
 
-  it('edit button click opens Edit Feature modal', async () => {
+  it('clicking the title opens the Edit Feature modal in edit mode', async () => {
     useAuthStore.setState({ isEditing: true })
     render(<FeatureRow feature={baseFeature} projectId="p-1" />, { wrapper: makeWrapper() })
-    await userEvent.click(screen.getByRole('button', { name: /edit/i }))
+    await userEvent.click(screen.getByRole('button', { name: 'Auth Feature — open' }))
     expect(await screen.findByText('Edit Feature')).toBeInTheDocument()
   })
 
   it('Cancel button in edit modal calls handleClose and closes the dialog', async () => {
     useAuthStore.setState({ isEditing: true })
     render(<FeatureRow feature={baseFeature} projectId="p-1" />, { wrapper: makeWrapper() })
-    await userEvent.click(screen.getByRole('button', { name: /edit/i }))
+    await userEvent.click(screen.getByRole('button', { name: 'Auth Feature — open' }))
     await screen.findByText('Edit Feature')
     await userEvent.click(screen.getByRole('button', { name: /cancel/i }))
     await waitFor(() => expect(screen.queryByText('Edit Feature')).not.toBeInTheDocument())
@@ -126,7 +125,7 @@ describe('FeatureRow', () => {
     vi.mocked(featuresService.featuresApi.update).mockResolvedValue(baseFeature)
     useAuthStore.setState({ isEditing: true })
     render(<FeatureRow feature={baseFeature} projectId="p-1" />, { wrapper: makeWrapper() })
-    await userEvent.click(screen.getByRole('button', { name: /edit/i }))
+    await userEvent.click(screen.getByRole('button', { name: 'Auth Feature — open' }))
     await screen.findByText('Edit Feature')
     await userEvent.click(screen.getByRole('button', { name: /save changes/i }))
     await waitFor(() =>

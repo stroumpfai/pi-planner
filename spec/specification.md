@@ -243,6 +243,11 @@ Every Feature and PBI has two identifiers:
 - Fixed width ~90–110px
 - Shows Features placed in swimlane with ungrouped PBIs
 - Drop target for Features from backlog
+- A feature card handles like a story card: a click on its header opens the
+  feature (read-only for readers and in a closed PI), a press held and moved
+  drags it; Enter opens it and Space picks it up. It has no separate Edit or
+  View-details button. Its "also in" links, "▸ PBIs" toggle and "← Backlog"
+  keep their own clicks
 - A feature's PBIs and bugs (under "▸ PBIs") are story cards, as in a sprint
   cell, with the same state icon, Bug badge and effort: a click opens one
   (read-only for readers), a drag moves it to a sprint or the tray; Enter opens
@@ -261,7 +266,8 @@ Every Feature and PBI has two identifiers:
 - A story ticked and then placed is no longer counted by "+ Group" or
   "→ Move to PI".
 - The Backlog page lists a feature's stories as the same cards: a click opens
-  one, and in edit mode a Delete button sits beside it.
+  one, and in edit mode a Delete button sits beside it. A click on a feature's
+  title there opens the feature, the same way.
 
 #### Action Tray
 Dragging an item to the bottom edge of the board, under its middle, raises a
@@ -298,7 +304,10 @@ is dragged. Its targets depend on what is dragged:
 
 #### Create Group
 1. Multi-select PBIs from same Feature (checkbox or Ctrl+click)
-2. "Create Group" action → enter group name (required, max 100 chars)
+2. "Create Group" action → enter group name (required, max 100 chars).
+   A group is never created empty: the action is offered only once at least
+   one story is ticked, and the API (and MCP `create_group`) refuses a group
+   without stories (422) or with an unknown story id (400 `PBI_NOT_FOUND`)
 3. Group appears in Feature zone (unassigned)
 4. User drags group to a sprint column
 

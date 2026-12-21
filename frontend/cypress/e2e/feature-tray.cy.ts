@@ -90,7 +90,8 @@ describe('Feature cards and feature-zone PBIs on the action tray', () => {
     for (const key of ['planned', 'spare']) {
       cy.request(`/api/v1/pbis/${story[key]}`).its('body.parent_feature_system_id').should('eq', featureId)
     }
-    featureCard().closest('[class*="rounded-xl2"]').should('contain', 'also in')
+    // The card face opens and drags; the "also in" line sits below it, in the card.
+    cy.get('[role="button"][aria-label="Checkout flow — open"]').parent().should('contain', 'also in')
   })
 
   it('deletes a feature and the continuation it warned about', () => {

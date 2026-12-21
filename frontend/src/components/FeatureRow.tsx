@@ -3,7 +3,6 @@ import type { Feature } from '@/types'
 import { FeatureFormModal } from './FeatureFormModal'
 import { ConfirmDialog } from './ConfirmDialog'
 import { PBIList } from './PBIList'
-import { ItemEditButton } from './ItemEditButton'
 import { ItemDeleteButton } from './ItemDeleteButton'
 import { useUpdateFeature, useDeleteFeature } from '@/hooks/useFeatures'
 import { useAuthStore } from '@/stores/authStore'
@@ -44,18 +43,22 @@ export function FeatureRow({ feature, projectId }: Props) {
           {expanded ? '▾' : '▸'}
         </button>
 
-        {/* Title */}
-        <span className="flex-1 text-sm text-gray-900 dark:text-gray-100 truncate">
+        {/* Title — a click opens the feature, editable in edit mode and read-only
+            otherwise, as a press on a card does on the board. */}
+        <button
+          type="button"
+          onClick={() => setEditing(true)}
+          aria-label={`${feature.title} — open`}
+          className="flex-1 min-w-0 text-left text-sm text-gray-900 dark:text-gray-100 truncate cursor-pointer rounded-sm hover:text-blue-600 dark:hover:text-blue-400 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-400"
+        >
           {displayId && <span className="font-mono text-gray-500 dark:text-gray-400">{displayId}</span>}
           {feature.title}
           <PlaceholderBadge feature={feature} />
-        </span>
+        </button>
 
-        {/* Trailing controls, mirroring the cards: delete, view/edit, effort.
+        {/* Trailing controls, mirroring the cards: delete, effort.
             Delete is hover-revealed and only in edit mode. */}
         {isEditing && <ItemDeleteButton onActivate={() => setConfirming(true)} />}
-
-        <ItemEditButton editable={isEditing} onActivate={() => setEditing(true)} />
 
         {/* Effort badge */}
         {effortLabel && (

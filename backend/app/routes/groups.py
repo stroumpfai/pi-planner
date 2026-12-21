@@ -31,11 +31,20 @@ async def _get_group_or_404(db: AsyncSession, group_id: str) -> Group:
 async def _validate_pbis_for_feature(
     db: AsyncSession, pbi_ids: list[str], feature_system_id: str
 ) -> list[PBI]:
-    if not pbi_ids:
-        return []
     pbis = (
         await db.execute(select(PBI).where(PBI.system_id.in_(pbi_ids)))
     ).scalars().all()
+    missing = set(pbi_ids) - {pbi.system_id for pbi in pbis}
+    if missing:
+        # An unknown id would otherwise be dropped, and a group of unknown ids
+        # would be created empty.
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail={
+                "error": "PBI_NOT_FOUND",
+                "message": f"PBI {sorted(missing)[0]} not found",
+            },
+        )
     for pbi in pbis:
         if pbi.parent_feature_system_id != feature_system_id:
             raise HTTPException(

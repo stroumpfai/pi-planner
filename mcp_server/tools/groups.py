@@ -30,15 +30,15 @@ async def create_group(
     project_id: Annotated[str, Field(pattern=_UUID_RE, description="Project system_id (UUID) — needed to acquire the edit lock")],
     name: Annotated[str, Field(max_length=100, description="Group name (max 100 chars, must be unique within the swimline)")],
     feature_id: Annotated[str, Field(pattern=_UUID_RE, description="Feature system_id (UUID) — the feature must already be in this swimline")],
+    pbi_ids: Annotated[
+        list[str],
+        Field(min_length=1, description="PBI system_ids to put in this group — at least one; a group is never "
+              "created empty. All PBIs must belong to the specified feature."),
+    ],
     ctx: Context,
     sprint_index: Annotated[
         int | None,
         Field(default=None, ge=0, description="Sprint index (0 … n-1, from list_sprints) to assign this group to"),
-    ] = None,
-    pbi_ids: Annotated[
-        list[str] | None,
-        Field(default=None, description="Optional list of PBI system_ids to include in this group. "
-              "All PBIs must belong to the specified feature."),
     ] = None,
     order_index: Annotated[
         int | None,
@@ -46,11 +46,11 @@ async def create_group(
     ] = None,
 ) -> dict:
     """
-    Create an explicit group within a swimline to organise PBIs.
+    Create an explicit group of PBIs within a swimline.
 
     Groups let you cluster related PBIs under a named heading in the PI board.
     The feature must already be assigned to this swimline (use move_feature first).
-    All provided PBI IDs must belong to the specified feature.
+    A group holds at least one PBI, and all of them must belong to the specified feature.
     For single-PBI placement use place_pbi_in_sprint instead — it creates an implicit group automatically.
     Acquires the edit lock for the duration of the operation.
     Returns the new GroupResponse including system_id.
@@ -58,7 +58,7 @@ async def create_group(
     body: dict = {
         "name": name,
         "feature_system_id": feature_id,
-        "pbi_ids": pbi_ids or [],
+        "pbi_ids": pbi_ids,
     }
     if sprint_index is not None:
         body["sprint_index"] = sprint_index

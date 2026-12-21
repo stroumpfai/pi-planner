@@ -59,7 +59,7 @@ describe('CSV refresh of a project that already has data', () => {
 
   /** Stories are only rendered once their feature row is expanded. */
   function expandFeature(title: string) {
-    cy.contains('span', title).parent().find('button[aria-label="Expand"]').click()
+    cy.get(`button[aria-label="${title} — open"]`).parent().find('button[aria-label="Expand"]').click()
   }
 
   function openBacklogAsEditor() {

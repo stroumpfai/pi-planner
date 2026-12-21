@@ -18,7 +18,8 @@ async def board(client):
     return {"project_id": pid, "pi_id": pi["system_id"], "lane_id": lane["system_id"], "feature": feature}
 
 
-async def _group(client, board, name: str, sprint_index: int | None, efforts: tuple[float, ...] = ()) -> dict:
+async def _group(client, board, name: str, sprint_index: int | None, efforts: tuple[float | None, ...] = (None,)) -> dict:
+    """A group of one story per effort: a group is never empty."""
     stories = []
     for n, effort in enumerate(efforts):
         stories.append((await client.post(
