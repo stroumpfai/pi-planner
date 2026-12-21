@@ -13,6 +13,7 @@ import { FeatureFormModal } from './FeatureFormModal'
 import { PBIFormModal } from './PBIFormModal'
 import { PlaceholderBadge } from './PlaceholderBadge'
 import { StoryCard } from './StoryCard'
+import { DisclosureIcon } from './DisclosureIcon'
 
 interface Props {
   readonly feature: Feature
@@ -95,9 +96,10 @@ export function BacklogFeatureCard({ feature, projectId, stories }: Props) {
             onClick={() => setExpanded((v) => !v)}
             aria-expanded={expanded}
             title={expanded ? 'Hide PBIs' : 'Show PBIs'}
-            className="text-xs text-gray-400 dark:text-gray-500 hover:text-blue-500"
+            className="inline-flex items-center gap-1 text-xs text-gray-400 dark:text-gray-500 hover:text-blue-500"
           >
-            {expanded ? '▾' : '▸'} {storiesLabel(stories)}
+            <DisclosureIcon open={expanded} />
+            {storiesLabel(stories)}
           </button>
         ) : (
           <span className="text-xs text-gray-300 dark:text-gray-600">{stories ? storiesLabel(stories) : '…'}</span>

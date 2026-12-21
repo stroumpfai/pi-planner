@@ -325,7 +325,7 @@ describe('FeatureCard stories to place', () => {
     mockCommonHooks([baseFeature])
     withStories(story('a', null), story('b', 'g-1'), story('c', null))
     renderWithDnd(<FeatureCard feature={baseFeature} projectId="p-1" />)
-    expect(screen.getByTitle('Select PBIs to group')).toHaveTextContent('▸ 2 to place')
+    expect(screen.getByTitle('Select PBIs to group')).toHaveTextContent(/^2 to place$/)
     expect(screen.queryByTitle('All PBIs assigned to sprints')).not.toBeInTheDocument()
   })
 
@@ -333,7 +333,7 @@ describe('FeatureCard stories to place', () => {
     mockCommonHooks([baseFeature])
     withStories(story('a', 'g-1'), story('b', 'g-2'))
     renderWithDnd(<FeatureCard feature={baseFeature} projectId="p-1" />)
-    expect(screen.getByTitle('Select PBIs to group')).toHaveTextContent('▸ All placed')
+    expect(screen.getByTitle('Select PBIs to group')).toHaveTextContent(/^All placed$/)
     expect(screen.getByText('5pts')).toBeInTheDocument()
     expect(screen.getByTitle('All PBIs assigned to sprints')).toBeInTheDocument()
   })
@@ -342,7 +342,7 @@ describe('FeatureCard stories to place', () => {
     mockCommonHooks([baseFeature])
     withStories()
     renderWithDnd(<FeatureCard feature={baseFeature} projectId="p-1" />)
-    expect(screen.getByTitle('Select PBIs to group')).toHaveTextContent('▸ No PBIs')
+    expect(screen.getByTitle('Select PBIs to group')).toHaveTextContent(/^No PBIs$/)
   })
 
   it('leaves a ticked story out of "+ Group" once it is placed', () => {

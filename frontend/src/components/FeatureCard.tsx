@@ -20,6 +20,7 @@ import type { Feature } from '@/types'
 import type { FeatureDragData } from './BacklogPanel'
 import { PlaceholderBadge } from './PlaceholderBadge'
 import { FeatureEffortBadge } from './FeatureEffortBadge'
+import { DisclosureIcon } from './DisclosureIcon'
 
 interface Props {
   readonly feature: Feature
@@ -227,10 +228,12 @@ export function FeatureCard({ feature, projectId, onCreateGroup }: Props) {
         <button
           type="button"
           onClick={(e) => { e.stopPropagation(); setExpanded((v) => !v) }}
-          className="text-xs text-gray-400 dark:text-gray-500 hover:text-blue-500"
+          className="inline-flex items-center gap-1 text-xs text-gray-400 dark:text-gray-500 hover:text-blue-500"
           title={expanded ? 'Hide PBIs' : 'Select PBIs to group'}
+          aria-expanded={expanded}
         >
-          {expanded ? '▾' : '▸'} {toggleLabel(featurePbis.length, toPlace)}
+          <DisclosureIcon open={expanded} />
+          {toggleLabel(featurePbis.length, toPlace)}
         </button>
 
         <button

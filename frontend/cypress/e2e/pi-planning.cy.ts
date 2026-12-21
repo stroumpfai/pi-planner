@@ -258,7 +258,7 @@ describe('PI planning journey', () => {
       openProjectAsEditor()
       cy.openPI('Q1-2026')
       cy.wait('@groups')
-      cy.get('button[title="Select PBIs to group"]').first().should('contain', '▸ 1 to place').click({ force: true })
+      cy.get('button[title="Select PBIs to group"]').first().should('have.text', '1 to place').click({ force: true })
       const toggle = () => cy.get('button[title="Hide PBIs"]')
 
       dragTo(() => cy.get('[aria-label="Card capture — open"]'), 1)
@@ -266,7 +266,7 @@ describe('PI planning journey', () => {
       cell(1).should('contain', 'Card capture')
       cy.get('[aria-label="Select Card capture"]').should('not.exist')
       cy.contains('All PBIs placed').should('be.visible')
-      toggle().should('have.text', '▾ All placed')
+      toggle().should('have.text', 'All placed').and('have.attr', 'aria-expanded', 'true')
 
       const featureColumn = () => cy.contains('Payments').closest('[style*="feature-col-width"]')
       dragOnto(() => cell(1).contains('Card capture'), featureColumn, {
@@ -276,7 +276,7 @@ describe('PI planning journey', () => {
       cell(1).should('not.contain', 'Card capture')
       cy.get('[aria-label="Select Card capture"]').should('be.visible')
       cy.contains('All PBIs placed').should('not.exist')
-      toggle().should('have.text', '▾ 1 to place')
+      toggle().should('have.text', '1 to place').and('have.attr', 'aria-expanded', 'true')
     })
 
     it('drags a group from one sprint to another', () => {

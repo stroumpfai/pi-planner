@@ -9,6 +9,7 @@ import { useAuthStore } from '@/stores/authStore'
 import { useSettingsStore } from '@/stores/settingsStore'
 import { PlaceholderBadge } from './PlaceholderBadge'
 import { FeatureEffortBadge } from './FeatureEffortBadge'
+import { DisclosureIcon } from './DisclosureIcon'
 
 interface Props {
   readonly feature: Feature
@@ -33,10 +34,11 @@ export function FeatureRow({ feature, projectId }: Props) {
         {/* Expand toggle */}
         <button
           onClick={() => setExpanded((e) => !e)}
-          className="text-gray-400 dark:text-gray-500 hover:text-gray-600 dark:hover:text-gray-300 w-5 text-xs shrink-0"
+          className="flex items-center justify-center text-gray-400 dark:text-gray-500 hover:text-gray-600 dark:hover:text-gray-300 w-5 shrink-0"
           aria-label={expanded ? 'Collapse' : 'Expand'}
+          aria-expanded={expanded}
         >
-          {expanded ? '▾' : '▸'}
+          <DisclosureIcon open={expanded} />
         </button>
 
         {/* Title — a click opens the feature, editable in edit mode and read-only

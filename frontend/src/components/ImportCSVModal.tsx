@@ -14,6 +14,7 @@ import { useIncrementTerm } from '@/hooks/useIncrementTerm'
 import { DEFAULT_TERM, type IncrementTerm } from '@/utils/incrementTerm'
 import { useAnyIterationPath } from '@/hooks/useSprints'
 import type { CsvImportResult, CsvImportRequest, Feature, PBI, PI, PlannedChange } from '@/types'
+import { DisclosureIcon } from './DisclosureIcon'
 
 interface Props {
   readonly open: boolean
@@ -840,9 +841,11 @@ function ReviewList({ plan, truncated }: { readonly plan: PlannedChange[]; reado
           <button
             type="button"
             onClick={() => setShowUnchanged((v) => !v)}
-            className="mt-2 text-xs text-gray-500 hover:text-gray-700 dark:hover:text-gray-200"
+            className="mt-2 inline-flex items-center gap-1 text-xs text-gray-500 hover:text-gray-700 dark:hover:text-gray-200"
+            aria-expanded={showUnchanged}
           >
-            {showUnchanged ? '▾' : '▸'} {unchanged.length}{' '}
+            <DisclosureIcon open={showUnchanged} />
+            {unchanged.length}{' '}
             {unchanged.length === 1 ? 'row' : 'rows'} unchanged
           </button>
           {showUnchanged && (

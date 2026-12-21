@@ -13,6 +13,7 @@ import { useDeleteSwimline, useUpdateSwimline, useGroupsForSwimline } from '@/ho
 import { useEffortUnit } from '@/hooks/useProjects'
 import { CapacityBar } from './CapacityBar'
 import { ConfirmDialog } from './ConfirmDialog'
+import { DisclosureIcon } from './DisclosureIcon'
 import { FeatureSubRow } from './FeatureSubRow'
 import type { Feature, Sprint, Swimline } from '@/types'
 
@@ -164,10 +165,11 @@ export function SwimlaneRow({ swimline, sprints, features, projectId, piId, curr
         <button
           type="button"
           onClick={() => toggleCollapsed(piId, swimline.system_id)}
-          className="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 text-xs w-4"
+          className="flex items-center justify-center text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 w-4"
           aria-label={collapsed ? 'Expand swimlane' : 'Collapse swimlane'}
+          aria-expanded={!collapsed}
         >
-          {collapsed ? '▶' : '▼'}
+          <DisclosureIcon open={!collapsed} />
         </button>
         {renaming ? (
           <div className="flex flex-col min-w-0">
