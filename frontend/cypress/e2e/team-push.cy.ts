@@ -82,17 +82,24 @@ describe('Pushing team capacity to a project', () => {
     // behind that team, so it is visible without opening either (§7.0).
     cy.visit('/')
     cy.projectCard('ISK Portal')
-      .find('[role="status"][aria-label="2 sprints differ from the team"]')
+      .find('a[aria-label^="2 sprints differ from team Platform"]')
       .should('be.visible')
+
+    // Inside the project, the PI list marks the PI those sprints are in, so the
+    // warning is still there to find from the backlog.
+    cy.openProject('ISK Portal')
+    cy.get('a[href*="/pis/"]').contains('Q2-2026').closest('a')
+      .should('contain', '2 sprints of this PI differ from team Platform')
 
     // Nothing has reached the board yet: Available is still what it was created
     // with. Capacity is never a live view (§6.4).
-    cy.openProject('ISK Portal')
     cy.openPI('Q2-2026')
     cy.contains('0/0 pts - 0%').should('exist')
 
-    cy.openTeam('Platform')
-    pushTab('Projects').click()
+    // The card's mark leads to where the difference is resolved.
+    cy.visit('/')
+    cy.projectCard('ISK Portal').find('a[aria-label^="2 sprints differ"]').click()
+    cy.location('pathname').should('match', /^\/teams\/[^/]+\/projects$/)
     cy.contains('li', 'ISK Portal').should('contain', '2 sprints differ from the team')
 
     cy.contains('button', /^Update projects$/).click()
@@ -133,7 +140,7 @@ describe('Pushing team capacity to a project', () => {
 
     cy.visit('/')
     cy.projectCard('ISK Portal')
-      .find('[role="status"][aria-label="1 sprint differs from the team"]')
+      .find('a[aria-label^="1 sprint differs from team Platform"]')
       .should('be.visible')
 
     cy.openTeam('Platform')

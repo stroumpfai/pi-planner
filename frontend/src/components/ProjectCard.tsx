@@ -2,7 +2,7 @@ import { Link } from 'react-router'
 import { termOf } from '@/utils/incrementTerm'
 import { paths } from '@/routes/paths'
 import { ActionsMenu, type Action } from '@/components/ActionsMenu'
-import { StalenessBadge } from '@/components/StalenessBadge'
+import { StaleCountLink } from '@/components/StalenessBadge'
 import { TeamPill } from '@/components/TeamPill'
 import { fmtDate } from '@/utils/dates'
 import { formatShare } from '@/utils/shares'
@@ -35,9 +35,12 @@ interface Props {
 export function ProjectCard({ project, team, variant, pushStatus, actions }: Props) {
   const pi = project.current_pi
   const headingId = `project-card-${project.system_id}`
-  // The staleness badge asks for an action, so it is the one push state worth a
+  // The staleness mark asks for an action, so it is the one push state worth a
   // card's room; "in sync" and "never pushed" stay on the board header (§6.6).
-  const stale = pushStatus !== null && pushStatus.available_source !== 'manual' && pushStatus.stale_sprints > 0
+  // A manual project is never behind: nothing is meant to flow into it.
+  const staleMark = pushStatus && pushStatus.available_source !== 'manual' && (
+    <StaleCountLink count={pushStatus.stale_sprints} teamName={pushStatus.team_name} teamId={pushStatus.team_id} />
+  )
 
   return (
     <article
@@ -100,11 +103,11 @@ export function ProjectCard({ project, team, variant, pushStatus, actions }: Pro
         {variant === 'projects' ? (
           <div className="flex items-center gap-1.5 min-w-0">
             <TeamPill team={team} projectId={project.system_id} />
-            {stale && <StalenessBadge status={pushStatus} compact />}
+            {staleMark}
           </div>
         ) : (
           <div className="flex items-center gap-1.5 min-w-0">
-            {stale && <StalenessBadge status={pushStatus} compact />}
+            {staleMark}
             {team && (
               <span
                 title={`Share of ${team.name}`}

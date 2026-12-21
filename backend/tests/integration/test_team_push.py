@@ -344,11 +344,16 @@ async def test_staleness_counts_the_sprints_that_would_actually_change(client, s
     assert before[0]["stale_sprints"] == 2
     assert before[0]["last_pushed_at"] is None
     assert before[0]["team_name"] == "Platform"
+    # The PI list marks the PI those sprints are in.
+    assert before[0]["stale_pis"] == [
+        {"pi_id": served["pi"]["system_id"], "pi_name": served["pi"]["name"], "stale_sprints": 2}
+    ]
 
     await client.post(_apply_url(served["project"]["system_id"]))
 
     after = (await client.get("/api/v1/team-capacity/status")).json()
     assert after[0]["stale_sprints"] == 0
+    assert after[0]["stale_pis"] == []
     assert after[0]["last_pushed_at"] is not None
 
 

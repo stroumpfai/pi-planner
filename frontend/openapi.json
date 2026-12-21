@@ -20758,6 +20758,14 @@
             "type": "integer",
             "title": "Stale Sprints"
           },
+          "stale_pis": {
+            "items": {
+              "$ref": "#/components/schemas/StalePI"
+            },
+            "type": "array",
+            "title": "Stale Pis",
+            "default": []
+          },
           "last_pushed_at": {
             "anyOf": [
               {
@@ -22214,6 +22222,30 @@
         },
         "type": "object",
         "title": "SprintUpdate"
+      },
+      "StalePI": {
+        "properties": {
+          "pi_id": {
+            "type": "string",
+            "title": "Pi Id"
+          },
+          "pi_name": {
+            "type": "string",
+            "title": "Pi Name"
+          },
+          "stale_sprints": {
+            "type": "integer",
+            "title": "Stale Sprints"
+          }
+        },
+        "type": "object",
+        "required": [
+          "pi_id",
+          "pi_name",
+          "stale_sprints"
+        ],
+        "title": "StalePI",
+        "description": "One PI holding sprints a push would change, so the PI list can point at it."
       },
       "SwimlineCreate": {
         "properties": {

@@ -106,6 +106,14 @@ class TeamPushResponse(BaseModel):
     results: list[ProjectPushResult]
 
 
+class StalePI(BaseModel):
+    """One PI holding sprints a push would change, so the PI list can point at it."""
+
+    pi_id: str
+    pi_name: str
+    stale_sprints: int
+
+
 class ProjectPushStatus(BaseModel):
     """Whether one project's sprints still agree with its team (§6.6).
 
@@ -123,6 +131,9 @@ class ProjectPushStatus(BaseModel):
     remaining: bool = False
     available_source: str
     stale_sprints: int
+    # Where those sprints are, PI by PI in board order; their counts add up to
+    # ``stale_sprints``. Empty when nothing differs.
+    stale_pis: list[StalePI] = []
     # Null means never pushed, which is a different state from in sync and is
     # labelled differently on the home page.
     last_pushed_at: UtcDatetime | None

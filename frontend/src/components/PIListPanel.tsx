@@ -4,12 +4,14 @@ import { fmtDate } from '@/utils/dates'
 import { usePIs, useDeletePI } from '@/hooks/usePIs'
 import { useIncrementTerm } from '@/hooks/useIncrementTerm'
 import { useAuthStore } from '@/stores/authStore'
+import { statusFor, useTeamCapacityStatus } from '@/hooks/useTeamPush'
 import { paths } from '@/routes/paths'
 import { PIStateBadge } from './PIStateBadge'
 import { PIStateButton } from './PIStateButton'
 import { CreatePIModal } from './CreatePIModal'
 import { EditPIModal } from './EditPIModal'
 import { ConfirmDialog } from './ConfirmDialog'
+import { StaleCount } from './StalenessBadge'
 import type { PI } from '@/types'
 import { PANEL_HEADER_HEIGHT } from '@/utils/boardLayout'
 
@@ -30,6 +32,13 @@ export function PIListPanel({ projectId, activePIId }: Props) {
 
   const { data: pis, isLoading } = usePIs(projectId)
   const deletePI = useDeletePI(projectId)
+  // Which PIs hold sprints a team push would change (§6.6). The list is the one
+  // place in a project that shows from the backlog too, so a warning seen on the
+  // home page can be found again here.
+  const { data: pushStatuses } = useTeamCapacityStatus(projectId)
+  const pushStatus = statusFor(pushStatuses, projectId)
+  const staleSprintsOf = (piId: string): number =>
+    pushStatus?.stale_pis?.find((row) => row.pi_id === piId)?.stale_sprints ?? 0
 
   const isBacklogSelected = activePIId === null
   const backlogSelectedClass = isBacklogSelected
@@ -91,7 +100,12 @@ export function PIListPanel({ projectId, activePIId }: Props) {
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-sm font-medium text-gray-900 dark:text-gray-100 truncate">{pi.name}</span>
-                      <PIStateBadge state={pi.state as 'draft' | 'in_progress' | 'closed'} />
+                      <span className="flex items-center gap-1.5 shrink-0">
+                        {pushStatus && (
+                          <StaleCount count={staleSprintsOf(pi.system_id)} teamName={pushStatus.team_name} scope={t.one} />
+                        )}
+                        <PIStateBadge state={pi.state as 'draft' | 'in_progress' | 'closed'} />
+                      </span>
                     </div>
                     {(pi.start_date || pi.end_date) && (
                       <p className="text-xs text-gray-400 dark:text-gray-500">
