@@ -67,15 +67,16 @@ describe('SprintColumnHeader', () => {
 
   // ── Derived Available (teams.md §6.4, §6.6) ────────────────────────────────
 
-  it('names the team a derived Available came from', () => {
+  it('draws a derived Available like a typed one: the edit dialog is what says so', () => {
     render(
       <SprintColumnHeader
         sprint={makeSprint({ available: 21, team_available: [team()] })}
         usedEffort={0}
       />,
     )
-    expect(screen.getByText(/Platform/)).toBeInTheDocument()
-    expect(screen.getByText(/pushed 20\.04\.2026/)).toBeInTheDocument()
+    expect(screen.queryByText(/🔒/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/Platform/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/pushed/)).not.toBeInTheDocument()
   })
 
   it('keeps the pencil on a derived sprint, because the dates are still editable', () => {
@@ -90,16 +91,6 @@ describe('SprintColumnHeader', () => {
     )
     expect(screen.queryByTitle('Edit Available')).not.toBeInTheDocument()
     expect(screen.getByTitle('Edit sprint dates')).toBeInTheDocument()
-  })
-
-  it('says so when a derived sprint has never been pushed', () => {
-    render(
-      <SprintColumnHeader
-        sprint={makeSprint({ available: 0, team_available: [team({ available: 0, pushed_at: null })] })}
-        usedEffort={0}
-      />,
-    )
-    expect(screen.getByText('never pushed')).toBeInTheDocument()
   })
 
   it('keeps the pencil on a manual project, which is every project until someone opts in', () => {
@@ -153,7 +144,7 @@ describe('SprintColumnHeader', () => {
       />,
     )
     const lines = within(screen.getByRole('list', { name: 'Sprint 1 by team' })).getAllByRole('listitem')
-    expect(lines.map((line) => line.textContent)).toEqual(['Alpha12/20', 'Beta🔒14/10 over', 'No team3'])
+    expect(lines.map((line) => line.textContent)).toEqual(['Alpha12/20', 'Beta14/10 over', 'No team3'])
     // One team types its number, so the pencil still edits Available.
     expect(screen.getByTitle('Edit Available')).toBeInTheDocument()
   })

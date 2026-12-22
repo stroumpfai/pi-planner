@@ -831,11 +831,12 @@ small to move the budget — an absence shifted by half a day, a meeting shorten
 project alone instead of nagging.
 
 A derived value is **persisted** to the sprint (so exports, bars and snapshots keep working
-with no special cases) and marked read-only in the sprint header. It is written **only by an
+with no special cases) and read-only in the sprint's edit dialog. It is written **only by an
 explicit push** (§6.7) — never as a side effect of editing a team, because that write would
 land in a project someone else may be holding the lock on (§4). Sprints belonging to `closed`
-PIs are never written. The header shows the source and the timestamp of the push it came
-from, so a stale figure reads as stale.
+PIs are never written. The dialog shows the source and the timestamp of the push it came
+from; the board's sprint header draws a derived figure like a typed one, since only whoever
+goes to change it needs to know, and staleness reads on the project card (§6.6).
 
 #### The factor is the user's, entirely
 

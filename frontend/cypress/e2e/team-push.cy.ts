@@ -116,7 +116,6 @@ describe('Pushing team capacity to a project', () => {
     cy.openProject('ISK Portal')
     cy.openPI('Q2-2026')
     cy.contains('0/15 pts - 0%').should('exist')
-    cy.contains('Platform').should('exist')
   })
 
   it('makes an absence lower the number, and says the board is behind again', () => {
@@ -165,7 +164,6 @@ describe('Pushing team capacity to a project', () => {
     cy.openProject('ISK Portal')
     cy.openPI('Q2-2026')
     cy.enterEditMode()
-    cy.contains('pushed').should('exist')
 
     // The pencil stays — it still owns the sprint's dates, which no team writes.
     // It is the Available field inside that the API would refuse with 409

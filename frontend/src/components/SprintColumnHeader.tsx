@@ -1,4 +1,4 @@
-import { fmtDate, fmtDateTime } from '@/utils/dates'
+import { fmtDate } from '@/utils/dates'
 import { CapacityBar } from './CapacityBar'
 import type { Sprint, SprintHoliday, SprintTeamAvailable } from '@/types'
 import { holidaySpan } from '@/utils/holidayGrid'
@@ -21,12 +21,11 @@ interface Props {
 /**
  * One sprint column's head: its name, its dates, and its budget (§6.4, §6.6).
  *
- * The budget is where team data becomes visible inside a project, and it has two
- * shapes. **Hand-typed** is the pencil, unchanged since before teams existed.
- * **Derived** is read-only, with the team it came from and the timestamp of the
- * push that wrote it — because the number alone cannot say which it is: 14 pts
- * typed and 14 pts pushed read identically, and a stale figure has to read as
- * stale rather than as somebody's current intention.
+ * The budget is either **hand-typed** or **derived** from a team's capacity, and
+ * the header draws both alike: whether Available is derived matters only to
+ * whoever goes to change it, so the dialog behind the pencil says so — it greys
+ * the field out with the team and push it came from — and the board does not.
+ * Staleness reads on the project card (§6.6).
  *
  * The pencil stays on a derived sprint — the dialog behind it still owns the
  * sprint's **dates**, which no team writes. It is the Available field inside that
@@ -45,8 +44,6 @@ export function SprintColumnHeader({ sprint, usedEffort, unit, onEditCapacity, h
     ? `${fmtDate(sprint.start_date)} – ${fmtDate(sprint.end_date)}`
     : null
   const teams = sprint.team_available ?? []
-  const only = teams.length === 1 ? teams[0] : null
-  const derived = only !== null && only.available_source !== 'manual'
   // With several teams the pencil always has something to edit unless all derive.
   const allDerived = teams.length > 0 && teams.every((team) => team.available_source !== 'manual')
   const unowned = sprint.unowned_load ?? 0
@@ -60,26 +57,16 @@ export function SprintColumnHeader({ sprint, usedEffort, unit, onEditCapacity, h
     >
       <div className="flex items-center justify-between">
         <span className="text-xs font-semibold text-gray-700 dark:text-gray-300">{label}</span>
-        <span className="flex items-center gap-1.5">
-          {derived && (
-            <span
-              className="text-[10px] text-gray-400 dark:text-gray-500"
-              title={`Available is derived from team ${only.team_name} and is read-only here`}
-            >
-              🔒 {only.team_name}
-            </span>
-          )}
-          {onEditCapacity && (
-            <button
-              type="button"
-              onClick={onEditCapacity}
-              className="text-xs text-gray-400 hover:text-blue-500 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity"
-              title={allDerived ? 'Edit sprint dates' : 'Edit Available'}
-            >
-              ✎
-            </button>
-          )}
-        </span>
+        {onEditCapacity && (
+          <button
+            type="button"
+            onClick={onEditCapacity}
+            className="text-xs text-gray-400 hover:text-blue-500 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity"
+            title={allDerived ? 'Edit sprint dates' : 'Edit Available'}
+          >
+            ✎
+          </button>
+        )}
       </div>
       {/* The chip shares the dates' row, right-aligned, so a sprint with
           holidays is no taller than its neighbours and the bars stay level. */}
@@ -106,11 +93,6 @@ export function SprintColumnHeader({ sprint, usedEffort, unit, onEditCapacity, h
         </div>
       )}
       <CapacityBar used={usedEffort} available={sprint.available ?? 0} unit={unit} />
-      {derived && (
-        <p className="text-[10px] text-gray-400 dark:text-gray-500">
-          {only.pushed_at ? `pushed ${fmtDateTime(only.pushed_at)}` : 'never pushed'}
-        </p>
-      )}
       {teams.length > 1 && (
         <ul aria-label={`${label} by team`} className="space-y-0.5">
           {teams.map((team) => <TeamLine key={team.team_id} team={team} unit={unit} />)}
@@ -134,18 +116,13 @@ export function SprintColumnHeader({ sprint, usedEffort, unit, onEditCapacity, h
 function TeamLine({ team, unit }: { readonly team: SprintTeamAvailable; readonly unit?: string }) {
   const load = team.load ?? 0
   const over = load > team.available
-  const isDerived = team.available_source !== 'manual'
-  const how = isDerived
-    ? (team.pushed_at ? `derived from the team, pushed ${fmtDateTime(team.pushed_at)}` : 'derived from the team, never pushed')
-    : 'typed by hand'
   return (
     <li
       className="flex items-center gap-1.5 text-[10px] text-gray-500 dark:text-gray-400"
-      title={`${team.team_name}: ${load} of ${team.available}${unit ? ` ${unit}` : ''} — Available ${how}`}
+      title={`${team.team_name}: ${load} of ${team.available}${unit ? ` ${unit}` : ''}`}
     >
       <span className={`shrink-0 w-2 h-2 rounded-full ${teamColor(team.color).solid}`} aria-hidden="true" />
       <span className="truncate">{team.team_name}</span>
-      {isDerived && <span aria-hidden="true">🔒</span>}
       <span className={`ml-auto shrink-0 tabular-nums ${over ? 'font-semibold text-red-600 dark:text-red-400' : ''}`}>
         {load}/{team.available}
         {over && <span className="sr-only"> over</span>}
