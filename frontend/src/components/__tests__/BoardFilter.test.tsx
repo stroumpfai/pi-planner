@@ -90,7 +90,7 @@ describe('BoardFilter — the button and its menu', () => {
       ['Not started', 'In progress', 'Done', 'No state'],
       ['Yes', 'No'],
       ['PBI', 'Bug'],
-      ['Not done, sprint ended'],
+      ['Not done, sprint or quarter ended'],
       ['To place', 'All placed'],
       ['From an earlier quarter'],
     ])
@@ -133,7 +133,7 @@ describe('BoardFilter — the button and its menu', () => {
   it('selects in every group', async () => {
     render(<Board />)
     await openMenu()
-    for (const name of ['In progress', 'No state', 'Bug', 'PBI', 'Not done, sprint ended', 'To place', 'All placed', 'From an earlier quarter']) {
+    for (const name of ['In progress', 'No state', 'Bug', 'PBI', 'Not done, sprint or quarter ended', 'To place', 'All placed', 'From an earlier quarter']) {
       await userEvent.click(box(name))
     }
     expect(selection()).toEqual({
@@ -248,7 +248,7 @@ describe('BoardFilter — chips, count and Clear', () => {
     act(() => store().toggleAtRisk('pi-1'))
     render(<Board />)
     await userEvent.click(screen.getByRole('button', { name: 'At risk' }))
-    await userEvent.click(await screen.findByRole('menuitem', { name: 'Remove Not done, sprint ended' }))
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Remove Not done, sprint or quarter ended' }))
     expect(selection().atRisk).toBe(false)
     expect(chipNames()).toEqual([])
   })

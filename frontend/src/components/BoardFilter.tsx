@@ -103,7 +103,7 @@ function filterGroups(
       group: 'atRisk',
       title: 'At risk',
       single: true,
-      options: [{ key: 'at_risk', label: 'Not done, sprint ended', checked: filter.atRisk, toggle: () => actions.toggleAtRisk(piId) }],
+      options: [{ key: 'at_risk', label: `Not done, sprint or ${term.one} ended`, checked: filter.atRisk, toggle: () => actions.toggleAtRisk(piId) }],
     },
     {
       group: 'placement',

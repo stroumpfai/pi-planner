@@ -131,6 +131,21 @@ describe('useBoardFilterContext', () => {
     expect(count).toEqual({ matching: 1, total: 3 })
   })
 
+  it('counts an unplaced story not done as at risk once the PI’s last sprint has ended', () => {
+    data.pbis = [...data.pbis!, story('s-loose', 'f-beta')]
+    act(() => store().toggleAtRisk('pi-1'))
+    // The last sprint ends on the 29th: still running today, so the unplaced story is not at risk.
+    expect(board().result.current.matches!.get('f-beta')!.lit).toBe(false)
+    data.today = '2026-03-30'
+    const { matches, count } = board().result.current
+    expect(matches!.get('f-board')!.storyIds).toEqual(new Set(['s-1', 's-2']))
+    expect(matches!.get('f-beta')!.storyIds).toEqual(new Set(['s-loose']))
+    // The backlog and another PI's features stay out of it.
+    expect(matches!.get('f-backlog')!.lit).toBe(false)
+    expect(matches!.has('f-elsewhere')).toBe(false)
+    expect(count).toEqual({ matching: 3, total: 4 })
+  })
+
   it('asks for the groups of every lane of the PI', () => {
     board()
     expect(data.seenSwimlaneIds[data.seenSwimlaneIds.length - 1]).toEqual(['sw-1', 'sw-2'])

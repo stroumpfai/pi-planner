@@ -234,8 +234,8 @@ Every Feature and PBI has two identifiers:
 - **Filter**, for every role: one menu with seven groups (ADR 0029)
   - **Team** (each serving team, No team; only on a project teams serve), **State** (Not
     started, In progress, Done, No state — the State categories), **Committed** (Yes, No),
-    **Type** (PBI, Bug), **At risk** (a story in a sprint that ended before today and not
-    done), **Placement** (To place, All placed), **Carried over** (a feature continuing one
+    **Type** (PBI, Bug), **At risk** (a story not done in a sprint that ended before today;
+    once the PI's last sprint has ended, every story not done, placed or not), **Placement** (To place, All placed), **Carried over** (a feature continuing one
     from an earlier PI, and its stories)
   - Values of one group are ORed, groups are ANDed. Type, Committed and At risk test
     stories; Placement and Carried over test features. A feature's row is lit when the

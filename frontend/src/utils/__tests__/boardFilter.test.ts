@@ -307,6 +307,7 @@ describe('boardFilter — Committed', () => {
 })
 
 describe('boardFilter — At risk', () => {
+  const DATED_SPRINTS = SOURCES.sprints!.filter((sprint) => sprint.end_date)
   const c = ctx({ atRisk: true })
 
   it('is a story in an ended sprint that is not done', () => {
@@ -323,11 +324,33 @@ describe('boardFilter — At risk', () => {
     expect(isAtRisk(story({ group_id: 'g-today' }), ctx({}, { today: '2026-03-17' }))).toBe(true)
   })
 
-  it('is never an unplaced story, nor one in no sprint or an undated one', () => {
+  it('is not a story in no dated sprint while the PI runs, or while its end is unknown', () => {
+    // One sprint of SOURCES has no end date: the PI's end is not known.
+    expect(c.piEnd).toBeNull()
     expect(isAtRisk(story(), c)).toBe(false)
     expect(isAtRisk(story({ group_id: 'g-nosprint' }), c)).toBe(false)
     expect(isAtRisk(story({ group_id: 'g-undated' }), c)).toBe(false)
     expect(isAtRisk(story({ group_id: 'g-unknown' }), c)).toBe(false)
+    // All sprints dated, the last one still running.
+    const running = ctx({}, { sprints: DATED_SPRINTS, today: '2026-03-30' })
+    expect(running.piEnd).toBe('2026-03-30')
+    expect(isAtRisk(story(), running)).toBe(false)
+    expect(isAtRisk(story({ group_id: 'g-nosprint' }), running)).toBe(false)
+  })
+
+  it('is every story not done once the PI’s last sprint has ended, placed or not', () => {
+    const over = ctx({}, { sprints: DATED_SPRINTS, today: '2026-03-31' })
+    expect(isAtRisk(story(), over)).toBe(true)
+    expect(isAtRisk(story({ state_id: 'st-active' }), over)).toBe(true)
+    expect(isAtRisk(story({ group_id: 'g-nosprint' }), over)).toBe(true)
+    expect(isAtRisk(story({ group_id: 'g-future' }), over)).toBe(true)
+    expect(isAtRisk(story({ state_id: 'st-done' }), over)).toBe(false)
+    expect(isAtRisk(story({ group_id: 'g-nosprint', state_id: 'st-done' }), over)).toBe(false)
+  })
+
+  it('knows no PI end without sprints', () => {
+    expect(ctx({}, { sprints: [] }).piEnd).toBeNull()
+    expect(ctx({}, { sprints: undefined }).piEnd).toBeNull()
   })
 
   it('filters stories, and lights a feature only through one', () => {

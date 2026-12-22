@@ -36,7 +36,7 @@ Several teams work on one project (ADR 0027, 0028), but the board did not show w
 
 - The palette appears in four places that must agree: the `TeamColor` literal in `backend/app/schemas/team.py`, `mcp_server/tools/teams.py`, `teamColors.ts` and the tokens in `global.css`. The MCP contract test checks the second against the first; the frontend's palette test checks the last two against the API contract. The migration of ADR 0016 keeps its list of eight, as of its date.
 - A project with one team, or none, loses the per-feature colours it had: all its cards carry one strip.
-- At risk is read against the viewer's own date: a story in a sprint that ended before today and whose State is not in the Done category.
+- At risk is read against the viewer's own date: a story in a sprint that ended before today and whose State is not in the Done category. A story in no dated sprint — not placed, or in a group with none — takes the end of the PI's last sprint as its deadline, so on a PI that is over At risk equals the stories not done. A PI with a sprint that has no end date has no known end.
 - The collision note is computed in the browser from the teams list (`utils/teamColorCollisions.ts`). Create Team has none: a new team serves no project yet. The API and MCP say nothing about collisions.
 - No endpoint or field was added. The backend changes are the palette literal, the migration that renames two stored keys, and the map for old team files. `teams.color` is the only place a team colour is stored: snapshots, project exports and the activity log hold none. PNG export and reports do not use team colours.
 - An MCP client or script that still sends `amber` or `lime` is refused until it says `ochre` or `olive`.

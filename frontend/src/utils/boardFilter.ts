@@ -114,6 +114,11 @@ export interface BoardFilterData {
   readonly categoryByStateId: ReadonlyMap<string, StateCategory>
   /** Group id → end date (ISO) of the sprint the group sits in. Absent: no sprint, or an undated one. */
   readonly sprintEndByGroupId: ReadonlyMap<string, string>
+  /**
+   * End date (ISO) of the PI's last sprint. Null while the PI has no sprint or
+   * one of them has no end date: the PI's end is then not known.
+   */
+  readonly piEnd: string | null
   /** Feature id → placement, over the stories given to the builder. Absent: no stories. */
   readonly placementByFeatureId: ReadonlyMap<string, PlacementFilterValue>
   /** Today as `YYYY-MM-DD`, the viewer's own date (`todayIso()`). */
@@ -156,6 +161,13 @@ export function buildBoardFilterData(sources: BoardFilterSources): BoardFilterDa
   for (const sprint of sources.sprints ?? []) {
     if (sprint.sprint_index != null && sprint.end_date) endBySprintIndex.set(sprint.sprint_index, sprint.end_date)
   }
+  const sprintRows = sources.sprints ?? []
+  let piEnd: string | null = null
+  if (sprintRows.length > 0 && sprintRows.every((sprint) => sprint.end_date)) {
+    for (const sprint of sprintRows) {
+      if (sprint.end_date && (piEnd === null || sprint.end_date > piEnd)) piEnd = sprint.end_date
+    }
+  }
   const sprintEndByGroupId = new Map<string, string>()
   for (const group of sources.groups ?? []) {
     const end = group.sprint_index == null ? undefined : endBySprintIndex.get(group.sprint_index)
@@ -174,6 +186,7 @@ export function buildBoardFilterData(sources: BoardFilterSources): BoardFilterDa
     servingTeamIds: sources.teamIds ? new Set(sources.teamIds) : null,
     categoryByStateId,
     sprintEndByGroupId,
+    piEnd,
     placementByFeatureId,
     today: sources.today,
   }
@@ -209,14 +222,16 @@ export function isCommitted(story: Pick<PBI, 'item_type' | 'committed'>): boolea
 }
 
 /**
- * At risk: in a sprint that ended before today, and not done. A sprint ending
- * today has not ended; an unplaced story, or one in a group with no dated
- * sprint, is never at risk; no State counts as not done.
+ * At risk: not done, and past its deadline — the end of its sprint, or, for a
+ * story in no dated sprint (not placed, or in a group with none), the end of
+ * the PI's last sprint. So on a PI that is over, every story not done is at
+ * risk. A sprint ending today has not ended; no State counts as not done.
+ * Only for a story of the PI's own rows: `piEnd` is this PI's.
  */
 export function isAtRisk(story: Pick<PBI, 'group_id' | 'state_id'>, ctx: BoardFilterData): boolean {
-  if (story.group_id == null) return false
-  const end = ctx.sprintEndByGroupId.get(story.group_id)
-  if (end === undefined || end >= ctx.today) return false
+  const sprintEnd = story.group_id == null ? undefined : ctx.sprintEndByGroupId.get(story.group_id)
+  const end = sprintEnd ?? ctx.piEnd
+  if (end == null || end >= ctx.today) return false
   return stateValue(story, ctx) !== 'done'
 }
 
@@ -307,8 +322,8 @@ export function rowMatch(feature: FilterFeature, stories: readonly FilterStory[]
 
 /**
  * A feature of the backlog column. Tested as a board row, except that an active
- * At risk, Placement or Carried over filter lights none: nothing there is in a
- * sprint, placed, or carried into this PI.
+ * At risk, Placement or Carried over filter lights none: nothing there is in
+ * this PI, placed, or carried into it.
  */
 export function backlogMatch(feature: FilterFeature, stories: readonly FilterStory[], ctx: BoardFilterContext): RowMatch {
   if (ctx.filter.atRisk || ctx.filter.carriedOver || ctx.filter.placement.length > 0) return UNLIT

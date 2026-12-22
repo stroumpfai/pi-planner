@@ -39,7 +39,7 @@
 - Next PI… and Move to PI can create the swimline the work lands in: pick "+ New swimline…" under Target Swimline and name it. When the target PI has no swimline named like the one the work leaves, as in a PI that is still empty, it is preselected with that name
 - The board has a Filter button: by team, state, committed, type, at risk, placement and carried over. Cards that do not match are dimmed, not hidden, in the lanes and in the backlog column. Values of one group widen the selection, groups narrow it, and the filter combines with the board's find
 - Each active filter shows as a chip beside the button, with the number of matching stories and Clear. On a narrow header the chips move into the menu and the button keeps the count
-- At risk lights the stories and bugs in a sprint that has ended and that are not done. Carried over lights the features continued from an earlier PI, with their stories
+- At risk lights the stories and bugs that are not done in a sprint that has ended. Once the PI's last sprint has ended it lights every story and bug not done, placed in a sprint or not. Carried over lights the features continued from an earlier PI, with their stories
 - The filter is kept per PI in your browser. It does not change the figures in the sprint headers
 - The backlog column's feature card now looks like the board's feature card
 - A sprint cell takes a dropped story or group over the whole height of its feature's row, and right up to the neighbouring cells; it used to take it only on the cell's own cards, or on a card-sized spot when empty
