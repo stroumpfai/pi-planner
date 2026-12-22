@@ -6,6 +6,7 @@
  */
 
 import { centre, glideOnto, glideTo, grab, release } from '../support/drag'
+import { cardTitle } from '../support/cards'
 
 /**
  * Press on *handle*, bring the pointer to the centre of *target*, run *whileOver*
@@ -24,7 +25,7 @@ function drag(
 }
 
 const laneHeader = (name: string) => cy.contains('span', name).parent()
-const featureCard = (title: string) => cy.get(`span[title="${title}"]`)
+const featureCard = cardTitle
 
 describe('Drops on the PI board', () => {
   let piId = ''

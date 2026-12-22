@@ -1,10 +1,11 @@
-import type { ReactNode } from 'react'
+import { useId, type ReactNode } from 'react'
 import type { useDraggable } from '@dnd-kit/core'
 import { useEffortUnit } from '@/hooks/useProjects'
-import { useFeatureColorIdx } from '@/hooks/useFeatureColorIdx'
+import { useOwnerTeam } from '@/hooks/useOwnerTeam'
 import { usePressToOpen, type DragListeners } from '@/hooks/usePressToOpen'
 import { useSettingsStore } from '@/stores/settingsStore'
-import { FEATURE_BORDER_COLORS } from '@/utils/featureColors'
+import { ownerMark } from '@/utils/ownership'
+import { OwnerLabel, describedBy } from './OwnerLabel'
 import { ProgressIcon, useProgress } from './ProgressIcon'
 import type { PBI } from '@/types'
 
@@ -21,13 +22,21 @@ export const CARD_DRAGGING = 'opacity-40 border border-dashed border-blue-400'
  */
 export const STORY_LINE = 'flex flex-wrap items-start gap-1.5'
 
+interface StoryTextProps {
+  readonly pbi: PBI | undefined
+  readonly fallbackTitle: string
+  readonly muted?: boolean
+  /** The owner in words, added to the tooltip under the title. */
+  readonly ownerLabel?: string
+}
+
 /** The visible text of a story: optional ID, then the title. Never narrower than 3rem: past that, its line wraps. */
-export function StoryText({ pbi, fallbackTitle, muted = false }: { readonly pbi: PBI | undefined; readonly fallbackTitle: string; readonly muted?: boolean }) {
+export function StoryText({ pbi, fallbackTitle, muted = false, ownerLabel }: StoryTextProps) {
   const showIds = useSettingsStore((s) => s.showIds)
   const title = pbi?.title ?? fallbackTitle
   const tone = muted ? 'text-gray-500 dark:text-gray-400' : 'text-gray-700 dark:text-gray-200'
   return (
-    <span className={`line-clamp-2 wrap-break-word text-xs ${tone} flex-1 min-w-12`} title={title}>
+    <span className={`line-clamp-2 wrap-break-word text-xs ${tone} flex-1 min-w-12`} title={ownerLabel ? `${title}\n${ownerLabel}` : title}>
       {showIds && pbi?.id != null && <span className="font-mono text-gray-500 dark:text-gray-400">[{pbi.id}] </span>}
       {title}
     </span>
@@ -79,18 +88,22 @@ interface Props {
  * 6 px moves it (usePressToOpen); Enter opens it, Space picks it up. Anything
  * else on the card (*leading*, *trailing*) sits beside the face, so ticking or
  * deleting never opens the story or starts a drag.
+ *
+ * The strip is the story's effective owner — its own team, else its feature's,
+ * else the project's default team — which is not always its feature's.
  */
 export function StoryCard({ pbi, projectId, onOpen, drag, leading, trailing, muted = false }: Props) {
   const progress = useProgress(projectId, pbi)
-  const colorIdx = useFeatureColorIdx(projectId, pbi.parent_feature_system_id)
+  const owner = ownerMark(useOwnerTeam(projectId, pbi, pbi.parent_feature_system_id))
+  const ownerLabelId = useId()
   const press = usePressToOpen(onOpen, drag?.listeners)
   const done = progress?.category === 'done'
 
   const surface = done ? CARD_SURFACE_DONE : CARD_SURFACE
-  const frame = drag?.isDragging ? CARD_DRAGGING : `border-l-4 ${FEATURE_BORDER_COLORS[colorIdx]}`
+  const frame = drag?.isDragging ? CARD_DRAGGING : owner.strip
 
   return (
-    <div ref={drag?.setNodeRef} className={`group flex items-start ${CARD_BASE} ${surface} ${frame}`}>
+    <div ref={drag?.setNodeRef} title={owner.label} className={`group flex items-start ${CARD_BASE} ${surface} ${frame}`}>
       {leading}
       <div
         role="button"
@@ -101,13 +114,15 @@ export function StoryCard({ pbi, projectId, onOpen, drag, leading, trailing, mut
         onKeyDown={press.onKeyDown}
         onClick={press.onClick}
         aria-label={`${pbi.title} — open`}
+        aria-describedby={describedBy(drag?.attributes['aria-describedby'], ownerLabelId)}
         className={`flex-1 min-w-0 ${STORY_LINE} px-2 py-1.5 rounded-xl2 cursor-pointer active:shadow-soft-inset focus:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-400`}
       >
         {progress && <ProgressIcon category={progress.category} state={progress.state} />}
         {pbi.item_type === 'bug' && <BugBadge />}
-        <StoryText pbi={pbi} fallbackTitle={pbi.title} muted={muted || done} />
+        <StoryText pbi={pbi} fallbackTitle={pbi.title} muted={muted || done} ownerLabel={owner.label} />
         <EffortPill pbi={pbi} projectId={projectId} />
       </div>
+      <OwnerLabel id={ownerLabelId} mark={owner} />
       {trailing}
     </div>
   )

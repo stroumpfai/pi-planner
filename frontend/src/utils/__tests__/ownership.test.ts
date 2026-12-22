@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { defaultTeamIdOf, describeOwnership, effectiveTeamId, parseAreaPaths } from '@/utils/ownership'
+import { defaultTeamIdOf, describeOwnership, effectiveTeamId, ownerMark, parseAreaPaths } from '@/utils/ownership'
+import { NO_TEAM_STRIP, teamColor } from '@/utils/teamColors'
 
 describe('ownership', () => {
   it('reads the owner from the item, then its feature, then the default team', () => {
@@ -13,6 +14,23 @@ describe('ownership', () => {
     expect(defaultTeamIdOf([{ team_id: 'a' }, { team_id: 'b', is_default: true }])).toBe('b')
     expect(defaultTeamIdOf([{ team_id: 'a' }])).toBeNull()
     expect(defaultTeamIdOf(undefined)).toBeNull()
+  })
+
+  it('marks a card with its team: the strip, the dot and the name in words', () => {
+    expect(ownerMark({ name: 'Borealis', color: 'teal' })).toEqual({
+      strip: teamColor('teal').strip,
+      dot: teamColor('teal').solid,
+      label: 'Team: Borealis',
+    })
+  })
+
+  it('marks a card no team owns with the dashed strip, never a palette colour', () => {
+    for (const none of [null, undefined]) {
+      const mark = ownerMark(none)
+      expect(mark.strip).toBe(NO_TEAM_STRIP)
+      expect(mark.label).toBe('No team')
+      expect(mark.strip + mark.dot).not.toMatch(/team-/)
+    }
   })
 
   it('takes area paths one per line, trimmed, without blanks or repeats', () => {

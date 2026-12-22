@@ -9,7 +9,8 @@ import { useAuthStore } from '@/stores/authStore'
 import { useSettingsStore } from '@/stores/settingsStore'
 import * as featuresService from '@/services/features'
 import { OPEN_PRESS_MAX_MS } from '@/hooks/usePressToOpen'
-import type { Feature, PBI } from '@/types'
+import { NO_TEAM_STRIP, teamColor } from '@/utils/teamColors'
+import type { Feature, PBI, ProjectTeam } from '@/types'
 
 // Nothing here is about the project record: an unset one reads as 'pts', which
 // is what these specs assert on. Mocked so rendering never reaches the network.
@@ -21,8 +22,10 @@ vi.mock('@/hooks/useProjects', async (importOriginal) => ({
 
 vi.mock('@/services/features')
 
-// No team serves the project: the forms draw no owner field.
-vi.mock('@/hooks/useProjectTeams', () => ({ useProjectTeams: () => ({ data: [] }) }))
+// The teams serving the project. None by default: the owner field draws nothing
+// (ADR 0027) and every card carries the dashed no-team strip.
+const teams = vi.hoisted(() => ({ list: [] as ProjectTeam[] }))
+vi.mock('@/hooks/useProjectTeams', () => ({ useProjectTeams: () => ({ data: teams.list }) }))
 
 // The project's stories, split by feature for each card's PBI list.
 const pbisList = vi.fn()
@@ -67,6 +70,7 @@ const makeStory = (overrides: Partial<PBI> = {}): PBI => ({
 
 beforeEach(() => {
   vi.clearAllMocks()
+  teams.list = []
   pbisList.mockResolvedValue([])
   useAuthStore.setState({ user: null, isEditing: false })
 })
@@ -394,5 +398,38 @@ describe('BacklogPanel feature card stories', () => {
     render(<BacklogPanel projectId="p-1" />, { wrapper: makeWrapper() })
     await userEvent.click(await screen.findByRole('button', { name: /1 PBI/ }))
     expect(screen.getByRole('button', { name: 'Login — open' })).not.toHaveAttribute('aria-roledescription')
+  })
+})
+
+const BOREALIS: ProjectTeam = { team_id: 't-b', name: 'Borealis', color: 'teal', available_source: 'manual' }
+const CASSINI: ProjectTeam = { team_id: 't-c', name: 'Cassini', color: 'orange', available_source: 'manual', is_default: true }
+
+describe('BacklogPanel feature card owner strip', () => {
+  const face = () => screen.findByRole('button', { name: 'Auth — open' })
+
+  it("shows the feature's team, and its stories their own", async () => {
+    teams.list = [BOREALIS, CASSINI]
+    vi.mocked(featuresService.featuresApi).list = vi.fn().mockResolvedValue([makeFeature({ team_id: 't-b' })])
+    pbisList.mockResolvedValue([
+      makeStory({ system_id: 's-1', title: 'Login' }),
+      makeStory({ system_id: 's-2', title: 'Logout', team_id: 't-c' }),
+    ])
+    render(<BacklogPanel projectId="p-1" />, { wrapper: makeWrapper() })
+    const card = (await face()).parentElement!
+    expect(card).toHaveClass(...teamColor('teal').strip.split(' '))
+    expect(card).toHaveAttribute('title', 'Team: Borealis')
+    expect(await face()).toHaveAccessibleDescription(/Team: Borealis$/)
+
+    await userEvent.click(await screen.findByRole('button', { name: /2 PBIs/ }))
+    expect(screen.getByRole('button', { name: 'Login — open' }).parentElement).toHaveClass(...teamColor('teal').strip.split(' '))
+    expect(screen.getByRole('button', { name: 'Logout — open' }).parentElement).toHaveClass(...teamColor('orange').strip.split(' '))
+  })
+
+  it('carries the dashed strip on a project no team serves', async () => {
+    vi.mocked(featuresService.featuresApi).list = vi.fn().mockResolvedValue([makeFeature()])
+    render(<BacklogPanel projectId="p-1" />, { wrapper: makeWrapper() })
+    const card = (await face()).parentElement!
+    expect(card).toHaveClass(...NO_TEAM_STRIP.split(' '))
+    expect(card).toHaveAttribute('title', 'No team')
   })
 })

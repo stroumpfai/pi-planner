@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { useDraggable } from '@dnd-kit/core'
 import { useCanEditBoard } from '@/hooks/useCanEditBoard'
 import { usePBIs, useUpdatePBI } from '@/hooks/usePBIs'
@@ -7,13 +7,14 @@ import { useUpdateGroup } from '@/hooks/useSwimlinesAndGroups'
 import { useAuthStore } from '@/stores/authStore'
 import { useEffortUnit } from '@/hooks/useProjects'
 import { useSettingsStore } from '@/stores/settingsStore'
-import { useFeatureColorIdx } from '@/hooks/useFeatureColorIdx'
+import { useOwnerLookup } from '@/hooks/useOwnerTeam'
 import { usePressToOpen, type DragListeners } from '@/hooks/usePressToOpen'
-import { FEATURE_BORDER_COLORS, FEATURE_CHIP_CLASSES } from '@/utils/featureColors'
+import { ownerMark, type OwnerMark } from '@/utils/ownership'
+import { OwnerLabel, describedBy } from './OwnerLabel'
 import { PBIFormModal } from './PBIFormModal'
 import { ProgressIcon, useProgress } from './ProgressIcon'
 import { BugBadge, CARD_BASE, CARD_DRAGGING, CARD_SURFACE, CARD_SURFACE_DONE, EffortPill, STORY_LINE, StoryText } from './StoryCard'
-import type { Group, PBI } from '@/types'
+import type { Group, PBI, ProjectTeam } from '@/types'
 
 export interface GroupDragData {
   type: 'group'
@@ -46,18 +47,30 @@ export function isLoneStory(group: Group, pbis: readonly PBI[]): boolean {
   return pbis.length === 1 && group.name.trim() === pbis[0].title.trim()
 }
 
-/** An item on a sprint cell: one story, or a named group of stories. */
+/**
+ * An item on a sprint cell: one story, or a named group of stories.
+ *
+ * A lone story is a story card: its strip is the story's effective owner. A
+ * named group's strip is its feature's team, and a dot marks each story in it
+ * that another team owns.
+ */
 export function GroupCard({ group, projectId, featureTitle }: Props) {
   const isEditing = useAuthStore((s) => s.isEditing)
   const canEditBoard = useCanEditBoard()
   const updatePBI = useUpdatePBI(projectId)
   const [openPbi, setOpenPbi] = useState<PBI | null>(null)
-  const colorIdx = useFeatureColorIdx(projectId, group.feature_system_id)
+  const owners = useOwnerLookup(projectId)
+  const ownerLabelId = useId()
 
   const { data: allPbis } = usePBIs(projectId, group.feature_system_id)
   const groupPbis = allPbis?.filter((p) => p.group_id === group.system_id) ?? []
   const loneStory = isLoneStory(group, groupPbis)
   const loneProgress = useProgress(projectId, loneStory ? groupPbis[0] : undefined)
+  // The feature's owner; a lone story may have a team of its own. One not loaded
+  // yet (placed a moment ago) has none to show, and follows its feature.
+  const ownerOfStory = (pbi: PBI | undefined) => owners.ownerOf(pbi, group.feature_system_id)
+  const featureTeam = ownerOfStory(undefined)
+  const owner = ownerMark(loneStory ? ownerOfStory(groupPbis[0]) : featureTeam)
 
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
     id: `group:${group.system_id}`,
@@ -80,16 +93,17 @@ export function GroupCard({ group, projectId, featureTitle }: Props) {
 
   const frame = isDragging
     ? CARD_DRAGGING
-    : `border-l-4 ${FEATURE_BORDER_COLORS[colorIdx]}`
+    : owner.strip
 
   return (
-    <div ref={setNodeRef} className={`${CARD_BASE} ${loneProgress?.category === 'done' ? CARD_SURFACE_DONE : CARD_SURFACE} ${frame}`}>
+    <div ref={setNodeRef} title={owner.label} className={`${CARD_BASE} ${loneProgress?.category === 'done' ? CARD_SURFACE_DONE : CARD_SURFACE} ${frame}`}>
       {loneStory ? (
         <StoryRow
           group={group}
           pbi={groupPbis[0]}
           featureTitle={featureTitle}
-          chipClasses={FEATURE_CHIP_CLASSES[colorIdx]}
+          owner={owner}
+          ownerLabelId={ownerLabelId}
           projectId={projectId}
           dragProps={{ attributes, listeners: listeners as DragListeners | undefined }}
           onOpen={setOpenPbi}
@@ -100,12 +114,16 @@ export function GroupCard({ group, projectId, featureTitle }: Props) {
           group={group}
           pbis={groupPbis}
           featureTitle={featureTitle}
-          chipClasses={FEATURE_CHIP_CLASSES[colorIdx]}
+          owner={owner}
+          ownerLabelId={ownerLabelId}
+          featureTeam={featureTeam}
+          ownerOfStory={ownerOfStory}
           projectId={projectId}
           dragProps={{ attributes, listeners: listeners as DragListeners | undefined }}
           onOpen={setOpenPbi}
         />
       )}
+      <OwnerLabel id={ownerLabelId} mark={owner} />
 
       <PBIFormModal
         projectId={projectId}
@@ -127,22 +145,26 @@ interface DragProps {
 interface PartProps {
   readonly group: Group
   readonly featureTitle?: string
-  readonly chipClasses: string
+  /** The card's owner, for the tooltip. */
+  readonly owner: OwnerMark
+  /** The id of the element that says the card's owner in words. */
+  readonly ownerLabelId: string
   readonly projectId: string
   readonly dragProps: DragProps
   readonly onOpen: (pbi: PBI) => void
 }
 
-function FeatureChip({ title, chipClasses }: { readonly title: string; readonly chipClasses: string }) {
+/** The feature's name on a card. Neutral: colour on a card means the owning team, and only on the strip. */
+function FeatureChip({ title }: { readonly title: string }) {
   return (
-    <span className={`text-[10px] font-medium px-1 py-0.5 rounded-sm truncate max-w-20 shrink-0 ${chipClasses}`} title={title}>
+    <span className="text-[10px] font-medium px-1 py-0.5 rounded-sm truncate max-w-20 shrink-0 bg-band text-gray-600 dark:text-gray-300" title={title}>
       {title}
     </span>
   )
 }
 
 /** A lone story: one row, the whole card is both the drag source and the "open" target. */
-function StoryRow({ group, pbi, featureTitle, chipClasses, projectId, dragProps, onOpen, progress }: PartProps & {
+function StoryRow({ group, pbi, featureTitle, owner, ownerLabelId, projectId, dragProps, onOpen, progress }: PartProps & {
   readonly pbi: PBI | undefined
   readonly progress: ReturnType<typeof useProgress>
 }) {
@@ -157,19 +179,25 @@ function StoryRow({ group, pbi, featureTitle, chipClasses, projectId, dragProps,
       onKeyDown={press.onKeyDown}
       onClick={press.onClick}
       aria-label={pbi ? `${pbi.title} — open` : group.name}
+      aria-describedby={describedBy(dragProps.attributes['aria-describedby'], ownerLabelId)}
       className={`${STORY_LINE} px-2 py-1.5 rounded-xl2 cursor-pointer active:shadow-soft-inset focus:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-400`}
     >
       {progress && <ProgressIcon category={progress.category} state={progress.state} />}
-      {featureTitle && showFeatureNameInCard && <FeatureChip title={featureTitle} chipClasses={chipClasses} />}
+      {featureTitle && showFeatureNameInCard && <FeatureChip title={featureTitle} />}
       {pbi?.item_type === 'bug' && <BugBadge />}
-      <StoryText pbi={pbi} fallbackTitle={group.name} muted={progress?.category === 'done'} />
+      <StoryText pbi={pbi} fallbackTitle={group.name} muted={progress?.category === 'done'} ownerLabel={owner.label} />
       <EffortPill pbi={pbi} projectId={projectId} />
     </div>
   )
 }
 
 /** A named group: header (drag handle, double-click to rename) over clickable story rows. */
-function NamedGroup({ group, pbis, featureTitle, chipClasses, projectId, dragProps, onOpen }: PartProps & { readonly pbis: PBI[] }) {
+function NamedGroup({ group, pbis, featureTitle, ownerLabelId, featureTeam, ownerOfStory, projectId, dragProps, onOpen }: PartProps & {
+  readonly pbis: PBI[]
+  /** The feature's team: the card's strip, and what a story's owner is compared with. */
+  readonly featureTeam: ProjectTeam | null
+  readonly ownerOfStory: (pbi: PBI) => ProjectTeam | null
+}) {
   const isEditing = useAuthStore((s) => s.isEditing)
   const effortUnit = useEffortUnit(projectId)
   const showEffortUnit = useSettingsStore((s) => s.showEffortUnit)
@@ -208,9 +236,10 @@ function NamedGroup({ group, pbis, featureTitle, chipClasses, projectId, dragPro
         {...dragProps.listeners}
         onKeyDown={onHeaderKeyDown}
         aria-label={`Group ${group.name}`}
+        aria-describedby={describedBy(dragProps.attributes['aria-describedby'], ownerLabelId)}
         className="flex flex-wrap items-center gap-x-2 gap-y-1 px-2 py-1.5 cursor-grab active:cursor-grabbing border-b border-white/60 rounded-t-xl2 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-400"
       >
-        {featureTitle && !renaming && showFeatureNameInCard && <FeatureChip title={featureTitle} chipClasses={chipClasses} />}
+        {featureTitle && !renaming && showFeatureNameInCard && <FeatureChip title={featureTitle} />}
         {renaming ? (
           <input
             autoFocus
@@ -244,30 +273,54 @@ function NamedGroup({ group, pbis, featureTitle, chipClasses, projectId, dragPro
 
       {pbis.length > 0 && (
         <ul className="px-1 py-1 space-y-0.5">
-          {pbis.map((pbi) => (
-            <li key={pbi.system_id}>
-              <GroupRow pbi={pbi} projectId={projectId} onOpen={onOpen} />
-            </li>
-          ))}
+          {pbis.map((pbi) => {
+            const team = ownerOfStory(pbi)
+            const foreign = team?.team_id !== featureTeam?.team_id
+            return (
+              <li key={pbi.system_id}>
+                <GroupRow pbi={pbi} projectId={projectId} onOpen={onOpen} otherOwner={foreign ? ownerMark(team) : undefined} />
+              </li>
+            )
+          })}
         </ul>
       )}
     </>
   )
 }
 
+interface GroupRowProps {
+  readonly pbi: PBI
+  readonly projectId: string
+  readonly onOpen: (pbi: PBI) => void
+  /** The story's owner when it is not the feature's team: drawn as a dot. */
+  readonly otherOwner?: OwnerMark
+}
+
 /** A story inside a named group. Rows don't drag (the header does), so a click always opens. */
-function GroupRow({ pbi, projectId, onOpen }: { readonly pbi: PBI; readonly projectId: string; readonly onOpen: (pbi: PBI) => void }) {
+function GroupRow({ pbi, projectId, onOpen, otherOwner }: GroupRowProps) {
   const progress = useProgress(projectId, pbi)
+  const dotId = useId()
   return (
     <button
       type="button"
       onClick={() => onOpen(pbi)}
       aria-label={`${pbi.title} — open`}
+      aria-describedby={otherOwner ? dotId : undefined}
       className={`w-full ${STORY_LINE} px-1.5 py-1 rounded-lg text-left hover:bg-blue-50 dark:hover:bg-blue-900/20 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-400`}
     >
       {progress && <ProgressIcon category={progress.category} state={progress.state} />}
       {pbi.item_type === 'bug' && <BugBadge />}
-      <StoryText pbi={pbi} fallbackTitle={pbi.title} muted={progress?.category === 'done'} />
+      {/* The button's name is its aria-label, so the dot is its description. */}
+      {otherOwner && (
+        <span
+          id={dotId}
+          role="img"
+          aria-label={otherOwner.label}
+          title={otherOwner.label}
+          className={`shrink-0 self-center size-2 rounded-full ${otherOwner.dot}`}
+        />
+      )}
+      <StoryText pbi={pbi} fallbackTitle={pbi.title} muted={progress?.category === 'done'} ownerLabel={otherOwner?.label} />
       <EffortPill pbi={pbi} projectId={projectId} />
     </button>
   )

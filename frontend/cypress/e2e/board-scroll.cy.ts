@@ -7,6 +7,7 @@
  */
 
 import { glideOnto, glideToBottomCorner, grab, release } from '../support/drag'
+import { cardTitle } from '../support/cards'
 
 const LANES = 8
 const laneHeader = (name: string) => cy.contains('span', name).parent()
@@ -52,7 +53,7 @@ describe('Auto-scrolling the PI board under a dragged feature', () => {
     cy.openProject('Scroll Test')
     cy.enterEditMode()
     cy.openPI('Q1-2026')
-    cy.get(`span[title="Filler ${LANES}b"]`).should('exist')
+    cardTitle(`Filler ${LANES}b`).should('exist')
     viewport().its('0.scrollTop').should('eq', 0)
     // The last lane starts below the fold: reaching it takes a scroll.
     viewport().then(($v) => {
@@ -66,7 +67,7 @@ describe('Auto-scrolling the PI board under a dragged feature', () => {
     cy.then(() => cy.request(`/api/v1/features/${featureId}`)).its('body.swimlane_id')
 
   it('scrolls a board feature down from the bottom-left corner, beside the tray, into the last lane', () => {
-    grab(() => cy.get('span[title="Alpha"]'), { scrollBehavior: false })
+    grab(() => cardTitle('Alpha'), { scrollBehavior: false })
     glideToBottomCorner('left')
     cy.get('[role="region"][aria-label="Feature actions"]').should('not.exist')
     scrolledToBottom()

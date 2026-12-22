@@ -11,10 +11,13 @@ import { usePBIs } from '@/hooks/usePBIs'
 import { useSwimlinesForPI } from '@/hooks/useSwimlinesAndGroups'
 import { useEffortUnit } from '@/hooks/useProjects'
 import { OPEN_PRESS_MAX_MS } from '@/hooks/usePressToOpen'
-import type { Feature } from '@/types'
+import { NO_TEAM_STRIP, teamColor } from '@/utils/teamColors'
+import type { Feature, ProjectTeam } from '@/types'
 
-// No team serves the project here: the owner field draws nothing (ADR 0027).
-vi.mock('@/hooks/useProjectTeams', () => ({ useProjectTeams: () => ({ data: [] }) }))
+// The teams serving the project. None by default: the owner field draws nothing
+// (ADR 0027) and every card carries the dashed no-team strip.
+const teams = vi.hoisted(() => ({ list: [] as ProjectTeam[] }))
+vi.mock('@/hooks/useProjectTeams', () => ({ useProjectTeams: () => ({ data: teams.list }) }))
 vi.mock('@/hooks/useIncrementTerm', async () => {
   const { DEFAULT_TERM } = await import('@/utils/incrementTerm')
   return { useIncrementTerm: () => DEFAULT_TERM }
@@ -86,8 +89,12 @@ function mockCommonHooks(allFeatures: Feature[]) {
 
 let cancelMutate = vi.fn()
 
+const BOREALIS: ProjectTeam = { team_id: 't-b', name: 'Borealis', color: 'teal', available_source: 'manual' }
+const CASSINI: ProjectTeam = { team_id: 't-c', name: 'Cassini', color: 'orange', available_source: 'manual', is_default: true }
+
 beforeEach(() => {
   vi.clearAllMocks()
+  teams.list = []
   cancelMutate = vi.fn()
   useAuthStore.setState({ user: null, isEditing: false })
 })
@@ -360,5 +367,44 @@ describe('FeatureCard stories to place', () => {
     withStories(story('a', 'g-1'), story('b', null))
     rerender(withRouter(<DndContext><FeatureCard feature={baseFeature} projectId="p-1" /></DndContext>, '/projects/p-1/pis/pi-1'))
     expect(screen.getByRole('button', { name: '+ Group 1 PBI' })).toBeInTheDocument()
+  })
+})
+
+describe('FeatureCard owner strip', () => {
+  const face = () => screen.getByRole('button', { name: 'Auth Feature — open' })
+  const card = () => face().parentElement!
+
+  it("shows the feature's own team, in colour, in the tooltip and as the face's description", () => {
+    teams.list = [BOREALIS, CASSINI]
+    mockCommonHooks([{ ...baseFeature, team_id: 't-b' }])
+    renderWithDnd(<FeatureCard feature={{ ...baseFeature, team_id: 't-b' }} projectId="p-1" />)
+    expect(card()).toHaveClass(...teamColor('teal').strip.split(' '))
+    expect(card()).toHaveAttribute('title', 'Team: Borealis')
+    expect(screen.getByText('Auth Feature')).toHaveAttribute('title', 'Auth Feature\nTeam: Borealis')
+    expect(face()).toHaveAccessibleDescription(/Team: Borealis$/)
+  })
+
+  it("follows the project's default team without a team of its own", () => {
+    teams.list = [BOREALIS, CASSINI]
+    mockCommonHooks([baseFeature])
+    renderWithDnd(<FeatureCard feature={baseFeature} projectId="p-1" />)
+    expect(card()).toHaveClass(...teamColor('orange').strip.split(' '))
+    expect(face()).toHaveAccessibleDescription(/Team: Cassini$/)
+  })
+
+  it('is the same for a feature and its continuation: the lineage has no colour', () => {
+    teams.list = [BOREALIS, CASSINI]
+    mockCommonHooks([baseFeature, { ...continuationFeature, team_id: 't-b' }])
+    renderWithDnd(<FeatureCard feature={{ ...continuationFeature, team_id: 't-b' }} projectId="p-1" />)
+    expect(card()).toHaveClass(...teamColor('teal').strip.split(' '))
+  })
+
+  it('carries the dashed strip on a project no team serves', () => {
+    mockCommonHooks([baseFeature])
+    renderWithDnd(<FeatureCard feature={baseFeature} projectId="p-1" />)
+    expect(card()).toHaveClass(...NO_TEAM_STRIP.split(' '))
+    expect(card().className).not.toMatch(/team-/)
+    expect(card()).toHaveAttribute('title', 'No team')
+    expect(face()).toHaveAccessibleDescription(/No team$/)
   })
 })

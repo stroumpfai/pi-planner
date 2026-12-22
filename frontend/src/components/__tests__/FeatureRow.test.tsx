@@ -5,12 +5,15 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { FeatureRow } from '../FeatureRow'
 import { useAuthStore } from '@/stores/authStore'
 import * as featuresService from '@/services/features'
-import type { Feature } from '@/types'
+import { NO_TEAM_STRIP, teamColor } from '@/utils/teamColors'
+import type { Feature, ProjectTeam } from '@/types'
 
 // Nothing here is about the project record: an unset one reads as 'pts', which
 // is what these specs assert on. Mocked so rendering never reaches the network.
-// No team serves the project here: the owner field draws nothing (ADR 0027).
-vi.mock('@/hooks/useProjectTeams', () => ({ useProjectTeams: () => ({ data: [] }) }))
+// The teams serving the project. None by default: the owner field draws nothing
+// (ADR 0027) and every card carries the dashed no-team strip.
+const teams = vi.hoisted(() => ({ list: [] as ProjectTeam[] }))
+vi.mock('@/hooks/useProjectTeams', () => ({ useProjectTeams: () => ({ data: teams.list }) }))
 vi.mock('@/hooks/useProjects', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/hooks/useProjects')>()),
   useProject: () => ({ data: undefined }),
@@ -52,7 +55,10 @@ const baseFeature: Feature = {
   modified_at: '2026-01-01T00:00:00Z',
 }
 
-beforeEach(() => useAuthStore.setState({ user: null, isEditing: false }))
+beforeEach(() => {
+  teams.list = []
+  useAuthStore.setState({ user: null, isEditing: false })
+})
 
 describe('FeatureRow', () => {
   it('shows title when id is null', () => {
@@ -152,5 +158,31 @@ describe('FeatureRow', () => {
     const dialog = await screen.findByRole('dialog')
     await userEvent.click(within(dialog).getByRole('button', { name: /delete/i }))
     expect(featuresService.featuresApi.delete).toHaveBeenCalledWith(baseFeature.system_id)
+  })
+})
+
+const BOREALIS: ProjectTeam = { team_id: 't-b', name: 'Borealis', color: 'teal', available_source: 'manual' }
+const CASSINI: ProjectTeam = { team_id: 't-c', name: 'Cassini', color: 'orange', available_source: 'manual', is_default: true }
+
+describe('FeatureRow owner strip', () => {
+  const title = () => screen.getByRole('button', { name: 'Auth Feature — open' })
+
+  it("shows the feature's owner: its own team, else the default team", () => {
+    teams.list = [BOREALIS, CASSINI]
+    const { unmount } = render(<FeatureRow feature={{ ...baseFeature, team_id: 't-b' }} projectId="p-1" />, { wrapper: makeWrapper() })
+    expect(title().parentElement).toHaveClass(...teamColor('teal').strip.split(' '))
+    expect(title().parentElement).toHaveAttribute('title', 'Team: Borealis')
+    expect(title()).toHaveAccessibleDescription('Team: Borealis')
+    unmount()
+
+    render(<FeatureRow feature={baseFeature} projectId="p-1" />, { wrapper: makeWrapper() })
+    expect(title().parentElement).toHaveClass(...teamColor('orange').strip.split(' '))
+    expect(title()).toHaveAccessibleDescription('Team: Cassini')
+  })
+
+  it('carries the dashed strip on a project no team serves', () => {
+    render(<FeatureRow feature={baseFeature} projectId="p-1" />, { wrapper: makeWrapper() })
+    expect(title().parentElement).toHaveClass(...NO_TEAM_STRIP.split(' '))
+    expect(title()).toHaveAccessibleDescription('No team')
   })
 })

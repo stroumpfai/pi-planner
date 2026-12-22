@@ -1,4 +1,5 @@
 import type { OwnershipPreview } from '@/types'
+import { NO_TEAM_STRIP, teamColor } from '@/utils/teamColors'
 
 /**
  * Who owns an item, on a project several teams serve (ADR 0027).
@@ -20,6 +21,32 @@ export function defaultTeamIdOf(
   teams: readonly { readonly team_id: string; readonly is_default?: boolean }[] | undefined,
 ): string | null {
   return teams?.find((team) => team.is_default)?.team_id ?? null
+}
+
+/** How a card shows its owner: the strip, a dot, and the words that say it without colour. */
+export interface OwnerMark {
+  /** The card's 4px left strip: the team's colour, or dashed grey for no team. */
+  readonly strip: string
+  /** A small dot in the same colour, for a story inside another team's card. */
+  readonly dot: string
+  /** The owner in words, for the tooltip and for assistive technology: "Team: Borealis" or "No team". */
+  readonly label: string
+}
+
+const NO_TEAM_MARK: OwnerMark = {
+  strip: NO_TEAM_STRIP,
+  dot: 'border border-dashed border-gray-500 dark:border-gray-400',
+  label: 'No team',
+}
+
+/**
+ * The mark of an owner. The one place a team becomes a card colour: cards take
+ * the team from `useOwnerTeam` and the classes from here, and compute neither.
+ */
+export function ownerMark(team: { readonly name: string; readonly color: string } | null | undefined): OwnerMark {
+  if (!team) return NO_TEAM_MARK
+  const classes = teamColor(team.color)
+  return { strip: classes.strip, dot: classes.solid, label: `Team: ${team.name}` }
 }
 
 /** Area paths as typed, one per line: trimmed, blanks and repeats dropped. */

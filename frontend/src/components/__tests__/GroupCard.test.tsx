@@ -11,12 +11,15 @@ import * as groupsService from '@/services/groups'
 import * as featuresService from '@/services/features'
 import * as statesService from '@/services/states'
 import { useSettingsStore } from '@/stores/settingsStore'
-import type { Group, PBI, ProjectState } from '@/types'
+import { NO_TEAM_STRIP, teamColor } from '@/utils/teamColors'
+import type { Feature, Group, PBI, ProjectState, ProjectTeam } from '@/types'
 
 // Nothing here is about the project record: an unset one reads as 'pts', which
 // is what these specs assert on. Mocked so rendering never reaches the network.
-// No team serves the project here: the owner field draws nothing (ADR 0027).
-vi.mock('@/hooks/useProjectTeams', () => ({ useProjectTeams: () => ({ data: [] }) }))
+// The teams serving the project. None by default: the owner field draws nothing
+// (ADR 0027) and every card carries the dashed no-team strip.
+const teams = vi.hoisted(() => ({ list: [] as ProjectTeam[] }))
+vi.mock('@/hooks/useProjectTeams', () => ({ useProjectTeams: () => ({ data: teams.list }) }))
 vi.mock('@/hooks/useProjects', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/hooks/useProjects')>()),
   useProject: () => ({ data: undefined }),
@@ -76,6 +79,7 @@ const makePBI = (overrides: Partial<PBI> = {}): PBI => ({
 
 beforeEach(() => {
   vi.clearAllMocks()
+  teams.list = []
   useAuthStore.setState({ user: null, isEditing: false })
   vi.mocked(groupsService.groupsApi).update = vi.fn().mockResolvedValue({})
   vi.mocked(groupsService.groupsApi).delete = vi.fn().mockResolvedValue({})
@@ -354,5 +358,89 @@ describe('GroupCard dragging', () => {
     useAuthStore.setState({ isEditing: true })
     render(<BoardEditScope piClosed><GroupCard group={makeGroup()} projectId="p-1" /></BoardEditScope>, { wrapper: makeWrapper() })
     expect(header()).toHaveAttribute('aria-disabled', 'true')
+  })
+})
+
+const BOREALIS: ProjectTeam = { team_id: 't-b', name: 'Borealis', color: 'teal', available_source: 'manual' }
+const CASSINI: ProjectTeam = { team_id: 't-c', name: 'Cassini', color: 'orange', available_source: 'manual', is_default: true }
+
+describe('GroupCard owner', () => {
+  // The feature is Borealis's; the project's default team is Cassini.
+  beforeEach(() => {
+    teams.list = [BOREALIS, CASSINI]
+    vi.mocked(featuresService.featuresApi).list = vi.fn().mockResolvedValue([
+      { system_id: 'f-1', title: 'Auth', team_id: 't-b' } as Feature,
+    ])
+  })
+
+  it("a named group's strip is its feature's team, whoever owns its stories", async () => {
+    vi.mocked(pbisService.pbisApi).list = vi.fn().mockResolvedValue([
+      makePBI({ system_id: 'a', title: 'Theirs', team_id: 't-c' }),
+    ])
+    const { container } = render(<GroupCard group={makeGroup()} projectId="p-1" />, { wrapper: makeWrapper() })
+    const card = container.firstChild as HTMLElement
+    await waitFor(() => expect(card).toHaveClass(...teamColor('teal').strip.split(' ')))
+    expect(card).toHaveAttribute('title', 'Team: Borealis')
+    expect(screen.getByLabelText('Group Auth Group')).toHaveAccessibleDescription(/Team: Borealis$/)
+  })
+
+  it("marks with a dot each story another team owns, and only those", async () => {
+    vi.mocked(pbisService.pbisApi).list = vi.fn().mockResolvedValue([
+      makePBI({ system_id: 'a', title: 'Ours', team_id: null }),
+      makePBI({ system_id: 'b', title: 'Also ours', team_id: 't-b' }),
+      makePBI({ system_id: 'c', title: 'Theirs', team_id: 't-c' }),
+    ])
+    render(<GroupCard group={makeGroup()} projectId="p-1" />, { wrapper: makeWrapper() })
+    const dot = await screen.findByRole('img', { name: 'Team: Cassini' })
+    expect(screen.getAllByRole('img')).toHaveLength(1)
+    expect(dot).toHaveClass(...teamColor('orange').solid.split(' '))
+    expect(dot).toHaveAttribute('title', 'Team: Cassini')
+    const row = screen.getByRole('button', { name: 'Theirs — open' })
+    expect(row).toContainElement(dot)
+    expect(row).toHaveAccessibleDescription('Team: Cassini')
+    expect(screen.getByRole('button', { name: 'Ours — open' })).toHaveAccessibleDescription('')
+  })
+
+  it("a lone story is a story card: its strip is the story's own owner, not its feature's", async () => {
+    vi.mocked(pbisService.pbisApi).list = vi.fn().mockResolvedValue([makePBI({ title: 'Theirs', team_id: 't-c' })])
+    const { container } = render(
+      <GroupCard group={makeGroup({ is_implicit: true, story_system_id: 'pbi-1', name: 'Theirs' })} projectId="p-1" />,
+      { wrapper: makeWrapper() },
+    )
+    const card = container.firstChild as HTMLElement
+    expect(await screen.findByRole('button', { name: 'Theirs — open' })).toHaveAccessibleDescription(/Team: Cassini$/)
+    await waitFor(() => expect(featuresService.featuresApi.list).toHaveBeenCalled())
+    expect(card).toHaveClass(...teamColor('orange').strip.split(' '))
+    expect(card).toHaveAttribute('title', 'Team: Cassini')
+    expect(screen.queryByRole('img')).not.toBeInTheDocument()
+  })
+
+  it("a lone story with no team of its own follows its feature's", async () => {
+    vi.mocked(pbisService.pbisApi).list = vi.fn().mockResolvedValue([makePBI({ title: 'Ours' })])
+    const { container } = render(
+      <GroupCard group={makeGroup({ is_implicit: true, story_system_id: 'pbi-1', name: 'Ours' })} projectId="p-1" />,
+      { wrapper: makeWrapper() },
+    )
+    await screen.findByRole('button', { name: 'Ours — open' })
+    await waitFor(() => expect(container.firstChild).toHaveClass(...teamColor('teal').strip.split(' ')))
+  })
+
+  it('carries the dashed strip and no dot on a project no team serves', async () => {
+    teams.list = []
+    vi.mocked(pbisService.pbisApi).list = vi.fn().mockResolvedValue([makePBI({ title: 'A', team_id: 't-c' })])
+    const { container } = render(<GroupCard group={makeGroup()} projectId="p-1" />, { wrapper: makeWrapper() })
+    await screen.findByText('A')
+    expect(container.firstChild).toHaveClass(...NO_TEAM_STRIP.split(' '))
+    expect(container.firstChild).toHaveAttribute('title', 'No team')
+    expect(screen.queryByRole('img')).not.toBeInTheDocument()
+  })
+
+  it('draws the feature-name chip neutral: colour on a card is the team, on the strip', async () => {
+    useSettingsStore.setState({ showFeatureNameInCard: true })
+    vi.mocked(pbisService.pbisApi).list = vi.fn().mockResolvedValue([])
+    render(<GroupCard group={makeGroup()} projectId="p-1" featureTitle="Auth" />, { wrapper: makeWrapper() })
+    const chip = screen.getByText('Auth')
+    expect(chip).toHaveClass('bg-band', 'text-gray-600')
+    expect(chip.className).not.toMatch(/team-|sky|emerald|violet|rose|teal|orange|indigo|pink/)
   })
 })

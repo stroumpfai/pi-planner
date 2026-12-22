@@ -6,12 +6,15 @@ import { PBIRow } from '../PBIRow'
 import { useAuthStore } from '@/stores/authStore'
 import { useSettingsStore } from '@/stores/settingsStore'
 import * as pbisService from '@/services/pbis'
-import type { PBI } from '@/types'
+import { NO_TEAM_STRIP, teamColor } from '@/utils/teamColors'
+import type { PBI, ProjectTeam } from '@/types'
 
 // Nothing here is about the project record: an unset one reads as 'pts', which
 // is what these specs assert on. Mocked so rendering never reaches the network.
-// No team serves the project here: the owner field draws nothing (ADR 0027).
-vi.mock('@/hooks/useProjectTeams', () => ({ useProjectTeams: () => ({ data: [] }) }))
+// The teams serving the project. None by default: the owner field draws nothing
+// (ADR 0027) and every card carries the dashed no-team strip.
+const teams = vi.hoisted(() => ({ list: [] as ProjectTeam[] }))
+vi.mock('@/hooks/useProjectTeams', () => ({ useProjectTeams: () => ({ data: teams.list }) }))
 vi.mock('@/hooks/useProjects', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/hooks/useProjects')>()),
   useProject: () => ({ data: undefined }),
@@ -25,7 +28,7 @@ vi.mock('@/services/states', async (importOriginal) => {
 })
 
 // The modal reads the story's feature for its Epic, and the card the project's
-// features for its colour; none here.
+// features for its owner; none here.
 vi.mock('@/hooks/useFeatures', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/hooks/useFeatures')>()),
   useFeature: () => ({ data: undefined }),
@@ -61,6 +64,7 @@ const basePBI: PBI = {
 }
 
 beforeEach(() => {
+  teams.list = []
   useAuthStore.setState({ user: null, isEditing: false })
   useSettingsStore.setState({ showEffortUnit: true })
 })
@@ -138,5 +142,21 @@ describe('PBIRow', () => {
     await waitFor(() =>
       expect(pbisService.pbisApi.delete).toHaveBeenCalledWith('p-1'),
     )
+  })
+})
+
+describe('PBIRow owner strip', () => {
+  it("shows the story's effective owner", () => {
+    teams.list = [{ team_id: 't-b', name: 'Borealis', color: 'teal', available_source: 'manual' }]
+    render(<PBIRow pbi={{ ...basePBI, team_id: 't-b' }} projectId="proj-1" />, { wrapper: makeWrapper() })
+    expect(card().parentElement).toHaveClass(...teamColor('teal').strip.split(' '))
+    expect(card().parentElement).toHaveAttribute('title', 'Team: Borealis')
+    expect(card()).toHaveAccessibleDescription('Team: Borealis')
+  })
+
+  it('carries the dashed strip when no team owns it', () => {
+    render(<PBIRow pbi={basePBI} projectId="proj-1" />, { wrapper: makeWrapper() })
+    expect(card().parentElement).toHaveClass(...NO_TEAM_STRIP.split(' '))
+    expect(card()).toHaveAccessibleDescription('No team')
   })
 })

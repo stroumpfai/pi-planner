@@ -1,12 +1,15 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import type { Feature } from '@/types'
 import { FeatureFormModal } from './FeatureFormModal'
 import { ConfirmDialog } from './ConfirmDialog'
 import { PBIList } from './PBIList'
 import { ItemDeleteButton } from './ItemDeleteButton'
 import { useUpdateFeature, useDeleteFeature } from '@/hooks/useFeatures'
+import { useOwnerTeam } from '@/hooks/useOwnerTeam'
 import { useAuthStore } from '@/stores/authStore'
 import { useSettingsStore } from '@/stores/settingsStore'
+import { ownerMark } from '@/utils/ownership'
+import { OwnerLabel } from './OwnerLabel'
 import { PlaceholderBadge } from './PlaceholderBadge'
 import { FeatureEffortBadge } from './FeatureEffortBadge'
 import { DisclosureIcon } from './DisclosureIcon'
@@ -26,11 +29,15 @@ export function FeatureRow({ feature, projectId }: Props) {
   const updateFeature = useUpdateFeature(projectId)
   const deleteFeature = useDeleteFeature(projectId)
 
+  const owner = ownerMark(useOwnerTeam(projectId, feature))
+  const ownerLabelId = useId()
+
   const displayId = showIds && feature.id != null ? `[${feature.id}] ` : ''
 
   return (
     <div className="border-b border-gray-100 dark:border-gray-700 last:border-0">
-      <div className="flex items-center gap-2 px-4 py-2.5 hover:bg-gray-50 dark:hover:bg-band/40 group">
+      {/* The strip is the feature's owner; its stories below carry their own. */}
+      <div title={owner.label} className={`flex items-center gap-2 px-4 py-2.5 hover:bg-gray-50 dark:hover:bg-band/40 group ${owner.strip}`}>
         {/* Expand toggle */}
         <button
           onClick={() => setExpanded((e) => !e)}
@@ -47,12 +54,14 @@ export function FeatureRow({ feature, projectId }: Props) {
           type="button"
           onClick={() => setEditing(true)}
           aria-label={`${feature.title} — open`}
+          aria-describedby={ownerLabelId}
           className="flex-1 min-w-0 text-left text-sm text-gray-900 dark:text-gray-100 truncate cursor-pointer rounded-sm hover:text-blue-600 dark:hover:text-blue-400 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-400"
         >
           {displayId && <span className="font-mono text-gray-500 dark:text-gray-400">{displayId}</span>}
           {feature.title}
           <PlaceholderBadge feature={feature} />
         </button>
+        <OwnerLabel id={ownerLabelId} mark={owner} />
 
         {/* Trailing controls, mirroring the cards: delete, effort.
             Delete is hover-revealed and only in edit mode. */}

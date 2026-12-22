@@ -8,6 +8,7 @@
  */
 
 import { glideOnto, glideToTray, grab, release } from '../support/drag'
+import { cardTitle } from '../support/cards'
 
 const dialog = () => cy.get('[role="dialog"]')
 
@@ -26,7 +27,7 @@ function dragToTray(handle: () => Cypress.Chainable<JQuery<HTMLElement>>, action
   release()
 }
 
-const featureCard = () => cy.get('span[title="Checkout flow"]')
+const featureCard = () => cardTitle('Checkout flow')
 
 describe('Feature cards and feature-zone PBIs on the action tray', () => {
   let projectId = ''

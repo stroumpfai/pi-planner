@@ -1,25 +1,24 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { useIncrementTerm } from '@/hooks/useIncrementTerm'
 import { Link } from 'react-router'
 import { useDraggable } from '@dnd-kit/core'
-import { usePressToOpen } from '@/hooks/usePressToOpen'
+import { useOwnerTeam } from '@/hooks/useOwnerTeam'
 import { useCanEditBoard } from '@/hooks/useCanEditBoard'
 import { useAuthStore } from '@/stores/authStore'
 import { useCancelContinuation, useFeatures, useUpdateFeature } from '@/hooks/useFeatures'
 import { usePIs } from '@/hooks/usePIs'
 import { usePBIs } from '@/hooks/usePBIs'
-import { useSettingsStore } from '@/stores/settingsStore'
 import { paths } from '@/routes/paths'
 import { toast } from '@/stores/toastStore'
 import { PBISelectList } from './PBISelectList'
 import { SplitFeatureModal } from './SplitFeatureModal'
 import { FeatureFormModal } from './FeatureFormModal'
 import { ConfirmDialog } from './ConfirmDialog'
-import { getFeatureColorIdx, lineageRootId, FEATURE_BORDER_COLORS } from '@/utils/featureColors'
+import { ownerMark } from '@/utils/ownership'
 import type { Feature } from '@/types'
 import type { FeatureDragData } from './BacklogPanel'
-import { PlaceholderBadge } from './PlaceholderBadge'
-import { FeatureEffortBadge } from './FeatureEffortBadge'
+import { FEATURE_CARD_ACTIONS, FEATURE_CARD_DRAGGING, FEATURE_CARD_FRAME, FEATURE_CARD_PANEL, FEATURE_CARD_TOGGLE, FeatureCardFace } from './FeatureCardFace'
+import { OwnerLabel } from './OwnerLabel'
 import { DisclosureIcon } from './DisclosureIcon'
 
 interface Props {
@@ -78,7 +77,6 @@ export function FeatureCard({ feature, projectId, onCreateGroup }: Props) {
   const [editing, setEditing] = useState(false)
   const isEditing = useAuthStore((s) => s.isEditing)
   const canEditBoard = useCanEditBoard()
-  const showIds = useSettingsStore((s) => s.showIds)
   const updateFeature = useUpdateFeature(projectId)
   const cancelContinuation = useCancelContinuation(projectId)
   const { data: featurePbis = [] } = usePBIs(projectId, feature.system_id)
@@ -90,8 +88,8 @@ export function FeatureCard({ feature, projectId, onCreateGroup }: Props) {
   // A story ticked and then placed (here, or in another tab) is out of the
   // choice: "+ Group" and "→ Move to PI" act on the unplaced ones only.
   const picked = [...selectedPbiIds].filter((id) => unplacedIds.has(id))
-  const featureById = new Map(allFeatures.map((f) => [f.system_id, f]))
-  const borderColor = FEATURE_BORDER_COLORS[getFeatureColorIdx(lineageRootId(feature.system_id, featureById))]
+  const owner = ownerMark(useOwnerTeam(projectId, feature))
+  const ownerLabelId = useId()
 
   const continuedFrom = allFeatures.find((f) => f.system_id === feature.continued_from_feature_id)
   const continuations = allFeatures.filter((f) => f.continued_from_feature_id === feature.system_id)
@@ -119,12 +117,6 @@ export function FeatureCard({ feature, projectId, onCreateGroup }: Props) {
     } satisfies FeatureDragData,
   })
 
-  // Like a story card: a press opens the feature (editable or read-only), a drag
-  // past the board's 6 px moves it; Enter opens it, Space picks it up.
-  const press = usePressToOpen(() => setEditing(true), listeners)
-
-  const idPrefix = showIds && feature.id != null ? `[${feature.id}] ` : ''
-
   function handleReturnToBacklog() {
     updateFeature.mutate({ featureId: feature.system_id, body: { location: 'backlog' } })
   }
@@ -150,44 +142,20 @@ export function FeatureCard({ feature, projectId, onCreateGroup }: Props) {
   return (
     <div
       ref={setNodeRef}
-      className={`bg-canvas rounded-xl2 shadow-soft transition-shadow select-none ${
-        isDragging ? 'opacity-40 border border-blue-400' : `border-l-4 ${borderColor}`
-      }`}
+      title={owner.label}
+      className={`${FEATURE_CARD_FRAME} ${isDragging ? FEATURE_CARD_DRAGGING : owner.strip}`}
     >
-      {/* Card face — opens on a press, drags on a hold-and-move. Grid mirrors the
-          group-card story rows: title | effort (36px) | fully-planned ✓ (auto). */}
-      {/* dnd-kit's attributes make it a focusable button (role, tabIndex). */}
-      <div
-        {...attributes}
-        {...listeners}
-        onPointerDown={press.onPointerDown}
-        onKeyDown={press.onKeyDown}
-        onClick={press.onClick}
-        aria-label={`${feature.title} — open`}
-        className="grid grid-cols-[minmax(0,1fr)_36px_auto] items-start gap-x-0.5 px-3 py-2 rounded-xl2 cursor-pointer active:shadow-soft-inset focus:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-400"
-      >
-        <span
-          className="text-sm text-gray-900 dark:text-gray-100 leading-snug min-w-0 line-clamp-2 wrap-break-word"
-          title={feature.title}
-        >
-          <span className="text-gray-400 dark:text-gray-500 font-mono text-xs">{idPrefix}</span>
-          {feature.title}
-          <PlaceholderBadge feature={feature} />
-        </span>
-        <div className="flex items-center justify-center">
-          <FeatureEffortBadge feature={feature} projectId={projectId} />
-        </div>
-        <div className="flex items-center justify-center">
-          {isFullyPlanned && (
-            <span
-              className="text-xs bg-green-100 dark:bg-green-900/40 text-green-700 dark:text-green-300 rounded-full shadow-soft-sm px-1.5 py-0.5 font-medium"
-              title="All PBIs assigned to sprints"
-            >
-              ✓
-            </span>
-          )}
-        </div>
-      </div>
+      <FeatureCardFace
+        feature={feature}
+        projectId={projectId}
+        attributes={attributes}
+        listeners={listeners}
+        onOpen={() => setEditing(true)}
+        owner={owner}
+        ownerLabelId={ownerLabelId}
+        fullyPlanned={isFullyPlanned}
+      />
+      <OwnerLabel id={ownerLabelId} mark={owner} />
 
       {/* Continuation lineage — this feature's work also lives in these PIs */}
       {relatedPIs.length > 0 && (
@@ -224,11 +192,11 @@ export function FeatureCard({ feature, projectId, onCreateGroup }: Props) {
       )}
 
       {/* Action row */}
-      <div className="flex items-center gap-2 px-3 pb-2">
+      <div className={FEATURE_CARD_ACTIONS}>
         <button
           type="button"
           onClick={(e) => { e.stopPropagation(); setExpanded((v) => !v) }}
-          className="inline-flex items-center gap-1 text-xs text-gray-400 dark:text-gray-500 hover:text-blue-500"
+          className={FEATURE_CARD_TOGGLE}
           title={expanded ? 'Hide PBIs' : 'Select PBIs to group'}
           aria-expanded={expanded}
         >
@@ -249,7 +217,7 @@ export function FeatureCard({ feature, projectId, onCreateGroup }: Props) {
 
       {/* PBI selection panel */}
       {expanded && (
-        <div className="border-t border-white/60 px-2 py-1.5 space-y-1">
+        <div className={FEATURE_CARD_PANEL}>
           <PBISelectList
             featureId={feature.system_id}
             projectId={projectId}
