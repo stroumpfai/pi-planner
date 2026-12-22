@@ -29,7 +29,7 @@ export function TeamCard({ team, actions }: Props) {
       <div className="flex items-center gap-2.5 h-8 min-w-0">
         <span
           aria-hidden="true"
-          className={`shrink-0 w-7 h-7 rounded-lg flex items-center justify-center text-xs font-bold text-white ${colors.solid}`}
+          className={`shrink-0 w-7 h-7 rounded-lg flex items-center justify-center text-xs font-bold ${colors.solid}`}
         >
           {initials(team.name)}
         </span>

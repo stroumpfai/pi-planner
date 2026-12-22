@@ -15,6 +15,58 @@
   --shadow-soft-sm: var(--raw-shadow-soft-sm);
   --shadow-soft-inset: var(--raw-shadow-soft-inset);
   --shadow-soft-hover: var(--raw-shadow-soft-hover);
+
+  /* Team colours (utils/teamColors.ts, ADR 0016). Four tokens a key: the colour
+     itself (strip, swatch, accent), a soft tint (pill and team card), the text
+     colour on that tint, and the text colour on the colour itself. */
+  --color-team-indigo: var(--team-indigo);
+  --color-team-indigo-soft: var(--team-indigo-soft);
+  --color-team-indigo-ink: var(--team-indigo-ink);
+  --color-team-indigo-on: var(--team-indigo-on);
+  --color-team-teal: var(--team-teal);
+  --color-team-teal-soft: var(--team-teal-soft);
+  --color-team-teal-ink: var(--team-teal-ink);
+  --color-team-teal-on: var(--team-teal-on);
+  --color-team-pink: var(--team-pink);
+  --color-team-pink-soft: var(--team-pink-soft);
+  --color-team-pink-ink: var(--team-pink-ink);
+  --color-team-pink-on: var(--team-pink-on);
+  --color-team-amber: var(--team-amber);
+  --color-team-amber-soft: var(--team-amber-soft);
+  --color-team-amber-ink: var(--team-amber-ink);
+  --color-team-amber-on: var(--team-amber-on);
+  --color-team-sky: var(--team-sky);
+  --color-team-sky-soft: var(--team-sky-soft);
+  --color-team-sky-ink: var(--team-sky-ink);
+  --color-team-sky-on: var(--team-sky-on);
+  --color-team-violet: var(--team-violet);
+  --color-team-violet-soft: var(--team-violet-soft);
+  --color-team-violet-ink: var(--team-violet-ink);
+  --color-team-violet-on: var(--team-violet-on);
+  --color-team-lime: var(--team-lime);
+  --color-team-lime-soft: var(--team-lime-soft);
+  --color-team-lime-ink: var(--team-lime-ink);
+  --color-team-lime-on: var(--team-lime-on);
+  --color-team-rose: var(--team-rose);
+  --color-team-rose-soft: var(--team-rose-soft);
+  --color-team-rose-ink: var(--team-rose-ink);
+  --color-team-rose-on: var(--team-rose-on);
+  --color-team-green: var(--team-green);
+  --color-team-green-soft: var(--team-green-soft);
+  --color-team-green-ink: var(--team-green-ink);
+  --color-team-green-on: var(--team-green-on);
+  --color-team-orange: var(--team-orange);
+  --color-team-orange-soft: var(--team-orange-soft);
+  --color-team-orange-ink: var(--team-orange-ink);
+  --color-team-orange-on: var(--team-orange-on);
+  --color-team-wine: var(--team-wine);
+  --color-team-wine-soft: var(--team-wine-soft);
+  --color-team-wine-ink: var(--team-wine-ink);
+  --color-team-wine-on: var(--team-wine-on);
+  --color-team-slate: var(--team-slate);
+  --color-team-slate-soft: var(--team-slate-soft);
+  --color-team-slate-ink: var(--team-slate-ink);
+  --color-team-slate-on: var(--team-slate-on);
 }
 
 @theme {
@@ -102,6 +154,24 @@
     --raw-shadow-soft-sm:    2px 2px 6px rgba(163,177,198,0.5), -2px -2px 6px rgba(255,255,255,0.7);
     --raw-shadow-soft-inset: inset 3px 3px 8px rgba(163,177,198,0.5), inset -3px -3px 8px rgba(255,255,255,0.7);
     --raw-shadow-soft-hover: 6px 6px 14px rgba(163,177,198,0.7), -6px -6px 14px rgba(255,255,255,0.95);
+
+    /* Team colours, light. Hues from Paul Tol's colour-blind-safe schemes, retuned so
+       that every colour has 3:1 against the card surfaces (canvas, band, white) and
+       every pair stays apart (CIEDE2000 >= 10) under simulated protanopia,
+       deuteranopia and tritanopia. -ink on -soft is 7.5:1 or more, -on on the
+       colour 4.5:1 or more. Change a value only with the same checks. */
+    --team-indigo: #311c86; --team-indigo-soft: #e2dfee; --team-indigo-ink: #311c86; --team-indigo-on: #ffffff;
+    --team-teal: #007d6a; --team-teal-soft: #dbedea; --team-teal-ink: #005245; --team-teal-on: #ffffff;
+    --team-pink: #bf6980; --team-pink-soft: #f6eaed; --team-pink-ink: #7e2f48; --team-pink-on: #030712;
+    --team-amber: #745200; --team-amber-soft: #ece7db; --team-amber-ink: #5e4100; --team-amber-on: #ffffff;
+    --team-sky: #2a8ec1; --team-sky-soft: #e1eff6; --team-sky-ink: #004f71; --team-sky-on: #030712;
+    --team-violet: #9d3096; --team-violet-soft: #f1e2f0; --team-violet-ink: #80097a; --team-violet-on: #ffffff;
+    --team-lime: #7d8a49; --team-lime-soft: #edefe6; --team-lime-ink: #455008; --team-lime-on: #030712;
+    --team-rose: #b6405a; --team-rose-soft: #f5e4e8; --team-rose-ink: #8c1438; --team-rose-on: #ffffff;
+    --team-green: #005a36; --team-green-soft: #dbe8e3; --team-green-ink: #005130; --team-green-on: #ffffff;
+    --team-orange: #e35300; --team-orange-soft: #fbe7db; --team-orange-ink: #832c00; --team-orange-on: #030712;
+    --team-wine: #640638; --team-wine-soft: #e9dce3; --team-wine-ink: #640638; --team-wine-on: #ffffff;
+    --team-slate: #414b5c; --team-slate-soft: #e4e6e8; --team-slate-ink: #3c4656; --team-slate-on: #ffffff;
   }
 
   /* Text that sets no colour of its own inherits from body, which has none: black,
@@ -120,6 +190,21 @@
     --raw-shadow-soft-sm:    2px 2px 6px rgba(0,0,0,0.4), -2px -2px 6px rgba(255,255,255,0.03);
     --raw-shadow-soft-inset: inset 3px 3px 8px rgba(0,0,0,0.5), inset -3px -3px 8px rgba(255,255,255,0.03);
     --raw-shadow-soft-hover: 6px 6px 14px rgba(0,0,0,0.6), -6px -6px 14px rgba(255,255,255,0.06);
+
+    /* Team colours, dark: the same hues, lightened for the dark surfaces under the
+       same checks as the light set. */
+    --team-indigo: #7767b7; --team-indigo-soft: #333452; --team-indigo-ink: #cfc7ff; --team-indigo-on: #ffffff;
+    --team-teal: #39b29a; --team-teal-soft: #24464b; --team-teal-ink: #80f2d8; --team-teal-on: #030712;
+    --team-pink: #ffa2ba; --team-pink-soft: #544253; --team-pink-ink: #ffe1e8; --team-pink-on: #030712;
+    --team-amber: #f1d986; --team-amber-soft: #514f46; --team-amber-ink: #fff6d7; --team-amber-on: #030712;
+    --team-sky: #89cfff; --team-sky-soft: #384d63; --team-sky-ink: #e0f2ff; --team-sky-on: #030712;
+    --team-violet: #de68e9; --team-violet-soft: #4c345e; --team-violet-ink: #fbc9ff; --team-violet-on: #030712;
+    --team-lime: #b3be35; --team-lime-soft: #424933; --team-lime-ink: #e3ef6d; --team-lime-on: #030712;
+    --team-rose: #e6707e; --team-rose-soft: #4e3644; --team-rose-ink: #ffcacd; --team-rose-on: #030712;
+    --team-green: #328e4f; --team-green-soft: #233d39; --team-green-ink: #8be5a0; --team-green-on: #030712;
+    --team-orange: #f04c00; --team-orange-soft: #502e26; --team-orange-ink: #ffbeaa; --team-orange-on: #030712;
+    --team-wine: #b6517c; --team-wine-soft: #422f44; --team-wine-ink: #ffb8d2; --team-wine-on: #ffffff;
+    --team-slate: #7e889a; --team-slate-soft: #353c4b; --team-slate-ink: #cbd6ea; --team-slate-on: #030712;
   }
 
   /* Number inputs are typed, not nudged. The browser's spinner added nothing and

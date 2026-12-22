@@ -469,7 +469,10 @@ async def test_holidays_tools_all_registered():
 @pytest.mark.asyncio
 async def test_team_tools_accept_only_the_palette_colours():
     # Must match backend/app/schemas/team.py TeamColor, in order.
-    palette = ["indigo", "teal", "pink", "amber", "sky", "violet", "lime", "rose"]
+    palette = [
+        "indigo", "teal", "pink", "amber", "sky", "violet", "lime", "rose",
+        "green", "orange", "wine", "slate",
+    ]
     for tool in ("create_team", "update_team"):
         schema = await _get_tool_schema(teams_mcp, tool)
         enums = [branch["enum"] for branch in schema["properties"]["color"]["anyOf"] if "enum" in branch]

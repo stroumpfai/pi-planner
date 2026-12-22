@@ -1,7 +1,7 @@
 """Which colour a new team gets when nobody chose one.
 
 The least-used colour of the palette, ties going to palette order — so the first
-eight teams all differ, and a ninth repeats the colour fewest teams share.
+twelve teams all differ, and a thirteenth repeats the colour fewest teams share.
 """
 
 from collections import Counter

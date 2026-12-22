@@ -46,7 +46,10 @@ from mcp_server.lock import edit_lock
 
 # The backend's palette (backend/app/schemas/team.py, TeamColor). Repeated here
 # because this service never imports the app; test_contract pins the two together.
-TeamColor = Literal["indigo", "teal", "pink", "amber", "sky", "violet", "lime", "rose"]
+TeamColor = Literal[
+    "indigo", "teal", "pink", "amber", "sky", "violet", "lime", "rose",
+    "green", "orange", "wine", "slate",
+]
 _COLOR_FIELD = Field(
     default=None,
     description=(

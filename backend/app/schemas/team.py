@@ -9,11 +9,18 @@ from app.schemas.common import UtcDatetime
 # where the landing page is still readable, and the list is not paginated.
 MAX_TEAMS = 50
 
-# A team's colour on the home page: its pill on every project card and the tint of
-# its card and lane. Stored, not hashed from the id — with eight colours a hash
-# gives three teams a shared colour about a third of the time. Keys, not hex: the
-# frontend owns how each one looks in light and dark (``utils/teamColors.ts``).
-TeamColor = Literal["indigo", "teal", "pink", "amber", "sky", "violet", "lime", "rose"]
+# A team's colour: its pill on every project card, the tint of its card and lane on
+# the home page, and the strip of the cards it owns. Stored, not hashed from the id —
+# a hash gives teams a shared colour far too often. Keys, not hex: the frontend owns
+# how each one looks in light and dark (``utils/teamColors.ts``).
+#
+# Twelve, one per team a project can take (ADR 0028). The last four were appended:
+# the order is the order ``least_used_color`` hands them out in, so the first eight
+# teams of an installation still get the colours they always did.
+TeamColor = Literal[
+    "indigo", "teal", "pink", "amber", "sky", "violet", "lime", "rose",
+    "green", "orange", "wine", "slate",
+]
 TEAM_COLORS: tuple[str, ...] = get_args(TeamColor)
 
 

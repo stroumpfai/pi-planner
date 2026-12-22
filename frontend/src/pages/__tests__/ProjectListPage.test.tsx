@@ -178,7 +178,7 @@ describe('ProjectListPage — Projects perspective', () => {
     // The share belongs beside the name: a team name alone reads as though the
     // whole team were on this project (§6.3).
     const pill = await within(await card('ISK Portal')).findByRole('link', { name: 'Team Platform, 70%' })
-    expect(pill).toHaveClass('bg-teal-100')
+    expect(pill).toHaveClass('bg-team-teal-soft')
     expect(within(await card('Data Exchange')).getByText('No team')).toBeInTheDocument()
     await userEvent.click(pill)
     expect(screen.getByTestId('location')).toHaveTextContent('/teams/t-1/members')
@@ -429,7 +429,7 @@ describe('ProjectListPage — Teams perspective', () => {
     mockTeams.list = vi.fn().mockResolvedValue([team({ name: 'Data Platform', color: 'violet' })])
     renderTeams()
     const l = await lane('Data Platform')
-    expect(l.getByText('DP')).toHaveClass('bg-violet-600')
+    expect(l.getByText('DP')).toHaveClass('bg-team-violet', 'text-team-violet-on')
     expect(l.getByText('6 members · 1 project')).toBeInTheDocument()
     await userEvent.click(l.getByRole('link', { name: 'Data Platform' }))
     expect(screen.getByTestId('location')).toHaveTextContent('/teams/t-1/members')

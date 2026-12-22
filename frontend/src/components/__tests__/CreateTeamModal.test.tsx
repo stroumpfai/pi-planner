@@ -76,6 +76,7 @@ describe('CreateTeamModal', () => {
     expect(group.getByRole('radio', { name: 'Automatic' })).toBeChecked()
     expect(group.getAllByRole('radio').map((r) => r.getAttribute('aria-label'))).toEqual([
       'Automatic', 'Indigo', 'Teal', 'Pink', 'Amber', 'Sky', 'Violet', 'Lime', 'Rose',
+      'Green', 'Orange', 'Wine', 'Slate',
     ])
 
     await userEvent.type(screen.getByLabelText(/^name/i), 'Platform')

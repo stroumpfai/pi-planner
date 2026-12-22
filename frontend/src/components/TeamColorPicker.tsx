@@ -19,9 +19,13 @@ const SWATCH =
   'peer-focus-visible:ring-2 peer-focus-visible:ring-blue-500'
 
 /**
- * A team's colour: its pill on every project card and the tint of its lane on the
- * home page. Native radios, so arrow keys and screen readers work as for any
- * other choice; the swatch is the label.
+ * A team's colour: its pill on every project card, the tint of its lane on the
+ * home page and the strip of the cards it owns. Native radios, so arrow keys and
+ * screen readers work as for any other choice; the swatch is the label.
+ *
+ * A grid, not a wrapping row: twelve swatches do not fit one line of the modal, and
+ * a row would break wherever the width ran out. Six columns give two full rows;
+ * seven when "Automatic" makes it thirteen.
  */
 export function TeamColorPicker({ value, onChange, allowAutomatic = false, idPrefix }: Props) {
   const radio = (key: TeamColor | null, swatch: React.ReactNode, name: string) => {
@@ -47,7 +51,7 @@ export function TeamColorPicker({ value, onChange, allowAutomatic = false, idPre
   return (
     <fieldset>
       <legend className="block text-sm font-medium text-gray-700 dark:text-gray-300">Colour</legend>
-      <div className="mt-2 flex flex-wrap items-center gap-2.5">
+      <div className={`mt-2 grid w-fit gap-2.5 ${allowAutomatic ? 'grid-cols-7' : 'grid-cols-6'}`}>
         {allowAutomatic &&
           radio(
             null,
@@ -63,7 +67,7 @@ export function TeamColorPicker({ value, onChange, allowAutomatic = false, idPre
       <p className="mt-1 text-xs text-gray-400 dark:text-gray-500">
         {allowAutomatic && value === null
           ? 'Picks the colour fewest teams use.'
-          : 'Marks the team on every project card and its lane on the home page.'}
+          : 'Marks the team on project cards, its lane on the home page and the cards it owns.'}
       </p>
     </fieldset>
   )
