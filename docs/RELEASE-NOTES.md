@@ -41,6 +41,7 @@
 - Each active filter shows as a chip beside the button, with the number of matching stories and Clear. On a narrow header the chips move into the menu and the button keeps the count
 - At risk lights the stories and bugs that are not done in a sprint that has ended. Once the PI's last sprint has ended it lights every story and bug not done, placed in a sprint or not. Carried over lights the features continued from an earlier PI, with their stories
 - The filter is kept per PI in your browser. It does not change the figures in the sprint headers
+- The sprint header no longer shows a 🔒, the team's name or the push time when a team derives its Available. The sprint's dialog still shows the field read-only and says where the figure came from
 - The backlog column's feature card now looks like the board's feature card
 - A sprint cell takes a dropped story or group over the whole height of its feature's row, and right up to the neighbouring cells; it used to take it only on the cell's own cards, or on a card-sized spot when empty
 - MCP: carry_feature_to_pi and split_feature take new_swimline_name in place of a target swimline
