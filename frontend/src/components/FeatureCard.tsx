@@ -3,6 +3,7 @@ import { useIncrementTerm } from '@/hooks/useIncrementTerm'
 import { Link } from 'react-router'
 import { useDraggable } from '@dnd-kit/core'
 import { useOwnerTeam } from '@/hooks/useOwnerTeam'
+import { HALF_DIMMED, useFeatureHalfDimmed } from '@/hooks/useBoardFilterMatch'
 import { useCanEditBoard } from '@/hooks/useCanEditBoard'
 import { useAuthStore } from '@/stores/authStore'
 import { useCancelContinuation, useFeatures, useUpdateFeature } from '@/hooks/useFeatures'
@@ -90,6 +91,8 @@ export function FeatureCard({ feature, projectId, onCreateGroup }: Props) {
   const picked = [...selectedPbiIds].filter((id) => unplacedIds.has(id))
   const owner = ownerMark(useOwnerTeam(projectId, feature))
   const ownerLabelId = useId()
+  // Lit only through its stories: the card's own part steps half back, its story list does not.
+  const halfDimmed = useFeatureHalfDimmed()
 
   const continuedFrom = allFeatures.find((f) => f.system_id === feature.continued_from_feature_id)
   const continuations = allFeatures.filter((f) => f.continued_from_feature_id === feature.system_id)
@@ -143,8 +146,10 @@ export function FeatureCard({ feature, projectId, onCreateGroup }: Props) {
     <div
       ref={setNodeRef}
       title={owner.label}
-      className={`${FEATURE_CARD_FRAME} ${isDragging ? FEATURE_CARD_DRAGGING : owner.strip}`}
+      data-filter-dim={halfDimmed ? 'half' : undefined}
+      className={`${FEATURE_CARD_FRAME} ${isDragging ? FEATURE_CARD_DRAGGING : owner.strip} ${halfDimmed ? HALF_DIMMED : ''}`}
     >
+      <OwnerLabel id={ownerLabelId} mark={owner} />
       <FeatureCardFace
         feature={feature}
         projectId={projectId}
@@ -155,7 +160,6 @@ export function FeatureCard({ feature, projectId, onCreateGroup }: Props) {
         ownerLabelId={ownerLabelId}
         fullyPlanned={isFullyPlanned}
       />
-      <OwnerLabel id={ownerLabelId} mark={owner} />
 
       {/* Continuation lineage — this feature's work also lives in these PIs */}
       {relatedPIs.length > 0 && (
@@ -217,7 +221,7 @@ export function FeatureCard({ feature, projectId, onCreateGroup }: Props) {
 
       {/* PBI selection panel */}
       {expanded && (
-        <div className={FEATURE_CARD_PANEL}>
+        <div data-stories className={FEATURE_CARD_PANEL}>
           <PBISelectList
             featureId={feature.system_id}
             projectId={projectId}

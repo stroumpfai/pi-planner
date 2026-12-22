@@ -5,7 +5,8 @@ import { usePBIs } from '@/hooks/usePBIs'
 import { useEffortUnit } from '@/hooks/useProjects'
 import { BACKLOG_COLUMN_WIDTH, useSettingsStore } from '@/stores/settingsStore'
 import { matchesFeatureQuery } from '@/utils/featureSearch'
-import type { PBI } from '@/types'
+import { DIMMED, RowDimScope, useRowMatch } from '@/hooks/useBoardFilterMatch'
+import type { Feature, PBI } from '@/types'
 import { BacklogFeatureCard } from './BacklogFeatureCard'
 import { ColumnResizeHandle } from './ColumnResizeHandle'
 import { PANEL_HEADER_HEIGHT } from '@/utils/boardLayout'
@@ -29,6 +30,29 @@ function groupByFeature(pbis: readonly PBI[]): Map<string, PBI[]> {
     byFeature.set(id, [...(byFeature.get(id) ?? []), pbi])
   }
   return byFeature
+}
+
+interface RowProps {
+  readonly feature: Feature
+  readonly projectId: string
+  readonly stories: readonly PBI[] | undefined
+}
+
+/**
+ * A backlog feature under the board's filter (F6): a card it does not light
+ * dims whole, here; one it lights tells its face and its stories what to dim.
+ * Dimmed cards still open and drag.
+ */
+function BacklogRow({ feature, projectId, stories }: RowProps) {
+  const match = useRowMatch(feature.system_id)
+  const lit = match?.lit ?? true
+  return (
+    <RowDimScope match={match} lit={lit}>
+      <div data-filter-dim={!lit || undefined} className={`transition-opacity ${lit ? '' : DIMMED}`}>
+        <BacklogFeatureCard feature={feature} projectId={projectId} stories={stories} />
+      </div>
+    </RowDimScope>
+  )
 }
 
 export function BacklogPanel({ projectId }: Props) {
@@ -129,7 +153,7 @@ export function BacklogPanel({ projectId }: Props) {
         )}
         {!isLoading && visibleFeatures.length > 0 && (
           visibleFeatures.map((f) => (
-            <BacklogFeatureCard key={f.system_id} feature={f} projectId={projectId} stories={storiesByFeature?.get(f.system_id) ?? (pbis ? [] : undefined)} />
+            <BacklogRow key={f.system_id} feature={f} projectId={projectId} stories={storiesByFeature?.get(f.system_id) ?? (pbis ? [] : undefined)} />
           ))
         )}
         {visibleFeatures.length > 0 && isOver && (

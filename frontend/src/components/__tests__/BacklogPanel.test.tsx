@@ -5,6 +5,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { DndContext } from '@dnd-kit/core'
 import { BacklogPanel } from '../BacklogPanel'
 import { BoardEditScope } from '@/hooks/useCanEditBoard'
+import { BoardFilterProvider } from '@/hooks/useBoardFilterMatch'
+import { EMPTY_FILTER, type RowMatch } from '@/utils/boardFilter'
 import { useAuthStore } from '@/stores/authStore'
 import { useSettingsStore } from '@/stores/settingsStore'
 import * as featuresService from '@/services/features'
@@ -431,5 +433,68 @@ describe('BacklogPanel feature card owner strip', () => {
     const card = (await face()).parentElement!
     expect(card).toHaveClass(...NO_TEAM_STRIP.split(' '))
     expect(card).toHaveAttribute('title', 'No team')
+  })
+})
+
+describe('BacklogPanel under the board filter', () => {
+  const HALF = '[&>:not([data-stories])]:opacity-60'
+  const card = async (title: string) => (await screen.findByRole('button', { name: `${title} — open` })).parentElement!
+
+  function renderFiltered(matches: Record<string, RowMatch> | null) {
+    const value = {
+      projectId: 'p-1', piId: 'pi-1', filter: EMPTY_FILTER, teams: [], count: null,
+      matches: matches && new Map(Object.entries(matches)),
+    }
+    return render(
+      <BoardFilterProvider value={value}><BacklogPanel projectId="p-1" /></BoardFilterProvider>,
+      { wrapper: makeWrapper() },
+    )
+  }
+
+  beforeEach(() => {
+    vi.mocked(featuresService.featuresApi).list = vi.fn().mockResolvedValue([
+      makeFeature({ title: 'Auth' }),
+      makeFeature({ system_id: 'f-2', id: 102, title: 'Billing' }),
+      makeFeature({ system_id: 'f-3', id: 103, title: 'Search' }),
+    ])
+    pbisList.mockResolvedValue([
+      makeStory({ system_id: 's-1', title: 'Login', parent_feature_system_id: 'f-3' }),
+      makeStory({ system_id: 's-2', title: 'Logout', parent_feature_system_id: 'f-3' }),
+    ])
+  })
+
+  it('dims nothing while nothing is filtered', async () => {
+    renderFiltered(null)
+    expect((await card('Auth')).parentElement).not.toHaveClass('opacity-30')
+    expect(await card('Billing')).not.toHaveClass(HALF)
+  })
+
+  it('dims the features the filter does not light, hides none, and half-dims one lit through its stories', async () => {
+    renderFiltered({
+      'f-1': { lit: true, featureMatches: true, storyIds: new Set() },
+      'f-2': { lit: false, featureMatches: false, storyIds: new Set() },
+      'f-3': { lit: true, featureMatches: false, storyIds: new Set(['s-1']) },
+    })
+    const [auth, billing, search] = [await card('Auth'), await card('Billing'), await card('Search')]
+    expect(auth.parentElement).not.toHaveClass('opacity-30')
+    expect(auth).not.toHaveClass(HALF)
+    // Dimmed whole, at the wrapper; the card adds nothing.
+    expect(billing.parentElement).toHaveClass('opacity-30')
+    expect(billing).not.toHaveClass(HALF)
+    expect(search.parentElement).not.toHaveClass('opacity-30')
+    expect(search).toHaveClass(HALF)
+    // The header still counts every feature: the filter changes what is lit, not the figures.
+    expect(within(screen.getByTestId('backlog-panel')).getByText('3')).toBeInTheDocument()
+
+    await userEvent.click(await screen.findByRole('button', { name: /2 PBIs/ }))
+    expect(screen.getByRole('button', { name: 'Login — open' }).parentElement).not.toHaveClass('opacity-30')
+    expect(screen.getByRole('button', { name: 'Logout — open' }).parentElement).toHaveClass('opacity-30')
+  })
+
+  it('still opens a dimmed feature', async () => {
+    renderFiltered({ 'f-2': { lit: false, featureMatches: false, storyIds: new Set() } })
+    expect((await card('Billing')).parentElement).toHaveClass('opacity-30')
+    await userEvent.click(screen.getByRole('button', { name: 'Billing — open' }))
+    expect(await screen.findByRole('dialog')).toBeInTheDocument()
   })
 })

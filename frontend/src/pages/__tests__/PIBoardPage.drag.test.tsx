@@ -127,6 +127,12 @@ vi.mock('@/hooks/useProjects', () => ({
   useProject: () => ({ data: { name: 'Demo' } }),
 }))
 vi.mock('@/hooks/useMaxTextWidth', () => ({ useMaxTextWidth: () => 120 }))
+// The board's filter reads the whole project; nothing is filtered here, and its own tests cover it.
+vi.mock('@/hooks/useBoardFilterContext', async () => {
+  const { EMPTY_FILTER } = await import('@/utils/boardFilter')
+  const idle = { projectId: 'proj-1', piId: 'pi-1', filter: EMPTY_FILTER, teams: [], matches: null, count: null }
+  return { useBoardFilterContext: () => idle }
+})
 
 // ── Drag payload factories ───────────────────────────────────────────────────
 

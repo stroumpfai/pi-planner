@@ -1,6 +1,9 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest'
 import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { StoryCard } from '../StoryCard'
+import { RowDimScope } from '@/hooks/useBoardFilterMatch'
+import type { RowMatch } from '@/utils/boardFilter'
 import { NO_TEAM_STRIP, teamColor } from '@/utils/teamColors'
 import type { Feature, PBI, ProjectTeam } from '@/types'
 
@@ -58,5 +61,48 @@ describe('StoryCard owner strip', () => {
     expect(card()).toHaveClass(...NO_TEAM_STRIP.split(' '))
     expect(card().className).not.toMatch(/team-/)
     expect(face()).toHaveAccessibleDescription('No team')
+  })
+})
+
+describe('StoryCard under the board filter', () => {
+  const lit = (ids: string[]): RowMatch => ({ lit: true, featureMatches: true, storyIds: new Set(ids) })
+
+  it('is not dimmed outside a filtered row', () => {
+    render(<StoryCard pbi={story()} projectId="p-1" onOpen={() => {}} />)
+    expect(card()).not.toHaveClass('opacity-30')
+    expect(card()).not.toHaveAttribute('data-filter-dim')
+  })
+
+  it('dims when the filter does not light it, and not when it does', () => {
+    const { rerender } = render(
+      <RowDimScope match={lit(['s-other'])} lit><StoryCard pbi={story()} projectId="p-1" onOpen={() => {}} /></RowDimScope>,
+    )
+    expect(card()).toHaveClass('opacity-30')
+    expect(card()).toHaveAttribute('data-filter-dim', 'true')
+
+    rerender(<RowDimScope match={lit(['s-1'])} lit><StoryCard pbi={story()} projectId="p-1" onOpen={() => {}} /></RowDimScope>)
+    expect(card()).not.toHaveClass('opacity-30')
+  })
+
+  it('adds nothing inside a row that is dimmed whole: opacities never stack', () => {
+    render(
+      <RowDimScope match={lit([])} lit={false}><StoryCard pbi={story()} projectId="p-1" onOpen={() => {}} /></RowDimScope>,
+    )
+    expect(card()).not.toHaveClass('opacity-30')
+  })
+
+  it('still opens when dimmed', async () => {
+    const onOpen = vi.fn()
+    render(<RowDimScope match={lit([])} lit><StoryCard pbi={story()} projectId="p-1" onOpen={onOpen} /></RowDimScope>)
+    expect(card()).toHaveClass('opacity-30')
+    await userEvent.click(face())
+    expect(onOpen).toHaveBeenCalledOnce()
+  })
+
+  it('leaves the dragged card its own outline, not two opacities', () => {
+    const drag = { setNodeRef: () => {}, attributes: {} as never, listeners: undefined, isDragging: true }
+    render(<RowDimScope match={lit([])} lit><StoryCard pbi={story()} projectId="p-1" onOpen={() => {}} drag={drag} /></RowDimScope>)
+    expect(card()).toHaveClass('opacity-40')
+    expect(card()).not.toHaveClass('opacity-30')
   })
 })

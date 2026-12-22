@@ -2,6 +2,7 @@ import { useId, type ReactNode } from 'react'
 import type { useDraggable } from '@dnd-kit/core'
 import { useEffortUnit } from '@/hooks/useProjects'
 import { useOwnerTeam } from '@/hooks/useOwnerTeam'
+import { DIMMED, useStoryDimmed } from '@/hooks/useBoardFilterMatch'
 import { usePressToOpen, type DragListeners } from '@/hooks/usePressToOpen'
 import { useSettingsStore } from '@/stores/settingsStore'
 import { ownerMark } from '@/utils/ownership'
@@ -101,9 +102,17 @@ export function StoryCard({ pbi, projectId, onOpen, drag, leading, trailing, mut
 
   const surface = done ? CARD_SURFACE_DONE : CARD_SURFACE
   const frame = drag?.isDragging ? CARD_DRAGGING : owner.strip
+  // The board's filter: a story it does not light steps back, and still opens and drags.
+  // The outline a dragged card leaves has its own opacity; the two are never both on.
+  const dimmed = useStoryDimmed(pbi.system_id) && !drag?.isDragging
 
   return (
-    <div ref={drag?.setNodeRef} title={owner.label} className={`group flex items-start ${CARD_BASE} ${surface} ${frame}`}>
+    <div
+      ref={drag?.setNodeRef}
+      title={owner.label}
+      data-filter-dim={dimmed || undefined}
+      className={`group flex items-start ${CARD_BASE} ${surface} ${frame} ${dimmed ? DIMMED : ''}`}
+    >
       {leading}
       <div
         role="button"

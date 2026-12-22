@@ -4,6 +4,8 @@ import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { DndContext } from '@dnd-kit/core'
 import { BoardEditScope } from '@/hooks/useCanEditBoard'
+import { RowDimScope } from '@/hooks/useBoardFilterMatch'
+import type { RowMatch } from '@/utils/boardFilter'
 import { GroupCard } from '../GroupCard'
 import { useAuthStore } from '@/stores/authStore'
 import * as pbisService from '@/services/pbis'
@@ -442,5 +444,67 @@ describe('GroupCard owner', () => {
     const chip = screen.getByText('Auth')
     expect(chip).toHaveClass('bg-band', 'text-gray-600')
     expect(chip.className).not.toMatch(/team-|sky|emerald|violet|rose|teal|orange|indigo|pink/)
+  })
+})
+
+describe('GroupCard under the board filter', () => {
+  const lit = (ids: string[]): RowMatch => ({ lit: true, featureMatches: true, storyIds: new Set(ids) })
+  const renderIn = (match: RowMatch, group: Group, rowLit = true) =>
+    render(<RowDimScope match={match} lit={rowLit}><GroupCard group={group} projectId="p-1" /></RowDimScope>, { wrapper: makeWrapper() })
+  const lone = makeGroup({ is_implicit: true, story_system_id: 'pbi-1', name: 'Login flow' })
+  const row = (title: string) => screen.getByRole('button', { name: `${title} — open` })
+
+  beforeEach(() => {
+    vi.mocked(pbisService.pbisApi).list = vi.fn().mockResolvedValue([
+      makePBI({ system_id: 'a', title: 'Alpha' }),
+      makePBI({ system_id: 'b', title: 'Beta' }),
+    ])
+  })
+
+  it('dims a lone story the filter does not light, and it still opens', async () => {
+    vi.mocked(pbisService.pbisApi).list = vi.fn().mockResolvedValue([makePBI()])
+    const { container } = renderIn(lit(['other']), lone)
+    await screen.findByRole('button', { name: 'Login flow — open' })
+    expect(container.firstChild).toHaveClass('opacity-30')
+
+    await userEvent.click(row('Login flow'))
+    expect(await screen.findByRole('dialog')).toBeInTheDocument()
+  })
+
+  it('leaves a lone story lit when the filter lights it', async () => {
+    vi.mocked(pbisService.pbisApi).list = vi.fn().mockResolvedValue([makePBI()])
+    const { container } = renderIn(lit(['pbi-1']), lone)
+    await screen.findByRole('button', { name: 'Login flow — open' })
+    expect(container.firstChild).not.toHaveClass('opacity-30')
+  })
+
+  it('dims each unlit story of a named group on its own, and not the card', async () => {
+    const { container } = renderIn(lit(['a']), makeGroup())
+    await screen.findByText('Alpha')
+    expect(container.firstChild).not.toHaveClass('opacity-30')
+    expect(row('Alpha')).not.toHaveClass('opacity-30')
+    expect(row('Beta')).toHaveClass('opacity-30')
+  })
+
+  it('dims the whole named group when none of its stories is lit — the card, not its rows again', async () => {
+    const { container } = renderIn(lit(['elsewhere']), makeGroup())
+    await screen.findByText('Alpha')
+    expect(container.firstChild).toHaveClass('opacity-30')
+    expect(row('Alpha')).not.toHaveClass('opacity-30')
+    expect(row('Beta')).not.toHaveClass('opacity-30')
+  })
+
+  it('adds nothing inside a row that is dimmed whole', async () => {
+    const { container } = renderIn(lit([]), makeGroup(), false)
+    await screen.findByText('Alpha')
+    expect(container.firstChild).not.toHaveClass('opacity-30')
+    expect(row('Beta')).not.toHaveClass('opacity-30')
+  })
+
+  it('dims nothing with no filter', async () => {
+    const { container } = render(<GroupCard group={makeGroup()} projectId="p-1" />, { wrapper: makeWrapper() })
+    await screen.findByText('Alpha')
+    expect(container.firstChild).not.toHaveClass('opacity-30')
+    expect(row('Alpha')).not.toHaveClass('opacity-30')
   })
 })

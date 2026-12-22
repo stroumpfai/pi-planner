@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useDroppable } from '@dnd-kit/core'
 import { useDragStore } from '@/stores/dragStore'
 import { useBoardFindStore } from '@/stores/boardFindStore'
+import { DIMMED, RowDimScope, useRowMatch } from '@/hooks/useBoardFilterMatch'
 import { matchesFeatureQuery } from '@/utils/featureSearch'
 import { FeatureCard } from './FeatureCard'
 import { SprintCell } from './SprintCell'
@@ -41,17 +42,22 @@ export function FeatureSubRow({ feature, sprints, groups, projectId, swimlaneId,
   useEffect(() => {
     if (isCurrent) rowRef.current?.scrollIntoView?.({ block: 'center', inline: 'nearest' })
   }, [isCurrent])
+  // Find and filter combine: the row is lit only if it passes both. An unlit row
+  // dims whole, here and nowhere below; in a lit row each card answers for itself.
+  const match = useRowMatch(feature.system_id)
+  const lit = (!finding || isMatch) && (match?.lit ?? true)
   let findRing = ''
   if (finding && isCurrent) findRing = 'rounded-xl2 ring-2 ring-amber-500 ring-offset-1'
   else if (finding && isMatch) findRing = 'rounded-xl2 ring-2 ring-amber-300/70'
 
   return (
-    <>
+    <RowDimScope match={match} lit={lit}>
       <div
         ref={rowRef}
         data-find-current={isCurrent || undefined}
+        data-filter-dim={(match !== null && !match.lit) || undefined}
         className={`flex border-b border-white/50 dark:border-white/5 min-h-16 transition-opacity ${
-          finding && !isMatch ? 'opacity-30' : ''
+          lit ? '' : DIMMED
         }`}
       >
         <div
@@ -110,6 +116,6 @@ export function FeatureSubRow({ feature, sprints, groups, projectId, swimlaneId,
           onClose={() => setPendingGroup(null)}
         />
       )}
-    </>
+    </RowDimScope>
   )
 }

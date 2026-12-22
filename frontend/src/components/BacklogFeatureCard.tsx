@@ -3,6 +3,7 @@ import { useDraggable } from '@dnd-kit/core'
 import { useCanEditBoard } from '@/hooks/useCanEditBoard'
 import { useUpdateFeature } from '@/hooks/useFeatures'
 import { useOwnerTeam } from '@/hooks/useOwnerTeam'
+import { HALF_DIMMED, useFeatureHalfDimmed } from '@/hooks/useBoardFilterMatch'
 import { useUpdatePBI } from '@/hooks/usePBIs'
 import { useAuthStore } from '@/stores/authStore'
 import { ownerMark } from '@/utils/ownership'
@@ -59,13 +60,17 @@ export function BacklogFeatureCard({ feature, projectId, stories }: Props) {
   const owner = ownerMark(useOwnerTeam(projectId, feature))
   const ownerLabelId = useId()
   const hasStories = !!stories && stories.length > 0
+  // Lit only through its stories: the card's own part steps half back, its story list does not.
+  const halfDimmed = useFeatureHalfDimmed()
 
   return (
     <div
       ref={setNodeRef}
       title={owner.label}
-      className={`${FEATURE_CARD_FRAME} ${isDragging ? FEATURE_CARD_DRAGGING : owner.strip}`}
+      data-filter-dim={halfDimmed ? 'half' : undefined}
+      className={`${FEATURE_CARD_FRAME} ${isDragging ? FEATURE_CARD_DRAGGING : owner.strip} ${halfDimmed ? HALF_DIMMED : ''}`}
     >
+      <OwnerLabel id={ownerLabelId} mark={owner} />
       {/* No ✓ here: nothing in the backlog is placed. Its slot stays, so the effort lines up with the board's. */}
       <FeatureCardFace
         feature={feature}
@@ -76,7 +81,6 @@ export function BacklogFeatureCard({ feature, projectId, stories }: Props) {
         owner={owner}
         ownerLabelId={ownerLabelId}
       />
-      <OwnerLabel id={ownerLabelId} mark={owner} />
 
       {/* The card's own action row: the story count. No "← Backlog", no group or split actions. */}
       <div className={FEATURE_CARD_ACTIONS}>
@@ -119,7 +123,7 @@ function StoryList({ stories, projectId }: { readonly stories: readonly PBI[]; r
   const open = stories.find((s) => s.system_id === openId)
 
   return (
-    <div className={FEATURE_CARD_PANEL}>
+    <div data-stories className={FEATURE_CARD_PANEL}>
       {stories.map((pbi) => (
         <StoryCard key={pbi.system_id} pbi={pbi} projectId={projectId} onOpen={() => setOpenId(pbi.system_id)} />
       ))}

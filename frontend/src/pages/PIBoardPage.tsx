@@ -30,6 +30,8 @@ import { useSwimlaneCollapseStore } from '@/stores/swimlaneCollapseStore'
 import { useDragStore } from '@/stores/dragStore'
 import { useReturnToFeatureZone } from '@/hooks/useReturnToFeatureZone'
 import { useBoardFind } from '@/hooks/useBoardFind'
+import { useBoardFilterContext } from '@/hooks/useBoardFilterContext'
+import { BoardFilterProvider } from '@/hooks/useBoardFilterMatch'
 import { BoardEditScope } from '@/hooks/useCanEditBoard'
 import { usePIs } from '@/hooks/usePIs'
 import { useEffortUnit, useProject } from '@/hooks/useProjects'
@@ -145,6 +147,8 @@ export function PIBoardPage({ projectId, piId }: Props) {
   const allCollapsed = swimlaneSystemIds.length > 0
     && swimlaneSystemIds.every((id) => collapsedLanes[`${piId}:${id}`])
   const find = useBoardFind(piId, swimlaneSystemIds, features)
+  // The board's filter, worked out once here; the toolbar and every card read it from context.
+  const boardFilter = useBoardFilterContext(projectId, piId)
   // "Today" on the board is the viewer's own date: the sprint they think of as current.
   const today = todayIso()
   const currentColumn = sprints ? currentSprintColumn(today, sprints) : null
@@ -355,6 +359,7 @@ export function PIBoardPage({ projectId, piId }: Props) {
       autoScroll={{ threshold: { x: 0.2, y: laneBoundDrag ? 0 : 0.2 } }}
     >
       <BoardEditScope piClosed={isClosedPI}>
+      <BoardFilterProvider value={boardFilter}>
       <div className="flex h-full overflow-hidden bg-canvas">
         {!focusMode && <BacklogPanel projectId={projectId} />}
 
@@ -464,6 +469,7 @@ export function PIBoardPage({ projectId, piId }: Props) {
           </div>
         </div>
       </div>
+      </BoardFilterProvider>
       </BoardEditScope>
 
       <DragOverlay dropAnimation={null}>

@@ -220,6 +220,18 @@ describe('boardFilter — Team', () => {
     expect(featureMatches(feature(), [], withDefault)).toBe(false)
   })
 
+  it('reads a team that no longer serves the project as No team, as the card’s strip does', () => {
+    const gone = ctx({ teams: [NO_TEAM] }, { teamIds: ['a'] })
+    expect(storyMatches(story({ team_id: 'left' }), feature({ team_id: 'a' }), gone)).toBe(true)
+    expect(featureMatches(feature({ team_id: 'left' }), [], gone)).toBe(true)
+    expect(storyMatches(story({ team_id: 'a' }), feature(), gone)).toBe(false)
+
+    const byId = ctx({ teams: ['left'] }, { teamIds: ['a'] })
+    expect(storyMatches(story({ team_id: 'left' }), feature(), byId)).toBe(false)
+    // Without the serving teams, the id stands as it is.
+    expect(storyMatches(story({ team_id: 'left' }), feature(), ctx({ teams: ['left'] }))).toBe(true)
+  })
+
   it('is OR inside the group', () => {
     const c = ctx({ teams: ['a', NO_TEAM] })
     expect(storyMatches(story({ team_id: 'a' }), feature(), c)).toBe(true)

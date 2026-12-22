@@ -8,6 +8,7 @@ import { useAuthStore } from '@/stores/authStore'
 import { useEffortUnit } from '@/hooks/useProjects'
 import { useSettingsStore } from '@/stores/settingsStore'
 import { useOwnerLookup } from '@/hooks/useOwnerTeam'
+import { DIMMED, useLitStoryIds } from '@/hooks/useBoardFilterMatch'
 import { usePressToOpen, type DragListeners } from '@/hooks/usePressToOpen'
 import { ownerMark, type OwnerMark } from '@/utils/ownership'
 import { OwnerLabel, describedBy } from './OwnerLabel'
@@ -95,8 +96,25 @@ export function GroupCard({ group, projectId, featureTitle }: Props) {
     ? CARD_DRAGGING
     : owner.strip
 
+  // The board's filter. A lone story dims as its story does. A named group dims
+  // whole when none of its stories is lit — and then its rows do not dim again;
+  // otherwise each unlit row dims on its own. Null: nothing here dims by itself.
+  const litStoryIds = useLitStoryIds()
+  const loneStoryId = groupPbis[0]?.system_id ?? group.story_system_id
+  const cardDimmed = litStoryIds !== null && !isDragging && (
+    loneStory
+      ? loneStoryId != null && !litStoryIds.has(loneStoryId)
+      : allPbis !== undefined && !groupPbis.some((p) => litStoryIds.has(p.system_id))
+  )
+  const litRows = cardDimmed ? null : litStoryIds
+
   return (
-    <div ref={setNodeRef} title={owner.label} className={`${CARD_BASE} ${loneProgress?.category === 'done' ? CARD_SURFACE_DONE : CARD_SURFACE} ${frame}`}>
+    <div
+      ref={setNodeRef}
+      title={owner.label}
+      data-filter-dim={cardDimmed || undefined}
+      className={`${CARD_BASE} ${loneProgress?.category === 'done' ? CARD_SURFACE_DONE : CARD_SURFACE} ${frame} ${cardDimmed ? DIMMED : ''}`}
+    >
       {loneStory ? (
         <StoryRow
           group={group}
@@ -118,6 +136,7 @@ export function GroupCard({ group, projectId, featureTitle }: Props) {
           ownerLabelId={ownerLabelId}
           featureTeam={featureTeam}
           ownerOfStory={ownerOfStory}
+          litStoryIds={litRows}
           projectId={projectId}
           dragProps={{ attributes, listeners: listeners as DragListeners | undefined }}
           onOpen={setOpenPbi}
@@ -192,11 +211,13 @@ function StoryRow({ group, pbi, featureTitle, owner, ownerLabelId, projectId, dr
 }
 
 /** A named group: header (drag handle, double-click to rename) over clickable story rows. */
-function NamedGroup({ group, pbis, featureTitle, ownerLabelId, featureTeam, ownerOfStory, projectId, dragProps, onOpen }: PartProps & {
+function NamedGroup({ group, pbis, featureTitle, ownerLabelId, featureTeam, ownerOfStory, litStoryIds, projectId, dragProps, onOpen }: PartProps & {
   readonly pbis: PBI[]
   /** The feature's team: the card's strip, and what a story's owner is compared with. */
   readonly featureTeam: ProjectTeam | null
   readonly ownerOfStory: (pbi: PBI) => ProjectTeam | null
+  /** The stories the board's filter lights; null when no row dims on its own. */
+  readonly litStoryIds: ReadonlySet<string> | null
 }) {
   const isEditing = useAuthStore((s) => s.isEditing)
   const effortUnit = useEffortUnit(projectId)
@@ -278,7 +299,13 @@ function NamedGroup({ group, pbis, featureTitle, ownerLabelId, featureTeam, owne
             const foreign = team?.team_id !== featureTeam?.team_id
             return (
               <li key={pbi.system_id}>
-                <GroupRow pbi={pbi} projectId={projectId} onOpen={onOpen} otherOwner={foreign ? ownerMark(team) : undefined} />
+                <GroupRow
+                  pbi={pbi}
+                  projectId={projectId}
+                  onOpen={onOpen}
+                  otherOwner={foreign ? ownerMark(team) : undefined}
+                  dimmed={litStoryIds !== null && !litStoryIds.has(pbi.system_id)}
+                />
               </li>
             )
           })}
@@ -294,10 +321,12 @@ interface GroupRowProps {
   readonly onOpen: (pbi: PBI) => void
   /** The story's owner when it is not the feature's team: drawn as a dot. */
   readonly otherOwner?: OwnerMark
+  /** Not lit by the board's filter: it steps back, and still opens. */
+  readonly dimmed?: boolean
 }
 
 /** A story inside a named group. Rows don't drag (the header does), so a click always opens. */
-function GroupRow({ pbi, projectId, onOpen, otherOwner }: GroupRowProps) {
+function GroupRow({ pbi, projectId, onOpen, otherOwner, dimmed = false }: GroupRowProps) {
   const progress = useProgress(projectId, pbi)
   const dotId = useId()
   return (
@@ -306,7 +335,8 @@ function GroupRow({ pbi, projectId, onOpen, otherOwner }: GroupRowProps) {
       onClick={() => onOpen(pbi)}
       aria-label={`${pbi.title} — open`}
       aria-describedby={otherOwner ? dotId : undefined}
-      className={`w-full ${STORY_LINE} px-1.5 py-1 rounded-lg text-left hover:bg-blue-50 dark:hover:bg-blue-900/20 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-400`}
+      data-filter-dim={dimmed || undefined}
+      className={`w-full ${STORY_LINE} px-1.5 py-1 rounded-lg text-left hover:bg-blue-50 dark:hover:bg-blue-900/20 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-400 ${dimmed ? DIMMED : ''}`}
     >
       {progress && <ProgressIcon category={progress.category} state={progress.state} />}
       {pbi.item_type === 'bug' && <BugBadge />}

@@ -3,6 +3,7 @@ import { render, screen, fireEvent, within } from '@testing-library/react'
 import { DndContext } from '@dnd-kit/core'
 import { FeatureCard } from '../FeatureCard'
 import { BoardEditScope } from '@/hooks/useCanEditBoard'
+import { RowDimScope } from '@/hooks/useBoardFilterMatch'
 import { useAuthStore } from '@/stores/authStore'
 import { withRouter } from '@/test/router'
 import { useFeature, useFeatures, useUpdateFeature, useSplitFeature, useCancelContinuation } from '@/hooks/useFeatures'
@@ -406,5 +407,59 @@ describe('FeatureCard owner strip', () => {
     expect(card().className).not.toMatch(/team-/)
     expect(card()).toHaveAttribute('title', 'No team')
     expect(face()).toHaveAccessibleDescription(/No team$/)
+  })
+})
+
+describe('FeatureCard under the board filter', () => {
+  const face = () => screen.getByRole('button', { name: 'Auth Feature — open' })
+  const card = () => face().parentElement!
+  const HALF = '[&>:not([data-stories])]:opacity-60'
+  const stories = [
+    { system_id: 'a', id: null, title: 'Story a', group_id: null, parent_feature_system_id: 'f-1', item_type: 'story', effort: 2 },
+    { system_id: 'b', id: null, title: 'Story b', group_id: null, parent_feature_system_id: 'f-1', item_type: 'story', effort: 2 },
+  ]
+
+  beforeEach(() => {
+    mockCommonHooks([baseFeature])
+    vi.mocked(usePBIs).mockReturnValue({ data: stories, isLoading: false } as unknown as ReturnType<typeof usePBIs>)
+    vi.mocked(useFeature).mockReturnValue({ data: undefined } as unknown as ReturnType<typeof useFeature>)
+  })
+
+  it('is not dimmed when it matches, or with no filter', () => {
+    renderWithDnd(
+      <RowDimScope match={{ lit: true, featureMatches: true, storyIds: new Set(['a']) }} lit>
+        <FeatureCard feature={baseFeature} projectId="p-1" />
+      </RowDimScope>,
+    )
+    expect(card()).not.toHaveClass(HALF)
+    expect(card()).not.toHaveAttribute('data-filter-dim')
+  })
+
+  it('steps half back when its row is lit only through its stories — but not its story list', () => {
+    renderWithDnd(
+      <RowDimScope match={{ lit: true, featureMatches: false, storyIds: new Set(['a']) }} lit>
+        <FeatureCard feature={baseFeature} projectId="p-1" />
+      </RowDimScope>,
+    )
+    // Every part of the card but the story list: the stories in it dim, or not, by themselves.
+    expect(card()).toHaveClass(HALF)
+    expect(card()).toHaveAttribute('data-filter-dim', 'half')
+
+    fireEvent.click(screen.getByTitle('Select PBIs to group'))
+    const litStory = screen.getByRole('button', { name: 'Story a — open' }).parentElement!
+    const dimStory = screen.getByRole('button', { name: 'Story b — open' }).parentElement!
+    expect(litStory.closest('[data-stories]')).not.toBeNull()
+    expect(litStory.closest('[data-stories]')!.parentElement).toBe(card())
+    expect(litStory).not.toHaveClass('opacity-30')
+    expect(dimStory).toHaveClass('opacity-30')
+  })
+
+  it('adds nothing inside a row that is dimmed whole', () => {
+    renderWithDnd(
+      <RowDimScope match={{ lit: false, featureMatches: false, storyIds: new Set() }} lit={false}>
+        <FeatureCard feature={baseFeature} projectId="p-1" />
+      </RowDimScope>,
+    )
+    expect(card()).not.toHaveClass(HALF)
   })
 })

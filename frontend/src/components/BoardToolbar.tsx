@@ -1,4 +1,5 @@
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
+import { BoardFilter } from './BoardFilter'
 import { CapacityBar } from './CapacityBar'
 import { DisclosureIcon } from './DisclosureIcon'
 import { StalenessBadge } from './StalenessBadge'
@@ -108,7 +109,8 @@ export function BoardToolbar({
         </span>
       )}
 
-      <div className="flex-1" />
+      {/* The filter takes the room between the two halves; without a board around it, it is only the spacer. */}
+      <BoardFilter />
 
       <div className="flex items-center gap-2">
         <div role="group" aria-label="Board view" className="inline-flex rounded-md border border-gray-200 dark:border-gray-700 overflow-hidden bg-white dark:bg-gray-800 divide-x divide-gray-200 dark:divide-gray-700">

@@ -1,8 +1,8 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQueries, useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query'
 import { useMutation } from '@/hooks/useMutation'
 import { swimlinesApi } from '@/services/swimlines'
 import { groupsApi } from '@/services/groups'
-import type { SwimlineCreate, SwimlineUpdate, GroupCreate, GroupUpdate } from '@/types'
+import type { Group, SwimlineCreate, SwimlineUpdate, GroupCreate, GroupUpdate } from '@/types'
 
 // --- Swimlines ---
 
@@ -53,6 +53,25 @@ export const useGroupsForSwimline = (swimlineId: string) =>
     queryKey: groupKey(swimlineId),
     queryFn: () => groupsApi.list(swimlineId),
     enabled: !!swimlineId,
+  })
+
+/** Module-level, so `useQueries` keeps its combined result while no lane's list changes. */
+function allGroups(results: UseQueryResult<Group[]>[]): Group[] {
+  return results.flatMap((result) => result.data ?? [])
+}
+
+/**
+ * Every group of a PI: its lanes' lists, joined. The same queries the lanes
+ * make (`useGroupsForSwimline`), so nothing is fetched twice, and the same
+ * array until one of the lists changes. Lanes still loading count as empty.
+ */
+export const useGroupsForSwimlines = (swimlaneIds: readonly string[]): Group[] =>
+  useQueries({
+    queries: swimlaneIds.map((swimlaneId) => ({
+      queryKey: groupKey(swimlaneId),
+      queryFn: () => groupsApi.list(swimlaneId),
+    })),
+    combine: allGroups,
   })
 
 function invalidateEffectCaches(qc: ReturnType<typeof useQueryClient>, swimlineId: string): void {

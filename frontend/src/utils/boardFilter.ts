@@ -105,6 +105,11 @@ export type FeaturePlacement = PlacementFilterValue | null
 export interface BoardFilterData {
   /** The project's default team, the owner of an item with no team up its chain. */
   readonly defaultTeamId: string | null
+  /**
+   * The teams serving the project. An owner outside them is "No team", as on the
+   * card's strip (`useOwnerLookup`). Absent or null: every team id stands.
+   */
+  readonly servingTeamIds?: ReadonlySet<string> | null
   /** State id → category, over all three State Lists. A State with no category is absent. */
   readonly categoryByStateId: ReadonlyMap<string, StateCategory>
   /** Group id → end date (ISO) of the sprint the group sits in. Absent: no sprint, or an undated one. */
@@ -128,6 +133,8 @@ export function placementOf(stories: readonly Pick<PBI, 'group_id'>[]): FeatureP
 
 export interface BoardFilterSources {
   readonly defaultTeamId: string | null
+  /** Ids of the teams serving the project, once loaded. Left out: no owner is turned into "No team". */
+  readonly teamIds?: readonly string[]
   readonly states: readonly Pick<ProjectState, 'system_id' | 'category'>[] | undefined
   /** The PI's sprint rows. */
   readonly sprints: readonly Pick<Sprint, 'sprint_index' | 'end_date'>[] | undefined
@@ -164,6 +171,7 @@ export function buildBoardFilterData(sources: BoardFilterSources): BoardFilterDa
 
   return {
     defaultTeamId: sources.defaultTeamId,
+    servingTeamIds: sources.teamIds ? new Set(sources.teamIds) : null,
     categoryByStateId,
     sprintEndByGroupId,
     placementByFeatureId,
@@ -177,6 +185,17 @@ type FilterStory = Pick<PBI, 'system_id' | 'team_id' | 'state_id' | 'item_type' 
 /** An empty group lets everything through; otherwise the value must be one of its values. */
 function passes<T>(selected: readonly T[], value: T): boolean {
   return selected.length === 0 || selected.includes(value)
+}
+
+/** The Team group's value of an item: its effective owner, or `NO_TEAM` — also for a team that no longer serves the project. */
+function teamValue(
+  item: { readonly team_id?: string | null },
+  feature: { readonly team_id?: string | null } | null | undefined,
+  ctx: BoardFilterData,
+): string {
+  const teamId = effectiveTeamId(item, feature, ctx.defaultTeamId)
+  if (teamId == null) return NO_TEAM
+  return ctx.servingTeamIds && !ctx.servingTeamIds.has(teamId) ? NO_TEAM : teamId
 }
 
 function stateValue(item: { readonly state_id?: string | null }, ctx: BoardFilterData): StateFilterValue {
@@ -219,7 +238,7 @@ function storyPasses(
 ): boolean {
   const { filter } = ctx
   return (
-    passes(filter.teams, effectiveTeamId(story, feature, ctx.defaultTeamId) ?? NO_TEAM)
+    passes(filter.teams, teamValue(story, feature, ctx))
     && passes(filter.states, stateValue(story, ctx))
     && passes(filter.types, story.item_type)
     && (filter.committed === null || isCommitted(story) === filter.committed)
@@ -233,7 +252,7 @@ function storyPasses(
 function featurePasses(feature: FilterFeature, placement: FeaturePlacement, ctx: BoardFilterContext): boolean {
   const { filter } = ctx
   return (
-    passes(filter.teams, effectiveTeamId(feature, null, ctx.defaultTeamId) ?? NO_TEAM)
+    passes(filter.teams, teamValue(feature, null, ctx))
     && passes(filter.states, stateValue(feature, ctx))
     && passesPlacement(placement, filter)
     && (!filter.carriedOver || isCarriedOver(feature))

@@ -47,6 +47,7 @@ vi.mock('@/hooks/useSwimlinesAndGroups', () => ({
   useUpdateSwimline: () => ({ mutate: vi.fn() }),
   useDeleteSwimline: () => ({ mutate: vi.fn() }),
   useGroupsForSwimline: () => ({ data: [] }),
+  useGroupsForSwimlines: () => [],
   useCreateGroup: () => ({ mutate: vi.fn() }),
   useUpdateGroup: () => ({ mutate: vi.fn() }),
   useDeleteGroup: () => ({ mutate: vi.fn() }),
@@ -84,6 +85,9 @@ vi.mock('@/hooks/useProjects', () => ({
 vi.mock('@/hooks/useMaxTextWidth', () => ({
   useMaxTextWidth: () => 120,
 }))
+// What the board's filter reads besides the lists above: no team serves the project, and it has no States.
+vi.mock('@/hooks/useProjectTeams', () => ({ useProjectTeams: () => ({ data: [] }) }))
+vi.mock('@/hooks/useStates', () => ({ useStates: () => ({ data: [] }) }))
 
 // ── Export renders: the PNG dialog's live preview must not reach the network ──
 vi.mock('@/services/pis', async (importOriginal) => {
@@ -230,6 +234,25 @@ describe('PIBoardPage export buttons', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 
+  it('has the board filter in its header, for a reader too', async () => {
+    useAuthStore.setState({ isEditing: false })
+    render(<PIBoardPage projectId="proj-1" piId="pi-1" />, { wrapper: makeWrapper() })
+    await userEvent.click(await screen.findByRole('button', { name: 'Filter' }))
+    const menu = await screen.findByRole('menu')
+    // No team serves this project: the menu starts at State.
+    expect(within(menu).getAllByRole('group').map((g) => g.firstChild?.textContent)).toEqual([
+      'State', 'Committed', 'Type', 'At risk', 'Placement', 'Carried over',
+    ])
+    await userEvent.click(within(menu).getByRole('menuitemcheckbox', { name: 'Bug' }))
+    await userEvent.keyboard('{Escape}')
+    expect(await screen.findByRole('button', { name: 'Filter, 1 active' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Remove Type filter' })).toBeInTheDocument()
+    // An empty board: nothing to match, and the count says so.
+    expect(screen.getByText('0 of 0 stories match', { selector: '[role="status"]' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Clear' }))
+    expect(screen.getByRole('button', { name: 'Filter' })).toBeInTheDocument()
+  })
+
   it('shows loading text while the CSV is exporting', async () => {
     vi.mocked(pisService.fetchPICSV).mockImplementationOnce(() => new Promise(() => {}))
     render(<PIBoardPage projectId="proj-1" piId="pi-1" />, { wrapper: makeWrapper() })
@@ -240,8 +263,10 @@ describe('PIBoardPage export buttons', () => {
     await openToolbox()
     const item = await screen.findByRole('menuitem', { name: /exporting/i })
     expect(item).toHaveAttribute('data-disabled')
-    // The open menu hides the rest of the page from the accessibility tree.
-    expect(screen.getByRole('button', { name: /^toolbox/i, hidden: true })).toBeInTheDocument()
+    // The open menu hides the rest of the page from the accessibility tree — the
+    // trigger itself now, since the filter's live region beside it stays exposed —
+    // so the trigger's label is read where it still counts: it names the menu.
+    expect(screen.getByRole('menu', { name: 'Toolbox' })).toBeInTheDocument()
   })
 
   it('toasts when the CSV export fails', async () => {

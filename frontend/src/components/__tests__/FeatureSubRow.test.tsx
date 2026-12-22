@@ -4,19 +4,29 @@ import userEvent from '@testing-library/user-event'
 import { act } from '@testing-library/react'
 import { FeatureSubRow } from '../FeatureSubRow'
 import { useBoardFindStore } from '@/stores/boardFindStore'
+import { BoardFilterProvider } from '@/hooks/useBoardFilterMatch'
+import { EMPTY_FILTER, type RowMatch } from '@/utils/boardFilter'
 import type { Feature, Group, Sprint } from '@/types'
 
 // The children are covered by their own specs; this one tests only the wiring.
-vi.mock('../FeatureCard', () => ({
-  FeatureCard: ({ feature, onCreateGroup }: {
-    feature: Feature
-    onCreateGroup: (featureId: string, pbiIds: string[]) => void
-  }) => (
-    <button type="button" onClick={() => onCreateGroup(feature.system_id, ['pbi-1', 'pbi-2'])}>
-      card:{feature.title}
-    </button>
-  ),
-}))
+// The stubs say what the row tells its cards to dim (RowDimScope), as the real ones read it.
+vi.mock('../FeatureCard', async () => {
+  const { useFeatureHalfDimmed } = await import('@/hooks/useBoardFilterMatch')
+  return {
+    FeatureCard: ({ feature, onCreateGroup }: {
+      feature: Feature
+      onCreateGroup: (featureId: string, pbiIds: string[]) => void
+    }) => (
+      <button
+        type="button"
+        data-half={useFeatureHalfDimmed() || undefined}
+        onClick={() => onCreateGroup(feature.system_id, ['pbi-1', 'pbi-2'])}
+      >
+        card:{feature.title}
+      </button>
+    ),
+  }
+})
 
 vi.mock('../SprintCell', () => ({
   SprintCell: ({ sprintIndex, swimlaneId, featureId, featureTitle, column, currentColumn }: {
@@ -33,9 +43,15 @@ vi.mock('../SprintCell', () => ({
   ),
 }))
 
-vi.mock('../GroupCard', () => ({
-  GroupCard: ({ group }: { group: Group }) => <div data-testid="group-card">{group.name}</div>,
-}))
+vi.mock('../GroupCard', async () => {
+  const { useLitStoryIds } = await import('@/hooks/useBoardFilterMatch')
+  return {
+    GroupCard: ({ group }: { group: Group }) => {
+      const lit = useLitStoryIds()
+      return <div data-testid="group-card" data-lit={lit ? [...lit].join(',') : 'all'}>{group.name}</div>
+    },
+  }
+})
 
 vi.mock('../CreateGroupModal', () => ({
   CreateGroupModal: ({ featureId, pbiIds, swimlaneId, onClose }: {
@@ -204,5 +220,98 @@ describe('FeatureSubRow — the board find', () => {
     expect(row()).not.toHaveClass('opacity-30')
     expect(row()).toHaveAttribute('data-find-current', 'true')
     expect(scrollIntoView).toHaveBeenCalledOnce()
+  })
+})
+
+describe('FeatureSubRow — the board filter', () => {
+  afterEach(() => {
+    act(() => useBoardFindStore.getState().clear())
+  })
+  const card = () => screen.getByRole('button', { name: 'card:Authentication' })
+  const row = () => card().closest('[class*="min-h-16"]')!
+  const unscheduled: Group = {
+    system_id: 'g-1', swimline_id: 'sw-1', feature_system_id: 'f-1', name: 'Audit', sprint_index: null,
+    order_index: null, is_implicit: false, story_system_id: null,
+    created_at: '2026-01-01T00:00:00Z', modified_at: '2026-01-01T00:00:00Z',
+  }
+
+  /** The row on a board whose filter gives its feature this answer; null: nothing is filtered. */
+  function renderFiltered(match: RowMatch | null) {
+    const matches = match ? new Map([['f-1', match]]) : null
+    return render(
+      <BoardFilterProvider value={{ projectId: 'p-1', piId: 'pi-1', filter: EMPTY_FILTER, teams: [], matches, count: null }}>
+        <FeatureSubRow {...defaultProps} groups={[unscheduled]} />
+      </BoardFilterProvider>,
+    )
+  }
+  const LIT: RowMatch = { lit: true, featureMatches: true, storyIds: new Set(['s-1']) }
+  const THROUGH_STORIES: RowMatch = { lit: true, featureMatches: false, storyIds: new Set(['s-1', 's-2']) }
+  const UNLIT: RowMatch = { lit: false, featureMatches: false, storyIds: new Set() }
+
+  it('dims nothing while nothing is filtered', () => {
+    renderFiltered(null)
+    expect(row()).not.toHaveClass('opacity-30')
+    expect(card()).not.toHaveAttribute('data-half')
+    expect(screen.getByTestId('group-card')).toHaveAttribute('data-lit', 'all')
+  })
+
+  it('dims a row the filter does not light whole, and only there: its cards add nothing', () => {
+    renderFiltered(UNLIT)
+    expect(row()).toHaveClass('opacity-30')
+    expect(row()).toHaveAttribute('data-filter-dim', 'true')
+    // One level: neither the feature card nor a story dims again inside the dimmed row.
+    expect(card()).not.toHaveAttribute('data-half')
+    expect(screen.getByTestId('group-card')).toHaveAttribute('data-lit', 'all')
+  })
+
+  it('leaves a lit row lit and tells its cards which stories are', () => {
+    renderFiltered(LIT)
+    expect(row()).not.toHaveClass('opacity-30')
+    expect(row()).not.toHaveAttribute('data-filter-dim')
+    expect(card()).not.toHaveAttribute('data-half')
+    expect(screen.getByTestId('group-card')).toHaveAttribute('data-lit', 's-1')
+  })
+
+  it('half-dims the feature card of a row lit only through its stories', () => {
+    renderFiltered(THROUGH_STORIES)
+    expect(row()).not.toHaveClass('opacity-30')
+    expect(card()).toHaveAttribute('data-half', 'true')
+    expect(screen.getByTestId('group-card')).toHaveAttribute('data-lit', 's-1,s-2')
+  })
+
+  it('does not dim a feature the board has not counted yet', () => {
+    render(
+      <BoardFilterProvider value={{ projectId: 'p-1', piId: 'pi-1', filter: EMPTY_FILTER, teams: [], matches: new Map(), count: null }}>
+        <FeatureSubRow {...defaultProps} />
+      </BoardFilterProvider>,
+    )
+    expect(row()).not.toHaveClass('opacity-30')
+  })
+
+  describe('with the find', () => {
+    it('lights a row that passes both', () => {
+      act(() => useBoardFindStore.setState({ query: '101', activeId: null }))
+      renderFiltered(THROUGH_STORIES)
+      expect(row()).not.toHaveClass('opacity-30')
+      expect(card()).toHaveAttribute('data-half', 'true')
+      expect(screen.getByTestId('group-card')).toHaveAttribute('data-lit', 's-1,s-2')
+    })
+
+    it('dims a row the filter lights and the find does not — once, at the row', () => {
+      act(() => useBoardFindStore.setState({ query: 'billing', activeId: null }))
+      renderFiltered(THROUGH_STORIES)
+      expect(row()).toHaveClass('opacity-30')
+      // The filter did light it: the mark says which of the two dimmed it.
+      expect(row()).not.toHaveAttribute('data-filter-dim')
+      expect(card()).not.toHaveAttribute('data-half')
+      expect(screen.getByTestId('group-card')).toHaveAttribute('data-lit', 'all')
+    })
+
+    it('dims a row the find matches and the filter does not, and keeps its find ring', () => {
+      act(() => useBoardFindStore.setState({ query: '101', activeId: null }))
+      renderFiltered(UNLIT)
+      expect(row()).toHaveClass('opacity-30')
+      expect(card().parentElement).toHaveClass('ring-2')
+    })
   })
 })
