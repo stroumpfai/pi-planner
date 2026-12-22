@@ -1,12 +1,13 @@
 import { vi } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { MemoryRouter } from 'react-router'
 import { AssignProjectModal } from '../AssignProjectModal'
 import { useProjects } from '@/hooks/useProjects'
 import { useAssignProject } from '@/hooks/useTeamProjects'
-import { useTeamOn } from '@/hooks/useTeams'
-import type { MemberLoad, Project, TeamAssignment } from '@/types'
+import { useTeamOn, useTeams } from '@/hooks/useTeams'
+import type { MemberLoad, Project, Team, TeamAssignment } from '@/types'
 
 // Ownership has its own spec; here it would only add a preview request.
 vi.mock('@/components/OwnershipFields', () => ({ OwnershipFields: () => null }))
@@ -26,7 +27,7 @@ vi.mock('@/hooks/useTeamMembers', () => ({
 const makeWrapper = () => {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return ({ children }: { children: React.ReactNode }) => (
-    <QueryClientProvider client={qc}>{children}</QueryClientProvider>
+    <QueryClientProvider client={qc}><MemoryRouter>{children}</MemoryRouter></QueryClientProvider>
   )
 }
 
@@ -95,8 +96,12 @@ const billing = {
   remaining: false,
 } as unknown as TeamAssignment
 
+const mockTeams = (teams: Partial<Team>[]) =>
+  vi.mocked(useTeams).mockReturnValue({ data: teams } as unknown as ReturnType<typeof useTeams>)
+
 beforeEach(() => {
   vi.clearAllMocks()
+  mockTeams([])
   mockLoads([load('m-1', 'Anna Fischer'), load('m-2', 'Bruno Weber')])
   vi.mocked(useProjects).mockReturnValue({ data: [project] } as ReturnType<typeof useProjects>)
   vi.mocked(useAssignProject).mockReturnValue({
@@ -323,5 +328,57 @@ describe('AssignProjectModal', () => {
       expect(mutateAsync).toHaveBeenCalledWith(expect.objectContaining({ project_id: 'p-1' })),
     )
     expect(onClose).toHaveBeenCalled()
+  })
+
+  describe('a colour shared on the project', () => {
+    const platform = { system_id: 't-1', name: 'Platform', color: 'teal', project_ids: [] } as Partial<Team>
+
+    it('names both teams and links to the other one', async () => {
+      mockTeams([platform, { system_id: 't-2', name: 'Billing', color: 'teal', project_ids: ['p-1'] }])
+      render(<AssignProjectModal {...defaultProps} />, { wrapper: makeWrapper() })
+
+      // Nothing to say until a project is chosen.
+      expect(screen.queryByRole('status')).not.toBeInTheDocument()
+      await userEvent.selectOptions(screen.getByRole('combobox', { name: /project/i }), 'p-1')
+
+      const note = screen.getByRole('status')
+      expect(note).toHaveTextContent('Platform has the same colour as Billing on this project')
+      expect(within(note).getByRole('link', { name: 'Billing' })).toHaveAttribute('href', '/teams/t-2/members')
+    })
+
+    it('is a note, not a refusal: the project is still assigned', async () => {
+      mutateAsync.mockResolvedValue({})
+      mockTeams([platform, { system_id: 't-2', name: 'Billing', color: 'teal', project_ids: ['p-1'] }])
+      render(<AssignProjectModal {...defaultProps} />, { wrapper: makeWrapper() })
+
+      await userEvent.selectOptions(screen.getByRole('combobox', { name: /project/i }), 'p-1')
+      await userEvent.click(screen.getByRole('button', { name: /^assign project$/i }))
+
+      await waitFor(() => expect(mutateAsync).toHaveBeenCalledWith(expect.objectContaining({ project_id: 'p-1' })))
+    })
+
+    it('names every team of the project with the colour', async () => {
+      mockTeams([
+        platform,
+        { system_id: 't-2', name: 'Billing', color: 'teal', project_ids: ['p-1'] },
+        { system_id: 't-3', name: 'Data', color: 'teal', project_ids: ['p-1'] },
+      ])
+      render(<AssignProjectModal {...defaultProps} />, { wrapper: makeWrapper() })
+      await userEvent.selectOptions(screen.getByRole('combobox', { name: /project/i }), 'p-1')
+
+      expect(screen.getByRole('status')).toHaveTextContent('Platform has the same colour as Billing and Data on this project')
+    })
+
+    it('says nothing about another colour, or the same colour on another project', async () => {
+      mockTeams([
+        platform,
+        { system_id: 't-2', name: 'Billing', color: 'rose', project_ids: ['p-1'] },
+        { system_id: 't-3', name: 'Data', color: 'teal', project_ids: ['p-2'] },
+      ])
+      render(<AssignProjectModal {...defaultProps} />, { wrapper: makeWrapper() })
+      await userEvent.selectOptions(screen.getByRole('combobox', { name: /project/i }), 'p-1')
+
+      expect(screen.queryByRole('status')).not.toBeInTheDocument()
+    })
   })
 })

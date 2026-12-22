@@ -4,7 +4,18 @@ import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { EditTeamModal } from '../EditTeamModal'
 import * as apiModule from '@/services/api'
+import * as teamsHooks from '@/hooks/useTeams'
 import type { Team } from '@/types'
+
+// Only the teams list is faked — it feeds the colour note. The read and the write
+// stay real, so every `api.get` below is the team's own read.
+vi.mock('@/hooks/useTeams', async (importOriginal) => ({
+  ...(await importOriginal<typeof teamsHooks>()),
+  useTeams: vi.fn(),
+}))
+
+const mockTeams = (teams: Team[]) =>
+  vi.mocked(teamsHooks.useTeams).mockReturnValue({ data: teams } as unknown as ReturnType<typeof teamsHooks.useTeams>)
 
 // The axios instance is the only thing faked here: `services/teams` and `useTeams`
 // run for real, because the ETag round trip they perform is what is under test.
@@ -57,6 +68,7 @@ describe('EditTeamModal', () => {
 
   beforeEach(() => {
     vi.clearAllMocks()
+    mockTeams([])
     mockApi.get.mockResolvedValue(readResponse('"tag-1"'))
   })
 
@@ -210,5 +222,62 @@ describe('EditTeamModal', () => {
       { name: 'Platform Core', description: null, normal_day_hours: 8, forecast_sprints: 5, color: 'indigo' },
       { headers: { 'If-Match': '"tag-2"' } },
     )
+  })
+
+  describe('a colour shared with a team on the same project', () => {
+    const platform: Team = { ...team, project_ids: ['p-1', 'p-2'] }
+    const billing: Team = { ...team, system_id: 't-2', name: 'Billing', color: 'rose', project_ids: ['p-2'] }
+    const data: Team = { ...team, system_id: 't-3', name: 'Data', color: 'rose', project_ids: ['p-1'] }
+    const search: Team = { ...team, system_id: 't-4', name: 'Search', color: 'teal', project_ids: ['p-9'] }
+
+    it('says so under the picker when the chosen colour collides, and still saves', async () => {
+      mockTeams([platform, billing, search])
+      mockApi.patch.mockResolvedValue(readResponse('"tag-2"', { color: 'rose' }))
+
+      render(<EditTeamModal open team={platform} onClose={onClose} />, { wrapper: makeWrapper() })
+      const group = within(await screen.findByRole('group', { name: 'Colour' }))
+      expect(screen.queryByRole('status')).not.toBeInTheDocument()
+
+      await userEvent.click(group.getByRole('radio', { name: 'Rose' }))
+      expect(screen.getByRole('status')).toHaveTextContent(
+        'Billing has this colour too and shares a project with this team',
+      )
+
+      await userEvent.click(screen.getByRole('button', { name: /^save$/i }))
+      await waitFor(() => expect(onClose).toHaveBeenCalled())
+      expect(mockApi.patch).toHaveBeenCalledWith(
+        '/teams/t-1',
+        expect.objectContaining({ color: 'rose' }),
+        { headers: { 'If-Match': '"tag-1"' } },
+      )
+    })
+
+    it('names every such team', async () => {
+      mockTeams([platform, billing, data])
+
+      render(<EditTeamModal open team={platform} onClose={onClose} />, { wrapper: makeWrapper() })
+      const group = within(await screen.findByRole('group', { name: 'Colour' }))
+      await userEvent.click(group.getByRole('radio', { name: 'Rose' }))
+
+      expect(screen.getByRole('status')).toHaveTextContent('Billing and Data have this colour too and share a project')
+    })
+
+    it('says it for the colour the team already has', async () => {
+      mockTeams([platform, { ...billing, color: 'indigo' }])
+
+      render(<EditTeamModal open team={platform} onClose={onClose} />, { wrapper: makeWrapper() })
+
+      expect(await screen.findByRole('status')).toHaveTextContent('Billing has this colour too')
+    })
+
+    it('says nothing when the other team shares no project', async () => {
+      mockTeams([platform, search])
+
+      render(<EditTeamModal open team={platform} onClose={onClose} />, { wrapper: makeWrapper() })
+      const group = within(await screen.findByRole('group', { name: 'Colour' }))
+      await userEvent.click(group.getByRole('radio', { name: 'Teal' }))
+
+      expect(screen.queryByRole('status')).not.toBeInTheDocument()
+    })
   })
 })

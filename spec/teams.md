@@ -37,7 +37,7 @@ PBIs to members, and importing holiday calendars from an external source. `role`
 | `name` | Required, max 100 chars, unique across the instance |
 | `description` | Optional, max 2000 chars |
 | `normal_day_hours` | Float 1.0–24.0, default 8.0 — the divisor that turns hours into days (§5.2) |
-| `color` | One of eight palette keys (`indigo`, `teal`, `pink`, `amber`, `sky`, `violet`, `lime`, `rose`). Omitted on create → the least-used key. Marks the team on the home page (§7.0, ADR 0016) |
+| `color` | One of twelve palette keys (`indigo`, `teal`, `pink`, `amber`, `sky`, `violet`, `lime`, `rose`, `green`, `orange`, `wine`, `slate`). Omitted on create → the least-used key. Marks the team on the home page (§7.0, ADR 0016) and on the cards it owns (§6.1, ADR 0029) |
 | `created_at` / `modified_at` | Timestamps |
 
 Teams are **not** planning items: the dual-ID system (§2.2 of the product spec) does not
@@ -602,6 +602,15 @@ Note Bob: he is *present* for 9 working days but contributes **6.3 PD**, because
   with an Area Path gets its team from the teams' **area path rules** on their assignments
   (whole segments, the longest match wins), applied by the CSV import and by a change to
   the rules, and previewed both times (ADR 0027).
+- **A card shows its owner.** The left strip of every feature and story card — on the PI
+  board, in its backlog column and on the Backlog page — is the owning team's colour; a
+  dashed grey strip means no team. A group card takes its feature's team, and a dot marks
+  each story in it that another team owns. The team's name is in the card's tooltip and
+  its accessible description, so colour is never the only cue (ADR 0029).
+- **The PI board can be filtered by team** — each serving team and "No team" — among other
+  criteria (product spec §4.2). Cards that do not match are dimmed, never hidden.
+- **Two teams of one project may have the same colour.** A colour is one per team,
+  app-wide. Assign project and Edit Team say so and name the teams; nothing is refused.
 - Unassigning the **only** team leaves every sprint's Available value **exactly as it
   stands**, at what was last pushed, and switches the project back to `manual` (§6.4):
   Available is always a value someone wrote, never a live view. Unassigning **one of
@@ -1679,6 +1688,7 @@ No open questions remain. The ones that shaped this document, and how they were 
 | Question | Decision | Where |
 |----------|----------|-------|
 | One team per project "for now" | Lifted: up to 12 teams per project, items owned by a team, Available per team | §6.1, §6.2, ADR 0027, ADR 0028 |
+| Showing the owner on the board | The card's strip is the owning team's colour, with the name in the tooltip; the board filters by team. Twelve colours; a shared colour is warned about, not refused | §3.1, §6.1, ADR 0029 |
 | Team capacity vs. the board's capacity number | Sprint keeps the project's effort unit; `capacity` renamed **Available**; team PD translates into it | §6.2, §6.4 |
 | Splitting a team across projects | **Team-level `share_pct`** per project assignment | §6.3 |
 | Booking someone "2 days a week" | A share can be **days a week**, on the assignment or per member; a proportion of the member's own contract, weighed per pattern version (ADR 0010) | §6.3.2 |

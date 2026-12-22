@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react'
+import { Fragment, useMemo, useState } from 'react'
+import { Link } from 'react-router'
 import { useDiscardGuard } from '@/hooks/useDiscardGuard'
 import * as Dialog from '@radix-ui/react-dialog'
 import { OwnershipFields } from '@/components/OwnershipFields'
@@ -6,7 +7,7 @@ import { ResourceAllocationField } from '@/components/ResourceAllocationField'
 import { useProjects } from '@/hooks/useProjects'
 import { useTeamMembers } from '@/hooks/useTeamMembers'
 import { useAssignProject } from '@/hooks/useTeamProjects'
-import { useTeamOn } from '@/hooks/useTeams'
+import { useTeamOn, useTeams } from '@/hooks/useTeams'
 import { DateInput } from '@/components/DateInput'
 import { assignmentErrorCode, sprintConflicts, type SprintConflict } from '@/services/teamProjects'
 import { errorDetail } from '@/services/api'
@@ -20,6 +21,8 @@ import {
 import { activeOn } from '@/utils/assignmentPeriod'
 import { fmtDate } from '@/utils/dates'
 import { parseAreaPaths } from '@/utils/ownership'
+import { paths } from '@/routes/paths'
+import { colourCollisions } from '@/utils/teamColorCollisions'
 import { todayIso } from '@/utils/workingDays'
 
 const DATE_INPUT =
@@ -47,6 +50,10 @@ interface Props {
  * **A project can have several teams** (ADR 0028), so a project another team
  * serves is offered like any other. What this team owns there is said with area
  * paths and the default-team box, and previewed before the save (ADR 0027).
+ *
+ * **A colour shared on the project is said, not refused** (ADR 0029): cards show
+ * their owning team by colour, so two teams of one project with the same one are
+ * named here, with a way to the other team's page.
  */
 export function AssignProjectModal({ open, teamId, assigned, onClose }: Props) {
   const { data: projects } = useProjects()
@@ -75,6 +82,11 @@ export function AssignProjectModal({ open, teamId, assigned, onClose }: Props) {
   const { data: teamOn } = useTeamOn(teamId, open ? startsOn : '')
   const loads = teamOn?.member_loads ?? []
   const remaining = remainingOption(assigned.filter((a) => activeOn(a, startsOn)), loads)
+  // Teams of the chosen project that have this team's colour: their cards would look alike.
+  const { data: teams } = useTeams()
+  const self = teams?.find((t) => t.system_id === teamId)
+  const sameColour = colourCollisions(teams ?? [], teamId, self?.color, projectId === '' ? [] : [projectId])
+
   const backwards = activeFrom !== '' && activeTo !== '' && activeTo < activeFrom
 
   const close = () => {
@@ -174,6 +186,27 @@ export function AssignProjectModal({ open, teamId, assigned, onClose }: Props) {
                   <option key={project.system_id} value={project.system_id}>{project.name}</option>
                 ))}
               </select>
+              {self && sameColour.length > 0 && (
+                <p role="status" className="mt-1 text-xs text-amber-700 dark:text-amber-400">
+                  {self.name} has the same colour as{' '}
+                  {sameColour.map((other, i) => (
+                    <Fragment key={other.system_id}>
+                      {i > 0 && (i === sameColour.length - 1 ? ' and ' : ', ')}
+                      {/* A new tab: following it here would drop what the form holds. */}
+                      <Link
+                        to={paths.team(other.system_id)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="font-medium underline hover:no-underline"
+                      >
+                        {other.name}
+                      </Link>
+                    </Fragment>
+                  ))}{' '}
+                  on this project, so their cards will look alike on the board. You can still
+                  assign it; a team&rsquo;s colour is changed with Edit on its card of the home page.
+                </p>
+              )}
             </div>
 
             <div className="grid grid-cols-2 gap-3">

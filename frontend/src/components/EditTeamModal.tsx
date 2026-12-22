@@ -4,11 +4,12 @@ import * as Dialog from '@radix-ui/react-dialog'
 import { Controller, useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
-import { useTeamRead, useUpdateTeam } from '@/hooks/useTeams'
+import { useTeamRead, useTeams, useUpdateTeam } from '@/hooks/useTeams'
 import { teamErrorCode, TEAM_CHANGED_MESSAGE } from '@/services/teams'
 import { errorDetail } from '@/services/api'
 import { TeamColorPicker } from '@/components/TeamColorPicker'
 import { TEAM_COLORS } from '@/utils/teamColors'
+import { colourCollisions, nameList } from '@/utils/teamColorCollisions'
 import type { Team, TeamColor } from '@/types'
 
 const schema = z.object({
@@ -41,9 +42,15 @@ export function EditTeamModal({ open, team, onClose }: Props) {
   const { data: baseline, refetch } = useTeamRead(team.system_id)
   const [formError, setFormError] = useState<string | null>(null)
   const populated = useRef(false)
-  const { register, control, handleSubmit, reset, setError, formState: { errors, isSubmitting, isDirty } } = useForm<FormValues>({
+  const { register, control, handleSubmit, reset, setError, watch, formState: { errors, isSubmitting, isDirty } } = useForm<FormValues>({
     resolver: zodResolver(schema),
   })
+
+  // Teams that share a project with this one and have the chosen colour: their
+  // cards would look alike on that board. Said, never refused (ADR 0029).
+  const { data: teams } = useTeams()
+  const projectIds = teams?.find((t) => t.system_id === team.system_id)?.project_ids ?? team.project_ids ?? []
+  const sameColour = colourCollisions(teams ?? [], team.system_id, watch('color'), projectIds)
 
   useEffect(() => {
     if (!open) {
@@ -193,6 +200,13 @@ export function EditTeamModal({ open, team, onClose }: Props) {
                 <TeamColorPicker idPrefix="edit-team-color" value={field.value ?? null} onChange={field.onChange} />
               )}
             />
+            {sameColour.length > 0 && (
+              <p role="status" className="-mt-3 text-xs text-amber-700 dark:text-amber-400">
+                {nameList(sameColour.map((t) => t.name))} {sameColour.length === 1 ? 'has' : 'have'} this
+                colour too and {sameColour.length === 1 ? 'shares' : 'share'} a project with this team, so
+                their cards will look alike on its board. You can still save.
+              </p>
+            )}
 
             {formError && <p role="alert" className="text-xs text-red-600">{formError}</p>}
 

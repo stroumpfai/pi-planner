@@ -22,3 +22,5 @@ The home page tells teams apart by colour (`spec/teams.md` §7.0). A project car
 - The migration (`a9b8c7d6e5f4`) back-fills existing teams in creation order. It adds the column with a plain `ADD COLUMN`, not Alembic batch mode. A batch rebuild would drop `uq_teams_name`: SQLite can't reflect that `lower(name)` expression index, so the table would lose case-insensitive name uniqueness.
 - This is the first purely visual attribute on a domain entity. A future one should follow the same rule: store a key and let the frontend own the look.
 - The palette appears in four places that must agree: the `TeamColor` literal in `backend/app/schemas/team.py`, the migration's back-fill list as of its date, `mcp_server/tools/teams.py`, and `teamColors.ts`. The MCP contract test and the frontend's palette test check the last two against the first.
+
+> **Amended by ADR 0029:** the palette has twelve keys, and the colour also marks the cards a team owns. The decisions here stand; for the keys, how they look and the four places that must agree, read ADR 0029.

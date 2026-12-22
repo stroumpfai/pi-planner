@@ -231,6 +231,23 @@ Every Feature and PBI has two identifiers:
   sprint by sprint, and what was done; [`pi-plan-baseline.md`](pi-plan-baseline.md) §2) and
   *Export › CSV file, PNG image…, Reports…* (the PNG layouts, the Forecast one included, and the
   dialog: [`png-export.md`](png-export.md))
+- **Filter**, for every role: one menu with seven groups (ADR 0029)
+  - **Team** (each serving team, No team; only on a project teams serve), **State** (Not
+    started, In progress, Done, No state — the State categories), **Committed** (Yes, No),
+    **Type** (PBI, Bug), **At risk** (a story in a sprint that ended before today and not
+    done), **Placement** (To place, All placed), **Carried over** (a feature continuing one
+    from an earlier PI, and its stories)
+  - Values of one group are ORed, groups are ANDed. Type, Committed and At risk test
+    stories; Placement and Carried over test features. A feature's row is lit when the
+    feature or one of its stories matches
+  - Cards that do not match are dimmed, never hidden, on the board and in the backlog
+    column; they still open and drag. A card must also pass the board's find to be lit.
+    Sprint headers and capacity bars keep counting everything
+  - Each active group is a chip beside the button; its name lists its values, its ×
+    removes the group. Beside them: how many stories match, and Clear. When the chips do
+    not fit the row they move into the menu, under "Active"; when the count does not fit
+    either, it and Clear move there too. The button keeps the number of selected values
+  - The selection is kept per PI in the browser; it is not in the URL
 
 #### Sprint Column Headers (one column per sprint of the PI)
 - Sprint number and date range
@@ -243,6 +260,11 @@ Every Feature and PBI has two identifiers:
 - Fixed width ~90–110px
 - Shows Features placed in swimlane with ungrouped PBIs
 - Drop target for Features from backlog
+- **Owner strip**: the left strip of a feature card, a story card and a group card is
+  the colour of the team that owns it (`spec/teams.md` §6.1); a dashed grey strip means
+  no team. A group card takes its feature's team and marks each story another team owns
+  with a dot in that team's colour. The team's name is in the tooltip. Cards are not
+  coloured by feature
 - A feature card handles like a story card: a click on its header opens the
   feature (read-only for readers and in a closed PI), a press held and moved
   drags it; Enter opens it and Space picks it up. It has no separate Edit or
@@ -267,7 +289,8 @@ Every Feature and PBI has two identifiers:
   "→ Move to PI".
 - The Backlog page lists a feature's stories as the same cards: a click opens
   one, and in edit mode a Delete button sits beside it. A click on a feature's
-  title there opens the feature, the same way.
+  title there opens the feature, the same way. Feature rows and story cards there
+  carry the owner strip too.
 
 #### Backlog Column
 - Lists the project's backlog features (with search), to drag onto a swimlane
@@ -276,6 +299,8 @@ Every Feature and PBI has two identifiers:
   onto a swimlane; Enter opens it and Space picks it up
 - Its effort is the same purple badge as on the board, right-aligned beside
   the title
+- The card has the board's feature card layout: the same frame, type size and
+  owner strip. It keeps its own action row
 - A toggle under the title counts its children ("▸ 3 PBIs · 1 bug", or
   "No PBIs") and lists them as story cards, so a feature's content can be
   checked without placing it. A click opens one (read-only for readers); they
@@ -600,6 +625,7 @@ It is a type change, reported in the preview and decided there — see 9.3.
 - **Warn**: Amber for capacity at 85–100%
 - **Error**: Red for over-capacity (> 100%)
 - **Neutral**: Grays for inactive states, borders
+- **Team**: twelve team colours, tuned for colour-vision deficiencies, each with a light and a dark value (ADR 0016, ADR 0029). On a card, colour means the owning team
 
 ### Typography
 - **Headings**: Bold, 18–20px (PI name, swimlane name)

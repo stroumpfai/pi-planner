@@ -23,6 +23,10 @@
 - Removing a team from a project that other teams serve too takes its Available out of the sprints and hands its items to the team whose area path now covers them, else their feature's team or the default team; the dialog says how many. If it was the default team, the oldest team left becomes the default. A closed increment keeps its Available
 - MCP: features and PBIs take team_id; list_project_teams lists a project's teams; assign_project and update_assignment take area_paths and is_default; update_sprint and set_sprint_capacities take team_id
 - Not yet per team: the PI team report shows the default team, and the forecast PNG shows all teams together
+- Teams have twelve colours to choose from, up from eight, so every team of a project can have its own. The colours are tuned to stay apart for people with a colour-vision deficiency, in light and dark mode; existing teams keep their colour key, and some colours look darker than before
+- The left strip of every feature, story and group card shows the team that owns it, on the board, in the backlog column and on the Backlog page. A dashed grey strip means no team. The team's name is in the card's tooltip. Cards are no longer coloured by feature
+- A group card takes its feature's team; a dot marks each story in it that another team owns
+- Assign project and Edit Team say when two teams of one project have the same colour, and name them. Nothing is refused
 
 ### PI board
 
@@ -32,6 +36,11 @@
 - Card text stays on its card in narrow sprint columns: a story's line and a group's header wrap, and a long word in a feature title breaks instead of being cut off
 - "+ New Group (empty)" is gone: a group always holds at least one story. MCP: create_group requires pbi_ids, and an unknown story id is refused instead of being dropped
 - Next PI… and Move to PI can create the swimline the work lands in: pick "+ New swimline…" under Target Swimline and name it. When the target PI has no swimline named like the one the work leaves, as in a PI that is still empty, it is preselected with that name
+- The board has a Filter button: by team, state, committed, type, at risk, placement and carried over. Cards that do not match are dimmed, not hidden, in the lanes and in the backlog column. Values of one group widen the selection, groups narrow it, and the filter combines with the board's find
+- Each active filter shows as a chip beside the button, with the number of matching stories and Clear. On a narrow header the chips move into the menu and the button keeps the count
+- At risk lights the stories and bugs in a sprint that has ended and that are not done. Carried over lights the features continued from an earlier PI, with their stories
+- The filter is kept per PI in your browser. It does not change the figures in the sprint headers
+- The backlog column's feature card now looks like the board's feature card
 - A sprint cell takes a dropped story or group over the whole height of its feature's row, and right up to the neighbouring cells; it used to take it only on the cell's own cards, or on a card-sized spot when empty
 - MCP: carry_feature_to_pi and split_feature take new_swimline_name in place of a target swimline
 
