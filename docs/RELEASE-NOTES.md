@@ -9,6 +9,8 @@
 
 # Unreleased
 
+# 1.16.0 — 2026-12-22
+
 ### Several teams per project
 
 - A project can now be served by several teams at once, up to 12. Assign project no longer refuses a project another team serves, and the project's card on the home page names every team
