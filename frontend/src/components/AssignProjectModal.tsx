@@ -192,7 +192,8 @@ export function AssignProjectModal({ open, teamId, assigned, onClose }: Props) {
                   {sameColour.map((other, i) => (
                     <Fragment key={other.system_id}>
                       {i > 0 && (i === sameColour.length - 1 ? ' and ' : ', ')}
-                      {/* A new tab: following it here would drop what the form holds. */}
+                      {/* A new tab: following it here would drop what the form holds. The link
+                          lands on the team's page, so the note says where its colour is set there. */}
                       <Link
                         to={paths.team(other.system_id)}
                         target="_blank"
@@ -204,7 +205,7 @@ export function AssignProjectModal({ open, teamId, assigned, onClose }: Props) {
                     </Fragment>
                   ))}{' '}
                   on this project, so their cards will look alike on the board. You can still
-                  assign it; a team&rsquo;s colour is changed with Edit on its card of the home page.
+                  assign it; a team&rsquo;s colour is changed with Edit team, in its Achievement view.
                 </p>
               )}
             </div>

@@ -343,7 +343,12 @@ describe('AssignProjectModal', () => {
 
       const note = screen.getByRole('status')
       expect(note).toHaveTextContent('Platform has the same colour as Billing on this project')
-      expect(within(note).getByRole('link', { name: 'Billing' })).toHaveAttribute('href', '/teams/t-2/members')
+      const link = within(note).getByRole('link', { name: 'Billing' })
+      expect(link).toHaveAttribute('href', '/teams/t-2/members')
+      expect(link).toHaveAttribute('target', '_blank')
+      // Where the colour is changed on the page the link opens (TeamPage: Achievement → Edit team).
+      expect(note).toHaveTextContent('a team’s colour is changed with Edit team, in its Achievement view.')
+      expect(note).not.toHaveTextContent(/home page/)
     })
 
     it('is a note, not a refusal: the project is still assigned', async () => {
