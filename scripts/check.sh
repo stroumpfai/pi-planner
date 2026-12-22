@@ -80,7 +80,11 @@ step "eslint            " bash -c 'cd frontend && npm run --silent lint'
 step "tsc (src + specs) " bash -c 'cd frontend && npm run --silent typecheck'
 # Dependency advisories (needs network). A new advisory can fail an untouched tree;
 # that is the point: bump the floor in pyproject.toml / package-lock.json.
-step "pip-audit backend " env PIPAPI_PYTHON_LOCATION="$BACKEND_PY" "$BACKEND_PY" -m pip_audit --skip-editable --progress-spinner off
+# Ignored until Pillow ships the fix: CVE-2026-137940 (GHSA-rr9w-vmjp-9cg9), an
+# ImageMath divide crash. 13.0.0 is the newest release and has no fixed version; the
+# app never calls ImageMath and opens no user-supplied image. Remove the flag, and
+# bump Pillow, once a release carries the fix — pip-audit will not say when.
+step "pip-audit backend " env PIPAPI_PYTHON_LOCATION="$BACKEND_PY" "$BACKEND_PY" -m pip_audit --skip-editable --progress-spinner off --ignore-vuln CVE-2026-137940
 step "pip-audit mcp     " env PIPAPI_PYTHON_LOCATION="$MCP_PY" "$MCP_PY" -m pip_audit --skip-editable --progress-spinner off
 step "npm audit (prod)  " bash -c 'cd frontend && npm audit --omit=dev'
 
