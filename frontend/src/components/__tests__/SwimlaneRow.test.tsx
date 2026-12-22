@@ -7,6 +7,9 @@ import { SwimlaneRow } from '../SwimlaneRow'
 import { BoardEditScope } from '@/hooks/useCanEditBoard'
 import { useAuthStore } from '@/stores/authStore'
 import { useSwimlaneCollapseStore } from '@/stores/swimlaneCollapseStore'
+import { useBoardFindStore } from '@/stores/boardFindStore'
+import { BoardFilterProvider } from '@/hooks/useBoardFilterMatch'
+import { EMPTY_FILTER, type RowMatch } from '@/utils/boardFilter'
 import * as swimlineService from '@/services/swimlines'
 import * as featureService from '@/services/features'
 import type { Feature, Sprint, Swimline } from '@/types'
@@ -87,6 +90,7 @@ beforeEach(() => {
   vi.clearAllMocks()
   useAuthStore.setState({ user: null, isEditing: false })
   useSwimlaneCollapseStore.setState({ collapsed: {} })
+  useBoardFindStore.setState({ query: '', activeId: null })
   localStorage.clear()
   vi.mocked(swimlineService.swimlinesApi).delete = vi.fn().mockResolvedValue({})
   vi.mocked(swimlineService.swimlinesApi).update = vi.fn().mockResolvedValue(makeSwimlane())
@@ -277,5 +281,71 @@ describe('SwimlaneRow reorder handle', () => {
       { wrapper: makeWrapper() },
     )
     expect(screen.queryByRole('button', { name: 'Drag to reorder swimlane' })).not.toBeInTheDocument()
+  })
+})
+
+describe('SwimlaneRow lit count', () => {
+  const LIT: RowMatch = { lit: true, featureMatches: true, storyIds: new Set() }
+  const UNLIT: RowMatch = { lit: false, featureMatches: false, storyIds: new Set() }
+  const features = [
+    makeFeature({ system_id: 'f-1', title: 'Login' }),
+    makeFeature({ system_id: 'f-2', title: 'Logout' }),
+    makeFeature({ system_id: 'f-3', title: 'Payments' }),
+    // Another lane's: never counted here.
+    makeFeature({ system_id: 'f-9', title: 'Login audit', swimlane_id: 'sw-2' }),
+  ]
+
+  /** The lane on a board whose filter gives these answers; null: nothing is filtered. */
+  function renderLane(matches: ReadonlyMap<string, RowMatch> | null, collapsed = true) {
+    if (collapsed) useSwimlaneCollapseStore.getState().setAll('pi-1', ['sw-1'], true)
+    const Wrapper = makeWrapper()
+    return render(
+      <Wrapper>
+        <BoardFilterProvider value={{ projectId: 'p-1', piId: 'pi-1', filter: EMPTY_FILTER, teams: [], matches, count: null }}>
+          <SwimlaneRow swimline={makeSwimlane()} sprints={[]} features={features} projectId="p-1" piId="pi-1" />
+        </BoardFilterProvider>
+      </Wrapper>,
+    )
+  }
+  const find = (query: string) => useBoardFindStore.setState({ query, activeId: null })
+
+  it('says nothing while nothing is found or filtered', () => {
+    renderLane(null)
+    expect(screen.queryByText(/found|match/)).not.toBeInTheDocument()
+  })
+
+  it('says what the find has found in a collapsed lane', () => {
+    find('log')
+    renderLane(null)
+    expect(screen.getByText('2 found')).toHaveAttribute('title', '2 of 3 features match the find')
+  })
+
+  it('says how many of a collapsed lane\'s features the filter lights', () => {
+    renderLane(new Map([['f-1', LIT], ['f-2', UNLIT], ['f-3', LIT], ['f-9', LIT]]))
+    expect(screen.getByText('2 match')).toHaveAttribute('title', '2 of 3 features match the filter')
+    expect(screen.queryByText(/found/)).not.toBeInTheDocument()
+  })
+
+  it('counts a feature the board has not counted yet as lit, as its row is', () => {
+    renderLane(new Map([['f-1', UNLIT], ['f-2', UNLIT]]))
+    expect(screen.getByText('1 match')).toBeInTheDocument()
+  })
+
+  it('gives one count for find and filter together: the features passing both', () => {
+    find('log')
+    renderLane(new Map([['f-1', LIT], ['f-2', UNLIT], ['f-3', LIT]]))
+    expect(screen.getByText('1 match')).toHaveAttribute('title', '1 of 3 features match the find and the filter')
+    expect(screen.queryByText(/found/)).not.toBeInTheDocument()
+  })
+
+  it('says nothing when the filter lights none of the lane', () => {
+    renderLane(new Map([['f-1', UNLIT], ['f-2', UNLIT], ['f-3', UNLIT]]))
+    expect(screen.queryByText(/\d+ (found|match)/)).not.toBeInTheDocument()
+  })
+
+  it('says nothing on an open lane: its rows show it themselves', () => {
+    find('log')
+    renderLane(new Map([['f-1', LIT], ['f-2', UNLIT], ['f-3', LIT]]), false)
+    expect(screen.queryByText(/\d+ (found|match)/)).not.toBeInTheDocument()
   })
 })

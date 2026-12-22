@@ -207,6 +207,38 @@ describe('Board filters', () => {
     cy.get('[data-filter-dim]').should('not.exist')
   })
 
+  it('says on a collapsed lane how many of its features match', () => {
+    const laneHeader = () => cy.contains('span[title="Lane"]', 'Lane').parent()
+    laneHeader().find('button[aria-label="Collapse swimlane"]').click()
+    cy.get('[role="button"][aria-label="Checkout — open"]').should('not.exist')
+    // Nothing is filtered: the header has the lane's feature count only.
+    laneHeader().contains(/\d+ match/).should('not.exist')
+
+    // Checkout has the bug, Catalogue none.
+    filterBy(/^Bug$/)
+    laneHeader().contains(/^1 match$/).should('be.visible')
+      .and('have.attr', 'title', '1 of 2 features match the filter')
+
+    // Both features have something of Beta's.
+    filterBy(/^Bug$/, /^Beta$/)
+    laneHeader().contains(/^2 match$/).should('be.visible')
+
+    // With the find as well, one count: the features passing both. The find opens
+    // its match's lane, so it is collapsed again.
+    cy.get('button[aria-label="Search the board"]').click()
+    cy.get('input[aria-label^="Find a feature"]').type('cat')
+    cy.contains('[role="status"]', '1 of 1').should('be.visible')
+    laneHeader().find('button[aria-label="Collapse swimlane"]').click()
+    laneHeader().contains(/^1 match$/).should('have.attr', 'title', '1 of 2 features match the find and the filter')
+    laneHeader().contains(/found/).should('not.exist')
+
+    // Open again, the rows say it themselves.
+    laneHeader().find('button[aria-label="Expand swimlane"]').click()
+    laneHeader().contains(/\d+ match/).should('not.exist')
+    lit(featureRow('Catalogue'))
+    featureRow('Checkout').should('have.class', 'opacity-30')
+  })
+
   it('keeps the selection across a reload, per PI', () => {
     filterBy(/^Bug$/, /^Beta$/)
     dimmed(featureRow('Checkout'))

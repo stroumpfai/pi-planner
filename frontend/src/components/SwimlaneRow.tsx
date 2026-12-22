@@ -8,6 +8,7 @@ import { useCanEditBoard } from '@/hooks/useCanEditBoard'
 import { useSwimlaneCollapseStore } from '@/stores/swimlaneCollapseStore'
 import { useDragStore } from '@/stores/dragStore'
 import { useBoardFindStore } from '@/stores/boardFindStore'
+import { useBoardFilterBoard } from '@/hooks/useBoardFilterMatch'
 import { matchesFeatureQuery } from '@/utils/featureSearch'
 import { useDeleteSwimline, useUpdateSwimline, useGroupsForSwimline } from '@/hooks/useSwimlinesAndGroups'
 import { useEffortUnit } from '@/hooks/useProjects'
@@ -50,6 +51,33 @@ function FeatureDropZone({ swimlaneId, piId, isEmpty, sprints, currentColumn }: 
       ))}
     </div>
   )
+}
+
+interface LitBadge {
+  readonly text: string
+  readonly title: string
+  readonly className: string
+}
+
+/**
+ * The badge on a collapsed lane's header: "2 found" for the find, "2 match" for
+ * the filter or for both together. Nothing when no row is lit, or nothing dims.
+ */
+function laneLitBadge(lit: number, total: number, finding: boolean, filtering: boolean): LitBadge | null {
+  if (lit === 0) return null
+  const of = `${lit} of ${total} ${total === 1 ? 'feature' : 'features'}`
+  if (filtering) {
+    return {
+      text: `${lit} match`,
+      title: finding ? `${of} match the find and the filter` : `${of} match the filter`,
+      className: 'text-blue-800 bg-blue-50 dark:bg-blue-900/30 dark:text-blue-200',
+    }
+  }
+  return {
+    text: `${lit} found`,
+    title: `${of} match the find`,
+    className: 'text-amber-800 bg-amber-100 dark:bg-amber-900/40 dark:text-amber-300',
+  }
 }
 
 interface Props {
@@ -128,11 +156,21 @@ export function SwimlaneRow({ swimline, sprints, features, projectId, piId, curr
     [features, swimline.system_id, piId]
   )
   const featureCount = swimlaneFeatures.length
-  // A collapsed lane says what the board's find has found in it (UX backlog #8).
+  // A collapsed lane says how many of its rows are lit: what the board's find has
+  // found in it (UX backlog #8), what the filter matches (ADR 0029), or — one
+  // count, not two — what passes both, since a row is lit only if it does.
   const findQuery = useBoardFindStore((s) => s.query)
-  const findCount = findQuery.trim()
-    ? swimlaneFeatures.filter((f) => matchesFeatureQuery(f, findQuery)).length
+  const filterMatches = useBoardFilterBoard()?.matches ?? null
+  const finding = findQuery.trim() !== ''
+  const litCount = finding || filterMatches
+    ? swimlaneFeatures.filter(
+        (f) =>
+          (!finding || matchesFeatureQuery(f, findQuery)) &&
+          // A feature the board has not counted yet is not dimmed (useRowMatch).
+          (filterMatches?.get(f.system_id)?.lit ?? true),
+      ).length
     : 0
+  const litBadge = laneLitBadge(litCount, featureCount, finding, filterMatches !== null)
 
   return (
     <div
@@ -200,9 +238,12 @@ export function SwimlaneRow({ swimline, sprints, features, projectId, piId, curr
         <span className="text-xs text-gray-400 dark:text-gray-500 bg-canvas shadow-soft-sm rounded-full px-2 py-0.5">
           {featureCount}
         </span>
-        {collapsed && findCount > 0 && (
-          <span className="text-xs font-medium text-amber-800 bg-amber-100 dark:bg-amber-900/40 dark:text-amber-300 rounded-full px-2 py-0.5">
-            {findCount} found
+        {collapsed && litBadge && (
+          <span
+            className={`shrink-0 text-xs font-medium rounded-full px-2 py-0.5 ${litBadge.className}`}
+            title={litBadge.title}
+          >
+            {litBadge.text}
           </span>
         )}
         <div className="flex-1 max-w-28">
