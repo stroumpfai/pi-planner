@@ -11,11 +11,9 @@ import { usersApi } from '@/services/users'
 import { apiKeysApi } from '@/services/apiKeys'
 import { toast } from '@/stores/toastStore'
 import { useAuthStore } from '@/stores/authStore'
-import { isAppNamePassword, isCommonPassword } from '@/utils/passwordPolicy'
 import { fmtDateTime, fmtLocalDate } from '@/utils/dates'
 import { ConfirmDialog } from './ConfirmDialog'
-import { PasswordStrengthBar } from './PasswordStrengthBar'
-import type { User, ApiKey, ApiKeyCreate, ApiKeyCreateResponse } from '@/types'
+import type { User, UserCreated, ApiKey, ApiKeyCreate, ApiKeyCreateResponse } from '@/types'
 import { DisclosureIcon } from './DisclosureIcon'
 
 type Role = 'admin' | 'editor' | 'reader'
@@ -26,30 +24,12 @@ const ROLE_BADGE: Record<Role, string> = {
   reader: 'bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-300',
 }
 
-const createSchema = z
-  .object({
-    username: z.string().min(1, 'Username is required').max(64),
-    display_name: z.string().max(128).optional(),
-    role: z.enum(['admin', 'editor', 'reader']),
-    password: z.string().min(12, 'Password must be at least 12 characters'),
-    confirm_password: z.string(),
-  })
-  .refine((d) => d.password === d.confirm_password, {
-    message: 'Passwords do not match',
-    path: ['confirm_password'],
-  })
-  .refine(
-    (d) => d.password.length < 12 || !d.username || !d.password.toLowerCase().includes(d.username.toLowerCase()),
-    { message: 'Password must not contain the username', path: ['password'] },
-  )
-  .refine((d) => d.password.length < 12 || !isAppNamePassword(d.password), {
-    message: 'Password must not relate to the application name',
-    path: ['password'],
-  })
-  .refine((d) => d.password.length < 12 || !isCommonPassword(d.password), {
-    message: 'This password is too commonly used',
-    path: ['password'],
-  })
+// No password field: the server generates one and returns it once.
+const createSchema = z.object({
+  username: z.string().min(1, 'Username is required').max(64),
+  display_name: z.string().max(128).optional(),
+  role: z.enum(['admin', 'editor', 'reader']),
+})
 type CreateValues = z.infer<typeof createSchema>
 
 const issueKeySchema = z.object({
@@ -75,11 +55,14 @@ function formatRelative(iso: string): string {
 // ── SecretRevealPanel ────────────────────────────────────────────────────────
 
 interface SecretRevealPanelProps {
+  readonly title: string
+  readonly description: string
   readonly token: string
   readonly onDismiss: () => void
 }
 
-function SecretRevealPanel({ token, onDismiss }: SecretRevealPanelProps) {
+/** Shows a secret the server generated — an API key or a password — once. */
+function SecretRevealPanel({ title, description, token, onDismiss }: SecretRevealPanelProps) {
   const [copied, setCopied] = useState(false)
 
   function handleCopy() {
@@ -102,9 +85,9 @@ function SecretRevealPanel({ token, onDismiss }: SecretRevealPanelProps) {
           onInteractOutside={(e) => e.preventDefault()}
           onEscapeKeyDown={(e) => e.preventDefault()}
         >
-          <Dialog.Title className="text-base font-semibold text-gray-900 dark:text-gray-100 mb-2">API Key Created</Dialog.Title>
+          <Dialog.Title className="text-base font-semibold text-gray-900 dark:text-gray-100 mb-2">{title}</Dialog.Title>
           <Dialog.Description className="text-sm text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 rounded-md px-3 py-2 mb-4">
-            Copy this secret now — it won&apos;t be shown again.
+            {description}
           </Dialog.Description>
 
           <div className="flex items-center gap-2">
@@ -450,6 +433,8 @@ function ApiKeysTab({ isAdmin, users }: ApiKeysTabProps) {
 
       {revealedToken && (
         <SecretRevealPanel
+          title="API Key Created"
+          description="Copy this secret now — it won't be shown again."
           token={revealedToken.full_token}
           onDismiss={() => setRevealedToken(null)}
         />
@@ -469,27 +454,12 @@ interface UserCardProps {
 function UserCard({ user, currentUsername, onDeleted }: UserCardProps) {
   const [expanded, setExpanded] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
-  const [resetPassword, setResetPassword] = useState('')
+  const [confirmReset, setConfirmReset] = useState(false)
+  const [issuedPassword, setIssuedPassword] = useState<string | null>(null)
   const [displayName, setDisplayName] = useState(user.display_name ?? '')
   const [role, setRole] = useState<Role>(user.role)
   const queryClient = useQueryClient()
   const isSelf = user.username === currentUsername
-
-  const resetPwdContainsUsername =
-    resetPassword.length >= 12 && resetPassword.toLowerCase().includes(user.username.toLowerCase())
-  const resetPwdAppName = resetPassword.length >= 12 && isAppNamePassword(resetPassword)
-  const resetPwdCommon = resetPassword.length >= 12 && isCommonPassword(resetPassword)
-  const resetPwdValid = resetPassword.length >= 12 && !resetPwdContainsUsername && !resetPwdAppName && !resetPwdCommon
-  let resetPwdError: string | null = null
-  if (resetPassword.length > 0 && resetPassword.length < 12) {
-    resetPwdError = 'At least 12 characters required'
-  } else if (resetPwdContainsUsername) {
-    resetPwdError = 'Password must not contain the username'
-  } else if (resetPwdAppName) {
-    resetPwdError = 'Password must not relate to the application name'
-  } else if (resetPwdCommon) {
-    resetPwdError = 'This password is too commonly used'
-  }
 
   const updateMutation = useMutation({
     meta: { silentError: true }, // its onError says what failed
@@ -508,11 +478,10 @@ function UserCard({ user, currentUsername, onDeleted }: UserCardProps) {
 
   const resetMutation = useMutation({
     meta: { silentError: true }, // its onError says what failed
-    mutationFn: () => usersApi.resetPassword(user.username, { new_password: resetPassword }),
-    onSuccess: () => {
+    mutationFn: () => usersApi.resetPassword(user.username),
+    onSuccess: ({ password }) => {
       queryClient.invalidateQueries({ queryKey: ['users'] })
-      toast.success(`Password reset for ${user.username}`)
-      setResetPassword('')
+      setIssuedPassword(password)
     },
     onError: () => toast.error('Failed to reset password'),
   })
@@ -601,30 +570,16 @@ function UserCard({ user, currentUsername, onDeleted }: UserCardProps) {
             {isSelf ? (
               <p className="text-xs text-gray-400 dark:text-gray-500 italic">Use &quot;Change Password&quot; from the user menu to update your own password.</p>
             ) : (
-              <div>
-                <label htmlFor={`card-reset-pwd-${user.username}`} className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Reset password</label>
-                <div className="flex gap-2">
-                  <input
-                    id={`card-reset-pwd-${user.username}`}
-                    type="password"
-                    value={resetPassword}
-                    onChange={(e) => setResetPassword(e.target.value)}
-                    placeholder="New password (min 12 chars)"
-                    className="flex-1 rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 shadow-xs focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
-                  />
-                  <button
-                    type="button"
-                    disabled={!resetPwdValid || resetMutation.isPending}
-                    onClick={() => resetMutation.mutate()}
-                    className="px-3 py-1.5 text-xs font-medium text-white bg-orange-600 hover:bg-orange-700 rounded-md disabled:opacity-40"
-                  >
-                    Reset
-                  </button>
-                </div>
-                <PasswordStrengthBar password={resetPassword} />
-                {resetPwdError && (
-                  <p className="mt-1 text-xs text-red-600 dark:text-red-400">{resetPwdError}</p>
-                )}
+              <div className="flex items-center gap-3">
+                <button
+                  type="button"
+                  disabled={resetMutation.isPending}
+                  onClick={() => setConfirmReset(true)}
+                  className="shrink-0 px-3 py-1.5 text-xs font-medium text-white bg-orange-600 hover:bg-orange-700 rounded-md disabled:opacity-40"
+                >
+                  {resetMutation.isPending ? 'Resetting…' : 'Reset password'}
+                </button>
+                <p className="text-xs text-gray-500 dark:text-gray-400">A new password is generated and shown once.</p>
               </div>
             )}
 
@@ -660,19 +615,38 @@ function UserCard({ user, currentUsername, onDeleted }: UserCardProps) {
         onConfirm={() => { setConfirmDelete(false); deleteMutation.mutate() }}
         onCancel={() => setConfirmDelete(false)}
       />
+
+      <ConfirmDialog
+        open={confirmReset}
+        title={`Reset the password of ${user.username}?`}
+        description="Their current password stops working and they are signed out everywhere. A new password is generated and shown once."
+        confirmLabel="Reset password"
+        destructive
+        onConfirm={() => { setConfirmReset(false); resetMutation.mutate() }}
+        onCancel={() => setConfirmReset(false)}
+      />
+
+      {issuedPassword && (
+        <SecretRevealPanel
+          title={`New password for ${user.username}`}
+          description={`Copy this password now and give it to ${user.username} — it won't be shown again. They have been signed out everywhere.`}
+          token={issuedPassword}
+          onDismiss={() => setIssuedPassword(null)}
+        />
+      )}
     </>
   )
 }
 
 function AddUserForm({ onCreated }: { readonly onCreated: () => void }) {
   const [open, setOpen] = useState(false)
+  const [created, setCreated] = useState<UserCreated | null>(null)
   const queryClient = useQueryClient()
 
-  const { register, handleSubmit, reset, watch, setError, formState: { errors, isSubmitting } } = useForm<CreateValues>({
+  const { register, handleSubmit, reset, setError, formState: { errors, isSubmitting } } = useForm<CreateValues>({
     resolver: zodResolver(createSchema),
     defaultValues: { role: 'editor' },
   })
-  const pwdValue = watch('password')
 
   const mutation = useMutation({
     meta: { silentError: true }, // its onError says what failed
@@ -681,11 +655,10 @@ function AddUserForm({ onCreated }: { readonly onCreated: () => void }) {
         username: values.username,
         display_name: values.display_name || null,
         role: values.role,
-        password: values.password,
       }),
-    onSuccess: () => {
+    onSuccess: (user) => {
       queryClient.invalidateQueries({ queryKey: ['users'] })
-      toast.success('User created')
+      setCreated(user)
       reset()
       setOpen(false)
       onCreated()
@@ -699,16 +672,28 @@ function AddUserForm({ onCreated }: { readonly onCreated: () => void }) {
     },
   })
 
+  const reveal = created && (
+    <SecretRevealPanel
+      title={`Password for ${created.username}`}
+      description={`Copy this password now and give it to ${created.username} — it won't be shown again.`}
+      token={created.password}
+      onDismiss={() => setCreated(null)}
+    />
+  )
+
   if (!open) {
     return (
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        className="w-full flex items-center gap-2 px-4 py-3 text-sm font-medium text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/30 border border-dashed border-blue-300 dark:border-blue-700 rounded-md transition-colors"
-      >
-        <DisclosureIcon open={false} />
-        <span>Add User</span>
-      </button>
+      <>
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          className="w-full flex items-center gap-2 px-4 py-3 text-sm font-medium text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/30 border border-dashed border-blue-300 dark:border-blue-700 rounded-md transition-colors"
+        >
+          <DisclosureIcon open={false} />
+          <span>Add User</span>
+        </button>
+        {reveal}
+      </>
     )
   }
 
@@ -752,31 +737,7 @@ function AddUserForm({ onCreated }: { readonly onCreated: () => void }) {
           </select>
         </div>
 
-        <div className="grid grid-cols-2 gap-3">
-          <div>
-            <label htmlFor="new-user-password" className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">
-              Password <span className="text-red-500">*</span>
-            </label>
-            <input
-              id="new-user-password"
-              type="password"
-              {...register('password')}
-              className="block w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 shadow-xs focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
-            />
-            <PasswordStrengthBar password={pwdValue ?? ''} />
-            {errors.password && <p className="mt-0.5 text-xs text-red-600 dark:text-red-400">{errors.password.message}</p>}
-          </div>
-          <div>
-            <label htmlFor="new-user-confirm-password" className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Confirm password</label>
-            <input
-              id="new-user-confirm-password"
-              type="password"
-              {...register('confirm_password')}
-              className="block w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 shadow-xs focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
-            />
-            {errors.confirm_password && <p className="mt-0.5 text-xs text-red-600 dark:text-red-400">{errors.confirm_password.message}</p>}
-          </div>
-        </div>
+        <p className="text-xs text-gray-500 dark:text-gray-400">A password is generated and shown once when the account is created.</p>
 
         <div className="flex justify-end gap-2 pt-1">
           <button

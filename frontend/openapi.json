@@ -246,6 +246,7 @@
           "users"
         ],
         "summary": "Create User",
+        "description": "Create an account with a server-generated password, returned once.",
         "operationId": "create_user_api_v1_users__post",
         "parameters": [
           {
@@ -281,7 +282,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/UserResponse"
+                  "$ref": "#/components/schemas/UserCreated"
                 }
               }
             }
@@ -422,6 +423,7 @@
           "users"
         ],
         "summary": "Reset Password",
+        "description": "Replace the user's password with a server-generated one, returned once,\nand sign them out everywhere.",
         "operationId": "reset_password_api_v1_users__username__reset_password_post",
         "parameters": [
           {
@@ -450,19 +452,16 @@
             }
           }
         ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PasswordReset"
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PasswordIssued"
+                }
               }
             }
-          }
-        },
-        "responses": {
-          "204": {
-            "description": "Successful Response"
           },
           "422": {
             "description": "Validation Error",
@@ -19785,19 +19784,19 @@
         "type": "object",
         "title": "PIUpdate"
       },
-      "PasswordReset": {
+      "PasswordIssued": {
         "properties": {
-          "new_password": {
+          "password": {
             "type": "string",
-            "minLength": 12,
-            "title": "New Password"
+            "title": "Password"
           }
         },
         "type": "object",
         "required": [
-          "new_password"
+          "password"
         ],
-        "title": "PasswordReset"
+        "title": "PasswordIssued",
+        "description": "A password the server generated on reset. Shown once: only its hash is kept."
       },
       "PatternChangeAdd": {
         "properties": {
@@ -24660,20 +24659,88 @@
           },
           "role": {
             "$ref": "#/components/schemas/Role"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "username",
+          "role"
+        ],
+        "title": "UserCreate"
+      },
+      "UserCreated": {
+        "properties": {
+          "username": {
+            "type": "string",
+            "title": "Username"
+          },
+          "display_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Display Name"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "admin",
+              "editor",
+              "reader"
+            ],
+            "title": "Role"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "last_login_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Login At"
+          },
+          "password_changed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Password Changed At"
           },
           "password": {
             "type": "string",
-            "minLength": 12,
             "title": "Password"
           }
         },
         "type": "object",
         "required": [
           "username",
+          "display_name",
           "role",
+          "created_at",
+          "last_login_at",
+          "password_changed_at",
           "password"
         ],
-        "title": "UserCreate"
+        "title": "UserCreated",
+        "description": "The new account, with the password the server generated for it. Shown once:\nonly its hash is kept."
       },
       "UserResponse": {
         "properties": {

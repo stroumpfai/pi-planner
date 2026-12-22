@@ -137,7 +137,7 @@ describe('UserManagementModal', () => {
     expect(screen.getByText('You cannot change your own role')).toBeInTheDocument()
     expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
     expect(screen.getByText(/use "change password"/i)).toBeInTheDocument()
-    expect(screen.queryByPlaceholderText(/new password/i)).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^reset password$/i })).not.toBeInTheDocument()
   })
 
   it('Delete button is disabled for current user card', async () => {
@@ -209,88 +209,33 @@ describe('UserManagementModal', () => {
     await waitFor(() => expect(screen.getByText('Username is required')).toBeInTheDocument())
   })
 
-  it('shows validation error for short password', async () => {
+  it('has no password fields: the server generates the password', async () => {
     mockApi.list = vi.fn().mockResolvedValue([])
+    render(<UserManagementModal open onClose={onClose} />, { wrapper: makeWrapper() })
+    await waitFor(() => screen.getByRole('button', { name: /^add user$/i }))
+    await userEvent.click(screen.getByRole('button', { name: /^add user$/i }))
+    expect(screen.queryByLabelText(/password/i)).not.toBeInTheDocument()
+    expect(screen.getByText(/generated and shown once/i)).toBeInTheDocument()
+  })
+
+  it('creates the user and shows the generated password once', async () => {
+    mockApi.list = vi.fn().mockResolvedValue([])
+    mockApi.create = vi.fn().mockResolvedValue({ ...fakeEditor, username: 'newuser', password: 'gen-Secret_123' })
     render(<UserManagementModal open onClose={onClose} />, { wrapper: makeWrapper() })
     await waitFor(() => screen.getByRole('button', { name: /^add user$/i }))
     await userEvent.click(screen.getByRole('button', { name: /^add user$/i }))
     await userEvent.type(screen.getByLabelText(/username/i), 'newuser')
-    await userEvent.type(screen.getByLabelText(/^password /i), 'short')
     await userEvent.click(screen.getByRole('button', { name: /create user/i }))
-    await waitFor(() =>
-      expect(screen.getByText('Password must be at least 12 characters')).toBeInTheDocument()
-    )
-  })
 
-  it('shows validation error when passwords do not match', async () => {
-    mockApi.list = vi.fn().mockResolvedValue([])
-    render(<UserManagementModal open onClose={onClose} />, { wrapper: makeWrapper() })
-    await waitFor(() => screen.getByRole('button', { name: /^add user$/i }))
-    await userEvent.click(screen.getByRole('button', { name: /^add user$/i }))
-    await userEvent.type(screen.getByLabelText(/username/i), 'newuser')
-    await userEvent.type(screen.getByLabelText(/^password /i), 'password123456')
-    await userEvent.type(screen.getByLabelText(/confirm password/i), 'different1234')
-    await userEvent.click(screen.getByRole('button', { name: /create user/i }))
-    await waitFor(() => expect(screen.getByText('Passwords do not match')).toBeInTheDocument())
-  })
-
-  it('calls create API and collapses form on success', async () => {
-    mockApi.list = vi.fn().mockResolvedValue([])
-    mockApi.create = vi.fn().mockResolvedValue({ ...fakeEditor, username: 'newuser' })
-    render(<UserManagementModal open onClose={onClose} />, { wrapper: makeWrapper() })
-    await waitFor(() => screen.getByRole('button', { name: /^add user$/i }))
-    await userEvent.click(screen.getByRole('button', { name: /^add user$/i }))
-    await userEvent.type(screen.getByLabelText(/username/i), 'newuser')
-    await userEvent.type(screen.getByLabelText(/^password /i), 'secure-pass-ok!')
-    await userEvent.type(screen.getByLabelText(/confirm password/i), 'secure-pass-ok!')
-    await userEvent.click(screen.getByRole('button', { name: /create user/i }))
     await waitFor(() =>
-      expect(mockApi.create).toHaveBeenCalledWith(
-        expect.objectContaining({ username: 'newuser', password: 'secure-pass-ok!' })
-      )
+      expect(mockApi.create).toHaveBeenCalledWith({ username: 'newuser', display_name: null, role: 'editor' })
     )
-  })
+    const reveal = await screen.findByRole('dialog', { name: 'Password for newuser' })
+    expect(within(reveal).getByText('gen-Secret_123')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /create user/i })).not.toBeInTheDocument()
 
-  it('shows validation error when password is too common', async () => {
-    mockApi.list = vi.fn().mockResolvedValue([])
-    render(<UserManagementModal open onClose={onClose} />, { wrapper: makeWrapper() })
-    await waitFor(() => screen.getByRole('button', { name: /^add user$/i }))
-    await userEvent.click(screen.getByRole('button', { name: /^add user$/i }))
-    await userEvent.type(screen.getByLabelText(/username/i), 'newuser')
-    await userEvent.type(screen.getByLabelText(/^password /i), '123456qwerty')
-    await userEvent.type(screen.getByLabelText(/confirm password/i), '123456qwerty')
-    await userEvent.click(screen.getByRole('button', { name: /create user/i }))
-    await waitFor(() =>
-      expect(screen.getByText('This password is too commonly used')).toBeInTheDocument()
-    )
-  })
-
-  it('shows validation error when password contains the username', async () => {
-    mockApi.list = vi.fn().mockResolvedValue([])
-    render(<UserManagementModal open onClose={onClose} />, { wrapper: makeWrapper() })
-    await waitFor(() => screen.getByRole('button', { name: /^add user$/i }))
-    await userEvent.click(screen.getByRole('button', { name: /^add user$/i }))
-    await userEvent.type(screen.getByLabelText(/username/i), 'alice')
-    await userEvent.type(screen.getByLabelText(/^password /i), 'alice-secure-pw')
-    await userEvent.type(screen.getByLabelText(/confirm password/i), 'alice-secure-pw')
-    await userEvent.click(screen.getByRole('button', { name: /create user/i }))
-    await waitFor(() =>
-      expect(screen.getByText('Password must not contain the username')).toBeInTheDocument()
-    )
-  })
-
-  it('shows validation error when password relates to the application name', async () => {
-    mockApi.list = vi.fn().mockResolvedValue([])
-    render(<UserManagementModal open onClose={onClose} />, { wrapper: makeWrapper() })
-    await waitFor(() => screen.getByRole('button', { name: /^add user$/i }))
-    await userEvent.click(screen.getByRole('button', { name: /^add user$/i }))
-    await userEvent.type(screen.getByLabelText(/username/i), 'newuser')
-    await userEvent.type(screen.getByLabelText(/^password /i), 'piplanner2024!')
-    await userEvent.type(screen.getByLabelText(/confirm password/i), 'piplanner2024!')
-    await userEvent.click(screen.getByRole('button', { name: /create user/i }))
-    await waitFor(() =>
-      expect(screen.getByText('Password must not relate to the application name')).toBeInTheDocument()
-    )
+    await userEvent.click(within(reveal).getByRole('button', { name: /i've copied it/i }))
+    expect(screen.queryByText('gen-Secret_123')).not.toBeInTheDocument()
   })
 
   it('shows duplicate username error on 409', async () => {
@@ -300,8 +245,6 @@ describe('UserManagementModal', () => {
     await waitFor(() => screen.getByRole('button', { name: /^add user$/i }))
     await userEvent.click(screen.getByRole('button', { name: /^add user$/i }))
     await userEvent.type(screen.getByLabelText(/username/i), 'dup')
-    await userEvent.type(screen.getByLabelText(/^password /i), 'secure-pass-ok!')
-    await userEvent.type(screen.getByLabelText(/confirm password/i), 'secure-pass-ok!')
     await userEvent.click(screen.getByRole('button', { name: /create user/i }))
     await waitFor(() => expect(screen.getByText('Username is already taken')).toBeInTheDocument())
   })
@@ -388,65 +331,41 @@ describe('UserManagementModal', () => {
 
   // ── Reset password ──────────────────────────────────────────────────────────
 
-  const resetField = () => screen.getByPlaceholderText(/new password/i)
-  const resetButton = () => screen.getByRole('button', { name: /^reset$/i })
+  const resetButton = () => screen.getByRole('button', { name: /^reset password$/i })
+  const lastDialog = () => {
+    const dialogs = screen.getAllByRole('dialog')
+    return dialogs[dialogs.length - 1]
+  }
 
-  it('keeps Reset disabled until the password is long enough', async () => {
+  it('asks before resetting, and cancelling resets nothing', async () => {
+    mockApi.resetPassword = vi.fn()
     await expandAlice()
-    expect(resetButton()).toBeDisabled()
-
-    await userEvent.type(resetField(), 'short')
-    expect(await screen.findByText('At least 12 characters required')).toBeInTheDocument()
-    expect(resetButton()).toBeDisabled()
-  })
-
-  it('rejects a reset password containing the username', async () => {
-    await expandAlice()
-    await userEvent.type(resetField(), 'alice-secure-pw')
-
-    expect(await screen.findByText('Password must not contain the username')).toBeInTheDocument()
-    expect(resetButton()).toBeDisabled()
-  })
-
-  it('rejects a reset password related to the application name', async () => {
-    await expandAlice()
-    await userEvent.type(resetField(), 'piplanner2024!')
-
-    expect(
-      await screen.findByText('Password must not relate to the application name')
-    ).toBeInTheDocument()
-    expect(resetButton()).toBeDisabled()
-  })
-
-  it('rejects a reset password from the common-password list', async () => {
-    await expandAlice()
-    await userEvent.type(resetField(), '123456qwerty')
-
-    expect(await screen.findByText('This password is too commonly used')).toBeInTheDocument()
-    expect(resetButton()).toBeDisabled()
-  })
-
-  it('resets the password and clears the field', async () => {
-    mockApi.resetPassword = vi.fn().mockResolvedValue(undefined)
-    await expandAlice()
-    await userEvent.type(resetField(), 'correct-horse-battery')
-    expect(resetButton()).toBeEnabled()
     await userEvent.click(resetButton())
 
-    await waitFor(() =>
-      expect(mockApi.resetPassword).toHaveBeenCalledWith('alice', {
-        new_password: 'correct-horse-battery',
-      })
-    )
-    await waitFor(() => expect(toastMessages()).toContain('Password reset for alice'))
-    await waitFor(() => expect(resetField()).toHaveValue(''))
+    expect(within(lastDialog()).getByText(/reset the password of alice\?/i)).toBeInTheDocument()
+    await userEvent.click(within(lastDialog()).getByRole('button', { name: /cancel/i }))
+    expect(mockApi.resetPassword).not.toHaveBeenCalled()
+  })
+
+  it('resets the password and shows the generated one once', async () => {
+    mockApi.resetPassword = vi.fn().mockResolvedValue({ password: 'fresh-Gen_456' })
+    await expandAlice()
+    await userEvent.click(resetButton())
+    await userEvent.click(within(lastDialog()).getByRole('button', { name: /^reset password$/i }))
+
+    await waitFor(() => expect(mockApi.resetPassword).toHaveBeenCalledWith('alice'))
+    const reveal = await screen.findByRole('dialog', { name: 'New password for alice' })
+    expect(within(reveal).getByText('fresh-Gen_456')).toBeInTheDocument()
+
+    await userEvent.click(within(reveal).getByRole('button', { name: /i've copied it/i }))
+    expect(screen.queryByText('fresh-Gen_456')).not.toBeInTheDocument()
   })
 
   it('toasts when the reset fails', async () => {
     mockApi.resetPassword = vi.fn().mockRejectedValue(new Error('boom'))
     await expandAlice()
-    await userEvent.type(resetField(), 'correct-horse-battery')
     await userEvent.click(resetButton())
+    await userEvent.click(within(lastDialog()).getByRole('button', { name: /^reset password$/i }))
 
     await waitFor(() => expect(toastMessages()).toContain('Failed to reset password'))
   })
@@ -483,8 +402,6 @@ describe('UserManagementModal', () => {
     await waitFor(() => screen.getByRole('button', { name: /^add user$/i }))
     await userEvent.click(screen.getByRole('button', { name: /^add user$/i }))
     await userEvent.type(screen.getByLabelText(/username/i), 'newuser')
-    await userEvent.type(screen.getByLabelText(/^password /i), 'secure-pass-ok!')
-    await userEvent.type(screen.getByLabelText(/confirm password/i), 'secure-pass-ok!')
     await userEvent.click(screen.getByRole('button', { name: /create user/i }))
 
     await waitFor(() => expect(toastMessages()).toContain('Failed to create user'))

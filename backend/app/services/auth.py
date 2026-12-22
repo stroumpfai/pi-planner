@@ -57,6 +57,12 @@ def assert_password_policy(password: str, username: str) -> None:
         )
 
 
+def generate_password() -> str:
+    """A password for an account an admin creates or resets: as random as an API
+    key's secret (192 bits), so the human-choice policy above does not apply."""
+    return secrets.token_urlsafe(24)
+
+
 _ph = PasswordHasher(time_cost=2, memory_cost=19456, parallelism=1, hash_len=32, salt_len=16)
 
 

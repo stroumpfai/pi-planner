@@ -53,6 +53,21 @@ _ph = PasswordHasher(time_cost=2, memory_cost=19456, parallelism=1, hash_len=32,
 
 _APP_TERMS = {"piplanner", "pi-planner", "pi_planner", "piplan"}
 
+# The same blocklist the backend checks (app/services/auth.py).
+_COMMON_PASSWORDS_FILE = (
+    Path(__file__).resolve().parent.parent / "backend" / "app" / "data" / "common-passwords.txt"
+)
+
+
+def load_common_passwords() -> frozenset[str]:
+    """The blocklist, lower-cased. Only entries of 12+ characters can matter:
+    anything shorter fails the length rule first."""
+    try:
+        text = _COMMON_PASSWORDS_FILE.read_text(encoding="utf-8")
+    except OSError as exc:
+        sys.exit(f"Error: cannot read the common-passwords list {_COMMON_PASSWORDS_FILE}: {exc}")
+    return frozenset(line.strip().lower() for line in text.splitlines() if len(line.strip()) >= 12)
+
 DEFAULT_OUTPUT = os.getenv("USERS_FILE", str(Path(__file__).resolve().parent.parent / "config" / "users.json"))
 VALID_ROLES = ("admin", "editor", "reader")
 
@@ -61,7 +76,7 @@ def hash_password(plain: str) -> str:
     return _ph.hash(plain)
 
 
-def validate_password(password: str, username: str) -> str | None:
+def validate_password(password: str, username: str, common: frozenset[str]) -> str | None:
     """Return an error message, or None if the password is acceptable."""
     if len(password) < 12:
         return "Password must be at least 12 characters."
@@ -69,13 +84,16 @@ def validate_password(password: str, username: str) -> str | None:
         return "Password must not contain the username."
     if any(term in password.lower() for term in _APP_TERMS):
         return "Password must not relate to the application name (piplanner, piplan, …)."
+    if password.lower() in common:
+        return "This password is too commonly used, please choose a more unique one."
     return None
 
 
 def prompt_password(username: str) -> str:
+    common = load_common_passwords()
     while True:
         pw1 = getpass.getpass("Password (min 12 chars): ")
-        error = validate_password(pw1, username)
+        error = validate_password(pw1, username, common)
         if error:
             print(f"  ✗ {error}")
             continue

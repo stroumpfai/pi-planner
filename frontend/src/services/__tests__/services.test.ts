@@ -338,8 +338,8 @@ describe('usersApi', () => {
 
   it('create calls POST /users/', async () => {
     mockPost.mockResolvedValue({ data: {} } as never)
-    await usersApi.create({ username: 'u', password: 'p', role: 'reader' })
-    expect(mockPost).toHaveBeenCalledWith('/users/', { username: 'u', password: 'p', role: 'reader' })
+    await usersApi.create({ username: 'u', role: 'reader' })
+    expect(mockPost).toHaveBeenCalledWith('/users/', { username: 'u', role: 'reader' })
   })
 
   it('update calls PUT /users/:username', async () => {
@@ -355,9 +355,9 @@ describe('usersApi', () => {
   })
 
   it('resetPassword calls POST /users/:username/reset-password', async () => {
-    mockPost.mockResolvedValue({ data: {} } as never)
-    await usersApi.resetPassword('u', { new_password: 'newpassword12' })
-    expect(mockPost).toHaveBeenCalledWith('/users/u/reset-password', { new_password: 'newpassword12' })
+    mockPost.mockResolvedValue({ data: { password: 'generated' } } as never)
+    await expect(usersApi.resetPassword('u')).resolves.toEqual({ password: 'generated' })
+    expect(mockPost).toHaveBeenCalledWith('/users/u/reset-password')
   })
 
   it('changePassword calls POST /auth/change-password', async () => {

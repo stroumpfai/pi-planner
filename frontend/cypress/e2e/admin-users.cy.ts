@@ -24,30 +24,52 @@ describe('User management and RBAC', () => {
     })
   })
 
-  it('admin creates a reader account', () => {
+  it('admin creates a reader account, whose generated password logs in', () => {
     openUserManagement()
     cy.get('[role="dialog"]').within(() => {
       cy.contains('button', /add user/i).click()
       cy.get('#new-user-username').type('newreader')
       cy.get('#new-user-display-name').type('New Reader')
       cy.get('#new-user-role').select('reader')
-      cy.get('#new-user-password').type('correct-horse-battery')
-      cy.get('#new-user-confirm-password').type('correct-horse-battery')
+      cy.get('input[type="password"]').should('not.exist')
       cy.contains('button', /create user/i).click()
-      cy.contains('newreader').should('be.visible')
     })
+    cy.contains('[role="dialog"]', 'Password for newreader').within(() => {
+      cy.get('code').invoke('text').as('password', { type: 'static' })
+      cy.contains('button', /i've copied it/i).click()
+    })
+    cy.contains('[role="dialog"]', 'Password for newreader').should('not.exist')
+    cy.contains('newreader').should('be.visible')
+
+    cy.request('POST', '/api/v1/auth/logout')
+    cy.get<string>('@password').then((password) => cy.login('newreader', password))
+    cy.request('/api/v1/auth/me').its('body.username').should('eq', 'newreader')
   })
 
-  it('rejects a password that violates the policy', () => {
+  it('admin resets a password: the old one stops working, the new one logs in', () => {
+    cy.request('POST', '/api/v1/users/', { username: 'forgetful', role: 'reader' })
+      .its('body.password').as('oldPassword', { type: 'static' })
     openUserManagement()
-    cy.get('[role="dialog"]').within(() => {
-      cy.contains('button', /add user/i).click()
-      cy.get('#new-user-username').type('weakuser')
-      cy.get('#new-user-password').type('password')       // too short + blocklisted
-      cy.get('#new-user-confirm-password').type('password')
-      cy.contains('button', /create user/i).click()
+    cy.get('[role="dialog"]').contains('button', 'forgetful').click()
+    cy.get('[role="dialog"]').contains('button', /^Reset password$/).click()
+    cy.contains('[role="dialog"]', 'Reset the password of forgetful?')
+      .contains('button', /^Reset password$/).click()
+    cy.contains('[role="dialog"]', 'New password for forgetful').within(() => {
+      cy.get('code').invoke('text').as('newPassword', { type: 'static' })
+      cy.contains('button', /i've copied it/i).click()
     })
-    cy.contains(/at least 12|too common|password/i).should('be.visible')
+
+    cy.request('POST', '/api/v1/auth/logout')
+    cy.get<string>('@oldPassword').then((password) => {
+      cy.request({
+        method: 'POST',
+        url: '/api/v1/auth/login',
+        body: { username: 'forgetful', password },
+        failOnStatusCode: false,
+      }).its('status').should('eq', 401)
+    })
+    cy.get<string>('@newPassword').then((password) => cy.login('forgetful', password))
+    cy.request('/api/v1/auth/me').its('body.username').should('eq', 'forgetful')
   })
 
   // The single-writer rule is enforced per role: a reader can never take the lock.
@@ -55,11 +77,11 @@ describe('User management and RBAC', () => {
     cy.request('POST', '/api/v1/users/', {
       username: 'readonly',
       display_name: 'Read Only',
-      password: 'correct-horse-battery',
       role: 'reader',
+    }).its('body.password').then((password: string) => {
+      cy.request('POST', '/api/v1/auth/logout')
+      cy.login('readonly', password)
     })
-    cy.request('POST', '/api/v1/auth/logout')
-    cy.login('readonly', 'correct-horse-battery')
 
     cy.openProject('RBAC Test')
     cy.contains('Existing Feature').should('be.visible')

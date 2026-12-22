@@ -12,9 +12,10 @@ from app.schemas.absence import (
 from app.schemas.auth import (
     ChangePassword,
     LoginRequest,
-    PasswordReset,
+    PasswordIssued,
     TokenResponse,
     UserCreate,
+    UserCreated,
     UserResponse,
     UserUpdate,
 )
@@ -140,7 +141,7 @@ __all__ = [
     "GroupCreate", "GroupUpdate", "GroupResponse", "PlaceStoryRequest", "PlaceStoryResponse",
     "PBICreate", "PBIUpdate", "PBIResponse",
     "LoginRequest", "TokenResponse", "UserResponse",
-    "UserCreate", "UserUpdate", "PasswordReset", "ChangePassword",
+    "UserCreate", "UserCreated", "UserUpdate", "PasswordIssued", "ChangePassword",
     "EditLockResponse",
     "SnapshotCreate", "SnapshotDiffResponse", "SnapshotResponse",
     "ApiResponse", "ApiError",

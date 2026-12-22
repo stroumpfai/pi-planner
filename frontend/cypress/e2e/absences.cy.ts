@@ -300,11 +300,11 @@ describe('Absences', () => {
     cy.request('POST', '/api/v1/users/', {
       username: 'absence-reader',
       display_name: 'Absence Reader',
-      password: 'correct-horse-battery',
       role: 'reader',
+    }).its('body.password').then((password: string) => {
+      cy.request('POST', '/api/v1/auth/logout')
+      cy.login('absence-reader', password)
     })
-    cy.request('POST', '/api/v1/auth/logout')
-    cy.login('absence-reader', 'correct-horse-battery')
     cy.openTeam('Platform')
     teamTab('Absences').click()
 

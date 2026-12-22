@@ -7,12 +7,12 @@ from app.database import get_session
 from app.middleware.deps import require_admin
 from app.models.activity_log import ActorType
 from app.models.user import Role, User
-from app.schemas import PasswordReset, UserCreate, UserResponse, UserUpdate
+from app.schemas import PasswordIssued, UserCreate, UserCreated, UserResponse, UserUpdate
 from app.services import users as users_service
 from app.services.activity import log_activity
 from app.services.auth import (
-    assert_password_policy,
     delete_user_api_keys,
+    generate_password,
     hash_password,
     invalidate_all_sessions,
 )
@@ -37,18 +37,19 @@ async def create_user(
     body: UserCreate,
     db: Annotated[AsyncSession, Depends(get_session)],
     current_user: Annotated[User, Depends(require_admin)],
-) -> UserResponse:
+) -> UserCreated:
+    """Create an account with a server-generated password, returned once."""
     existing = await users_service.get(db, body.username)
     if existing:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail={"error": "USERNAME_TAKEN", "message": f"Username '{body.username}' is already taken"},
         )
-    assert_password_policy(body.password, body.username)
+    password = generate_password()
     user = await users_service.create(
         db,
         username=body.username,
-        password_hash=hash_password(body.password),
+        password_hash=hash_password(password),
         display_name=body.display_name,
         role=body.role,
     )
@@ -61,7 +62,7 @@ async def create_user(
         resource_id=body.username,
         details={"role": body.role.value, "display_name": body.display_name},
     )
-    return UserResponse.model_validate(user)
+    return UserCreated.model_validate({**UserResponse.model_validate(user).model_dump(), "password": password})
 
 
 @router.put("/{username}")
@@ -136,13 +137,14 @@ async def delete_user(
     )
 
 
-@router.post("/{username}/reset-password", status_code=status.HTTP_204_NO_CONTENT)
+@router.post("/{username}/reset-password")
 async def reset_password(
     username: str,
-    body: PasswordReset,
     db: Annotated[AsyncSession, Depends(get_session)],
     current_user: Annotated[User, Depends(require_admin)],
-) -> None:
+) -> PasswordIssued:
+    """Replace the user's password with a server-generated one, returned once,
+    and sign them out everywhere."""
     if username == current_user.username:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
@@ -151,9 +153,9 @@ async def reset_password(
     user = await users_service.get(db, username)
     if not user:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=_USER_NOT_FOUND)
-    assert_password_policy(body.new_password, username)
+    password = generate_password()
     await invalidate_all_sessions(db, username)
-    await users_service.set_password(db, username, hash_password(body.new_password))
+    await users_service.set_password(db, username, hash_password(password))
     await log_activity(
         db,
         actor_type=ActorType.human,
@@ -162,3 +164,4 @@ async def reset_password(
         resource_type="user",
         resource_id=username,
     )
+    return PasswordIssued(password=password)

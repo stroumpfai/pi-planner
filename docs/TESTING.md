@@ -261,7 +261,7 @@ drag, the review panel). `csv-refresh.cy.ts` lists the three it handed down.
 | `sprint-cadence` / `add-remove-sprint` | A project's sprints per increment, sprint length and increment name; a Quarter project from creation to a group a shorter Quarter cannot hold; a 26-sprint increment used at its far end; adding a sprint and removing the last one behind its preview |
 | `snapshots-and-states` | Snapshot create and restore; State lists add, separation, guarded delete |
 | `snapshot-diff` | The server-rendered diff page in a browser, and its auto-refresh |
-| `admin-users` | User management, password policy, reader and editor RBAC |
+| `admin-users` | User management, generated passwords on create and reset, reader and editor RBAC |
 | `api-keys` | Issue, reveal, cycle and revoke an API key |
 | `teams` | Team CRUD from the home page, empty state, duplicate name, a project and a team of the same name |
 | `team-members` | Add a member with a working pattern or for absences only, contract changes from a date, reorder, delete warning, duplicate name |

@@ -78,7 +78,7 @@ For a full stack including the MCP server:
 
 `config/users.json` is read **once**, on first boot, when the database contains no users. After that it is never consulted again. It must contain argon2id password hashes — plain-text passwords are rejected at startup.
 
-The easiest way to create the file is with the provided script, which prompts interactively, validates the password, and writes the correct hash:
+The easiest way to create the file is with the provided script, which prompts interactively, validates the password (length, username, app name, and the common-passwords list), and writes the correct hash:
 
 ```bash
 mkdir -p config data

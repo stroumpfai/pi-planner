@@ -82,7 +82,10 @@ export interface paths {
         /** List Users */
         get: operations["list_users_api_v1_users__get"];
         put?: never;
-        /** Create User */
+        /**
+         * Create User
+         * @description Create an account with a server-generated password, returned once.
+         */
         post: operations["create_user_api_v1_users__post"];
         delete?: never;
         options?: never;
@@ -117,7 +120,11 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Reset Password */
+        /**
+         * Reset Password
+         * @description Replace the user's password with a server-generated one, returned once,
+         *     and sign them out everywhere.
+         */
         post: operations["reset_password_api_v1_users__username__reset_password_post"];
         delete?: never;
         options?: never;
@@ -5545,10 +5552,13 @@ export interface components {
             /** Iteration Path */
             iteration_path?: string | null;
         };
-        /** PasswordReset */
-        PasswordReset: {
-            /** New Password */
-            new_password: string;
+        /**
+         * PasswordIssued
+         * @description A password the server generated on reset. Shown once: only its hash is kept.
+         */
+        PasswordIssued: {
+            /** Password */
+            password: string;
         };
         /**
          * PatternChangeAdd
@@ -7485,6 +7495,31 @@ export interface components {
             /** Display Name */
             display_name?: string | null;
             role: components["schemas"]["Role"];
+        };
+        /**
+         * UserCreated
+         * @description The new account, with the password the server generated for it. Shown once:
+         *     only its hash is kept.
+         */
+        UserCreated: {
+            /** Username */
+            username: string;
+            /** Display Name */
+            display_name: string | null;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "admin" | "editor" | "reader";
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Last Login At */
+            last_login_at: string | null;
+            /** Password Changed At */
+            password_changed_at: string | null;
             /** Password */
             password: string;
         };
@@ -7737,7 +7772,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["UserResponse"];
+                    "application/json": components["schemas"]["UserCreated"];
                 };
             };
             /** @description Validation Error */
@@ -7830,18 +7865,16 @@ export interface operations {
                 pi_session?: string | null;
             };
         };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PasswordReset"];
-            };
-        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
-            204: {
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["PasswordIssued"];
+                };
             };
             /** @description Validation Error */
             422: {

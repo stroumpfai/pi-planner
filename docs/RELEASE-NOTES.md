@@ -51,6 +51,11 @@
 - The "sprints differ from the team" warning on a project's home-page card now shows its tooltip, naming the team, and a click opens that team's Projects tab, where Update projects resolves it; it used to open the project. Inside a project, the PI list marks each PI whose sprints differ, with the count
 - Every open/close toggle is the same grey triangle; the swimlane toggle no longer shows as a blue Play emoji on Windows and macOS
 
+### User management
+
+- Add User no longer asks for a password, and Reset password no longer takes one: the app generates a strong random password and shows it once, to copy and hand over. Reset password asks first, and signs the user out everywhere
+- scripts/create_admin.py now also refuses a password from the common-passwords list, as the app does
+
 # 1.15.5 — 2026-12-21
 
 ### Planning cadence

@@ -255,8 +255,7 @@ async def test_deleting_a_user_deletes_their_keys_for_good(client, db, mcp_secre
 
     The user's activity outlives the keys: entries keep who acted, not which key.
     """
-    password = "Unrelated-Strong-Passphrase-42"  # noqa: S105
-    await client.post("/api/v1/users/", json={"username": "carol", "role": "editor", "password": password})
+    await client.post("/api/v1/users/", json={"username": "carol", "role": "editor"})
     created = (
         await client.post(f"{_KEYS_URL}/admin/keys", json={"username": "carol", "name": "MCP"})
     ).json()
@@ -264,7 +263,7 @@ async def test_deleting_a_user_deletes_their_keys_for_good(client, db, mcp_secre
     await log_activity(db, actor_type=ActorType.mcp_bot, actor_username="carol", api_key_id=created["id"], action="x")
 
     assert (await client.delete("/api/v1/users/carol")).status_code == 204
-    await client.post("/api/v1/users/", json={"username": "carol", "role": "admin", "password": password})
+    await client.post("/api/v1/users/", json={"username": "carol", "role": "admin"})
 
     resp = await client.post(
         f"{_KEYS_URL}/admin/verify",

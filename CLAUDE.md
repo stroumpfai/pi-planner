@@ -69,11 +69,17 @@ The backend accepts two authentication paths on every protected endpoint:
 
 Both paths are handled transparently by `get_current_user` in `backend/app/middleware/deps.py`.
 
-### Password Policy (enforced on both frontend and backend)
-- Minimum 12 characters
-- Must not contain the username
-- Must not relate to the app name (`piplanner`, `piplan`, etc.)
-- Must not appear in the 1M common-passwords list (`backend/data/common-passwords.txt`)
+### Passwords
+- **Admin-issued passwords are generated, never typed**: creating a user (`POST /users/`) and
+  resetting one (`POST /users/{username}/reset-password`) take no password; the server generates
+  one with `secrets.token_urlsafe(24)` (`generate_password()`, like an API key's secret) and returns
+  it once — the UI shows it in a copy-once dialog. Not stored, not logged. No forced change at first login
+- **Chosen passwords** — self-service Change Password and `scripts/create_admin.py` — must pass the
+  policy, on both frontend and backend:
+  - Minimum 12 characters
+  - Must not contain the username
+  - Must not relate to the app name (`piplanner`, `piplan`, etc.)
+  - Must not appear in the common-passwords list (`backend/app/data/common-passwords.txt`)
 - Hashing: **argon2id** (`argon2-cffi`) — never bcrypt, never plain text
 
 ---
