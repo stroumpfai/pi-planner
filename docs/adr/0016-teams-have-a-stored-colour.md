@@ -23,4 +23,4 @@ The home page tells teams apart by colour (`spec/teams.md` §7.0). A project car
 - This is the first purely visual attribute on a domain entity. A future one should follow the same rule: store a key and let the frontend own the look.
 - The palette appears in four places that must agree: the `TeamColor` literal in `backend/app/schemas/team.py`, the migration's back-fill list as of its date, `mcp_server/tools/teams.py`, and `teamColors.ts`. The MCP contract test and the frontend's palette test check the last two against the first.
 
-> **Amended by ADR 0029:** the palette has twelve keys, and the colour also marks the cards a team owns. The decisions here stand; for the keys, how they look and the four places that must agree, read ADR 0029.
+> **Amended by ADR 0029:** the palette has twelve keys, `amber` and `lime` are now `ochre` and `olive`, and the colour also marks the cards a team owns. The decisions here stand; for the keys, how they look and the four places that must agree, read ADR 0029.

@@ -7030,7 +7030,7 @@ export interface components {
              */
             normal_day_hours?: number;
             /** Color */
-            color?: ("indigo" | "teal" | "pink" | "amber" | "sky" | "violet" | "lime" | "rose" | "green" | "orange" | "wine" | "slate") | null;
+            color?: ("indigo" | "teal" | "pink" | "ochre" | "sky" | "violet" | "olive" | "rose" | "green" | "orange" | "wine" | "slate") | null;
         };
         /** TeamHolidayEntry */
         TeamHolidayEntry: {
@@ -7096,7 +7096,7 @@ export interface components {
              * Color
              * @enum {string}
              */
-            color: "indigo" | "teal" | "pink" | "amber" | "sky" | "violet" | "lime" | "rose" | "green" | "orange" | "wine" | "slate";
+            color: "indigo" | "teal" | "pink" | "ochre" | "sky" | "violet" | "olive" | "rose" | "green" | "orange" | "wine" | "slate";
             /** Forecast Sprints */
             forecast_sprints: number;
             /**
@@ -7359,7 +7359,7 @@ export interface components {
              * Color
              * @enum {string}
              */
-            color: "indigo" | "teal" | "pink" | "amber" | "sky" | "violet" | "lime" | "rose" | "green" | "orange" | "wine" | "slate";
+            color: "indigo" | "teal" | "pink" | "ochre" | "sky" | "violet" | "olive" | "rose" | "green" | "orange" | "wine" | "slate";
             /** Forecast Sprints */
             forecast_sprints: number;
             /**
@@ -7418,7 +7418,7 @@ export interface components {
             /** Normal Day Hours */
             normal_day_hours?: number | null;
             /** Color */
-            color?: ("indigo" | "teal" | "pink" | "amber" | "sky" | "violet" | "lime" | "rose" | "green" | "orange" | "wine" | "slate") | null;
+            color?: ("indigo" | "teal" | "pink" | "ochre" | "sky" | "violet" | "olive" | "rose" | "green" | "orange" | "wine" | "slate") | null;
             /** Forecast Sprints */
             forecast_sprints?: number | null;
         };

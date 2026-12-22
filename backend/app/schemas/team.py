@@ -16,9 +16,12 @@ MAX_TEAMS = 50
 #
 # Twelve, one per team a project can take (ADR 0028). The last four were appended:
 # the order is the order ``least_used_color`` hands them out in, so the first eight
-# teams of an installation still get the colours they always did.
+# teams of an installation still get the colours they always did. ``ochre`` and
+# ``olive`` were ``amber`` and ``lime`` until the retuned colours stopped looking
+# like those names; only a team file may still say the old ones
+# (``services.team_colors.LEGACY_TEAM_COLORS``).
 TeamColor = Literal[
-    "indigo", "teal", "pink", "amber", "sky", "violet", "lime", "rose",
+    "indigo", "teal", "pink", "ochre", "sky", "violet", "olive", "rose",
     "green", "orange", "wine", "slate",
 ]
 TEAM_COLORS: tuple[str, ...] = get_args(TeamColor)

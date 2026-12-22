@@ -470,7 +470,7 @@ async def test_holidays_tools_all_registered():
 async def test_team_tools_accept_only_the_palette_colours():
     # Must match backend/app/schemas/team.py TeamColor, in order.
     palette = [
-        "indigo", "teal", "pink", "amber", "sky", "violet", "lime", "rose",
+        "indigo", "teal", "pink", "ochre", "sky", "violet", "olive", "rose",
         "green", "orange", "wine", "slate",
     ]
     for tool in ("create_team", "update_team"):

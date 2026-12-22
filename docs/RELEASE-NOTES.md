@@ -23,7 +23,8 @@
 - Removing a team from a project that other teams serve too takes its Available out of the sprints and hands its items to the team whose area path now covers them, else their feature's team or the default team; the dialog says how many. If it was the default team, the oldest team left becomes the default. A closed increment keeps its Available
 - MCP: features and PBIs take team_id; list_project_teams lists a project's teams; assign_project and update_assignment take area_paths and is_default; update_sprint and set_sprint_capacities take team_id
 - Not yet per team: the PI team report shows the default team, and the forecast PNG shows all teams together
-- Teams have twelve colours to choose from, up from eight, so every team of a project can have its own. The colours are tuned to stay apart for people with a colour-vision deficiency, in light and dark mode; existing teams keep their colour key, and some colours look darker than before
+- Teams have twelve colours to choose from, up from eight, so every team of a project can have its own. The colours are tuned to stay apart for people with a colour-vision deficiency, in light and dark mode; some colours look darker than before
+- Two colours are renamed to match how they now look: Amber is Ochre and Lime is Olive. Teams that had them keep the same colour under the new name, and a team file exported earlier imports with it. MCP: create_team and update_team take ochre and olive, no longer amber and lime
 - The left strip of every feature, story and group card shows the team that owns it, on the board, in the backlog column and on the Backlog page. A dashed grey strip means no team. The team's name is in the card's tooltip. Cards are no longer coloured by feature
 - A group card takes its feature's team; a dot marks each story in it that another team owns
 - Assign project and Edit Team say when two teams of one project have the same colour, and name them. Nothing is refused

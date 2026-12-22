@@ -432,6 +432,22 @@ async def test_a_file_without_a_known_colour_gets_a_fresh_pick(client: AsyncClie
     assert teams == {"Existing": "indigo", "Old file": "teal", "Odd file": "pink"}
 
 
+@pytest.mark.asyncio
+async def test_a_file_from_before_the_rename_keeps_its_colour(client: AsyncClient):
+    """``amber`` and ``lime`` are ``ochre`` and ``olive`` now (ADR 0029)."""
+    for name, old in [("Was amber", "amber"), ("Was lime", "lime")]:
+        resp = await client.post(_TEAMS + "/import", files=[_upload(_make_export_payload(name, color=old))])
+        assert resp.status_code == 201, resp.text
+    teams = {t["name"]: t["color"] for t in (await client.get(_TEAMS)).json()}
+    assert teams == {"Was amber": "ochre", "Was lime": "olive"}
+
+
+@pytest.mark.parametrize("old", ["amber", "lime"])
+@pytest.mark.asyncio
+async def test_the_api_refuses_the_old_colour_keys(client: AsyncClient, old: str):
+    assert (await client.post(_TEAMS, json={"name": "Old key", "color": old})).status_code == 422
+
+
 # ── Forecast window (spec/achievement-forecast.md §3.4) ──────────────────────
 
 @pytest.mark.asyncio

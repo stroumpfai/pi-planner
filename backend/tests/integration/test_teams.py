@@ -559,10 +559,10 @@ async def test_new_teams_get_distinct_colours_unless_one_is_chosen(client):
 async def test_a_teams_colour_can_be_changed_and_unknown_colours_are_refused(client):
     team = await _create(client, "Platform")
     resp = await client.patch(
-        f"{_URL}/{team['system_id']}", json={"color": "lime"}, headers=_if_match(await _etag(client, team["system_id"]))
+        f"{_URL}/{team['system_id']}", json={"color": "olive"}, headers=_if_match(await _etag(client, team["system_id"]))
     )
     assert resp.status_code == 200, resp.text
-    assert resp.json()["color"] == "lime"
+    assert resp.json()["color"] == "olive"
 
     bad = await client.patch(
         f"{_URL}/{team['system_id']}", json={"color": "#ff0000"},

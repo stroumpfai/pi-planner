@@ -377,6 +377,35 @@ def test_team_colours_are_back_filled_in_creation_order(tmp_path):
     assert colours == {"First": "indigo", "Second": "teal", "Third": "pink"}
 
 
+def test_two_team_colours_are_renamed_and_the_downgrade_puts_them_back(tmp_path):
+    """``amber`` → ``ochre``, ``lime`` → ``olive``; every other key is left alone (ADR 0029)."""
+    db_path = tmp_path / "renamed.sqlite"
+    _alembic("c3d4e5f6a7b9", db_path)  # head before the rename
+
+    before = {"Amber": "amber", "Lime": "lime", "Pink": "pink", "Slate": "slate"}
+    with sqlite3.connect(db_path) as conn:
+        for name, colour in before.items():
+            conn.execute(
+                "INSERT INTO teams (system_id, name, normal_day_hours, color, created_at, modified_at)"
+                f" VALUES ('t-{colour}', '{name}', 8.0, '{colour}', '2026-12-01 12:00:00', '2026-12-01 12:00:00')"
+            )
+
+    def colours() -> dict[str, str]:
+        with sqlite3.connect(db_path) as conn:
+            return dict(conn.execute("SELECT name, color FROM teams").fetchall())
+
+    _alembic("d4e5f6a7b9c1", db_path)
+    assert colours() == {"Amber": "ochre", "Lime": "olive", "Pink": "pink", "Slate": "slate"}
+
+    env = {**os.environ, "DATABASE_URL": f"sqlite+aiosqlite:///{db_path}"}
+    result = subprocess.run(
+        [sys.executable, "-m", "alembic", "downgrade", "c3d4e5f6a7b9"],
+        cwd=BACKEND_DIR, env=env, capture_output=True, text=True,
+    )
+    assert result.returncode == 0, result.stderr
+    assert colours() == before
+
+
 def test_unassigned_features_are_marked_as_placeholders(tmp_path):
     """Only an ID-less "Unassigned" is the import's old placeholder (ADR 0017)."""
     db_path = tmp_path / "placeholders.sqlite"

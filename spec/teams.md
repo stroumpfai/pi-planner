@@ -37,7 +37,7 @@ PBIs to members, and importing holiday calendars from an external source. `role`
 | `name` | Required, max 100 chars, unique across the instance |
 | `description` | Optional, max 2000 chars |
 | `normal_day_hours` | Float 1.0–24.0, default 8.0 — the divisor that turns hours into days (§5.2) |
-| `color` | One of twelve palette keys (`indigo`, `teal`, `pink`, `amber`, `sky`, `violet`, `lime`, `rose`, `green`, `orange`, `wine`, `slate`). Omitted on create → the least-used key. Marks the team on the home page (§7.0, ADR 0016) and on the cards it owns (§6.1, ADR 0029) |
+| `color` | One of twelve palette keys (`indigo`, `teal`, `pink`, `ochre`, `sky`, `violet`, `olive`, `rose`, `green`, `orange`, `wine`, `slate`). Omitted on create → the least-used key. `ochre` and `olive` were `amber` and `lime`; only a team file exported before the rename may still say so, and imports in its colour. Marks the team on the home page (§7.0, ADR 0016) and on the cards it owns (§6.1, ADR 0029) |
 | `created_at` / `modified_at` | Timestamps |
 
 Teams are **not** planning items: the dual-ID system (§2.2 of the product spec) does not

@@ -14,7 +14,7 @@ describe('team colours', () => {
   })
 
   it('keep the original eight first, so existing teams and the automatic pick are unchanged', () => {
-    expect(TEAM_COLORS.slice(0, 8)).toEqual(['indigo', 'teal', 'pink', 'amber', 'sky', 'violet', 'lime', 'rose'])
+    expect(TEAM_COLORS.slice(0, 8)).toEqual(['indigo', 'teal', 'pink', 'ochre', 'sky', 'violet', 'olive', 'rose'])
     expect(TEAM_COLORS.slice(8)).toEqual(['green', 'orange', 'wine', 'slate'])
   })
 
