@@ -1,4 +1,4 @@
-FROM python:3.12-slim
+FROM python:3.14-slim
 
 # Place the package under /code/mcp_server so that pyproject.toml's
 # `where = [".."]` resolves to /code and finds the mcp_server package.

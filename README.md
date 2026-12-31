@@ -6,10 +6,10 @@ A single-tenant, browser-based PI Planning tool for Product Owners and Product M
 
 ## Quick Start (local development)
 
-**Backend** (Python 3.11+):
+**Backend** (Python 3.14 — with no system 3.14, `uv venv --seed -p 3.14 venv` makes the venv):
 ```bash
 cd backend
-python -m venv venv && source venv/bin/activate
+python3.14 -m venv venv && source venv/bin/activate
 pip install -e ".[dev]" -c requirements-lock.txt
 cp .env.example .env   # edit as needed
 alembic upgrade head
@@ -82,7 +82,7 @@ The easiest way to create the file is with the provided script, which prompts in
 
 ```bash
 mkdir -p config data
-cd backend && python -m venv venv && source venv/bin/activate && pip install -e ".[dev]" -c requirements-lock.txt && cd ..
+cd backend && python3.14 -m venv venv && source venv/bin/activate && pip install -e ".[dev]" -c requirements-lock.txt && cd ..
 python scripts/create_admin.py
 ```
 

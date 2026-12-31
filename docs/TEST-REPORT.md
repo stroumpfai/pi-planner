@@ -19,8 +19,7 @@
 | End-to-end (Cypress) | 156 across 27 specs | n/a — journey coverage | `npm run e2e` |
 
 Backend and MCP figures are lines + branches; the frontend figure is statements
-(its branch figure is in the Vitest output). The backend's daily gate in
-`check.sh` measures lines only, for speed — see `backend/coverage-branch.ini`.
+(its branch figure is in the Vitest output).
 
 Coverage gates are enforced by the runners themselves: 93% for the backend
 (`backend/pyproject.toml`), 95% for the MCP server, and 88% statements / 80%

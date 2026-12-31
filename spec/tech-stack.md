@@ -214,7 +214,7 @@
   - Async-first (good for I/O-bound operations like SSE)
   - Fast performance (benchmarks show ~2x faster than Flask)
   - Modern, well-maintained
-- **Version**: Python 3.11+ (recommended 3.12)
+- **Version**: Python 3.14
 - **Package**: `fastapi`
 
 ### 2.2 Database
@@ -387,7 +387,7 @@ dev = [
 **Required:**
 - Node.js 18+ (for frontend)
 - npm 9+ (comes with Node)
-- Python 3.11+ (for backend)
+- Python 3.14 (for backend)
 
 **Optional (but recommended):**
 - Docker (for consistent environment)
@@ -639,7 +639,7 @@ gunicorn app.main:app -w 4 -k uvicorn.workers.UvicornWorker -b 0.0.0.0:8000
 - Type definitions: Use @types/* packages
 
 ### Backend
-- Python version: Lock to 3.12.x
+- Python version: Lock to 3.14.x
 - SQLAlchemy: Follow 2.0 patterns (async/await)
 - Alembic: Keep in sync with SQLAlchemy
 
@@ -681,7 +681,7 @@ gunicorn app.main:app -w 4 -k uvicorn.workers.UvicornWorker -b 0.0.0.0:8000
 | **Drag-drop** | dnd-kit | 8.0+ |
 | **Testing** | Vitest + Cypress | 0.34+ / 13+ |
 | **Backend** | FastAPI | 0.104+ |
-| **Python** | Python | 3.11+ |
+| **Python** | Python | 3.14 |
 | **Database** | SQLite 3 | Latest |
 | **ORM** | SQLAlchemy | 2.0+ |
 | **Migrations** | Alembic | 1.12+ |

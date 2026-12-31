@@ -1,12 +1,12 @@
 # PI Planning — Backend
 
-Python 3.11+ / FastAPI / SQLAlchemy 2.0 / SQLite / Alembic.
+Python 3.14 / FastAPI / SQLAlchemy 2.0 / SQLite / Alembic.
 
 ## Setup
 
 ```bash
-python -m venv venv && source venv/bin/activate
-pip install -e ".[dev]"
+python3.14 -m venv venv && source venv/bin/activate   # or: uv venv --seed -p 3.14 venv
+pip install -e ".[dev]" -c requirements-lock.txt
 cp .env.example .env
 alembic upgrade head
 uvicorn app.main:app --reload --port 8000

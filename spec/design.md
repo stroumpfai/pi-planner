@@ -21,7 +21,7 @@ Single-tenant, browser-based web application. React frontend communicates with a
 | HTTP client | axios | 1.4+ |
 | Unit/integration tests | Vitest | 0.34+ |
 | E2E tests | Cypress | 13+ |
-| Backend framework | Python + FastAPI | 3.11+ / 0.104+ |
+| Backend framework | Python + FastAPI | 3.14 / 0.104+ |
 | Database | SQLite 3 | Latest |
 | ORM | SQLAlchemy (async) | 2.0+ |
 | Migrations | Alembic | 1.12+ |

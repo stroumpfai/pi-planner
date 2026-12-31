@@ -37,7 +37,7 @@ note_failure() { FAILED=1; }
 echo "==> backend (pytest)"
 BACKEND_PY="$ROOT/backend/venv/bin/python"
 if [[ -x "$BACKEND_PY" ]]; then
-  (cd "$ROOT/backend" && "$BACKEND_PY" -m pytest tests/ -q -n auto --cov=app --cov-config=coverage-branch.ini --cov-report=term) \
+  (cd "$ROOT/backend" && "$BACKEND_PY" -m pytest tests/ -q -n auto --cov=app --cov-report=term) \
     >"$TMP/backend.txt" 2>&1 || note_failure
 else
   echo "backend venv missing at $BACKEND_PY" >"$TMP/backend.txt"; note_failure
@@ -167,8 +167,7 @@ cat > "$OUT" <<REPORT
 End-to-end run: $E2E_STATUS${E2E_DETAIL:+ — $E2E_DETAIL}.
 
 Backend and MCP figures are lines + branches; the frontend figure is statements
-(its branch figure is in the Vitest output). The backend's daily gate in
-\`check.sh\` measures lines only, for speed — see \`backend/coverage-branch.ini\`.
+(its branch figure is in the Vitest output).
 
 Coverage gates are enforced by the runners themselves: 93% for the backend
 (\`backend/pyproject.toml\`), 95% for the MCP server, and 88% statements / 80%

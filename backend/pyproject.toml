@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 name = "pi-planning-backend"
 version = "0.1.0"
 description = "PI Planning Web Application — Backend API"
-requires-python = ">=3.12"
+requires-python = ">=3.14"
 dependencies = [
     "fastapi>=0.138.1",
     "uvicorn>=0.49.0",
@@ -62,7 +62,10 @@ filterwarnings = [
 addopts = "--cov=app --cov-fail-under=93"
 
 [tool.coverage.run]
+# sysmon is the fast tracer; since Python 3.14 it measures branches too, including
+# the code SQLAlchemy runs inside its async greenlets.
 core = "sysmon"
+branch = true
 source = ["app"]
 
 [tool.coverage.report]
@@ -84,7 +87,7 @@ select = ["E", "F", "I", "DTZ"]
 "tests/unit/test_schema_serialization.py" = ["DTZ001"]
 
 [tool.mypy]
-python_version = "3.12"
+python_version = "3.14"
 strict = true
 ignore_missing_imports = true
 # Without this, mypy reads `Field(None, ...)` as a required argument and reports

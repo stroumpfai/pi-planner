@@ -7,7 +7,7 @@ COPY frontend/ ./
 RUN npm run build
 
 # ── Stage 2: Production image ──────────────────────────────────────────────────
-FROM python:3.12-slim
+FROM python:3.14-slim
 
 ARG APP_VERSION=1.16.0
 LABEL version="${APP_VERSION}"

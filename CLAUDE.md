@@ -93,7 +93,7 @@ Both paths are handled transparently by `get_current_user` in `backend/app/middl
 | **UI** | Radix UI + Tailwind CSS | Unstyled components + utility-first styling |
 | **Drag-Drop** | dnd-kit | Feature→Swimlane, Group→Sprint, Swimlane reorder, direct story placement |
 | **Testing** | Vitest + Cypress | Unit/integration (Vitest), E2E (Cypress) |
-| **Backend** | Python 3.11+ + FastAPI | Async, type-safe with Pydantic v2 |
+| **Backend** | Python 3.14 + FastAPI | Async, type-safe with Pydantic v2 |
 | **Database** | SQLite 3 | File-based at `/data/db.sqlite` (container) or `~/.pi-planning/db.sqlite` (local) |
 | **ORM** | SQLAlchemy 2.0 + Alembic | Async ORM, migrations |
 | **Real-time** | Server-Sent Events (SSE) | One-way push to all connected clients |
@@ -227,7 +227,7 @@ pi-planner/
 ### Backend Setup
 ```bash
 cd backend
-python -m venv venv
+python3.14 -m venv venv  # no system 3.14? uv venv --seed -p 3.14 venv (--seed: pylock.sh needs pip)
 source venv/bin/activate
 pip install -e ".[dev]" -c requirements-lock.txt
 cp .env.example .env      # set SECRET_KEY to anything non-default

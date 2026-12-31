@@ -152,15 +152,14 @@ it from about 3 min to about 30s. Each test builds its own in-memory SQLite engi
 so tests share no state across workers; keep it that way. Plain `pytest tests/`
 still runs serially, which is cheaper for a single file.
 
-⚠️ **The daily backend figure is lines only.** `check.sh` measures with
-`core = "sysmon"`, which is fast but cannot see branches on Python 3.12.
-`test-report.sh` measures lines + branches through `backend/coverage-branch.ini`
-(the C tracer with `concurrency = greenlet` — without the greenlet setting it
-misses everything SQLAlchemy runs async and under-reports by ~25 points). For a
-list of untested branches:
+The backend figure is lines + branches, measured with `core = "sysmon"`: fast, and
+since Python 3.14 it sees branches too, including the code SQLAlchemy runs inside
+its async greenlets. (On 3.12 it could not, which is why an older C-tracer config
+with `concurrency = greenlet` existed; without that setting the C tracer misses
+everything SQLAlchemy runs async.) For a list of untested branches:
 
 ```bash
-cd backend && venv/bin/pytest tests/ -q --cov-config=coverage-branch.ini --cov-report=term-missing:skip-covered
+cd backend && venv/bin/pytest tests/ -q -n auto --cov-report=term-missing:skip-covered
 ```
 
 ### MCP server

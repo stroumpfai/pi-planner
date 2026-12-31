@@ -9,7 +9,7 @@ include = ["mcp_server*"]
 [project]
 name = "pi-planner-mcp"
 version = "0.1.0"
-requires-python = ">=3.12"
+requires-python = ">=3.14"
 dependencies = [
     # A fastmcp major is a migration, not a bump: 3 -> 4 moved the MCP SDK to 2.x
     # and changed auth behaviour (plan-mcp-update.md). Lift <5 deliberately.
