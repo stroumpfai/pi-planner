@@ -8,6 +8,8 @@ import os
 import sqlite3
 import subprocess
 import sys
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 
 import pytest
@@ -17,6 +19,19 @@ _PREVIOUS_REVISION = "d8e9f0a1b2c3"  # head before user timestamps were added
 
 # created_at / modified_at are SQLAlchemy-side defaults, so raw SQL has to supply them.
 _NOW = "2026-08-30 12:00:00"
+
+
+@contextmanager
+def _db(db_path: Path) -> Iterator[sqlite3.Connection]:
+    """Like `with sqlite3.connect(...)`, which commits or rolls back but never closes:
+    an open connection left to the garbage collector raises ResourceWarning on
+    Python 3.13+, and the suite turns warnings into errors."""
+    conn = sqlite3.connect(db_path)
+    try:
+        with conn:
+            yield conn
+    finally:
+        conn.close()
 
 
 def _insert_team(system_id: str, name: str) -> str:
@@ -44,7 +59,7 @@ def _alembic(target: str, db_path: Path) -> None:
 
 def _columns(db_path: Path, table: str) -> dict[str, bool]:
     """Column name → nullable."""
-    with sqlite3.connect(db_path) as conn:
+    with _db(db_path) as conn:
         return {row[1]: not row[3] for row in conn.execute(f"PRAGMA table_info({table})")}
 
 
@@ -62,7 +77,7 @@ def test_upgrade_backfills_created_at_for_existing_rows(tmp_path):
     db_path = tmp_path / "backfill.sqlite"
     _alembic(_PREVIOUS_REVISION, db_path)
 
-    with sqlite3.connect(db_path) as conn:
+    with _db(db_path) as conn:
         conn.execute(
             "INSERT INTO users (username, password_hash, display_name, role) VALUES (?, ?, ?, ?)",
             ("legacy", "$argon2id$fake", None, "admin"),
@@ -70,7 +85,7 @@ def test_upgrade_backfills_created_at_for_existing_rows(tmp_path):
 
     _alembic("head", db_path)
 
-    with sqlite3.connect(db_path) as conn:
+    with _db(db_path) as conn:
         row = conn.execute(
             "SELECT created_at, last_login_at, password_changed_at FROM users WHERE username = 'legacy'"
         ).fetchone()
@@ -85,7 +100,7 @@ def test_rename_preserves_sprint_budget_values(tmp_path):
     db_path = tmp_path / "rename.sqlite"
     _alembic("e2f3a4b5c6d7", db_path)  # head before the rename
 
-    with sqlite3.connect(db_path) as conn:
+    with _db(db_path) as conn:
         conn.execute(
             "INSERT INTO projects (system_id, name, effort_unit, created_at, modified_at)"
             f" VALUES ('p1', 'P', 'pts', '{_NOW}', '{_NOW}')"
@@ -104,7 +119,7 @@ def test_rename_preserves_sprint_budget_values(tmp_path):
     columns = _columns(db_path, "sprints")
     assert "available" in columns
     assert "capacity" not in columns
-    with sqlite3.connect(db_path) as conn:
+    with _db(db_path) as conn:
         assert conn.execute("SELECT available FROM sprints WHERE system_id = 's1'").fetchone()[0] == 34
 
 
@@ -112,7 +127,7 @@ def test_upgrade_head_creates_team_tables(tmp_path):
     db_path = tmp_path / "teams.sqlite"
     _alembic("head", db_path)
 
-    with sqlite3.connect(db_path) as conn:
+    with _db(db_path) as conn:
         tables = {row[0] for row in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
     assert {
         "teams", "team_members", "member_pattern_versions",
@@ -131,7 +146,7 @@ def test_team_and_member_names_are_case_insensitively_unique(tmp_path):
     db_path = tmp_path / "unique.sqlite"
     _alembic("head", db_path)
 
-    with sqlite3.connect(db_path) as conn:
+    with _db(db_path) as conn:
         conn.execute(_insert_team("t1", "Platform"))
         with pytest.raises(sqlite3.IntegrityError):
             conn.execute(_insert_team("t2", "platform"))
@@ -146,13 +161,13 @@ def test_existing_members_still_count_towards_capacity_after_upgrade(tmp_path):
     db_path = tmp_path / "counts.sqlite"
     _alembic("f7a1c2d3e4b5", db_path)  # head before the flag was added
 
-    with sqlite3.connect(db_path) as conn:
+    with _db(db_path) as conn:
         conn.execute(_insert_team("t1", "Platform"))
         conn.execute(_insert_member("m1", "t1", "Alice", 0))
 
     _alembic("head", db_path)
 
-    with sqlite3.connect(db_path) as conn:
+    with _db(db_path) as conn:
         row = conn.execute(
             "SELECT counts_towards_capacity FROM team_members WHERE system_id = 'm1'"
         ).fetchone()
@@ -169,7 +184,7 @@ def test_existing_items_get_no_completion_date_on_upgrade(tmp_path):
 
     columns = _columns(db_path, "pbis")
     assert "completed_on" in columns
-    with sqlite3.connect(db_path) as conn:
+    with _db(db_path) as conn:
         indexes = {row[1] for row in conn.execute("PRAGMA index_list('pbis')")}
     assert "idx_pbis_completed_on" in indexes
 
@@ -187,7 +202,7 @@ def test_upgrade_head_creates_holiday_calendar_tables(tmp_path):
     db_path = tmp_path / "holidays.sqlite"
     _alembic("head", db_path)
 
-    with sqlite3.connect(db_path) as conn:
+    with _db(db_path) as conn:
         tables = {row[0] for row in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
         assert {
             "holiday_calendars", "holiday_entries", "team_holiday_calendars", "holiday_exceptions",
@@ -206,7 +221,7 @@ def test_upgrade_head_creates_holiday_calendar_tables(tmp_path):
         cwd=BACKEND_DIR, env=env, capture_output=True, text=True,
     )
     assert result.returncode == 0, result.stderr
-    with sqlite3.connect(db_path) as conn:
+    with _db(db_path) as conn:
         tables = {row[0] for row in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
     assert "holiday_calendars" not in tables
 
@@ -216,7 +231,7 @@ def test_existing_assignments_still_count_the_whole_team_after_upgrade(tmp_path)
     db_path = tmp_path / "scope.sqlite"
     _alembic("f4a5b6c7d8e9", db_path)  # head before assignment scopes
 
-    with sqlite3.connect(db_path) as conn:
+    with _db(db_path) as conn:
         conn.execute(_insert_team("t1", "Platform"))
         conn.execute(
             "INSERT INTO projects (system_id, name, effort_unit, created_at, modified_at)"
@@ -229,7 +244,7 @@ def test_existing_assignments_still_count_the_whole_team_after_upgrade(tmp_path)
 
     _alembic("a5b6c7d8e9f0", db_path)  # read before ADR 0020 moved them
 
-    with sqlite3.connect(db_path) as conn:
+    with _db(db_path) as conn:
         row = conn.execute("SELECT all_members FROM team_projects WHERE system_id = 'a1'").fetchone()
         assert row[0] == 1
         tables = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
@@ -248,7 +263,7 @@ def test_upgrade_revokes_keys_left_behind_by_deleted_users(tmp_path):
     db_path = tmp_path / "orphan_keys.sqlite"
     _alembic("a5b6c7d8e9f0", db_path)  # head before the clean-up
 
-    with sqlite3.connect(db_path) as conn:
+    with _db(db_path) as conn:
         conn.execute(
             "INSERT INTO users (username, password_hash, role, created_at)"
             f" VALUES ('alice', '$argon2id$x', 'admin', '{_NOW}')"
@@ -261,7 +276,7 @@ def test_upgrade_revokes_keys_left_behind_by_deleted_users(tmp_path):
 
     _alembic("b6c7d8e9f0a1", db_path)  # the clean-up; fff14f033a26 later deletes such keys
 
-    with sqlite3.connect(db_path) as conn:
+    with _db(db_path) as conn:
         active = dict(conn.execute("SELECT id, is_active FROM api_keys"))
     assert active == {"kid_alice": 1, "kid_gone": 0}
 
@@ -271,7 +286,7 @@ def test_existing_shares_stay_percentages_after_upgrade(tmp_path):
     db_path = tmp_path / "days.sqlite"
     _alembic("b6c7d8e9f0a1", db_path)  # head before shares in days
 
-    with sqlite3.connect(db_path) as conn:
+    with _db(db_path) as conn:
         conn.execute(_insert_team("t1", "Platform"))
         conn.execute(
             "INSERT INTO projects (system_id, name, effort_unit, created_at, modified_at)"
@@ -285,7 +300,7 @@ def test_existing_shares_stay_percentages_after_upgrade(tmp_path):
 
     _alembic("430b3b64dbd7", db_path)  # read before ADR 0020 moved them
 
-    with sqlite3.connect(db_path) as conn:
+    with _db(db_path) as conn:
         row = conn.execute(
             "SELECT share_pct, share_days FROM team_projects WHERE system_id = 'a1'"
         ).fetchone()
@@ -298,7 +313,7 @@ def test_upgrade_adds_absence_source_uid_unique_per_member_when_set(tmp_path):
     db_path = tmp_path / "source_uid.sqlite"
     _alembic("430b3b64dbd7", db_path)  # head before imported absences
 
-    with sqlite3.connect(db_path) as conn:
+    with _db(db_path) as conn:
         conn.execute(_insert_team("t1", "Platform"))
         conn.execute(_insert_member("m1", "t1", "Anna", 0))
         conn.execute(
@@ -314,7 +329,7 @@ def test_upgrade_adds_absence_source_uid_unique_per_member_when_set(tmp_path):
         " created_at, modified_at) VALUES ('{id}', 't1', 'm1', 'range', '2026-11-03', {uid},"
         f" '{_NOW}', '{_NOW}')"
     )
-    with sqlite3.connect(db_path) as conn:
+    with _db(db_path) as conn:
         assert conn.execute("SELECT source_uid FROM absences WHERE system_id = 'a1'").fetchone() == (None,)
         conn.execute(insert.format(id="a2", uid="NULL"))  # two hand-entered rows never collide
         conn.execute(insert.format(id="a3", uid="'evt@outlook'"))
@@ -327,7 +342,7 @@ def test_upgrade_adds_share_remaining_off_and_one_per_team(tmp_path):
     db_path = tmp_path / "remaining.sqlite"
     _alembic("6f20013e7f2d", db_path)  # head before the remaining capacity
 
-    with sqlite3.connect(db_path) as conn:
+    with _db(db_path) as conn:
         conn.execute(_insert_team("t1", "Platform"))
         for pid, name in (("p1", "Portal"), ("p2", "Billing"), ("p3", "Search")):
             conn.execute(
@@ -347,7 +362,7 @@ def test_upgrade_adds_share_remaining_off_and_one_per_team(tmp_path):
         " created_at, modified_at) VALUES ('{id}', 't1', '{pid}', 100, 1,"
         f" '{_NOW}', '{_NOW}')"
     )
-    with sqlite3.connect(db_path) as conn:
+    with _db(db_path) as conn:
         assert conn.execute(
             "SELECT share_pct, share_remaining FROM team_projects WHERE system_id = 'a1'"
         ).fetchone() == (70, 0)
@@ -361,7 +376,7 @@ def test_team_colours_are_back_filled_in_creation_order(tmp_path):
     db_path = tmp_path / "colours.sqlite"
     _alembic("a1e2c3d4f5b6", db_path)  # head before teams.color
 
-    with sqlite3.connect(db_path) as conn:
+    with _db(db_path) as conn:
         for index, (team_id, name) in enumerate([("t-b", "Second"), ("t-a", "First"), ("t-c", "Third")]):
             created = f"2026-08-3{index} 12:00:00" if team_id != "t-a" else "2026-08-01 12:00:00"
             conn.execute(
@@ -372,7 +387,7 @@ def test_team_colours_are_back_filled_in_creation_order(tmp_path):
     _alembic("head", db_path)
 
     assert _columns(db_path, "teams")["color"] is False  # NOT NULL
-    with sqlite3.connect(db_path) as conn:
+    with _db(db_path) as conn:
         colours = dict(conn.execute("SELECT name, color FROM teams").fetchall())
     assert colours == {"First": "indigo", "Second": "teal", "Third": "pink"}
 
@@ -383,7 +398,7 @@ def test_two_team_colours_are_renamed_and_the_downgrade_puts_them_back(tmp_path)
     _alembic("c3d4e5f6a7b9", db_path)  # head before the rename
 
     before = {"Amber": "amber", "Lime": "lime", "Pink": "pink", "Slate": "slate"}
-    with sqlite3.connect(db_path) as conn:
+    with _db(db_path) as conn:
         for name, colour in before.items():
             conn.execute(
                 "INSERT INTO teams (system_id, name, normal_day_hours, color, created_at, modified_at)"
@@ -391,7 +406,7 @@ def test_two_team_colours_are_renamed_and_the_downgrade_puts_them_back(tmp_path)
             )
 
     def colours() -> dict[str, str]:
-        with sqlite3.connect(db_path) as conn:
+        with _db(db_path) as conn:
             return dict(conn.execute("SELECT name, color FROM teams").fetchall())
 
     _alembic("d4e5f6a7b9c1", db_path)
@@ -411,7 +426,7 @@ def test_unassigned_features_are_marked_as_placeholders(tmp_path):
     db_path = tmp_path / "placeholders.sqlite"
     _alembic("a9b8c7d6e5f4", db_path)  # head before features.is_placeholder
 
-    with sqlite3.connect(db_path) as conn:
+    with _db(db_path) as conn:
         for system_id, user_id, title, location in [
             ("f-backlog", "NULL", "Unassigned", "backlog"),
             ("f-board", "NULL", "Unassigned", "pi"),
@@ -427,7 +442,7 @@ def test_unassigned_features_are_marked_as_placeholders(tmp_path):
     _alembic("1e44ec03a985", db_path)  # its features name no real project, which head would repair away
 
     assert _columns(db_path, "features")["is_placeholder"] is False  # NOT NULL
-    with sqlite3.connect(db_path) as conn:
+    with _db(db_path) as conn:
         marked = {row[0] for row in conn.execute("SELECT system_id FROM features WHERE is_placeholder")}
     assert marked == {"f-backlog", "f-board"}
 
@@ -437,7 +452,7 @@ def test_existing_assignments_become_one_allocation_version_open_ended(tmp_path)
     db_path = tmp_path / "allocations.sqlite"
     _alembic("1e44ec03a985", db_path)  # head before dated allocations
 
-    with sqlite3.connect(db_path) as conn:
+    with _db(db_path) as conn:
         conn.execute(_insert_team("t1", "Platform"))
         conn.execute(_insert_member("m1", "t1", "Anna", 0))
         conn.execute(
@@ -456,7 +471,7 @@ def test_existing_assignments_become_one_allocation_version_open_ended(tmp_path)
 
     _alembic("head", db_path)
 
-    with sqlite3.connect(db_path) as conn:
+    with _db(db_path) as conn:
         version = conn.execute(
             "SELECT system_id, effective_from, share_pct, share_days, all_members, share_remaining"
             " FROM team_project_allocations WHERE team_project_id = 'a1'"
@@ -489,7 +504,7 @@ def test_upgrade_repairs_rows_that_point_at_nothing(tmp_path):
     db_path = tmp_path / "dangling.sqlite"
     _alembic("a7c3e9f1b2d4", db_path)  # head before enforcement
 
-    with sqlite3.connect(db_path) as conn:
+    with _db(db_path) as conn:
         conn.execute(_insert_team("t1", "Kept"))
         conn.execute(_insert_member("m-kept", "t1", "Ann", 0))
         conn.execute(_insert_member("m-orphan", "t-gone", "Bob", 1))
@@ -504,7 +519,7 @@ def test_upgrade_repairs_rows_that_point_at_nothing(tmp_path):
 
     _alembic("head", db_path)
 
-    with sqlite3.connect(db_path) as conn:
+    with _db(db_path) as conn:
         assert conn.execute("PRAGMA foreign_key_check").fetchall() == []
         members = [r[0] for r in conn.execute("SELECT system_id FROM team_members")]
         assert members == ["m-kept"]  # a member cannot exist without its team
@@ -517,7 +532,7 @@ def test_upgrade_sets_the_four_corrected_delete_rules(tmp_path):
     db_path = tmp_path / "rules.sqlite"
     _alembic("head", db_path)
 
-    with sqlite3.connect(db_path) as conn:
+    with _db(db_path) as conn:
         assert _foreign_key_rules(conn, "groups")["story_system_id"] == "SET NULL"
         assert _foreign_key_rules(conn, "groups")["feature_system_id"] == "CASCADE"  # rebuilt, kept
         assert _foreign_key_rules(conn, "pbis")["group_id"] == "SET NULL"
@@ -540,7 +555,7 @@ def test_upgrade_adds_pi_plan_baselines_and_the_import_date(tmp_path):
     }
     # Null until a project's first import: the migration invents none.
     assert _columns(db_path, "projects")["last_csv_import_at"] is True
-    with sqlite3.connect(db_path) as conn:
+    with _db(db_path) as conn:
         rules = _foreign_key_rules(conn, "pi_plan_baselines")
         indexes = {
             r[0]: r[1] for r in conn.execute(
@@ -554,7 +569,7 @@ def test_upgrade_adds_pi_plan_baselines_and_the_import_date(tmp_path):
 def test_existing_projects_keep_five_sprints_per_pi_after_upgrade(tmp_path):
     db_path = tmp_path / "migrated.sqlite"
     _alembic("c3e5a7b9d1f2", db_path)  # head before sprints_per_increment
-    with sqlite3.connect(db_path) as conn:
+    with _db(db_path) as conn:
         conn.execute(
             "INSERT INTO projects (system_id, name, created_at, modified_at)"
             f" VALUES ('p1', 'Billing', '{_NOW}', '{_NOW}')"
@@ -562,14 +577,14 @@ def test_existing_projects_keep_five_sprints_per_pi_after_upgrade(tmp_path):
     _alembic("head", db_path)
 
     assert _columns(db_path, "projects")["sprints_per_increment"] is False  # NOT NULL
-    with sqlite3.connect(db_path) as conn:
+    with _db(db_path) as conn:
         assert conn.execute("SELECT sprints_per_increment FROM projects").fetchone() == (5,)
 
 
 def test_existing_projects_have_no_sprint_length_after_upgrade(tmp_path):
     db_path = tmp_path / "migrated.sqlite"
     _alembic("d4f6a8c0e2b1", db_path)  # head before sprint_length_weeks
-    with sqlite3.connect(db_path) as conn:
+    with _db(db_path) as conn:
         conn.execute(
             "INSERT INTO projects (system_id, name, created_at, modified_at)"
             f" VALUES ('p1', 'Billing', '{_NOW}', '{_NOW}')"
@@ -577,14 +592,14 @@ def test_existing_projects_have_no_sprint_length_after_upgrade(tmp_path):
     _alembic("head", db_path)
 
     assert _columns(db_path, "projects")["sprint_length_weeks"] is True  # nullable
-    with sqlite3.connect(db_path) as conn:
+    with _db(db_path) as conn:
         assert conn.execute("SELECT sprint_length_weeks FROM projects").fetchone() == (None,)
 
 
 def test_existing_projects_say_pi_after_upgrade(tmp_path):
     db_path = tmp_path / "migrated.sqlite"
     _alembic("e5a7c9b1d3f4", db_path)  # head before increment_term
-    with sqlite3.connect(db_path) as conn:
+    with _db(db_path) as conn:
         conn.execute(
             "INSERT INTO projects (system_id, name, created_at, modified_at)"
             f" VALUES ('p1', 'Billing', '{_NOW}', '{_NOW}')"
@@ -593,7 +608,7 @@ def test_existing_projects_say_pi_after_upgrade(tmp_path):
 
     columns = _columns(db_path, "projects")
     assert columns["increment_term"] is True and columns["increment_term_plural"] is True  # nullable
-    with sqlite3.connect(db_path) as conn:
+    with _db(db_path) as conn:
         assert conn.execute("SELECT increment_term, increment_term_plural FROM projects").fetchone() == (None, None)
 
 
@@ -602,7 +617,7 @@ def test_existing_assignments_become_their_projects_default_team(tmp_path):
     db_path = tmp_path / "owners.sqlite"
     _alembic("f6b8d0c2e4a5", db_path)  # head before item owners
 
-    with sqlite3.connect(db_path) as conn:
+    with _db(db_path) as conn:
         conn.execute(_insert_team("t1", "Platform"))
         conn.execute(
             "INSERT INTO projects (system_id, name, effort_unit, sprints_per_increment,"
@@ -620,7 +635,7 @@ def test_existing_assignments_become_their_projects_default_team(tmp_path):
 
     _alembic("head", db_path)
 
-    with sqlite3.connect(db_path) as conn:
+    with _db(db_path) as conn:
         assert conn.execute("SELECT is_default FROM team_projects").fetchall() == [(1,)]
         assert conn.execute("SELECT team_id FROM features").fetchall() == [(None,)]
         assert _columns(db_path, "pbis")["team_id"] is True
@@ -639,7 +654,7 @@ def test_existing_sprint_values_become_their_teams_rows(tmp_path):
     db_path = tmp_path / "available.sqlite"
     _alembic("a1b2c3d4e5f7", db_path)  # head before per-team Available
 
-    with sqlite3.connect(db_path) as conn:
+    with _db(db_path) as conn:
         conn.execute(_insert_team("t1", "Platform"))
         for project_id, name in (("p1", "Portal"), ("p2", "Unserved")):
             conn.execute(
@@ -670,7 +685,7 @@ def test_existing_sprint_values_become_their_teams_rows(tmp_path):
 
     _alembic("head", db_path)
 
-    with sqlite3.connect(db_path) as conn:
+    with _db(db_path) as conn:
         rows = conn.execute(
             "SELECT sprint_id, team_project_id, available, pushed_at FROM sprint_team_available"
             " ORDER BY sprint_id"
